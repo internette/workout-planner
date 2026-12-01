@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react';
 import { Button } from '@moonshot/design-system/buttons';
 import { Callout } from '@moonshot/design-system/callout';
 import { Card } from '@moonshot/design-system/card';
-import { Minus, Plus, Repeat } from '@moonshot/design-system/icons';
+import { Minus, Pencil, Plus, Repeat } from '@moonshot/design-system/icons';
 import { ProgressBar } from '@moonshot/design-system/progress-bar';
 import { Text } from '@moonshot/design-system/typography';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
@@ -106,7 +106,7 @@ function TimerSection({ v }: { v: PlannerVals }) {
 }
 
 /** The set up next: which exercise, how far through its sets, and "Done set" (full width, under it) while the workout is going. While it's
- * going, what the set will be logged as sits after "Set 2 of 3" ("40 lb × 8"); tapped, its weight and reps open in
+ * going, what the set will be logged as sits after "Set 2 of 3" ("40 lb × 8" and the pencil); tapped, its weight and reps open in
  * place, a row each, to change before "Done set". */
 function NextSet({ now }: { now: NonNullable<PlannerVals['setNow']> }) {
   const log = now.log;
@@ -122,6 +122,7 @@ function NextSet({ now }: { now: NonNullable<PlannerVals['setNow']> }) {
         {log && !log.editing ? (
           <button type="button" className={logStyles.chip} onClick={log.open} aria-label={log.chipAria}>
             {log.chip}
+            <Pencil color="var(--color-pink-deep)" size={16} />
           </button>
         ) : null}
       </span>

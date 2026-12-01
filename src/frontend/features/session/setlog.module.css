@@ -1,14 +1,17 @@
-/* The next set's weight and reps on the progress card: the "40 lb × 8" chip, and, opened, a row each with round
+/* The next set's weight and reps on the progress card: "40 lb × 8" with the pencil after it, and, opened, a row each with round
    − and + and a number to type in. */
 
 .chip {
   display: inline-flex;
   align-items: center;
-  min-height: 32px;
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-full);
-  border: 1px dashed var(--color-outline);
-  background: var(--color-surface);
+  gap: 6px;
+  min-height: 44px;
+  margin-block: -10px;
+  margin-left: -6px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
   color: var(--color-ink);
   font: inherit;
   font-weight: var(--font-weight-semibold);
@@ -16,10 +19,7 @@
   white-space: nowrap;
   cursor: pointer;
 }
-/* Taller to tap than it looks: 44px. */
-.chip { position: relative; }
-.chip::after { content: ''; position: absolute; inset: -6px 0; }
-.chip:hover { border-color: var(--color-pink); }
+.chip:hover { background: var(--color-pink-tint); }
 .chip:focus-visible { outline: 2px solid var(--color-pink); outline-offset: 2px; }
 
 .rows {
