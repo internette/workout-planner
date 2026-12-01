@@ -105,13 +105,13 @@ function TimerSection({ v }: { v: PlannerVals }) {
   );
 }
 
-/** The set up next: which exercise, how far through its sets, and "Done set" while the workout is going. While it's
+/** The set up next: which exercise, how far through its sets, and "Done set" (full width, under it) while the workout is going. While it's
  * going, what the set will be logged as sits after "Set 2 of 3" ("40 lb × 8"); tapped, its weight and reps open in
  * place, a row each, to change before "Done set". */
 function NextSet({ now }: { now: NonNullable<PlannerVals['setNow']> }) {
   const log = now.log;
   const head = (
-    <span style={{ flex: '1 1 160px', minWidth: 0 }}>
+    <span style={{ display: 'block', minWidth: 0 }}>
       <ExerciseName name={now.name} />
       <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--space-2)', marginTop: 'var(--space-1)' }}>
         <SetPips pips={now.pips} />
@@ -150,19 +150,21 @@ function NextSet({ now }: { now: NonNullable<PlannerVals['setNow']> }) {
         </Button>
       </div>
     );
+  // "Done set" (or "Start set") is always the card's full-width button under the set, open or not, so it never moves
+  // and never sits beside the "40 lb × 8" chip.
   return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--space-2) var(--space-3)', marginTop: 'var(--space-4)' }}>
+    <div style={{ marginTop: 'var(--space-4)' }}>
       {head}
       {now.onDone ? (
-        <Button type="primary" size="sm" onClick={now.onDone} aria-label={now.doneAria}>
+        <Button type="primary" size="lg" fullWidth onClick={now.onDone} aria-label={now.doneAria} style={{ marginTop: 'var(--space-4)' }}>
           Done set
         </Button>
       ) : now.onStart ? (
-        <Button type="primary" size="sm" onClick={now.onStart} aria-label={now.startAria}>
+        <Button type="primary" size="lg" fullWidth onClick={now.onStart} aria-label={now.startAria} style={{ marginTop: 'var(--space-4)' }}>
           Start set
         </Button>
       ) : now.paused ? (
-        <Text variant="body" tone="muted">
+        <Text variant="body" tone="muted" as="p" style={{ margin: 'var(--space-3) 0 0' }}>
           Paused
         </Text>
       ) : null}
