@@ -3,12 +3,12 @@ import { Button } from '@moonshot/design-system/buttons';
 import { Callout } from '@moonshot/design-system/callout';
 import { Card } from '@moonshot/design-system/card';
 import { Minus, Pencil, Plus, Repeat } from '@moonshot/design-system/icons';
-import { ProgressBar } from '@moonshot/design-system/progress-bar';
 import { Text } from '@moonshot/design-system/typography';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { SessionProgress } from '@/frontend/components/SessionProgress';
 import { ExerciseName } from '@/frontend/components/ExerciseName';
 import { SetPips } from '@/frontend/components/SetPips';
+import { Countdown } from '@/frontend/components/Countdown';
 import { endCue } from '@/frontend/features/live/cue';
 import styles from './hold.module.css';
 import logStyles from './setlog.module.css';
@@ -235,44 +235,13 @@ function HoldSection({ v }: { v: PlannerVals }) {
         </Text>
       </section>
     );
-  const r = 86;
-  const c = 2 * Math.PI * r;
-  const last = v.holdSecLeft > 0 && v.holdSecLeft <= 3;
   return (
     <section aria-label="Set" style={{ marginTop: 'var(--space-4)' }}>
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: 'var(--space-1) var(--space-3)' }}>
-        <Text variant="micro" tone="slate" as="div">
-          {v.holdSet}
-        </Text>
-        <Text variant="body" tone="muted" as="div">
-          {v.holdName} · {v.holdLine}
-        </Text>
-      </div>
-      {/* Read out once a second would be too much; the set's start and end are announced instead. */}
-      <div className={last ? styles.ring + ' ' + styles.last : styles.ring} aria-hidden="true" style={{ marginTop: 'var(--space-3)' }}>
-        <svg viewBox="0 0 196 196">
-          <circle cx="98" cy="98" r={r} fill="none" stroke="var(--color-mist)" strokeWidth="12" />
-          <circle
-            className={styles.arc}
-            cx="98"
-            cy="98"
-            r={r}
-            fill="none"
-            stroke="var(--color-pink)"
-            strokeWidth="12"
-            strokeLinecap="round"
-            strokeDasharray={c}
-            strokeDashoffset={c * (1 - v.holdPct / 100)}
-          />
-        </svg>
-        <div className={styles.time}>
-          <span className={styles.digits}>{v.holdLabel}</span>
-          <Text variant="body" tone="muted" as="span" style={{ marginTop: 'var(--space-1)' }}>
-            of {v.holdTotalLabel}
-          </Text>
-        </div>
-      </div>
-      <div style={{ display: 'flex', justifyContent: 'center', gap: 'var(--space-2)', marginTop: 'var(--space-3)' }}>
+      <Text variant="micro" tone="slate" as="div">
+        {v.holdSet}
+      </Text>
+      <Countdown tone="work" pct={v.holdPct} label={v.holdLabel} total={v.holdTotalLabel} secLeft={v.holdSecLeft} eyebrow="Now" name={v.holdName} line={v.holdLine} />
+      <div style={{ display: 'flex', justifyContent: 'center', gap: 'var(--space-2)', marginTop: 'var(--space-4)' }}>
         <Button type="secondary" size="sm" onClick={v.holdMore}>
           +30 sec
         </Button>
@@ -284,36 +253,24 @@ function HoldSection({ v }: { v: PlannerVals }) {
   );
 }
 
-/** The rest between sets, counting down, with what's up next. */
+/** The rest between sets, counting down in the same ring as a timed set (periwinkle, not pink), with what's up next. */
 function RestSection({ v }: { v: PlannerVals }) {
   return (
     <section aria-label="Rest" style={{ marginTop: 'var(--space-4)' }}>
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: 'var(--space-3)' }}>
-        <div>
-          <Text variant="micro" tone="slate" as="div">
-            Rest
-          </Text>
-          {/* Read out once a second would be too much; the rest's end is announced instead. */}
-          <Text variant="title" as="div" aria-hidden="true" style={{ margin: 'var(--space-1) 0 0', fontVariantNumeric: 'tabular-nums' }}>
-            {v.restLabel}
-          </Text>
-        </div>
-        {v.restNextName ? (
-          <div style={{ flex: '1 1 160px', minWidth: 0, textAlign: 'right' }}>
-            <Text variant="micro" tone="slate" as="div">
-              Up next
-            </Text>
-            <Text variant="subheading" as="div" style={{ marginTop: 'var(--space-1)' }}>
-              {v.restNextName}
-            </Text>
-            <Text variant="body" tone="muted" as="div" style={{ marginTop: 'var(--space-1)' }}>
-              {v.restNextLine}
-            </Text>
-          </div>
-        ) : null}
-      </div>
-      <ProgressBar value={v.restPct} style={{ marginTop: 'var(--space-3)' }} />
-      <div style={{ display: 'flex', gap: 'var(--space-2)', marginTop: 'var(--space-3)' }}>
+      <Text variant="micro" tone="slate" as="div">
+        Rest
+      </Text>
+      <Countdown
+        tone="rest"
+        pct={v.restPct}
+        label={v.restLabel}
+        total={v.restTotalLabel}
+        secLeft={v.restSecLeft}
+        eyebrow="Up next"
+        name={v.restNextName}
+        line={v.restNextLine}
+      />
+      <div style={{ display: 'flex', justifyContent: 'center', gap: 'var(--space-2)', marginTop: 'var(--space-4)' }}>
         <Button type="secondary" size="sm" onClick={v.restMore}>
           +30 sec
         </Button>
