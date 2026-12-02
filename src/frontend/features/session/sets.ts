@@ -330,6 +330,9 @@ export function restVals(ctx: Ctx) {
     restLabel: s.restLabel,
     // How much of the rest is left, as the bar drains.
     restPct: r ? Math.round((s.restLeft / Math.max(1, r.total)) * 100) : 0,
+    /** Its whole time, for "of 1:30" under the time left, and the seconds left, so its last three can pulse. */
+    restTotalLabel: r ? formatElapsed(r.total) : '',
+    restSecLeft: s.restLeft,
     restNextName: s.restNext ? s.restNext.e.name : '',
     restNextLine: s.restNext ? s.restNext.line : '',
     restMore: () => s.addRest(30),
