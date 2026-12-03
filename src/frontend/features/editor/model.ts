@@ -7,7 +7,7 @@ import * as db from '@/frontend/data/plannerData';
 import { themed } from '@moonshot/design-system/colors';
 import type { Ctx } from '../planner/store/types';
 import { setsFor, setsIn } from '../session/sets';
-import { doneLine } from '../session/setLog';
+import { doneLine, lastTimeLine } from '../session/setLog';
 import { kindOf } from '@/frontend/components/KindTag';
 import { DEFAULT_ZONE } from '@/shared/planDraft';
 import { stepWeight, weightStep } from '@/frontend/shared/weightSteps';
@@ -1353,6 +1353,8 @@ export function editVals(ctx: Ctx) {
         })() : null,
         // Closed, with a weight, the row shows it between − and +, so its line leaves the weight out.
         detailNoWeight: exLine({ ...e, weight: '' }, true),
+        // Opened: the sets logged for it in the latest session before this one, to raise the plan from.
+        lastTime: lastTimeLine(logic.model.entries, st.setLog, listKey, e.name, isoOf(new Date())),
         setRest: (ev) => setRest({ target: { value: withSec(digitsOnly(ev.target.value)) } }),
         areas: areaToggles(exAreas, (value) => setAreas({ target: { value } })),
         icoSvg: iconSvg(cur),

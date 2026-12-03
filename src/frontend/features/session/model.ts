@@ -8,7 +8,7 @@ import type { Ctx } from '../planner/store/types';
 import { DEFAULT_ZONE } from '@/shared/planDraft';
 import type { Entry, Exercise, LoggedSet } from '@/frontend/data/plannerData';
 import { weightStep } from '@/frontend/shared/weightSteps';
-import { doneLine, offPlan, planSet, setLabel, typedSet } from './setLog';
+import { doneLine, lastTimeLine, offPlan, planSet, setLabel, typedSet } from './setLog';
 import { setsFor, setsIn, timeIn } from './sets';
 import { leaveRunningWorkout, pausedClock } from './leave';
 import { dropTrack, openPouch } from '../moonwalk/model';
@@ -480,6 +480,8 @@ export function workoutVals(ctx: Ctx) {
       name: n.e.name,
       label: (n.of > 1 ? 'Set ' + n.set + ' of ' + n.of : 'One set') + (time ? ' · ' + time + ' sec' : ''),
       pips: Array.from({ length: n.of }, (_, i) => i < n.set - 1),
+      // The sets logged for it in the latest session before this one: "Last time, Nov 28: 45 × 8, 45 × 8, 40 × 6".
+      lastTime: lastTimeLine(logic.model.entries, st.setLog, listKey, n.e.name, isoOf(new Date())),
       onDone: timerRunning && !finished && !time ? () => sets.completeSet(listKey, n.e.name) : undefined,
       onStart: timerRunning && !finished && time ? () => sets.startSet(listKey, n.e.name) : undefined,
       startAria: 'Start: ' + n.e.name + (n.of > 1 ? ', set ' + n.set + ' of ' + n.of : '') + ', ' + time + ' seconds',
