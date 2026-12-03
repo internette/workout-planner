@@ -1,10 +1,10 @@
-import type { ChangeEventHandler } from 'react';
+import type { ChangeEvent, ChangeEventHandler } from 'react';
 import { Chip, ChipGroup } from '@moonshot/design-system/chip';
 import { SegmentedControl } from '@moonshot/design-system/segmented-control';
 import { Label, TextField } from '@moonshot/design-system/text-field';
 import { Text } from '@moonshot/design-system/typography';
 import { BAND_LEVELS, type BandLevel } from '@/frontend/shared/bands';
-import { StepButton, type WeightStep } from '@/frontend/components/WeightStepper';
+import { WeightStepper, type WeightStep } from '@/frontend/components/WeightStepper';
 
 type OnChange = ChangeEventHandler<HTMLInputElement>;
 
@@ -107,18 +107,12 @@ export function SetsFields({ sets, reps, weight, rest, onSets, onReps, onWeight,
       />
     </div>
     {weighted && weightStep ? (
-      <div style={{ display: 'flex', alignItems: 'flex-end', gap: 'var(--space-2)', marginTop: 'var(--space-3)' }}>
-        <StepButton dir={-1} s={weightStep} size="lg" />
-        <TextField
-          label="Weight"
-          suffix="lb"
-          containerStyle={{ flex: '1 1 auto', minWidth: '0' }}
-          value={weight}
-          onChange={onWeight}
-          placeholder="Optional"
-          inputMode="decimal"
-        />
-        <StepButton dir={1} s={weightStep} size="lg" />
+      // Its own row, as on the set card in a workout: "Weight" on the left, − the number + on the right.
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-3)', marginTop: 'var(--space-4)' }}>
+        <Text variant="body" tone="slate">
+          Weight
+        </Text>
+        <WeightStepper size="lg" weight={weight} s={weightStep} onType={(value) => onWeight({ target: { value } } as ChangeEvent<HTMLInputElement>)} />
       </div>
     ) : null}
     {band ? (

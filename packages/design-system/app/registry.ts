@@ -213,6 +213,17 @@ export const sections: Section[] = [
     ],
   },
   {
+    slug: 'stepper',
+    title: 'Stepper',
+    category: 'components',
+    description: '− and + around a number you can also type, in two sizes.',
+    anchors: [
+      { id: 'large', title: 'Large' },
+      { id: 'small', title: 'Small' },
+      { id: 'accessibility', title: 'Accessibility' },
+    ],
+  },
+  {
     slug: 'block-bar',
     title: 'Block bar',
     category: 'components',
