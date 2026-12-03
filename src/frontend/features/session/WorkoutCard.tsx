@@ -107,7 +107,8 @@ function TimerSection({ v }: { v: PlannerVals }) {
 }
 
 /** The set up next: which exercise, how far through its sets, and "Done set" (full width, under it) while the workout is going. While it's
- * going, what the set will be logged as sits after "Set 2 of 3" ("40 lb × 8" and the pencil); tapped, its weight and reps open in
+ * going, what the set will be logged as sits after "Set 2 of 3" ("40 lb × 8" and the pencil), with what was lifted last
+ * time under it; tapped, its weight and reps open in
  * place, a row each, to change before "Done set". */
 function NextSet({ now }: { now: NonNullable<PlannerVals['setNow']> }) {
   const log = now.log;
@@ -127,6 +128,11 @@ function NextSet({ now }: { now: NonNullable<PlannerVals['setNow']> }) {
           </button>
         ) : null}
       </span>
+      {now.lastTime ? (
+        <Text variant="body" tone="muted" style={{ display: 'block', marginTop: 'var(--space-1)', fontVariantNumeric: 'tabular-nums' }}>
+          {now.lastTime}
+        </Text>
+      ) : null}
     </span>
   );
   if (log && log.editing && now.onDone)

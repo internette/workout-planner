@@ -92,6 +92,11 @@ export function EditorExerciseItem({ exercise, handle }: { exercise: any; handle
         noReps={!!exercise?.noReps}
         weightStep={exercise?.weightStep}
       />
+      {exercise?.lastTime ? (
+        <Text variant="body" tone="muted" style={{ display: 'block', marginTop: 'var(--space-2)', fontVariantNumeric: 'tabular-nums' }}>
+          {exercise.lastTime}
+        </Text>
+      ) : null}
       {/* Both sides keep the same sets, weight and rest unless switched off here. */}
       {exercise?.showSync ? (
         <div style={{ marginTop: 'var(--space-4)' }}>

@@ -1,4 +1,5 @@
 import { numericOnly, splitSetsReps } from '@/frontend/shared/helpers';
+import { MON3 } from '@/frontend/shared/constants';
 import type { Exercise, LoggedSet } from '@/frontend/data/plannerData';
 
 // What each set actually was: its weight and reps, as done rather than as planned. A set starts from the one before it
@@ -56,5 +57,32 @@ export const offPlan = (s: LoggedSet, plan: LoggedSet) => {
   const ratio = s.w / plan.w;
   if (ratio > 2) return s.w + ' lb is ' + (ratio >= 3 ? Math.round(ratio) + ' times' : 'more than double') + ' the plan’s ' + plan.w + ' lb.';
   if (ratio < 0.5) return s.w + ' lb is under half the plan’s ' + plan.w + ' lb.';
+  return '';
+};
+
+/**
+ * What you lifted last time on an exercise: the sets logged in the latest session before this one (before today, with
+ * no session to go by). Each side counts on its own, by its exact name. "Last time, Nov 28: 45 × 8, 45 × 8, 40 × 6",
+ * or '' with nothing logged before.
+ */
+export const lastTimeLine = (
+  entries: { iso: string; av: { id: string } }[],
+  setLog: Record<string, Record<string, LoggedSet[]> | undefined> | undefined,
+  id: string,
+  name: string,
+  todayIso: string,
+) => {
+  const here = entries.find((x) => x.av.id === id);
+  const before = here ? here.iso : todayIso + '~';
+  for (let i = entries.length - 1; i >= 0; i--) {
+    const x = entries[i];
+    if (x.iso >= before || x.av.id === id) continue;
+    const sets = ((setLog || {})[x.av.id] || {})[name];
+    const line = doneLine(sets).replace(/^did /, '');
+    if (!line) continue;
+    const [y, m, d] = x.iso.split('-').map(Number);
+    const when = MON3[m - 1] + ' ' + d + (y !== Number(todayIso.slice(0, 4)) ? ', ' + y : '');
+    return 'Last time, ' + when + ': ' + line;
+  }
   return '';
 };
