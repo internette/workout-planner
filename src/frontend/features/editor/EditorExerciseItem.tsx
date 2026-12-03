@@ -54,7 +54,7 @@ export function EditorExerciseItem({ exercise, handle }: { exercise: any; handle
             hold buttons. */}
         {stepper ? (
           <span className="ex-wide" style={{ display: 'flex', flex: 'none' }}>
-            <WeightStepper weight={exercise.weight} s={exercise.weightStep} />
+            <WeightStepper weight={exercise.weight} s={exercise.weightStep} onType={(value) => exercise.setWeight({ target: { value } })} />
           </span>
         ) : null}
         {exercise?.showTick ? (
@@ -72,7 +72,7 @@ export function EditorExerciseItem({ exercise, handle }: { exercise: any; handle
           <Text variant="body" tone="muted" style={{ minWidth: 0 }}>
             {exercise.detailNoWeight}
           </Text>
-          <WeightStepper weight={exercise.weight} s={exercise.weightStep} />
+          <WeightStepper weight={exercise.weight} s={exercise.weightStep} onType={(value) => exercise.setWeight({ target: { value } })} />
         </div>
       ) : null}
       {exercise?.expanded ? (

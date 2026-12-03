@@ -1,0 +1,71 @@
+/* − , a number to tap and type in, and +: round theme-color buttons either side of a number underlined with dashes
+   (solid, on a tint, while it's being typed in). Two sizes: lg (44px buttons) for a form or a set, sm (36px) for a
+   row in a list. */
+
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: none;
+}
+.sm { gap: var(--space-1); }
+
+.step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  border: 0;
+  padding: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-pink);
+  color: var(--color-surface);
+  cursor: pointer;
+}
+.lg .step { width: 44px; height: 44px; }
+.sm .step { width: 36px; height: 36px; position: relative; }
+/* The small buttons still take a 44px tap. */
+.sm .step::after { content: ''; position: absolute; inset: -4px; }
+.step:hover { background: var(--color-accent-hover); }
+.step:focus-visible { outline: 2px solid var(--color-pink-deep); outline-offset: 2px; }
+
+.field {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 3px;
+}
+.lg .field { min-width: 72px; }
+.sm .field { min-width: 56px; }
+
+.input {
+  box-sizing: content-box;
+  padding: 0 4px;
+  border: 0;
+  border-bottom: 2px dashed var(--color-outline);
+  border-radius: var(--radius-xs) var(--radius-xs) 0 0;
+  background: transparent;
+  color: var(--color-ink);
+  font-family: var(--font-heading);
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.lg .input { width: 3.2ch; height: 40px; font-size: var(--text-xl); }
+.sm .input { width: 3ch; height: 32px; font-size: var(--text-lg); }
+.input:focus {
+  outline: none;
+  border-bottom: 2px solid var(--color-pink);
+  background: var(--color-pink-tint);
+}
+.input::placeholder { color: var(--color-muted); }
+
+.unit {
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-slate);
+}
+
+@media (forced-colors: active) {
+  .step { border: 1px solid ButtonText; }
+}

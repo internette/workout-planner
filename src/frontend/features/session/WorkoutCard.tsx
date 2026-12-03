@@ -1,8 +1,9 @@
-import type { CSSProperties } from 'react';
+import type { ChangeEvent, CSSProperties } from 'react';
 import { Button } from '@moonshot/design-system/buttons';
 import { Callout } from '@moonshot/design-system/callout';
 import { Card } from '@moonshot/design-system/card';
-import { Minus, Pencil, Plus, Repeat } from '@moonshot/design-system/icons';
+import { Pencil, Repeat } from '@moonshot/design-system/icons';
+import { Stepper } from '@moonshot/design-system/stepper';
 import { Text } from '@moonshot/design-system/typography';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { SessionProgress } from '@/frontend/components/SessionProgress';
@@ -182,30 +183,17 @@ function LogRow({ label, unit, inputMode, f }: { label: string; unit?: string; i
       <Text variant="body" tone="slate">
         {label}
       </Text>
-      <div className={logStyles.stepper}>
-        <button type="button" className={logStyles.step} onClick={f.less} aria-label={f.lessAria}>
-          <Minus color="currentColor" size={18} strokeWidth={2.6} />
-        </button>
-        <label className={logStyles.field}>
-          <input
-            className={logStyles.input}
-            inputMode={inputMode}
-            enterKeyHint="done"
-            aria-label={label + (unit ? ' in pounds' : '')}
-            value={f.value}
-            onChange={f.onChange}
-            onFocus={(ev) => ev.currentTarget.select()}
-          />
-          {unit ? (
-            <span className={logStyles.unit} aria-hidden="true">
-              {unit}
-            </span>
-          ) : null}
-        </label>
-        <button type="button" className={logStyles.step} onClick={f.more} aria-label={f.moreAria}>
-          <Plus color="currentColor" size={18} strokeWidth={2.6} />
-        </button>
-      </div>
+      <Stepper
+        value={f.value}
+        onChange={(value) => f.onChange({ target: { value } } as ChangeEvent<HTMLInputElement>)}
+        onLess={f.less}
+        onMore={f.more}
+        label={label + (unit ? ' in pounds' : '')}
+        lessLabel={f.lessAria}
+        moreLabel={f.moreAria}
+        unit={unit}
+        inputMode={inputMode}
+      />
     </div>
   );
 }

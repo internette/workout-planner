@@ -1,5 +1,5 @@
-/* The next set's weight and reps on the progress card: "40 lb × 8" with the pencil after it, and, opened, a row each with round
-   − and + and a number to type in. */
+/* The next set's weight and reps on the progress card: "40 lb × 8" with the pencil after it, and, opened, a row each:
+   its name, then the design-system Stepper. */
 
 .chip {
   display: inline-flex;
@@ -33,57 +33,4 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-}
-.stepper {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-.step {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  border: 0;
-  border-radius: var(--radius-full);
-  background: var(--color-pink);
-  color: var(--color-surface);
-  cursor: pointer;
-}
-.step:hover { background: var(--color-accent-hover); }
-.step:focus-visible { outline: 2px solid var(--color-pink-deep); outline-offset: 2px; }
-
-.field {
-  display: flex;
-  align-items: baseline;
-  justify-content: center;
-  gap: 3px;
-  min-width: 72px;
-}
-.input {
-  width: 3.2ch;
-  height: 40px;
-  box-sizing: content-box;
-  padding: 0 4px;
-  border: 0;
-  border-bottom: 2px dashed var(--color-outline);
-  border-radius: var(--radius-xs) var(--radius-xs) 0 0;
-  background: transparent;
-  color: var(--color-ink);
-  font-family: var(--font-heading);
-  font-size: var(--text-xl);
-  font-weight: var(--font-weight-bold);
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-}
-.input:focus {
-  outline: none;
-  border-bottom: 2px solid var(--color-pink);
-  background: var(--color-pink-tint);
-}
-.unit {
-  font-size: var(--text-sm);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-slate);
 }
