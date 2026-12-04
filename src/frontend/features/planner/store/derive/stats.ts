@@ -147,18 +147,23 @@ export function statsStage(ctx: CalendarCtx) {
   // Personal bests come from what was actually done: the heaviest set logged in a session up to today, else, for an
   // exercise ticked off without its sets logged (ticked by hand, or from before sets were logged), the weight that
   // session had (its own version of the workout), not whatever a plan says now.
-  const bestByEx = {};
-  pastDays.forEach((x) => {
-    if (x.av.ride) return;
-    const ticked = (st.done || {})[idOf(x.av)] || [];
-    const logged = (st.setLog || {})[idOf(x.av)] || {};
-    (EXV[x.av.exKey] || []).forEach((e) => {
-      const most = heaviest(logged[e.name]);
-      if (!ticked.includes(e.name) && most == null) return;
-      const w = most != null ? most : parseFloat(numericOnly(String(e.weight)));
-      if (!isNaN(w) && w > (bestByEx[e.name] || 0)) bestByEx[e.name] = w;
+  // `skip` leaves one session out: what the bests were before it, to tell whether it set a new one.
+  const bestsExcept = (skip?: string): Record<string, number> => {
+    const bestByEx = {};
+    pastDays.forEach((x) => {
+      if (x.av.ride || idOf(x.av) === skip) return;
+      const ticked = (st.done || {})[idOf(x.av)] || [];
+      const logged = (st.setLog || {})[idOf(x.av)] || {};
+      (EXV[x.av.exKey] || []).forEach((e) => {
+        const most = heaviest(logged[e.name]);
+        if (!ticked.includes(e.name) && most == null) return;
+        const w = most != null ? most : parseFloat(numericOnly(String(e.weight)));
+        if (!isNaN(w) && w > (bestByEx[e.name] || 0)) bestByEx[e.name] = w;
+      });
     });
-  });
+    return bestByEx;
+  };
+  const bestByEx = bestsExcept();
   // The longest ride done, by what was ridden when that was recorded, and the longest run or walk the same way.
   const longestOf = (run: boolean) =>
     pastDays.reduce((max, x) => (x.av.ride && !!x.av.ride.run === run && x.done ? Math.max(max, parseFloat(distOf(x.av)) || 0) : max), 0);
@@ -211,6 +216,7 @@ export function statsStage(ctx: CalendarCtx) {
     moodCounts,
     moodTotal,
     bestByEx,
+    bestsExcept,
     longestRide,
     longestRun,
     weekAll,
