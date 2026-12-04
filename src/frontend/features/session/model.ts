@@ -468,29 +468,32 @@ export function workoutVals(ctx: Ctx) {
     };
   };
   // The set up next, on today's session page, for the progress card: the exercise the rows' sets are counting, and
-  // "Done set" for it while the workout is going (its clock running, not paused, and not finished). A timed set has
-  // "Start set" instead, which counts its time down; it's done when the time is up.
+  // "Done set" for it until the workout is finished. A timed set has "Start set" instead, which counts its time down;
+  // it's done when the time is up. Before the clock is started, either one starts it too, so a session opened without
+  // Start still logs its sets. Paused, "Resume" takes their place, and the next tap is "Done set" again.
   const setNow = (() => {
     if (st.screen !== 'detail' || selRide || isCycleView || mi * 100 + selDay !== TK || !selAct || doneSel) return null;
     const sets = setsFor(ctx);
     const n = sets.nextSet(listKey);
     if (!n) return null;
     const time = timeIn(n.e);
+    // Going, or not started yet: sets can be done (and the first one starts the clock).
+    const going = !finished && (timerRunning || !timerState);
     return {
       name: n.e.name,
       label: (n.of > 1 ? 'Set ' + n.set + ' of ' + n.of : 'One set') + (time ? ' · ' + time + ' sec' : ''),
       pips: Array.from({ length: n.of }, (_, i) => i < n.set - 1),
       // The sets logged for it in the latest session before this one: "Last time, Nov 28: 45 × 8, 45 × 8, 40 × 6".
       lastTime: lastTimeLine(logic.model.entries, st.setLog, listKey, n.e.name, isoOf(new Date())),
-      onDone: timerRunning && !finished && !time ? () => sets.completeSet(listKey, n.e.name) : undefined,
-      onStart: timerRunning && !finished && time ? () => sets.startSet(listKey, n.e.name) : undefined,
+      onDone: going && !time ? () => sets.completeSet(listKey, n.e.name) : undefined,
+      onStart: going && time ? () => sets.startSet(listKey, n.e.name) : undefined,
       startAria: 'Start: ' + n.e.name + (n.of > 1 ? ', set ' + n.set + ' of ' + n.of : '') + ', ' + time + ' seconds',
-      // Paused: the clock says so where "Done set" was.
-      paused: !!timerState && !timerRunning && !finished,
+      // Paused: "Resume" where "Done set" was, starting the clock again.
+      onResume: !!timerState && !timerRunning && !finished ? resumeTimer : undefined,
       doneAria: 'Done: ' + n.e.name + (n.of > 1 ? ', set ' + n.set + ' of ' + n.of : ''),
       // While the workout is going, what the set will be logged as ("40 lb × 8"), to tap and change before "Done set":
       // its weight and reps open in place, each with − and + and a box to type in.
-      log: timerRunning && !finished && !time ? setLogVals(sets, n.e) : null,
+      log: going && !time ? setLogVals(sets, n.e) : null,
     };
   })();
   return {
