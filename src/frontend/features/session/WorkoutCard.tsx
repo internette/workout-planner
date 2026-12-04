@@ -171,10 +171,10 @@ function NextSet({ now }: { now: NonNullable<PlannerVals['setNow']> }) {
         <Button type="primary" size="lg" fullWidth onClick={now.onStart} aria-label={now.startAria} style={{ marginTop: 'var(--space-4)' }}>
           Start set
         </Button>
-      ) : now.paused ? (
-        <Text variant="body" tone="muted" as="p" style={{ margin: 'var(--space-3) 0 0' }}>
-          Paused
-        </Text>
+      ) : now.onResume ? (
+        <Button type="primary" size="lg" fullWidth onClick={now.onResume} style={{ marginTop: 'var(--space-4)' }}>
+          Resume
+        </Button>
       ) : null}
     </div>
   );
