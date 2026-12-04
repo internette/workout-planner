@@ -88,6 +88,8 @@ export function diaryVals(ctx: Ctx) {
     month: () => logic.s({ diaryScope: 'month', rFrom: iso30, rTo: isoToday }),
     range: () => logic.s({ diaryScope: 'range', rFrom: st.rFrom || iso30, rTo: st.rTo || isoToday }),
   };
+  // Just finished from the Finish sheet: the celebration says what was done (see SavedScreen).
+  const finished = st.screen === 'saved' && st.finishRecap && st.finishRecap.id === entryKey ? st.finishRecap : null;
   const entryHint = !st.mood && !st.rpe ? 'Pick a mood and how hard it felt.' : !st.mood ? 'Pick a mood.' : !st.rpe ? 'Pick how hard it felt.' : '';
   const unloggedItem = (x) => ({
       // The day in two short lines: weekday, then the date (with its month when it isn't this month's).
@@ -159,6 +161,8 @@ export function diaryVals(ctx: Ctx) {
               // Changing an entry, or writing one from the Chronicle, returns to reading it; a new one from a workout
               // gets the "Entry saved" screen.
               screen: hasEntry || st.diaryFrom === 'list' ? 'diary' : 'saved',
+              // Written on its own, not from the Finish sheet: the plain "Written into your Chronicle".
+              finishRecap: null,
               diaryEdit: false,
               entryNote: null,
               entryMarkDone: null,
@@ -173,9 +177,22 @@ export function diaryVals(ctx: Ctx) {
                 : {}),
             },
           ))(!hasEntry && ((st.hist || [])[(st.hist || []).length - 1] || {}).screen === 'newEntry'),
-    // "Neutral · Steady effort on Upper Push, Sep 25.": the effort in the same words the entry shows it.
-    savedLine:
-      st.mood +
+    // Reached from the Finish sheet: the workout's celebration, with what was done, whether or not it was written about.
+    savedFinish: !!finished,
+    savedTitle: finished ? 'Workout sealed' : 'Written into your Chronicle',
+    // Written with it: notes are what's left to add. Not written: writing about it, as the session offers.
+    savedWriteTitle: finished && finished.wrote ? 'Add notes' : 'Write about it',
+    savedWriteMeta: finished && finished.wrote ? 'Written into your Chronicle' : 'How it felt, in your Chronicle',
+    savedWrite: () =>
+      finished && finished.wrote
+        ? logic.s({ screen: 'diary', diaryEdit: true, entryNote: null })
+        : logic.s({ screen: 'diary', diaryFrom: 'day', diaryEdit: false, mood: null, rpe: null, entryNote: null }),
+    // "Neutral · Steady effort on Upper Push, Sep 25.": the effort in the same words the entry shows it. From the
+    // Finish sheet, what was done after it: "Happy · Hard effort on Upper A. 9 sets in 32 min."
+    savedLine: finished
+      ? (finished.wrote && st.mood ? st.mood + ' · ' + (st.rpe ? RPE_WORDS[Math.max(1, Math.min(5, st.rpe)) - 1] + ' effort' : 'effort') + ' on ' + selName + '. ' : selName + '. ') +
+        finished.line
+      : st.mood +
       ' · ' +
       (st.rpe ? RPE_WORDS[Math.max(1, Math.min(5, st.rpe)) - 1] + ' effort' : 'effort') +
       ' on ' +
