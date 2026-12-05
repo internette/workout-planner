@@ -509,6 +509,20 @@ export function workoutVals(ctx: Ctx) {
     showTimer: !isFutureDay && (!!timerState || (!doneSel && !finished && !isPastDay)),
     isFuture: isFutureDay && !!selAct && !doneSel,
     futureNote: 'Planned for ' + DOWFULL[selDate.getDay()] + ', ' + monDay(selDate) + '.',
+    // The session's day on its own line under the title: "Saturday, Dec 5", with "Today" or how far off it is.
+    sessionDay: (() => {
+      const away = Math.round((new Date(Y, mi, selDay).getTime() - new Date(Y, TODAY_M, TODAY_D).getTime()) / 86400000);
+      const label = DOWFULL[selDate.getDay()] + ', ' + monDay(selDate) + (Math.floor(mi / 12) ? ', ' + selDate.getFullYear() : '');
+      const rel =
+        away === 0 ? 'Today'
+          : away === 1 ? 'Tomorrow'
+            : away === -1 ? 'Yesterday'
+              : Math.abs(away) <= 6 ? (away > 0 ? 'In ' + away + ' days' : -away + ' days ago')
+                : '';
+      return { label, rel, aria: longDay(selDate) + (Math.floor(mi / 12) ? ', ' + selDate.getFullYear() : '') + (rel ? ', ' + rel.toLowerCase() : '') };
+    })(),
+    // What kind of workout it is, above its name: "Lifting", "Warm-up · Stretching".
+    eTypeLabel: selAct ? typeLabelOf(selAct) : '',
     doItToday: () => doToday(selAct),
     canFinish: !!timerState && !!selAct,
     openFinish,
