@@ -21,8 +21,37 @@ import { MoonwalkCard } from '@/frontend/features/moonwalk/MoonwalkCard';
 import { SessionExerciseRow } from '@/frontend/features/session/SessionExerciseRow';
 import { WorkoutCard } from '@/frontend/features/session/WorkoutCard';
 import { RestartDialog } from '@/frontend/features/calendar/RestartDialog';
-import { KindTag } from '@/frontend/components/KindTag';
 import { BossCard } from '@/frontend/features/boss/BossCard';
+
+const dayLine = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: 'var(--space-2)',
+  minHeight: '44px',
+  marginTop: 'var(--space-4)',
+  padding: 'var(--space-2) 0',
+  borderTop: '1px solid var(--color-line)',
+  borderBottom: '1px solid var(--color-line)',
+} as const;
+
+/** "Saturday, Dec 5" in the heading font, with "Today" or how far off it is in the theme color. */
+function DayLineText({ day }: { day: { label: string; rel: string } }) {
+  return (
+    <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '0 var(--space-2)', minWidth: 0 }}>
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)', alignSelf: 'center' }}>
+        <Calendar color="var(--color-pink-deep)" size={16} />
+        <Text variant="subheading" as="span" style={{ whiteSpace: 'nowrap' }}>
+          {day.label}
+        </Text>
+      </span>
+      {day.rel ? (
+        <Text variant="body" weight="semibold" tone="accent" as="span">
+          {day.rel}
+        </Text>
+      ) : null}
+    </span>
+  );
+}
 
 export function SessionScreen({ v }: { v: PlannerVals }) {
   return (
@@ -35,7 +64,27 @@ export function SessionScreen({ v }: { v: PlannerVals }) {
           Edit
         </Button>
       </BackBar>
-      <PageTitle icon={v.dayIcoSvg} eyebrow={<>{v.eDate}<KindTag inline kind={v.eKind ?? null} /></>} title={v.eName} />
+      <PageTitle icon={v.dayIcoSvg} eyebrow={v.eTypeLabel} title={v.eName} />
+      {/* The day on its own line, so it reads as when and not as one more tag. Before the workout starts, it moves it. */}
+      {v.moveDay ? (
+        <Pressable
+          onClick={v.moveDay.open}
+          aria-label={'Move workout. On ' + v.sessionDay.aria}
+          style={{ ...dayLine, width: '100%', textAlign: 'left' }}
+        >
+          <DayLineText day={v.sessionDay} />
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-1)', marginLeft: 'auto', flex: 'none' }}>
+            <Text variant="body" weight="semibold" tone="accent">
+              Move
+            </Text>
+            <ChevronDown color="var(--color-pink-deep)" strokeWidth={2.2} size={14} />
+          </span>
+        </Pressable>
+      ) : (
+        <div style={dayLine}>
+          <DayLineText day={v.sessionDay} />
+        </div>
+      )}
       {v.eProgram ? (
         v.eProgram.open ? (
           <Pressable
@@ -54,16 +103,6 @@ export function SessionScreen({ v }: { v: PlannerVals }) {
         )
       ) : null}
       <ChipGroup style={{ marginTop: 'var(--space-5)' }}>
-        {/* Not done or started yet: its day is a chip that moves it to another day. */}
-        {v.moveDay ? (
-          <Chip
-            icon={<Calendar color="var(--color-muted)" size={15} />}
-            onClick={v.moveDay.open}
-            trailing={<ChevronDown color="var(--color-muted)" strokeWidth={2.2} size={14} />}
-          >
-            {v.moveDay.label}
-          </Chip>
-        ) : null}
         <Chip
           icon={<Clock color="var(--color-muted)" size={15} />}
           onClick={v.editTook}
