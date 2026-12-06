@@ -52,6 +52,8 @@ export function workoutVals(ctx: Ctx) {
     timeOf,
     TK,
     Y,
+    RPE_WORDS,
+    bestsExcept,
   } = ctx;
   // A session on a day still ahead can't be done yet: starting it early would count it for that day. It can be moved
   // to today instead, and started there.
@@ -215,21 +217,65 @@ export function workoutVals(ctx: Ctx) {
         dist: a.dist || (gps && gps.miles >= 0.05 ? milesText(gps.miles) : '') || (selRide && selRide.dist) || '',
         elev: a.elev || (selRide && selRide.elev) || '',
         fromTimer: !!fromTimer,
+        mood: null,
+        rpe: null,
+        editTime: false,
       },
     });
   };
   const fin = st.finish || null;
   const finMinutes = fin ? toMinutes(fin.hrs, fin.mins) : 0;
   const patchFinish = (patch) => logic.s({ finish: Object.assign({}, fin, patch) });
+  // What was done, for the Finish sheet and the celebration after it: facts only, never what to do next time.
+  const recap = (() => {
+    if (!fin || fin.correcting || !selAct) return null;
+    const id = idOf(selAct);
+    if (fin.ride) {
+      const stats = [{ value: minText(finMinutes) || '—', label: 'Time' }];
+      if (parseFloat(fin.dist) > 0) stats.push({ value: fin.dist + ' mi', label: 'Distance' });
+      if (parseFloat(fin.elev) > 0) stats.push({ value: fin.elev + ' ft', label: 'Climb' });
+      const line = [parseFloat(fin.dist) > 0 ? fin.dist + ' mi' : '', minText(finMinutes)].filter(Boolean).join(' in ');
+      return { stats, best: '', line: line ? line.charAt(0).toUpperCase() + line.slice(1) + '.' : '' };
+    }
+    const setsDone = Object.values((st.setsDone || {})[id] || {}).reduce((n: number, c) => n + (Number(c) || 0), 0);
+    const logged = (st.setLog || {})[id] || {};
+    const lifted = Math.round(
+      Object.values(logged).reduce((sum: number, sets) => sum + (sets || []).reduce((t, x) => t + (x.w != null && x.r != null ? x.w * x.r : 0), 0), 0),
+    );
+    // A new best: heavier than any session before this one. A first time isn't one, so it isn't said for everything.
+    const before = bestsExcept(id);
+    const best = Object.keys(logged)
+      .map((name) => {
+        const w = (logged[name] || []).reduce<number | null>((m, x) => (x.w != null && (m == null || x.w > m) ? x.w : m), null);
+        return { name, w, was: before[name] || 0 };
+      })
+      .filter((b) => b.w != null && b.was > 0 && b.w > b.was)
+      .sort((a, b) => b.w! - a.w!)[0];
+    const count = setsDone > 0 ? plural(setsDone, 'set') : plural(doneCount, 'exercise');
+    const stats = [
+      { value: minText(finMinutes) || '—', label: 'Time' },
+      setsDone > 0 ? { value: String(setsDone), label: 'Sets' } : { value: doneCount + ' of ' + selList.length, label: 'Exercises' },
+    ];
+    if (lifted > 0) stats.push({ value: lifted.toLocaleString('en-US') + ' lb', label: 'Lifted' });
+    return {
+      stats,
+      best: best ? 'New best: ' + best.name + ', ' + best.w + ' lb' : '',
+      line: count + (finMinutes > 0 ? ' in ' + minText(finMinutes) : '') + (best ? ', a new best on ' + best.name : '') + '.',
+    };
+  })();
   const saveFinish = () => {
     if (!fin || !selAct || finMinutes <= 0) return;
     const id = idOf(selAct);
+    // Finishing with a mood and effort picked writes the Chronicle entry in the same Save.
+    const wrote = !fin.correcting && !!fin.mood && !!fin.rpe && !DIARY[id];
+    const line = recap ? recap.line : '';
     // The dialog and the clock stay until the time is saved: if it doesn't go through, the clock is still there to
     // finish from again. Read from the state as it is when the save lands, which may have moved on since.
     logic.saveOnce(
       'finish',
       async () => {
         await db.finishSession(id, { ride: fin.ride, minutes: finMinutes, dist: fin.dist, elev: fin.elev });
+        if (wrote) await db.saveDiary(id, { mood: fin.mood, rpe: fin.rpe, note: '' });
         // A Run/Walk or Cycling session tracked by Moonwalk opens its pouch. If that doesn't save, the session is still
         // finished, and its card offers to open the pouch again.
         return fin.ride ? openPouch(logic, id, !!ctx.bossFight).catch(() => null) : null;
@@ -238,11 +284,21 @@ export function workoutVals(ctx: Ctx) {
         const now = logic.state;
         const timers = Object.assign({}, now.workoutTimer);
         delete timers[timerKey];
+        // Finished (not a time corrected): on to the celebration, still on the session's page if it's moved on.
+        const celebrate = !fin.correcting && now.screen === 'detail' && now.entryId === id;
+        if (celebrate)
+          logic.nav({
+            screen: 'saved',
+            finishRecap: { id, line, wrote },
+            mood: wrote ? fin.mood : null,
+            rpe: wrote ? fin.rpe : null,
+            entryNote: null,
+          });
         // A ride comes back from the reload marked done, so it isn't set here.
-        return { finish: null, workoutTimer: timers, ...(pouch ? { pouch, moonwalk: dropTrack(logic, id) } : {}), ...(now.rest && now.rest.id === id ? { rest: null } : {}), ...(now.hold && now.hold.id === id ? { hold: null } : {}), ...noticePatch(
-          fin.correcting ? 'Time changed to ' + minText(finMinutes) + '.' : 'Transformation complete. ' + minText(finMinutes) + ' recorded.',
+        return { finish: null, workoutTimer: timers, ...(pouch ? { pouch, moonwalk: dropTrack(logic, id) } : {}), ...(now.rest && now.rest.id === id ? { rest: null } : {}), ...(now.hold && now.hold.id === id ? { hold: null } : {}), ...(celebrate ? {} : noticePatch(
+          fin.correcting ? 'Time changed to ' + minText(finMinutes) + '.' : minText(finMinutes) + ' recorded.',
           'detail',
-        ) };
+        )) };
       },
     );
   };
@@ -527,10 +583,28 @@ export function workoutVals(ctx: Ctx) {
     canFinish: !!timerState && !!selAct,
     openFinish,
     finishOpen: !!fin,
-    finishTitle: fin && fin.correcting ? 'Change your time' : 'Seal the transformation',
-    // Correcting a recorded time is a plain edit: Cancel and Save, not "Not yet" and "Finish".
+    finishTitle: fin && fin.correcting ? 'Change your time' : 'Workout done',
+    // Correcting a recorded time is a plain edit: Cancel and Save. Finishing is "Not yet" and Save.
     finishCancelLabel: fin && fin.correcting ? 'Cancel' : 'Not yet',
-    finishSaveLabel: fin && fin.correcting ? 'Save' : 'Finish',
+    finishSaveLabel: 'Save',
+    // Finishing (not correcting) is the Finish sheet: the recap, the time in a line, and how it felt.
+    finishSheet: !!fin && !fin.correcting,
+    finishStats: recap ? recap.stats : [],
+    finishBest: recap ? recap.best : '',
+    // The time as one line until it's opened to change; a ride's always open, with its distance and climb.
+    finishEditTime: !!fin && (fin.correcting || fin.ride || !!fin.editTime || finMinutes <= 0),
+    finishTimeLine: fin && finMinutes > 0 ? 'Took ' + minText(finMinutes) : '',
+    openFinishTime: () => patchFinish({ editTime: true }),
+    // Already written about (finished, reopened, finished again): no second entry is offered.
+    finishAskFeel: !!fin && !fin.correcting && !!selAct && !DIARY[idOf(selAct)],
+    finishMood: fin ? fin.mood || null : null,
+    setFinishMood: (m) => patchFinish({ mood: m }),
+    finishRpe: fin ? fin.rpe || 0 : 0,
+    setFinishRpe: (n) => patchFinish({ rpe: n }),
+    finishRpeLabel: fin && fin.rpe ? RPE_WORDS[Math.max(1, Math.min(5, fin.rpe)) - 1] : '',
+    finishRpeWords: RPE_WORDS,
+    // Only one of the two picked: said under them, so it's clear nothing is written until both are.
+    finishFeelNote: fin && !fin.correcting && !!fin.mood !== !!fin.rpe ? 'Pick both to write it into your Chronicle. Or leave them for later.' : '',
     finishIsRide: !!(fin && fin.ride),
     // A lift finished with exercises left unticked is done only because of Finish, so Finish can be undone here (a
     // ride has its own "Ride completed" switch; a lift with everything ticked is undone by unticking).
@@ -547,15 +621,16 @@ export function workoutVals(ctx: Ctx) {
         },
       });
     },
+    // On the Finish sheet, only what needs saying: a ride's figures come from its plan, and exercises left unticked
+    // stay that way. The time's own line says where it came from.
     finishNote: !fin
       ? ''
       : fin.correcting
         ? 'Change what you recorded.'
-        : (fin.fromTimer ? 'Filled in from your timer' : fin.ride ? 'Filled in from your plan' : '') +
-          (fin.fromTimer || fin.ride ? '. Change anything that went differently.' : '') +
-        (!fin.ride && selList.length > doneCount
-          ? ' ' + plural(selList.length - doneCount, 'exercise') + (selList.length - doneCount === 1 ? " isn't" : " aren't") + ' ticked off. They’ll stay that way.'
-          : ''),
+        : ((fin.ride && !fin.fromTimer ? 'Filled in from your plan. Change anything that went differently.' : '') +
+          (!fin.ride && selList.length > doneCount
+            ? ' ' + plural(selList.length - doneCount, 'exercise') + (selList.length - doneCount === 1 ? " isn't" : " aren't") + ' ticked off. They’ll stay that way.'
+            : '')).trim(),
     finishHrs: fin ? fin.hrs : '',
     finishMins: fin ? fin.mins : '',
     finishDist: fin ? fin.dist : '',
