@@ -1068,11 +1068,89 @@ export function editVals(ctx: Ctx) {
             .catch((e) => logic.fail(e));
         }
         if (!changesWorkout) return logic.saveOnce('workout', () => db.updateWorkout(edit).then(saveTicks).then(saveCopies), after);
+        const workoutName = baseName;
+        // A session of a program's run: the choice is this session or the rest of the plan. Weights changed here go to
+        // every later workout in the plan that has the same exercise; any other change goes to this workout's later
+        // sessions, as for a saved workout. Done sessions, and those before this one, keep what they had.
+        const plan = selAct.program;
+        if (plan && plan.runId) {
+          const weights = Object.keys(st.fields || {})
+            .filter((k) => k.indexOf(prefix) === 0 && st.fields[k] && st.fields[k].weight != null)
+            .map((k) => ({ ex: byName(k.slice(prefix.length)), weight: String(st.fields[k].weight) }))
+            .filter((u) => u.ex && u.ex.id && u.weight !== (u.ex.weight || ''))
+            .map((u) => ({ name: u.ex.name, weight: u.weight }));
+          const otherChange =
+            edit.name !== undefined ||
+            edit.icon !== undefined ||
+            edit.iconColor !== undefined ||
+            edit.notes !== undefined ||
+            !!edit.ride ||
+            // The opened exercises carry all their fields, so only the ones that differ count.
+            update.some((u) => {
+              const ex = owned.find((e) => e.id === u.id) || {};
+              return Object.keys(u.patch).some((f) => f !== 'weight' && JSON.stringify(u.patch[f] ?? '') !== JSON.stringify(ex[f] ?? ''));
+            }) ||
+            edit.exercises.removeIds.length > 0 ||
+            kept.length > 0 ||
+            reordered ||
+            kindChanged ||
+            warmupChanged;
+          return (weights.length ? db.planWeightScope(plan.runId, selAct.id, todayIso, weights) : Promise.resolve(null))
+            .then((scope) => {
+              const names = weights.map((w) => splitSide(w.name).base).filter((n, i, a) => a.indexOf(n) === i);
+              const one = weights.length === 1 || names.length === 1;
+              const later =
+                scope && scope.count
+                  ? (one
+                      ? names[0] + ' goes to ' + weights[0].weight + ' in the ' + plural(scope.count, 'later workout') +
+                        ' that ' + (scope.count === 1 ? 'has' : 'have') + ' it'
+                      : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] +
+                        ' get their new weights in the ' + plural(scope.count, 'later workout') + ' that ' +
+                        (scope.count === 1 ? 'has' : 'have') + ' them') +
+                    (scope.last ? ', through ' + monDay(new Date(scope.last + 'T00:00')) : '') + '.'
+                  : '';
+              const description = later
+                ? later +
+                  (otherChange ? ' Your other changes go to the later “' + workoutName + '” sessions.' : '') +
+                  ' Done workouts keep ' + (otherChange ? 'the old version.' : 'their weights.')
+                : 'Changes the later “' + workoutName + '” sessions too. Done ones keep the old version.';
+              logic.s({
+                tplConfirm: {
+                  name: workoutName,
+                  count: 0,
+                  choice: scope && scope.count ? 'update' : 'new',
+                  upcoming: true,
+                  body: '“' + workoutName + '” is part of ' + plan.name + '.',
+                  options: [
+                    { value: 'new', title: 'Only this session', description: 'The rest of the plan stays as it is.' },
+                    { value: 'update', title: 'This session and the rest of the plan', description },
+                  ],
+                  apply: (mode) =>
+                    logic.saveOnce(
+                      'workout',
+                      () =>
+                        db
+                          .updateWorkoutTemplate(edit, {
+                            mode: mode === 'new' ? 'session' : 'update',
+                            updateUpcoming: true,
+                            todayIso,
+                          })
+                          .then((r) =>
+                            mode === 'new' ? r : db.spreadPlanWeights(plan.runId, selAct.id, todayIso, weights).then(() => r),
+                          )
+                          .then(saveTicks)
+                          .then(saveCopies),
+                      after,
+                    ),
+                },
+              });
+            })
+            .catch((e) => logic.fail(e));
+        }
         // The workout is shared with the Spellbook, and maybe with other sessions: ask whether the change is for this
         // session only, or for the saved workout too (and the sessions still ahead). Asked even when this is its only
         // session, since changing what was lifted today shouldn't quietly rewrite the saved workout. Past and
         // completed sessions keep the old version either way.
-        const workoutName = baseName;
         return db
           .sessionScope(selAct.workoutId, selAct.id, todayIso)
           .then(({ others, upcoming }) => {
