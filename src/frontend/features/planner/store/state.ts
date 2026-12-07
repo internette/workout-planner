@@ -144,6 +144,8 @@ export interface RestState {
   after: string;
   endsAt: number;
   total: number;
+  /** When it was paused with its session's clock (see session/clock.ts); none while it counts down. */
+  pausedAt?: number | null;
 }
 
 /** A timed set counting down (a plank, a dead hang): for which session, which exercise, and when it ends. */
@@ -154,6 +156,8 @@ export interface HoldState {
   startsAt?: number;
   endsAt: number;
   total: number;
+  /** When it was paused with its session's clock (see session/clock.ts); none while it counts down. */
+  pausedAt?: number | null;
 }
 
 export interface PlannerState {

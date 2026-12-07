@@ -213,6 +213,7 @@ function HoldSection({ v }: { v: PlannerVals }) {
       <section aria-label="Set" style={{ marginTop: 'var(--space-4)', textAlign: 'center' }}>
         <Text variant="micro" tone="slate" as="div">
           {v.holdSet}
+          {v.holdPaused ? ' · Paused' : ''}
         </Text>
         <Text variant="micro" tone="slate" as="div" style={{ marginTop: 'var(--space-3)' }}>
           Get ready
@@ -233,6 +234,7 @@ function HoldSection({ v }: { v: PlannerVals }) {
     <section aria-label="Set" style={{ marginTop: 'var(--space-4)' }}>
       <Text variant="micro" tone="slate" as="div">
         {v.holdSet}
+        {v.holdPaused ? ' · Paused' : ''}
       </Text>
       <Countdown tone="work" pct={v.holdPct} label={v.holdLabel} total={v.holdTotalLabel} secLeft={v.holdSecLeft} eyebrow="Now" name={v.holdName} line={v.holdLine} />
       <div style={{ display: 'flex', justifyContent: 'center', gap: 'var(--space-2)', marginTop: 'var(--space-4)' }}>
@@ -252,7 +254,7 @@ function RestSection({ v }: { v: PlannerVals }) {
   return (
     <section aria-label="Rest" style={{ marginTop: 'var(--space-4)' }}>
       <Text variant="micro" tone="slate" as="div">
-        Rest
+        {v.restPaused ? 'Rest · Paused' : 'Rest'}
       </Text>
       <Countdown
         tone="rest"

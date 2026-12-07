@@ -423,7 +423,9 @@ export default function Planner({ account = null }: { account?: Account | null }
   viewRef.current = view;
   // A running workout stopwatch (or a rest counting down) needs the screen to tick even though nothing else in state is changing.
   const anyTimerRunning =
-    Object.values(logic.state.workoutTimer || {}).some((t) => t && t.runningSince) || !!logic.state.rest || !!logic.state.hold;
+    Object.values(logic.state.workoutTimer || {}).some((t) => t && t.runningSince) ||
+    !!(logic.state.rest && !logic.state.rest.pausedAt) ||
+    !!(logic.state.hold && !logic.state.hold.pausedAt);
   useWorkoutClock(logic, view, anyTimerRunning);
   // The screen stays on from Start until the workout is finished, paused or not (unless turned off in Settings).
   useWakeLock(!!view?.liveActivity);
