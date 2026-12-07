@@ -11,6 +11,7 @@ import { weightStep } from '@/frontend/shared/weightSteps';
 import { doneLine, lastTimeLine, offPlan, planSet, setLabel, typedSet } from './setLog';
 import { setsFor, setsIn, timeIn } from './sets';
 import { leaveRunningWorkout, pausedClock } from './leave';
+import { clockPatch } from './clock';
 import { dropTrack, openPouch } from '../moonwalk/model';
 import { milesText } from '../moonwalk/track';
 import type { DayStatus } from '@/frontend/components/StatusDot';
@@ -122,8 +123,8 @@ export function workoutVals(ctx: Ctx) {
   })();
   // More than one of the program's sessions on its last day: the quest speaks of them all.
   const finaleMany = !!finale && dayEntries.filter((a) => a.program?.name === finale).length > 1;
-  const setTimer = (patch) =>
-    logic.s({ workoutTimer: Object.assign({}, st.workoutTimer, { [timerKey]: patch }) });
+  // A rest or timed set pauses and resumes with the clock.
+  const setTimer = (patch) => logic.s(clockPatch(st, timerKey, patch));
   const startTimer = () => setTimer({ elapsed: 0, runningSince: Date.now() });
   const pauseTimer = () => setTimer({ elapsed: timerElapsedSec, runningSince: null });
   const resumeTimer = () => setTimer({ elapsed: timerElapsedSec, runningSince: Date.now() });
@@ -394,8 +395,9 @@ export function workoutVals(ctx: Ctx) {
       ...exerciseRow(e, doneNames, ((st.setLog || {})[id] || {})[e.name]),
       setNow: now && e.name === now.name && setsIn(e) > 1 ? 'Set ' + Math.min(setsIn(e), (setsOf[e.name] || 0) + 1) + ' of ' + setsIn(e) : '',
     }));
-    const resting = !!(st.rest && st.rest.id === id && st.rest.endsAt > Date.now());
-    const holding = !!(st.hold && st.hold.id === id && st.hold.endsAt > Date.now());
+    // Paused with the clock, a rest or timed set leaves the line saying "Paused", as the clock does.
+    const resting = !!(st.rest && st.rest.id === id && !st.rest.pausedAt && st.rest.endsAt > Date.now());
+    const holding = !!(st.hold && st.hold.id === id && !st.hold.pausedAt && st.hold.endsAt > Date.now());
     const expanded = !!(st.moreIds || {})[id];
     const open = id === openId;
     return {

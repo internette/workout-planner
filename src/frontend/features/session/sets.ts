@@ -4,6 +4,7 @@ import type { PlannerState } from '../planner/store/state';
 import type { Entry, Exercise, LoggedSet, SetLog } from '@/frontend/data/plannerData';
 import { weightStep, stepWeight } from '@/frontend/shared/weightSteps';
 import { offPlan, planSet, setLabel, startSet as startFrom, typedSet } from './setLog';
+import { countAt } from './clock';
 
 // Sets, and the rest between them. Each "Done set" counts one; the last of an exercise's sets ticks it off, the same
 // as its tick does. After a set, that exercise's rest counts down (unless nothing is left to do), with the next set
@@ -202,11 +203,12 @@ export function setsFor(ctx: Ctx) {
     logic.s({ setDraft: { ...d, [key]: next === '0' ? '' : next } });
   };
 
-  const restLeft = restNow ? Math.max(0, Math.ceil((restNow.endsAt - Date.now()) / 1000)) : 0;
+  // Paused with the clock, a rest or timed set stays where it was paused.
+  const restLeft = restNow ? Math.max(0, Math.ceil((restNow.endsAt - countAt(restNow)) / 1000)) : 0;
   const restNext = restNow ? nextSet(restNow.id, restNow.after) : null;
   // Getting ready, the seconds until its time starts; then its time left (all of it while getting ready).
-  const holdLead = holdNow && holdNow.startsAt ? Math.max(0, Math.ceil((holdNow.startsAt - Date.now()) / 1000)) : 0;
-  const holdLeft = holdNow ? Math.min(holdNow.total, Math.max(0, Math.ceil((holdNow.endsAt - Date.now()) / 1000))) : 0;
+  const holdLead = holdNow && holdNow.startsAt ? Math.max(0, Math.ceil((holdNow.startsAt - countAt(holdNow)) / 1000)) : 0;
+  const holdLeft = holdNow ? Math.min(holdNow.total, Math.max(0, Math.ceil((holdNow.endsAt - countAt(holdNow)) / 1000))) : 0;
   return {
     exercisesOf,
     setsDoneOf,
@@ -235,7 +237,7 @@ export function setsFor(ctx: Ctx) {
     /** The timed set's time is up: it's done, as "Done set" would do. */
     holdOver: () => {
       const h = logic.state.hold;
-      if (!h || Date.now() < h.endsAt) return;
+      if (!h || h.pausedAt || Date.now() < h.endsAt) return;
       // Gone first, in case it was ticked off meanwhile and there's no set left to count.
       logic.s({ hold: null });
       completeSet(h.id, h.name);
@@ -252,7 +254,7 @@ export function setsFor(ctx: Ctx) {
     /** The rest has run out: it goes, and says what's next. */
     restOver: () => {
       const r = logic.state.rest;
-      if (!r || Date.now() < r.endsAt) return;
+      if (!r || r.pausedAt || Date.now() < r.endsAt) return;
       const n = nextSet(r.id, r.after);
       logic.s({
         rest: null,
@@ -325,6 +327,9 @@ export function restVals(ctx: Ctx) {
   })();
   return {
     restShown: shown,
+    /** Paused with the session's clock: "Rest · Paused" and "Set 2 of 3 · Paused" above the ring. */
+    restPaused: !!r && !!r.pausedAt,
+    holdPaused: !!s.holdNow && !!s.holdNow.pausedAt,
     lastSet,
     fixSet,
     restLabel: s.restLabel,
@@ -359,13 +364,13 @@ export function restVals(ctx: Ctx) {
     holdOver: s.holdOver,
     /** The getting-ready seconds are over and its time starts: said to screen readers. */
     holdGo: () => s.holdNow && ctx.logic.s({ announce: 'Go. ' + s.holdNow.total + ' seconds.' }),
-    /** When the timed set's time starts counting, for the page to notice (0 when none, or already going). */
-    holdStartsAt: s.holdNow && s.holdNow.startsAt ? s.holdNow.startsAt : 0,
-    /** When the timed set counting down ends, for the page to notice (0 when none). */
-    holdEndsAt: s.holdNow ? s.holdNow.endsAt : 0,
+    /** When the timed set's time starts counting, for the page to notice (0 when none, paused, or already going). */
+    holdStartsAt: s.holdNow && s.holdNow.startsAt && !s.holdNow.pausedAt ? s.holdNow.startsAt : 0,
+    /** When the timed set counting down ends, for the page to notice (0 when none or paused). */
+    holdEndsAt: s.holdNow && !s.holdNow.pausedAt ? s.holdNow.endsAt : 0,
     restSkip: s.skipRest,
     restOver: s.restOver,
-    /** When the rest counting down ends, for the page to notice (0 when none). */
-    restEndsAt: r ? r.endsAt : 0,
+    /** When the rest counting down ends, for the page to notice (0 when none or paused). */
+    restEndsAt: r && !r.pausedAt ? r.endsAt : 0,
   };
 }
