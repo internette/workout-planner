@@ -55,7 +55,7 @@ export function SavedScreen({ v }: { v: PlannerVals }) {
         </div>
       </div>
       <Text variant="title" as="h1" style={{ margin: 'var(--space-6) 0 0' }}>
-        Written into your Chronicle
+        {v.savedTitle}
       </Text>
       <Text
         variant="body"
@@ -74,8 +74,14 @@ export function SavedScreen({ v }: { v: PlannerVals }) {
           textAlign: 'left',
         }}
       >
-        <LinkRow title="Read this entry" detail="Change it any time" onClick={v.readSavedEntry} />
-        <LinkRow title="Read your Chronicle" detail={v.savedCount} onClick={v.goDiaryList} />
+        {v.savedFinish ? (
+          <LinkRow title={v.savedWriteTitle} detail={v.savedWriteMeta} onClick={v.savedWrite} />
+        ) : (
+          <>
+            <LinkRow title="Read this entry" detail="Change it any time" onClick={v.readSavedEntry} />
+            <LinkRow title="Read your Chronicle" detail={v.savedCount} onClick={v.goDiaryList} />
+          </>
+        )}
         <LinkRow title={v.savedNextTitle} detail={v.savedNextMeta} onClick={v.goNextUp} />
         <LinkRow title="See your progress" detail="Streak, week and month totals" onClick={v.goSummary} />
       </div>
