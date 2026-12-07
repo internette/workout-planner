@@ -15,9 +15,10 @@ import { updateWorkout } from './workouts';
 //   onto its own archived copy of the workout with the edit applied; the saved workout and every other session
 //   stay exactly as they are.
 // With mode 'update', the session being edited (edit.entryId, if any) always follows the edit, even if it is past.
+// `follows`, when given, names exactly the sessions that follow the edit (in place of "upcoming").
 export async function updateWorkoutTemplate(
   edit: WorkoutEdit,
-  opts: { mode: 'update' | 'new' | 'session'; updateUpcoming: boolean; todayIso: string },
+  opts: { mode: 'update' | 'new' | 'session'; updateUpcoming: boolean; todayIso: string; follows?: Set<string> },
 ): Promise<TemplateEditResult> {
   const old = await workoutById(edit.workoutId);
   const oldExercises: any[] = await ok(
@@ -102,7 +103,8 @@ export async function updateWorkoutTemplate(
   const entries: any[] = await ok(
     supabase.from('plan_entries').select(SESSION_COLS).eq('workout_id', edit.workoutId),
   );
-  const isUpcoming = (e: any) => e.id === edit.entryId || isAhead(e, opts.todayIso);
+  const isUpcoming = (e: any) =>
+    opts.follows ? opts.follows.has(e.id) : e.id === edit.entryId || isAhead(e, opts.todayIso);
   const past = entries.filter((e) => !isUpcoming(e) || !opts.updateUpcoming);
   if (past.length) {
     const keepsUpcoming = past.some(isUpcoming);
