@@ -1,0 +1,153 @@
+import 'server-only';
+import Anthropic from '@anthropic-ai/sdk';
+import type { CoachContext } from './gather';
+
+// The coach itself: one request to Claude with the person's recent training, answered as JSON in a fixed shape.
+// The key (ANTHROPIC_API_KEY) is read here, on the server, and never reaches the browser.
+
+export const COACH_MODEL = () => process.env.COACH_MODEL || 'claude-opus-5-5';
+
+export const SUGGESTION_KINDS = ['heavier', 'lighter', 'more_reps', 'longer_hold', 'move_day', 'swap', 'keep'] as const;
+export type SuggestionKind = (typeof SUGGESTION_KINDS)[number];
+
+export type Suggestion = {
+  kind: SuggestionKind;
+  /** The workout it's about, by its name in Moonshot. */
+  workout: string | null;
+  /** The exercise it's about, by its name in Moonshot. */
+  exercise: string | null;
+  /** One or two plain sentences for the card. */
+  text: string;
+  /** The change itself, so the Edit screen can be filled in: only the fields it changes are set. */
+  change: {
+    weight_lb: number | null;
+    reps: number | null;
+    sets: number | null;
+    hold_seconds: number | null;
+    from_date: string | null;
+    to_date: string | null;
+    new_exercise: string | null;
+  };
+};
+
+export type CheckIn = { headline: string; summary: string; suggestions: Suggestion[] };
+
+const nullable = (type: string) => ({ anyOf: [{ type }, { type: 'null' }] });
+
+const SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['headline', 'summary', 'suggestions'],
+  properties: {
+    headline: { type: 'string', description: 'At most 8 words.' },
+    summary: { type: 'string', description: 'Two or three sentences about the week.' },
+    suggestions: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['kind', 'workout', 'exercise', 'text', 'change'],
+        properties: {
+          kind: { type: 'string', enum: [...SUGGESTION_KINDS] },
+          workout: nullable('string'),
+          exercise: nullable('string'),
+          text: { type: 'string' },
+          change: {
+            type: 'object',
+            additionalProperties: false,
+            required: ['weight_lb', 'reps', 'sets', 'hold_seconds', 'from_date', 'to_date', 'new_exercise'],
+            properties: {
+              weight_lb: nullable('number'),
+              reps: nullable('integer'),
+              sets: nullable('integer'),
+              hold_seconds: nullable('integer'),
+              from_date: nullable('string'),
+              to_date: nullable('string'),
+              new_exercise: nullable('string'),
+            },
+          },
+        },
+      },
+    },
+  },
+} as const;
+
+const SYSTEM = `You are the coach inside Moonshot, a workout planner. Once a week you look over the person's last four weeks of training and the week ahead, and write a short check-in.
+
+How to read the log: each session shows the plan for every exercise and, where logged, what was actually done set by set ("40 lb × 8"). "done as planned" means the exercise was ticked without logging sets. "missed" means a past session that wasn't done. Effort is 1 (easy) to 5 (all-out).
+
+What to write:
+- headline: at most 8 words, specific to this week.
+- summary: two or three plain sentences. Say what went well and the one thing that matters most. Mention a missed or skipped session only if it's a pattern or it matters.
+- suggestions: zero to four changes for the coming weeks, the most useful first. Only suggest a change the log supports, and say what in the log supports it, with the numbers. If nothing should change, give one "keep" suggestion or none.
+
+Kinds:
+- heavier / lighter: change an exercise's weight. Set change.weight_lb to the new weight. Go up in the smallest sensible step (5 lb for free weights, 10 lb for machines and cables). Suggest heavier only when every set hit its planned reps for at least two sessions in a row and effort wasn't 5.
+- more_reps: set change.reps (and change.sets if that changes too).
+- longer_hold: for a timed hold; set change.hold_seconds, 5 or 10 seconds more.
+- move_day: move a planned session; set change.from_date and change.to_date (YYYY-MM-DD, both from the week ahead or a free day in it).
+- swap: replace an exercise; set change.new_exercise.
+- keep: no change; say why staying put is right.
+Leave every other change field null. workout and exercise must be names exactly as they appear in the log; leave exercise null for move_day.
+
+Style: warm and direct, like a good coach texting. Plain words, no emoji, no medical advice. If something sounds like pain or injury in a note, suggest easing off and seeing a professional rather than training through it. Never invent sessions, numbers or exercises that aren't in the log.`;
+
+export class CoachRefused extends Error {}
+
+/** Asks Claude for a check-in on `ctx`. Throws on an API error or an answer it can't use. */
+export async function askCoach(ctx: CoachContext): Promise<{ checkIn: CheckIn; model: string }> {
+  const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, timeout: 120_000, maxRetries: 1 });
+  const response = await client.beta.messages.create({
+    model: COACH_MODEL(),
+    max_tokens: 16000,
+    // Thinking is adaptive (always on for this model); effort keeps a weekly note quick and inexpensive.
+    output_config: { effort: 'medium', format: { type: 'json_schema', schema: SCHEMA } },
+    // If Claude declines on safety grounds, the API retries on its default fallback model in the same call.
+    betas: ['server-side-fallback-2026-07-01'],
+    fallbacks: 'default',
+    system: SYSTEM,
+    messages: [{ role: 'user', content: ctx.text }],
+  });
+  if (response.stop_reason === 'refusal') throw new CoachRefused('The coach declined this one.');
+  if (response.stop_reason === 'max_tokens') throw new Error('The coach ran out of room before finishing.');
+  const text = response.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('');
+  const raw = JSON.parse(text) as CheckIn;
+  return { checkIn: tidy(raw, ctx), model: response.model };
+}
+
+const clip = (s: unknown, n: number) => (typeof s === 'string' ? s.trim().slice(0, n) : '');
+const isoOrNull = (s: unknown) => (typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : null);
+const numOrNull = (n: unknown, max: number) => (typeof n === 'number' && isFinite(n) && n > 0 && n <= max ? n : null);
+
+/** Keeps only what the app can use: known kinds, names that exist in the log, sensible numbers, at most four. */
+function tidy(raw: CheckIn, ctx: CoachContext): CheckIn {
+  const suggestions = (Array.isArray(raw.suggestions) ? raw.suggestions : [])
+    .filter((s) => SUGGESTION_KINDS.includes(s?.kind))
+    .map((s): Suggestion => {
+      const c = s.change ?? ({} as Suggestion['change']);
+      return {
+        kind: s.kind,
+        workout: s.workout && ctx.workouts.has(s.workout) ? s.workout : null,
+        exercise: s.exercise && ctx.exercises.has(s.exercise) ? s.exercise : null,
+        text: clip(s.text, 400),
+        change: {
+          weight_lb: numOrNull(c.weight_lb, 2000),
+          reps: numOrNull(c.reps, 200),
+          sets: numOrNull(c.sets, 20),
+          hold_seconds: numOrNull(c.hold_seconds, 3600),
+          from_date: isoOrNull(c.from_date),
+          to_date: isoOrNull(c.to_date),
+          new_exercise: clip(c.new_exercise, 80) || null,
+        },
+      };
+    })
+    // A change to an exercise needs that exercise; moving a day needs its workout and both dates.
+    .filter((s) => {
+      if (!s.text) return false;
+      if (['heavier', 'lighter', 'more_reps', 'longer_hold', 'swap'].includes(s.kind)) return !!s.exercise;
+      if (s.kind === 'move_day') return !!s.workout && !!s.change.from_date && !!s.change.to_date;
+      return true;
+    })
+    .slice(0, 4);
+  return { headline: clip(raw.headline, 80), summary: clip(raw.summary, 800), suggestions };
+}
