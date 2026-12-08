@@ -8,6 +8,7 @@ import { CountCard } from '@/frontend/features/progress/CountCard';
 import { StreakBanner } from '@/frontend/features/progress/StreakBanner';
 import { ThisWeekCard } from '@/frontend/features/progress/ThisWeekCard';
 import { LinkRow } from '@/frontend/components/LinkRow';
+import { CoachCard } from '@/frontend/features/progress/CoachCard';
 import { PersonalBestsCard } from '@/frontend/features/progress/PersonalBestsCard';
 import { SessionsPerWeekCard } from '@/frontend/features/progress/SessionsPerWeekCard';
 
@@ -19,6 +20,8 @@ export function ProgressScreen({ v }: { v: PlannerVals }) {
       <div style={{ display: 'flex', marginTop: 'var(--space-7)' }}>
         <ThisWeekCard v={v} />
       </div>
+      {/* The weekly coach check-in: hidden when the coach is off or not set up. */}
+      <CoachCard style={{ marginTop: 'var(--space-4)' }} />
       <SessionsPerWeekCard v={v} />
       <AllTimeCard v={v} />
       {/* The game (quests, bosses, achievements) lives on Profile; one row goes there. */}
