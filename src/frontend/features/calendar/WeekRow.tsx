@@ -1,6 +1,8 @@
 import { IconTile } from '@moonshot/design-system/icon-tile';
 import { Card } from '@moonshot/design-system/card';
 import { Text } from '@moonshot/design-system/typography';
+import { Button } from '@moonshot/design-system/buttons';
+import { Plus } from '@moonshot/design-system/icons';
 import { StatusDot } from '@/frontend/components/StatusDot';
 import { SessionTags } from '@/frontend/components/SessionTags';
 
@@ -10,7 +12,7 @@ export function WeekRow({ row }: { row: any }) {
     <div>
       {row?.isRest ? (
         // A rest day is one quiet line, its date and "Rest": the week's sessions get the room.
-        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', margin: 'var(--space-3) 0 var(--space-1)', minHeight: '28px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', margin: 'var(--space-3) 0 var(--space-1)', minHeight: '44px' }}>
           <Text variant="micro" as="h2" tone={row?.labelTone} style={{ flex: 'none', margin: 0 }}>
             {row?.label}
           </Text>
@@ -18,6 +20,12 @@ export function WeekRow({ row }: { row: any }) {
           <Text variant="small" tone="muted" style={{ flex: 'none' }}>
             {row?.days > 1 ? 'Rest days' : 'Rest day'}
           </Text>
+          {row?.add ? (
+            <Button type="secondary" ghost size="sm" onClick={row.add} aria-label={row.addAria} style={{ flex: 'none', marginRight: 'calc(-1 * var(--space-3))' }}>
+              <Plus color="var(--color-pink-deep)" size={15} />
+              Add
+            </Button>
+          ) : null}
         </div>
       ) : null}
       {row?.showLabel && !row?.isRest ? (
