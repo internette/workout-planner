@@ -70,6 +70,8 @@ Later migrations:
 
 - [20261001000000_plan_drafts.sql](supabase/migrations/20261001000000_plan_drafts.sql) adds `plan_drafts`: plans Claude sends through the connector, waiting to be added or discarded. Each person sees only their own. Until it runs, the Calendar shows no waiting plans and the connector can't save one.
 
+- [20261208000000_coach.sql](supabase/migrations/20261208000000_coach.sql) adds `coach_checkins` and `coach_usage` for the weekly coach check-in (see Coach below). Until it runs, the coach answers `not_ready`.
+
 Run the migrations once, in order, in the Supabase SQL editor. They are safe to run again.
 
 ### Sign-in
@@ -131,6 +133,18 @@ To turn it on (after Sign-in is set up):
 When a sign-in fails, Auth0 shows only "Oops!, something went wrong"; the reason is in Monitoring → Logs, in the newest failed entry's description.
 
 The app finds out a plan has arrived by checking `plan_drafts` every few seconds while its "waiting" dialog is open, and whenever the tab comes back into view.
+
+### Coach (weekly check-in)
+
+Once a week Claude looks over the last four weeks of sessions (each set as logged, how it felt, what was missed) and the week ahead, and suggests what to change. The server route is `/api/coach`: `GET` returns this week's saved check-in without calling Claude, `POST` asks for a new one. It reads with the person's own sign-in and calls the Anthropic API with your key, which stays on the server. Suggestions only fill in the Edit screen; nothing changes until the person saves.
+
+To turn it on:
+
+1. **Migration.** Run `20261208000000_coach.sql`. It adds `coach_checkins` (saved check-ins) and `coach_usage` (requests per person per day, written only by the `coach_take` function, so people can't reset their own count).
+2. **API key.** Create a key in the Anthropic Console (console.anthropic.com → API Keys) and set it as `ANTHROPIC_API_KEY` in Vercel for Production, marked Sensitive, then redeploy. Server only: never in a `NEXT_PUBLIC_` variable, never committed. Without it the coach answers `not_configured`.
+3. **Optional settings** in Vercel: `COACH_DAILY_LIMIT` (requests per account per day, UTC; default 5, 0 stops new ones), `COACH_USERS` (comma-separated Auth0 user ids; when set, only they get the coach), `COACH_MODEL` (default `claude-opus-5-5`).
+
+The `coach` switch in `vendors.config.ts` turns it off for everyone.
 
 ## Scripts
 
