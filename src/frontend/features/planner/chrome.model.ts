@@ -51,6 +51,7 @@ export function chromeVals(ctx: Ctx) {
     goDiaryList,
     goArsenal,
     goSummary,
+    goProfile,
     goSettings,
     nav: NAV_IDS.map((id) => ({
       id,

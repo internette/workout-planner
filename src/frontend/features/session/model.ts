@@ -425,6 +425,11 @@ export function workoutVals(ctx: Ctx) {
       programName: av.program ? av.program.name : '',
       // Where in the program the day falls: "Base, week 4 of 4".
       programPlace: av.program ? programPlace(av.program) : '',
+      // The program's heading above its sessions opens the program.
+      programOpen:
+        av.program && av.program.programId
+          ? () => logic.nav({ screen: 'program', programId: av.program.programId, programOpenBlocks: {}, programStart: null, programShareOpen: false })
+          : null,
       // Open, what kind of workout it is, named as "What kind of workout?" names it: "Warm-up · Stretching".
       typeLabel: typeLabelOf({ ...av, ride }),
       meta: complete

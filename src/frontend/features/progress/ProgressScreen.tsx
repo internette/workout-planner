@@ -1,13 +1,13 @@
-// Progress: the streak, this week, sessions per week, quests, personal bests and counts.
+// Progress: your training. The streak, this week, sessions per week, all time, personal bests and counts, with a
+// row to Profile, where the game is.
 // Moved out of PlannerView as it was; it reads the `v` object built in Planner.tsx.
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { PageHeader } from '@/frontend/components/PageHeader';
 import { AllTimeCard } from '@/frontend/features/progress/AllTimeCard';
 import { CountCard } from '@/frontend/features/progress/CountCard';
-import { NextUpCard } from '@/frontend/features/progress/NextUpCard';
 import { StreakBanner } from '@/frontend/features/progress/StreakBanner';
 import { ThisWeekCard } from '@/frontend/features/progress/ThisWeekCard';
-import { WeekQuestsCard } from '@/frontend/features/progress/WeekQuestsCard';
+import { LinkRow } from '@/frontend/components/LinkRow';
 import { PersonalBestsCard } from '@/frontend/features/progress/PersonalBestsCard';
 import { SessionsPerWeekCard } from '@/frontend/features/progress/SessionsPerWeekCard';
 
@@ -21,10 +21,10 @@ export function ProgressScreen({ v }: { v: PlannerVals }) {
       </div>
       <SessionsPerWeekCard v={v} />
       <AllTimeCard v={v} />
-      <div style={{ display: 'flex', marginTop: 'var(--space-4)' }}>
-        <NextUpCard v={v} />
+      {/* The game (quests, bosses, achievements) lives on Profile; one row goes there. */}
+      <div style={{ marginTop: 'var(--space-4)' }}>
+        <LinkRow title="Quests, bosses and achievements" detail="On your Profile" onClick={v.goProfile} />
       </div>
-      <WeekQuestsCard v={v} />
       <PersonalBestsCard v={v} style={{ marginTop: 'var(--space-4)' }} />
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-3)', marginTop: 'var(--space-4)' }}>
         <CountCard label="Chronicle" count={v.loggedCount} unit={v.loggedUnit} onClick={v.openChronicle} />

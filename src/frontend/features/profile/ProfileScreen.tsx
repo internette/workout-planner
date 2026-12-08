@@ -1,5 +1,6 @@
 // The profile: who you are and your stats. Settings are a page of their own, opened from the gear by the title.
 // Moved out of PlannerView as it was; it reads the `v` object built in Planner.tsx.
+import { WeekQuestsCard } from '@/frontend/features/progress/WeekQuestsCard';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { IconTileButton } from '@moonshot/design-system/icon-tile';
 import { Gear } from '@moonshot/design-system/icons';
@@ -28,6 +29,7 @@ export function ProfileScreen({ v }: { v: PlannerVals }) {
       />
       <ProfileHeaderCard v={v} />
       <ProgramCard v={v} />
+      <WeekQuestsCard v={v} />
       <BossesCard v={v} />
       <AchievementsCard v={v} />
       {v.moonwalkReady ? <StarbookCard v={v} /> : null}
