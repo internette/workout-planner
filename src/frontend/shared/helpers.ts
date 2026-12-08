@@ -31,7 +31,9 @@ export const seriesWeekdays = (stored: number[] | null | undefined, isos: string
 
 // Dates as the app writes them. Each takes a Date; the caller adds a year when it isn't this one.
 // "Mon"
-export const dayShort = (date: Date) => DOW3[date.getDay()].charAt(0) + DOW3[date.getDay()].slice(1).toLowerCase();
+/** A weekday as "Mon", by its number (0 is Sunday). */
+export const dayAbbr = (d: number) => DOW3[d].charAt(0) + DOW3[d].slice(1).toLowerCase();
+export const dayShort = (date: Date) => dayAbbr(date.getDay());
 // "Sep 28"
 export const monDay = (date: Date) => MON3[date.getMonth()] + ' ' + date.getDate();
 // "Mon, Sep 28"

@@ -505,6 +505,8 @@ export function restVals(ctx: Ctx) {
       return n ? [timeIn(n.e) + ' sec', restIn(n.e) ? restIn(n.e) + ' sec rest' : ''].filter(Boolean).join(' · ') : '';
     })(),
     holdMore: () => s.addHold(30),
+    // Changed your mind during Get ready: the set isn't started, and nothing is counted.
+    holdCancel: () => ctx.logic.s({ hold: null, announce: 'Set not started.' }),
     holdDone: () => s.holdNow && s.completeSet(s.holdNow.id, s.holdNow.name),
     holdOver: s.holdOver,
     /** The getting-ready seconds are over and its time starts: said to screen readers. */

@@ -32,5 +32,14 @@ export function liveVals(ctx: Ctx) {
   const liveActivity: LiveActivity | null = av
     ? { id: av.id, name: nameOf(av.name), clock: { elapsed: timers[av.id].elapsed, runningSince: timers[av.id].runningSince } }
     : null;
-  return { liveActivity };
+  // Anywhere but its own page: a slim bar back to it.
+  const liveBar =
+    liveActivity && x && !(st.screen === 'detail' && st.entryId === liveActivity.id)
+      ? {
+          name: liveActivity.name,
+          state: liveActivity.clock.runningSince ? 'In progress' : 'Paused',
+          open: () => logic.openSession(x.m, x.d, liveActivity.id),
+        }
+      : null;
+  return { liveActivity, liveBar };
 }

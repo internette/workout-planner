@@ -7,11 +7,12 @@ import { Text } from '@moonshot/design-system/typography';
 import { ChevronRight } from '@moonshot/design-system/icons';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 
-const plainButton = { display: 'flex', alignItems: 'center', width: '100%', padding: 0, border: 'none', background: 'none', font: 'inherit', cursor: 'pointer', textAlign: 'left' } as const;
+// Pressable already resets the button; this only lays it out as a row.
+const rowButton = { display: 'flex', alignItems: 'center', width: '100%', textAlign: 'left' } as const;
 
 function AllPrograms({ count, open }: { count: number; open: () => void }) {
   return (
-    <Pressable onClick={open} style={{ ...plainButton, minHeight: '44px', marginTop: 'var(--space-2)', paddingTop: 'var(--space-1)', borderTop: '1px solid var(--color-line)' }}>
+    <Pressable onClick={open} style={{ ...rowButton, minHeight: '44px', marginTop: 'var(--space-2)', paddingTop: 'var(--space-1)', borderTop: '1px solid var(--color-line)' }}>
       <Text variant="body" weight="semibold" tone="accent" style={{ flex: 1 }}>
         All your programs
       </Text>
@@ -59,7 +60,7 @@ export function ProgramCard({ v }: { v: PlannerVals }) {
           {p.place}
         </Text>
       </div>
-      <Pressable onClick={p.open} style={{ ...plainButton, gap: 'var(--space-2)', marginTop: 'var(--space-2)', minHeight: '36px' }}>
+      <Pressable onClick={p.open} style={{ ...rowButton, gap: 'var(--space-2)', marginTop: 'var(--space-2)', minHeight: '36px' }}>
         <Text variant="heading" as="span" style={{ flex: 1, minWidth: 0 }}>
           {p.name}
         </Text>

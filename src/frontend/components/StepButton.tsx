@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight } from '@moonshot/design-system/icons';
 export function StepButton({ dir, unit, onClick }: { dir: 'prev' | 'next'; unit: 'year' | 'month' | 'week'; onClick: () => void }) {
   const Arrow = dir === 'prev' ? ChevronLeft : ChevronRight;
   return (
-    <IconButton label={(dir === 'prev' ? 'Previous ' : 'Next ') + unit} size="md" onClick={onClick}>
+    <IconButton label={(dir === 'prev' ? 'Previous ' : 'Next ') + unit} size="lg" onClick={onClick}>
       <Arrow color="var(--color-slate)" strokeWidth={2.2} size={17} />
     </IconButton>
   );

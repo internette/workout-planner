@@ -320,7 +320,7 @@ export function CalendarScreen({ v }: { v: PlannerVals }) {
               panel
               style={{ margin: 'var(--space-7) 0 0' }}
               icon={<Gem size={32} />}
-              title="Your wand&apos;s still charging"
+              title="Nothing planned this week yet"
               description={v.emptyWeekNote}
               actions={
                 <Button

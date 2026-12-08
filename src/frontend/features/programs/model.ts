@@ -1,7 +1,7 @@
 // Programs in the Spellbook: the list, a program's page, its editor, starting it, picking workouts for it and
 // sharing it. Built-in programs open read-only; using one copies it into the person's own first.
 import { DOW3, DOWFULL, MON3 } from '@/frontend/shared/constants';
-import { isoOf, minText, noticePatch, plural, editTemplatePatch } from '@/frontend/shared/helpers';
+import { isoOf, minText, noticePatch, plural, editTemplatePatch, dayAbbr } from '@/frontend/shared/helpers';
 import { iconSvg } from '@/frontend/shared/icons';
 import { blockDays, blockOnDays, blockSessions, runBlockDates, runPlace, runWeeks } from '@/frontend/shared/programs';
 import { displayName } from '@/shared/auth';
@@ -33,7 +33,7 @@ const liftsLine = (list: Exercise[]) => {
 };
 
 /** "Mon", "Mon, Wed, Fri". */
-const dayList = (days: number[]) => days.map((d) => DOW3[d].charAt(0) + DOW3[d].slice(1).toLowerCase()).join(', ');
+const dayList = (days: number[]) => days.map((d) => dayAbbr(d)).join(', ');
 
 // The shape every program is shown in, own or built-in: blocks with their workouts (and those workouts' weekdays).
 type Shown = {
@@ -671,7 +671,7 @@ export function programVals(ctx: Ctx) {
           dayChoice:
             pick.day == null
               ? {
-                  options: Array.from({ length: 7 }, (_, d) => ({ value: String(d), label: DOW3[d].charAt(0) + DOW3[d].slice(1).toLowerCase() })),
+                  options: Array.from({ length: 7 }, (_, d) => ({ value: String(d), label: dayAbbr(d) })),
                   value: String(pickDay),
                   set: (v: string) => logic.s({ programPick: { ...pick, chosen: Number(v) } }),
                 }
