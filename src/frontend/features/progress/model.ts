@@ -1,7 +1,7 @@
 import { DOW3, DOWFULL, MON3, MONTHS, RANKS } from '@/frontend/shared/constants';
 import { bossName, bossRank } from '../boss/bosses';
 import { displayName } from '@/shared/auth';
-import { plural, questSeed, dayAbbr } from '@/frontend/shared/helpers';
+import { plural, questSeed, dayAbbr, isoOf } from '@/frontend/shared/helpers';
 import type { Ctx } from '../planner/store/types';
 import { MOOD_COLORS, MOODS } from '@moonshot/design-system/icons';
 import { iconSvg } from '@/frontend/shared/icons';
@@ -315,6 +315,19 @@ export function progressVals(ctx: Ctx) {
     openMonth: () =>
       logic.openDay(TODAY_M, TODAY_D, 'Month'),
     openChronicle: () => logic.nav({ screen: 'diaryList' }),
+    // The weekly coach check-in: a change it suggests is saved like any other write (the plan reloads after), and a
+    // swap opens the next upcoming session with that exercise, where Edit is.
+    coachSave: (write: () => Promise<unknown>) => logic.save(write),
+    coachOpenExercise: (exercise: string): boolean => {
+      const key = (n: string) => splitSide(n).base.trim().toLowerCase();
+      const today = isoOf(new Date());
+      const hit = (logic.model?.entries ?? []).find(
+        (x) => x.iso >= today && x.av.s !== 'c' && (logic.model?.EXV[x.av.exKey] ?? []).some((e) => key(e.name) === key(exercise)),
+      );
+      if (!hit) return false;
+      logic.openSession(hit.m, hit.d, hit.av.id, { seg: 'Day', monthOpen: false });
+      return true;
+    },
     hasNext: !!nextUp,
     noNext: !nextUp,
     nextName: nextUp && nextUp.name,
