@@ -570,6 +570,9 @@ export function workoutVals(ctx: Ctx) {
     // something you're about to do. But once a clock exists for it, keep showing it, with Finish beside it.
     // Not on a day gone by: a timer started now would time today, not that day.
     showTimer: !isFutureDay && (!!timerState || (!doneSel && !finished && !isPastDay)),
+    // While a workout is under way (clock going or paused), its card sits right under the date line, and the program
+    // link, chips and needs line move below the exercises.
+    liveLayout: !isFutureDay && !!timerState && !finished,
     isFuture: isFutureDay && !!selAct && !doneSel,
     futureNote: 'Planned for ' + DOWFULL[selDate.getDay()] + ', ' + monDay(selDate) + '.',
     // A day gone by with nothing done: missed, and it can be done today instead.
