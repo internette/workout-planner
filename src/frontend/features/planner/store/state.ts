@@ -279,6 +279,10 @@ export interface PlannerState {
   addNote?: { key: string; text: string } | null;
   /** Just taken out of the workout being edited, with what to put back on "Undo". */
   undoRemove?: { key: string; text: string; prev: Pick<PlannerState, 'extra' | 'removed'> } | null;
+  /** The exercise page's History opened to every session, not just the latest few. */
+  historyAll?: boolean;
+  /** An exercise of a past session opened to fill in its sets: each set's weight and reps as typed. */
+  pastDraft?: { id: string; name: string; sets: { w: string; r: string }[] } | null;
   /** A whole exercise just ticked off or unticked on a session's page (its sets logged or cleared), with "Undo". */
   tickUndo?: { key: string; text: string; prev: Pick<PlannerState, 'done' | 'setsDone' | 'setLog'> } | null;
   /** Exercises done on each side whose two sides are set separately ("Same for both sides" off), by list key | name. */

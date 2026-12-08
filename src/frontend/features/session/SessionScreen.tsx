@@ -55,37 +55,9 @@ function DayLineText({ day }: { day: { label: string; rel: string } }) {
 }
 
 export function SessionScreen({ v }: { v: PlannerVals }) {
-  return (
-    <div>
-      <LeaveWorkoutDialog v={v} />
-      <FinishDialog v={v} />
-      <BackBar label={v.backLabel} onBack={v.backToDay}>
-        <Button type="secondary" size="sm" onClick={v.goEdit} style={{ whiteSpace: 'nowrap' }}>
-          <Pencil color="var(--color-pink-deep)" size={16} />
-          Edit
-        </Button>
-      </BackBar>
-      <PageTitle icon={v.dayIcoSvg} eyebrow={v.eTypeLabel} title={v.eName} />
-      {/* The day on its own line, so it reads as when and not as one more tag. Before the workout starts, it moves it. */}
-      {v.moveDay ? (
-        <Pressable
-          onClick={v.moveDay.open}
-          aria-label={'Move workout. On ' + v.sessionDay.aria}
-          style={{ ...dayLine, width: '100%', textAlign: 'left' }}
-        >
-          <DayLineText day={v.sessionDay} />
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-1)', marginLeft: 'auto', flex: 'none' }}>
-            <Text variant="body" weight="semibold" tone="accent">
-              Move
-            </Text>
-            <ChevronDown color="var(--color-pink-deep)" strokeWidth={2.2} size={14} />
-          </span>
-        </Pressable>
-      ) : (
-        <div style={dayLine}>
-          <DayLineText day={v.sessionDay} />
-        </div>
-      )}
+  // The program link, the chips and the needs line: under the date line, or below the exercises while it's under way.
+  const details = (
+    <>
       {v.eProgram ? (
         v.eProgram.open ? (
           <Pressable
@@ -161,6 +133,40 @@ export function SessionScreen({ v }: { v: PlannerVals }) {
         ))}
       </ChipGroup>
       <NeedsLine text={v.needs} />
+    </>
+  );
+  return (
+    <div>
+      <LeaveWorkoutDialog v={v} />
+      <FinishDialog v={v} />
+      <BackBar label={v.backLabel} onBack={v.backToDay}>
+        <Button type="secondary" size="sm" onClick={v.goEdit} style={{ whiteSpace: 'nowrap' }}>
+          <Pencil color="var(--color-pink-deep)" size={16} />
+          Edit
+        </Button>
+      </BackBar>
+      <PageTitle icon={v.dayIcoSvg} eyebrow={v.eTypeLabel} title={v.eName} />
+      {/* The day on its own line, so it reads as when and not as one more tag. Before the workout starts, it moves it. */}
+      {v.moveDay ? (
+        <Pressable
+          onClick={v.moveDay.open}
+          aria-label={'Move workout. On ' + v.sessionDay.aria}
+          style={{ ...dayLine, width: '100%', textAlign: 'left' }}
+        >
+          <DayLineText day={v.sessionDay} />
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-1)', marginLeft: 'auto', flex: 'none' }}>
+            <Text variant="body" weight="semibold" tone="accent">
+              Move
+            </Text>
+            <ChevronDown color="var(--color-pink-deep)" strokeWidth={2.2} size={14} />
+          </span>
+        </Pressable>
+      ) : (
+        <div style={dayLine}>
+          <DayLineText day={v.sessionDay} />
+        </div>
+      )}
+      {v.liveLayout ? <WorkoutCard v={v} /> : details}
       {v.isFuture || v.isMissed ? (
         <Card style={{ marginTop: 'var(--space-4)', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-3)' }}>
           <div style={{ flex: '1 1 180px', minWidth: 0 }}>
@@ -176,8 +182,9 @@ export function SessionScreen({ v }: { v: PlannerVals }) {
           </Button>
         </Card>
       ) : null}
-      {/* The clock, and for a lift its progress, sets and rest (nothing to tick off before its day). */}
-      <WorkoutCard v={v} />
+      {/* The clock, and for a lift its progress, sets and rest (nothing to tick off before its day). Under way, it's
+          higher up, right under the date line. */}
+      {v.liveLayout ? null : <WorkoutCard v={v} />}
       {/* Today's session: each tick hits the boss being fought. */}
       {v.bossOnSession ? <BossCard v={v} live /> : null}
       <RestartDialog v={v} />
@@ -235,6 +242,7 @@ export function SessionScreen({ v }: { v: PlannerVals }) {
           ))}
         </div>
       ) : null}
+      {v.liveLayout ? <div style={{ marginTop: 'var(--space-4)' }}>{details}</div> : null}
       {/* Edit is in the top bar; down here, only writing about it. */}
       {!v.isFuture && v.showCta && !v.writeInCard ? (
         <FormActions>

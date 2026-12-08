@@ -237,14 +237,13 @@ function HoldSection({ v }: { v: PlannerVals }) {
         {v.holdPaused ? ' · Paused' : ''}
       </Text>
       <Countdown tone="work" pct={v.holdPct} label={v.holdLabel} total={v.holdTotalLabel} secLeft={v.holdSecLeft} eyebrow="Now" name={v.holdName} line={v.holdLine} />
-      <div style={{ display: 'flex', justifyContent: 'center', gap: 'var(--space-2)', marginTop: 'var(--space-4)' }}>
-        <Button type="secondary" size="sm" onClick={v.holdMore}>
-          +30 sec
-        </Button>
-        <Button type="primary" size="sm" onClick={v.holdDone}>
-          Done set
-        </Button>
-      </div>
+      {/* The same full-width button as a lift's Done set, with +30 sec under it, full width too. */}
+      <Button type="primary" size="lg" fullWidth onClick={v.holdDone} style={{ marginTop: 'var(--space-4)' }}>
+        Done set
+      </Button>
+      <Button type="secondary" size="md" fullWidth onClick={v.holdMore} style={{ marginTop: 'var(--space-2)' }}>
+        +30 sec
+      </Button>
     </section>
   );
 }
@@ -266,14 +265,13 @@ function RestSection({ v }: { v: PlannerVals }) {
         name={v.restNextName}
         line={v.restNextLine}
       />
-      <div style={{ display: 'flex', justifyContent: 'center', gap: 'var(--space-2)', marginTop: 'var(--space-4)' }}>
-        <Button type="secondary" size="sm" onClick={v.restMore}>
-          +30 sec
-        </Button>
-        <Button type="primary" size="sm" onClick={v.restSkip}>
-          Skip rest
-        </Button>
-      </div>
+      {/* The same full-width button as a lift's Done set, with +30 sec under it, full width too. */}
+      <Button type="primary" size="lg" fullWidth onClick={v.restSkip} style={{ marginTop: 'var(--space-4)' }}>
+        Skip rest
+      </Button>
+      <Button type="secondary" size="md" fullWidth onClick={v.restMore} style={{ marginTop: 'var(--space-2)' }}>
+        +30 sec
+      </Button>
       {/* The set just done, to fix a slip (a typo, a rep miscounted) before the next one. */}
       {v.lastSet ? (
         <div

@@ -25,11 +25,11 @@ import { TodayCharmCard } from '@/frontend/features/moonwalk/TodayCharmCard';
 
 /** The day's cards in groups: each program's together, in the order they come, then the ones on their own. */
 function groupByProgram(cards: any[]) {
-  const groups: { program: string; place: string; cards: any[] }[] = [];
+  const groups: { program: string; place: string; open: (() => void) | null; cards: any[] }[] = [];
   cards.forEach((c) => {
     const g = groups.find((x) => x.program === (c?.programName || ''));
     if (g) g.cards.push(c);
-    else groups.push({ program: c?.programName || '', place: c?.programPlace || '', cards: [c] });
+    else groups.push({ program: c?.programName || '', place: c?.programPlace || '', open: c?.programOpen || null, cards: [c] });
   });
   return [...groups.filter((g) => g.program), ...groups.filter((g) => !g.program)];
 }
@@ -165,7 +165,15 @@ export function CalendarScreen({ v }: { v: PlannerVals }) {
           {/* A program's sessions sit together under its name, with where the day falls in it; one-offs come after. */}
           {groupByProgram(v.dayCards ?? []).map((g, gi) => (
             <section key={g.program || 'own'} aria-label={g.program || undefined} style={{ marginTop: gi ? 'var(--space-5)' : 0 }}>
-              {g.program ? <SectionLabel list label={g.program} note={g.place} /> : null}
+              {/* The program's name opens the program. */}
+              {g.program && g.open ? (
+                <Pressable onClick={g.open} aria-label={'Open ' + g.program} style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1)', width: '100%', minHeight: '44px', textAlign: 'left' }}>
+                  <SectionLabel list label={g.program} note={g.place} as="span" style={{ flex: '1 1 auto', minWidth: 0 }} />
+                  <ChevronRight color="var(--color-pink-deep)" strokeWidth={2.2} size={16} />
+                </Pressable>
+              ) : g.program ? (
+                <SectionLabel list label={g.program} note={g.place} />
+              ) : null}
               {g.cards.map((c, i) => (
                 <div key={c?.key} style={{ marginTop: i ? 'var(--space-3)' : '0' }}>
                   <DayWorkoutCard card={g.program ? { ...c, programName: '' } : c} headingAs={g.program ? 'h3' : 'h2'} />

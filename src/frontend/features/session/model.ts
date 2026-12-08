@@ -425,6 +425,11 @@ export function workoutVals(ctx: Ctx) {
       programName: av.program ? av.program.name : '',
       // Where in the program the day falls: "Base, week 4 of 4".
       programPlace: av.program ? programPlace(av.program) : '',
+      // The program's heading above its sessions opens the program.
+      programOpen:
+        av.program && av.program.programId
+          ? () => logic.nav({ screen: 'program', programId: av.program.programId, programOpenBlocks: {}, programStart: null, programShareOpen: false })
+          : null,
       // Open, what kind of workout it is, named as "What kind of workout?" names it: "Warm-up · Stretching".
       typeLabel: typeLabelOf({ ...av, ride }),
       meta: complete
@@ -570,6 +575,9 @@ export function workoutVals(ctx: Ctx) {
     // something you're about to do. But once a clock exists for it, keep showing it, with Finish beside it.
     // Not on a day gone by: a timer started now would time today, not that day.
     showTimer: !isFutureDay && (!!timerState || (!doneSel && !finished && !isPastDay)),
+    // While a workout is under way (clock going or paused), its card sits right under the date line, and the program
+    // link, chips and needs line move below the exercises.
+    liveLayout: !isFutureDay && !!timerState && !finished,
     isFuture: isFutureDay && !!selAct && !doneSel,
     futureNote: 'Planned for ' + DOWFULL[selDate.getDay()] + ', ' + monDay(selDate) + '.',
     // A day gone by with nothing done: missed, and it can be done today instead.

@@ -244,6 +244,58 @@ export function setsFor(ctx: Ctx) {
     logic.saveTicks(u.key, names, completedOf(at, names, exercisesOf(at.av)), (u.prev.setLog || {})[u.key] || {});
   };
 
+  // ---- A past session: an exercise opened to fill in what its sets were, then saved all at once.
+  const pastOf = (id: string, name: string) => {
+    const d = logic.state.pastDraft;
+    return d && d.id === id && d.name === name ? d : null;
+  };
+  /** Opens an exercise of a past session: its sets as logged, else each as the plan has it. Closes it if it's open. */
+  const openPast = (id: string, e: Exercise) => {
+    if (pastOf(id, e.name)) return logic.s({ pastDraft: null });
+    const logged = logOf(id, e.name);
+    const plan = planSet(e);
+    const sets = Array.from({ length: Math.max(setsIn(e), logged.length) }, (_, i) => logged[i] || logged[logged.length - 1] || plan);
+    logic.s({ pastDraft: { id, name: e.name, sets: sets.map((x) => ({ w: draftStr(x.w), r: draftStr(x.r) })) } });
+  };
+  const putPast = (i: number, key: 'w' | 'r', text: string) => {
+    const d = logic.state.pastDraft;
+    if (!d) return;
+    const sets = d.sets.map((x, j) => (j === i ? { ...x, [key]: text } : x));
+    logic.s({ pastDraft: { ...d, sets } });
+  };
+  const typePast = (i: number, key: 'w' | 'r', text: string) =>
+    putPast(i, key, key === 'w' ? text.replace(/[^0-9.]/g, '') : text.replace(/[^0-9]/g, ''));
+  const stepPast = (e: Exercise, i: number, key: 'w' | 'r', dir: 1 | -1) => {
+    const d = logic.state.pastDraft;
+    const cur = d && d.sets[i] ? d.sets[i][key] : '';
+    const next = key === 'w' ? stepWeight(cur, dir, weightStep(e)) : String(Math.max(0, (parseInt(cur, 10) || 0) + dir));
+    putPast(i, key, next === '0' ? '' : next);
+  };
+  /** Saves the open exercise's sets as typed, and ticks it off. */
+  const savePast = () => {
+    const d = logic.state.pastDraft;
+    if (!d) return;
+    const at = entry(d.id);
+    if (!at || at.av.ride) return logic.s({ pastDraft: null });
+    const list = exercisesOf(at.av);
+    const e = list.find((x) => x.name === d.name);
+    if (!e) return logic.s({ pastDraft: null });
+    const plan = planSet(e);
+    const sets = d.sets.map((x) => typedSet(plan, x.w, x.r));
+    const done = (st.done || {})[d.id] || [];
+    const names = done.indexOf(d.name) === -1 ? done.concat([d.name]) : done;
+    const log = Object.assign({}, (st.setLog || {})[d.id], { [d.name]: sets });
+    logic.s({
+      pastDraft: null,
+      done: Object.assign({}, st.done, { [d.id]: names }),
+      setsDone: Object.assign({}, st.setsDone, { [d.id]: Object.assign({}, (st.setsDone || {})[d.id], { [d.name]: sets.length }) }),
+      setLog: Object.assign({}, st.setLog, { [d.id]: log }),
+      tickUndo: null,
+      announce: plural(sets.length, 'set') + ' of ' + d.name + ' saved.',
+    });
+    logic.saveTicks(d.id, names, completedOf(at, names, list), log);
+  };
+
   /** Opens the next set of an exercise to change its weight or reps, starting from where it would be logged. */
   const openDraft = (id: string, e: Exercise) => {
     const start = startOf(id, e);
@@ -299,6 +351,12 @@ export function setsFor(ctx: Ctx) {
     nextSet,
     completeSet,
     completeAll,
+    pastOf,
+    openPast,
+    typePast,
+    stepPast,
+    savePast,
+    cancelPast: () => logic.s({ pastDraft: null }),
     clearAll,
     undoTick,
     startSet,

@@ -7,7 +7,7 @@ import * as db from '@/frontend/data/plannerData';
 import { themed } from '@moonshot/design-system/colors';
 import type { Ctx } from '../planner/store/types';
 import { setsFor, setsIn } from '../session/sets';
-import { doneLine, lastTimeLine } from '../session/setLog';
+import { doneLine, lastTimeLine, planSet } from '../session/setLog';
 import { kindOf } from '@/frontend/components/KindTag';
 import { DEFAULT_ZONE } from '@/shared/planDraft';
 import { stepWeight, weightStep } from '@/frontend/shared/weightSteps';
@@ -1454,6 +1454,38 @@ export function editVals(ctx: Ctx) {
             setsLabel: of > 1 ? 'Set ' + (count + 1) + ' of ' + of : 'One set',
           };
         })(),
+        // A session gone by: tapped, the exercise opens to fill in what its sets were (each from the plan, or as
+        // logged), with − and + for each weight and reps, then "Save sets", which ticks it off too.
+        pastLog:
+          st.screen === 'detail' && !creating && !tplMode && !isCycleView && mi * 100 + selDay < ctx.TK && !isTimed(e.sets)
+            ? (() => {
+                const d = sets.pastOf(listKey, e.name);
+                const plan = planSet(e);
+                const field = (i: number, key: 'w' | 'r', value: string) => ({
+                  value,
+                  onChange: (text: string) => sets.typePast(i, key, text),
+                  less: () => sets.stepPast(e, i, key, -1),
+                  more: () => sets.stepPast(e, i, key, 1),
+                  label: 'Set ' + (i + 1) + (key === 'w' ? ' weight in pounds' : ' reps'),
+                  lessAria: key === 'w' ? 'Lighter' : 'One rep fewer',
+                  moreAria: key === 'w' ? 'Heavier' : 'One rep more',
+                });
+                return {
+                  toggle: () => sets.openPast(listKey, e),
+                  isOpen: !!d,
+                  toggleAria: (d ? 'Close ' : 'Log sets of ') + e.name,
+                  rows: d
+                    ? d.sets.map((x, i) => ({
+                        label: 'Set ' + (i + 1),
+                        weight: plan.w != null ? field(i, 'w', x.w) : null,
+                        reps: plan.r != null ? field(i, 'r', x.r) : null,
+                      }))
+                    : [],
+                  save: sets.savePast,
+                  cancel: sets.cancelPast,
+                };
+              })()
+            : null,
         // One line per exercise until it's opened to edit. Added ones too: they come with their sets, reps and
         // rest already filled in, and opening each one made the page grow with every add.
         expanded: !!(st.exExpanded || {})[listKey + '|' + e.name],
