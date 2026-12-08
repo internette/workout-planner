@@ -33,6 +33,7 @@ export function ExerciseScreen({ v }: { v: PlannerVals }) {
         </Button>
       </BackBar>
       <PageTitle icon={v.exercise.svg} eyebrow={v.exercise.builtin ? 'Built-in exercise' : 'Exercise'} title={v.exercise.name} />
+      {v.exercise.history ? <HistoryCard h={v.exercise.history} /> : null}
       <Card style={{ marginTop: 'var(--space-5)' }}>
         <StatRow
           size="lg"
@@ -94,5 +95,65 @@ export function ExerciseScreen({ v }: { v: PlannerVals }) {
         <DeleteSection label="Delete exercise" onClick={v.exercise.remove} />
       ) : null}
     </div>
+  );
+}
+
+type History = NonNullable<PlannerVals['exercise']['history']>;
+
+/** What was lifted on this exercise: a small line of the heaviest set each session, then the latest sessions' sets. */
+function HistoryCard({ h }: { h: History }) {
+  const pts = h.points;
+  const lo = Math.min(...pts);
+  const hi = Math.max(...pts);
+  const y = (p: number) => (hi === lo ? 28 : 50 - ((p - lo) / (hi - lo)) * 44);
+  const x = (i: number) => (pts.length === 1 ? 50 : 2 + (i / (pts.length - 1)) * 96);
+  return (
+    <Card style={{ marginTop: 'var(--space-5)' }}>
+      <SectionLabel label="History" aside={h.best} />
+      {pts.length > 1 ? (
+        <svg
+          viewBox="0 0 100 56"
+          preserveAspectRatio="none"
+          role="img"
+          aria-label={'Heaviest set each session, from ' + pts[0] + ' to ' + pts[pts.length - 1] + ' lb'}
+          style={{ display: 'block', width: '100%', height: '56px', marginTop: 'var(--space-3)' }}
+        >
+          <polyline
+            points={pts.map((p, i) => x(i) + ',' + y(p)).join(' ')}
+            fill="none"
+            stroke="var(--color-pink)"
+            strokeWidth={2.5}
+            strokeLinejoin="round"
+            strokeLinecap="round"
+            vectorEffect="non-scaling-stroke"
+          />
+        </svg>
+      ) : null}
+      <div style={{ marginTop: 'var(--space-2)' }}>
+        {h.rows.map((r, i) => (
+          <div
+            key={i}
+            style={{ display: 'grid', gridTemplateColumns: '72px minmax(0, 1fr)', gap: 'var(--space-2)', padding: 'var(--space-2) 0', borderTop: i ? '1px solid var(--color-line)' : undefined }}
+          >
+            <Text variant="body" weight="semibold" tone="slate">
+              {r.when}
+            </Text>
+            <Text variant="body" tone="ink" style={{ fontVariantNumeric: 'tabular-nums' }}>
+              {r.line}
+              {r.best ? (
+                <Text variant="body" weight="semibold" as="span" style={{ color: 'var(--color-pink-deep)' }}>
+                  {' · best'}
+                </Text>
+              ) : null}
+            </Text>
+          </div>
+        ))}
+      </div>
+      {h.more ? (
+        <Button type="secondary" ghost size="sm" onClick={h.more.toggle} style={{ marginLeft: 'calc(-1 * var(--space-3))' }}>
+          {h.more.label}
+        </Button>
+      ) : null}
+    </Card>
   );
 }

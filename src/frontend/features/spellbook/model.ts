@@ -6,6 +6,7 @@ import * as db from '@/frontend/data/plannerData';
 import { countsOk, digitsOnly, editTemplatePatch, exerciseDraftDirty, exLine, isoOf, joinSetsReps, joinSetsTime, longDay, monthPatch, needsLine, newWorkoutPatch, noticePatch, numericOnly, plural, setsDraft, withLb, withSec } from '@/frontend/shared/helpers';
 import type { Ctx } from '../planner/store/types';
 import { kitOf } from '@/frontend/shared/equipment';
+import { historyFor } from '../session/setLog';
 import { areaToggles, draftBand, plainExercise, DRAFT_CLEARED, draftClash, draftItem, draftOpened, draftReady, equipmentToggles } from '@/frontend/shared/exerciseDraft';
 import { bandLevelOf, bandWeight, takesWeight, usesBand, type BandLevel } from '@/frontend/shared/bands';
 import type { BuiltinWorkout, Exercise, WorkoutSummary } from '@/frontend/data/plannerData';
@@ -168,7 +169,7 @@ export function arsenalVals(ctx: Ctx) {
   });
 
   // ---- one exercise: a read-only view, and an editor for that one row
-  const openExercise = (id) => logic.nav({ screen: 'exercise', exerciseId: id });
+  const openExercise = (id) => logic.nav({ screen: 'exercise', exerciseId: id, historyAll: false });
   const findExercise = (id) => {
     for (const w of Object.keys(EX)) {
       const hit = (EX[w] || []).find((e) => e.id === id);
@@ -212,6 +213,25 @@ export function arsenalVals(ctx: Ctx) {
         usedIn: found.workout
           ? [{ name: found.workout.name, open: () => logic.nav({ screen: 'template', templateId: found.workout.id }) }]
           : copiesIn.map((w) => ({ name: w.name, open: () => logic.nav({ screen: 'template', templateId: w.id }) })),
+        // What was lifted on it, session by session, from the set log: the heaviest set of each (oldest first, for the
+        // little line) and the sets of the latest few, with the best marked. All of them once "Show all" is tapped.
+        history: (() => {
+          const all = historyFor(logic.model.entries, st.setLog, splitSide(found.ex.name).base, todayIso);
+          if (!all.length) return null;
+          const best = all.reduce<number | null>((m, h) => (h.top != null && (m == null || h.top > m) ? h.top : m), null);
+          const bestIso = best == null ? '' : (all.find((h) => h.top === best) || { iso: '' }).iso;
+          const showAll = !!st.historyAll;
+          return {
+            best: best == null ? '' : 'Best ' + best + ' lb',
+            points: all
+              .slice(0, 12)
+              .map((h) => h.top)
+              .filter((t): t is number => t != null)
+              .reverse(),
+            rows: (showAll ? all : all.slice(0, 5)).map((h) => ({ when: h.when, line: h.line, best: h.iso === bestIso })),
+            more: all.length > 5 ? { label: showAll ? 'Show fewer' : 'Show all ' + all.length, toggle: () => logic.s({ historyAll: !showAll }) } : null,
+          };
+        })(),
         usedInNote: !found.workout && copiesIn.length
           ? 'Each workout has its own copy, so changing this one doesn’t change them.'
           : '',

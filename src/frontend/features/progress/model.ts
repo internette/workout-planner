@@ -5,6 +5,7 @@ import { plural, questSeed } from '@/frontend/shared/helpers';
 import type { Ctx } from '../planner/store/types';
 import { MOOD_COLORS, MOODS } from '@moonshot/design-system/icons';
 import { iconSvg } from '@/frontend/shared/icons';
+import { splitSide } from '@/frontend/shared/sides';
 import type { DayStatus } from '@/frontend/components/StatusDot';
 
 // Progress and profile: streaks, weekly chart, records, XP and the rank ladder.
@@ -51,6 +52,18 @@ export function progressVals(ctx: Ctx) {
     isDoneEntry,
     bossFight,
   } = ctx;
+  // An exercise's page by its name (either side counting): in your exercises, the built-ins, then your workouts.
+  const exerciseIdByName = (name: string): string | null => {
+    const key = splitSide(name).base.trim().toLowerCase();
+    const same = (e: { name: string }) => e.name.trim().toLowerCase() === key;
+    const hit =
+      logic.model.library.find(same) ||
+      logic.model.builtins.find(same) ||
+      Object.keys(ctx.EX)
+        .map((w) => (ctx.EX[w] || []).find(same))
+        .find(Boolean);
+    return hit && hit.id ? hit.id : null;
+  };
   // A week by its dates: "Sep 20–26", or "Aug 30 – Sep 5" across a month.
   const weekRange = (b) =>
     b.start.getMonth() === b.end.getMonth()
@@ -257,12 +270,17 @@ export function progressVals(ctx: Ctx) {
       .map((n) => [n, bestByEx[n] + ' lb', ''])
       .concat(longestRide ? [['Longest ride', longestRide + ' mi', '']] : [])
       .concat(longestRun ? [['Longest run/walk', longestRun + ' mi', '']] : [])
-      .map(([name, value, delta], ix, arr) => ({
-        name,
-        value,
-        delta,
-        last: ix === arr.length - 1,
-      })),
+      .map(([name, value, delta], ix, arr) => {
+        // A lift opens its exercise page, with its History; a ride or run has no page.
+        const id = ix < Math.min(4, Object.keys(bestByEx).length) ? exerciseIdByName(name) : null;
+        return {
+          name,
+          value,
+          delta,
+          last: ix === arr.length - 1,
+          open: id ? () => logic.nav({ screen: 'exercise', exerciseId: id, historyAll: false }) : null,
+        };
+      }),
     // This week in one line: done, partly done and missed (days gone by), and to go (today on), with a bar of the same.
     ...(() => {
       const b = weekBuckets[thisWeekIx] || { planned: 0, done: 0, sessions: [], start: todayDate, end: todayDate };

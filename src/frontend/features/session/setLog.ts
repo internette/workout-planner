@@ -1,6 +1,7 @@
 import { numericOnly, splitSetsReps } from '@/frontend/shared/helpers';
 import { MON3 } from '@/frontend/shared/constants';
 import type { Exercise, LoggedSet } from '@/frontend/data/plannerData';
+import { splitSide } from '@/frontend/shared/sides';
 
 // What each set actually was: its weight and reps, as done rather than as planned. A set starts from the one before it
 // in the same session (so a lighter first set carries on), else from the plan. Pounds are null for bodyweight or a
@@ -85,4 +86,41 @@ export const lastTimeLine = (
     return 'Last time, ' + when + ': ' + line;
   }
   return '';
+};
+
+/**
+ * Every session an exercise was logged in, newest first, up to today: when, its sets ("30 × 8, 30 × 8, 25 × 8"; each
+ * side on its own, "Left 25 × 8, 25 × 8 · Right 25 × 8") and the heaviest of them. Matched by name, either side
+ * counting as the exercise.
+ */
+export const historyFor = (
+  entries: { iso: string; av: { id: string } }[],
+  setLog: Record<string, Record<string, LoggedSet[]> | undefined> | undefined,
+  name: string,
+  todayIso: string,
+) => {
+  const key = name.trim().toLowerCase();
+  const out: { iso: string; when: string; line: string; top: number | null }[] = [];
+  for (let i = entries.length - 1; i >= 0; i--) {
+    const x = entries[i];
+    if (x.iso > todayIso) continue;
+    const logged = (setLog || {})[x.av.id] || {};
+    const hits = Object.keys(logged)
+      .filter((n) => splitSide(n).base.trim().toLowerCase() === key && doneLine(logged[n]))
+      .sort();
+    if (!hits.length) continue;
+    const line = hits
+      .map((n) => {
+        const side = splitSide(n).side;
+        return (side ? side + ' ' : '') + doneLine(logged[n]).replace(/^did /, '');
+      })
+      .join(' · ');
+    const top = hits.reduce<number | null>((m, n) => {
+      const h = heaviest(logged[n]);
+      return h != null && (m == null || h > m) ? h : m;
+    }, null);
+    const [y, m, d] = x.iso.split('-').map(Number);
+    out.push({ iso: x.iso, when: MON3[m - 1] + ' ' + d + (y !== Number(todayIso.slice(0, 4)) ? ', ' + y : ''), line, top });
+  }
+  return out.sort((a, b) => (a.iso < b.iso ? 1 : a.iso > b.iso ? -1 : 0));
 };
