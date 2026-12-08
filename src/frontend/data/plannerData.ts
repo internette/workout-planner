@@ -7,6 +7,7 @@ export { setExercisesDone, setRideDone, finishSession, reopenSession, saveDiary,
 export { ownCopyOfBuiltin, createWorkout, updateWorkout, archiveWorkout } from './planner/workouts';
 export { updateWorkoutTemplate } from './planner/workoutTemplate';
 export { planWeightScope, spreadPlanWeights } from './planner/planWeights';
+export { upcomingWithExercise, patchSessions, moveSession, sessionOn, type ExercisePatch, type Hit } from './planner/coachChanges';
 export { deleteLibraryExercise, createLibraryExercise, updateLibraryExercise } from './planner/exercises';
 export { latestPlanDraft, discardPlanDraft, addPlanDraft } from './planner/drafts';
 export { estimateMinutes } from './planner/convert';
