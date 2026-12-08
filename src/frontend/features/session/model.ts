@@ -268,7 +268,8 @@ export function workoutVals(ctx: Ctx) {
     if (!fin || !selAct || finMinutes <= 0) return;
     const id = idOf(selAct);
     // Finishing with a mood and effort picked writes the Chronicle entry in the same Save.
-    const wrote = !fin.correcting && !!fin.mood && !!fin.rpe && !DIARY[id];
+    // A mood is enough; how hard it felt is kept when it's picked too.
+    const wrote = !fin.correcting && !!fin.mood && !DIARY[id];
     const line = recap ? recap.line : '';
     // The dialog and the clock stay until the time is saved: if it doesn't go through, the clock is still there to
     // finish from again. Read from the state as it is when the save lands, which may have moved on since.
@@ -276,7 +277,7 @@ export function workoutVals(ctx: Ctx) {
       'finish',
       async () => {
         await db.finishSession(id, { ride: fin.ride, minutes: finMinutes, dist: fin.dist, elev: fin.elev });
-        if (wrote) await db.saveDiary(id, { mood: fin.mood, rpe: fin.rpe, note: '' });
+        if (wrote) await db.saveDiary(id, { mood: fin.mood, rpe: fin.rpe || null, note: '' });
         // A Run/Walk or Cycling session tracked by Moonwalk opens its pouch. If that doesn't save, the session is still
         // finished, and its card offers to open the pouch again.
         return fin.ride ? openPouch(logic, id, !!ctx.bossFight).catch(() => null) : null;
@@ -602,8 +603,8 @@ export function workoutVals(ctx: Ctx) {
     openFinish,
     finishOpen: !!fin,
     finishTitle: fin && fin.correcting ? 'Change your time' : 'Workout done',
-    // Correcting a recorded time is a plain edit: Cancel and Save. Finishing is "Not yet" and Save.
-    finishCancelLabel: fin && fin.correcting ? 'Cancel' : 'Not yet',
+    // Correcting a recorded time is a plain edit: Cancel and Save. Finishing is "Keep going" and Save.
+    finishCancelLabel: fin && fin.correcting ? 'Cancel' : 'Keep going',
     finishSaveLabel: 'Save',
     // Finishing (not correcting) is the Finish sheet: the recap, the time in a line, and how it felt.
     finishSheet: !!fin && !fin.correcting,
@@ -622,7 +623,7 @@ export function workoutVals(ctx: Ctx) {
     finishRpeLabel: fin && fin.rpe ? RPE_WORDS[Math.max(1, Math.min(5, fin.rpe)) - 1] : '',
     finishRpeWords: RPE_WORDS,
     // Only one of the two picked: said under them, so it's clear nothing is written until both are.
-    finishFeelNote: fin && !fin.correcting && !!fin.mood !== !!fin.rpe ? 'Pick both to write it into your Chronicle. Or leave them for later.' : '',
+    finishFeelNote: fin && !fin.correcting && !fin.mood && !!fin.rpe ? 'Pick a mood too to write it into your Chronicle. Or leave it for later.' : '',
     finishIsRide: !!(fin && fin.ride),
     // A lift finished with exercises left unticked is done only because of Finish, so Finish can be undone here (a
     // ride has its own "Ride completed" switch; a lift with everything ticked is undone by unticking).
@@ -665,7 +666,7 @@ export function workoutVals(ctx: Ctx) {
     setFinishDist: (e) => patchFinish({ dist: numericOnly(e.target.value) }),
     setFinishElev: (e) => patchFinish({ elev: digitsOnly(e.target.value).slice(0, 6) }),
     canSaveFinish: finMinutes > 0 && !logic.busy('finish'),
-    // "Not yet": the clock carries on where it was, running if it was running.
+    // "Keep going": the clock carries on where it was, running if it was running.
     cancelFinish: () => {
       const wasRunning = !!(fin && fin.wasRunning);
       logic.s({ finish: null });
@@ -850,10 +851,10 @@ export function workoutVals(ctx: Ctx) {
             : 'Mark each exercise as you clear it.'
           : doneCount === selList.length
             ? hasEntry || (finished && !isPastDay)
-              ? 'Transformation complete.'
+              ? 'All done.'
               : timerState && !finished
-                ? 'Every exercise cleared. Finish to seal the transformation.'
-                : 'Transformation complete. Write down how it felt while it\'s fresh.'
+                ? 'All done. Finish when you\'re ready.'
+                : 'All done. Write down how it felt while it\'s fresh.'
             : selList.length - doneCount === 1
               ? 'One left. Finish it.'
               : doneCount + ' cleared, ' + (selList.length - doneCount) + ' to go.',

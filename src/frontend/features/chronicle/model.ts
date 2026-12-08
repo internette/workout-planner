@@ -90,7 +90,7 @@ export function diaryVals(ctx: Ctx) {
   };
   // Just finished from the Finish sheet: the celebration says what was done (see SavedScreen).
   const finished = st.screen === 'saved' && st.finishRecap && st.finishRecap.id === entryKey ? st.finishRecap : null;
-  const entryHint = !st.mood && !st.rpe ? 'Pick a mood and how hard it felt.' : !st.mood ? 'Pick a mood.' : !st.rpe ? 'Pick how hard it felt.' : '';
+  const entryHint = !st.mood ? 'Pick a mood.' : '';
   const unloggedItem = (x) => ({
       // The day in two short lines: weekday, then the date (with its month when it isn't this month's).
       dayTop: DOW3[new Date(Y, x.m, x.d).getDay()],
@@ -139,7 +139,7 @@ export function diaryVals(ctx: Ctx) {
           ? 'Mark all ' + plural((ctx.EXV[entrySession.av.exKey] || []).length, 'exercise') + ' done (' +
             ctx.doneCountAt(entrySession.av) + ' ticked so far)'
           : 'Mark this workout done',
-    canSaveEntry: !!st.mood && !!st.rpe,
+    canSaveEntry: !!st.mood,
     saveEntryHint: entryHint,
     entryNote: st.entryNote == null ? ENTRIES[entryKey]?.note || '' : st.entryNote,
     setEntryNote: (e) => logic.s({ entryNote: e.target.value }),
@@ -300,9 +300,7 @@ export function diaryVals(ctx: Ctx) {
             (en.workout || (seedAt(en.m, en.d) || {}).name || 'Workout') +
             ', ' +
             en.mood +
-            ', effort ' +
-            en.rpe +
-            ' of 5',
+            (en.rpe ? ', effort ' + en.rpe + ' of 5' : ''),
           open: () =>
             logic.nav({
               screen: 'diary',

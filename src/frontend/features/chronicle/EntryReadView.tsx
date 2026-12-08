@@ -50,7 +50,7 @@ export function EntryReadView({ v }: { v: PlannerVals }) {
             style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginTop: 'var(--space-1)' }}
           >
             <Text variant="subheading" tone="ink">
-              {v.rpeLabel}
+              {v.rpeLabel || 'Not picked'}
             </Text>
             <StarRating readOnly value={v.rpe} />
           </div>

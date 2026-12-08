@@ -5,7 +5,7 @@
 
 import { alpha, colors } from '@moonshot/design-system/colors';
 import { DOW3 } from './constants';
-import { exLine, minText, plural } from './helpers';
+import { dayAbbr, exLine, minText, plural } from './helpers';
 import { blockWorkouts, daysOf, programEquipment, programWeeks, trainingDays, type SharedProgram, type SharedWorkout } from './sharedProgram';
 
 const PAGE = { w: 612, h: 792, margin: 48 };
@@ -19,7 +19,6 @@ const safe = (s: string) =>
 
 const kindOf = (w: SharedWorkout) =>
   [w.warmup ? 'Warm-up' : '', w.kind === 'ride' ? (w.ride?.run ? 'Run/Walk' : 'Cycling') : w.stretch ? 'Stretching' : w.yoga ? 'Yoga' : 'Lifting'].filter(Boolean).join(' · ');
-const dayName = (d: number) => DOW3[d].charAt(0) + DOW3[d].slice(1).toLowerCase();
 
 /** The PDF's bytes, for a program called `name`. */
 export async function programPdf(name: string, program: SharedProgram): Promise<Uint8Array> {
@@ -128,7 +127,7 @@ export async function programPdf(name: string, program: SharedProgram): Promise<
       const w = program.workouts[ix];
       room(40);
       write(w.name, { font: bold, size: 12, gap: 0 });
-      write([daysOf(b, ix).map(dayName).join(', '), kindOf(w), '~' + minText(w.minutes)].join('  ·  '), { size: 9, color: muted, gap: 4 });
+      write([daysOf(b, ix).map(dayAbbr).join(', '), kindOf(w), '~' + minText(w.minutes)].join('  ·  '), { size: 9, color: muted, gap: 4 });
       if (w.kind === 'ride' && w.ride)
         write([w.ride.dist ? w.ride.dist + ' mi' : '', w.ride.elev ? w.ride.elev + ' ft' : '', w.ride.zone].filter(Boolean).join('  ·  '), { size: 10, x: PAGE.margin + 12, gap: 2 });
       // Its exercises as two columns: the name, then sets, weight and rest.

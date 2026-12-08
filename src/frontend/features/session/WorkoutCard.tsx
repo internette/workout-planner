@@ -2,7 +2,7 @@ import type { ChangeEvent, CSSProperties } from 'react';
 import { Button } from '@moonshot/design-system/buttons';
 import { Callout } from '@moonshot/design-system/callout';
 import { Card } from '@moonshot/design-system/card';
-import { Pencil, Repeat } from '@moonshot/design-system/icons';
+import { Check, Pencil, Repeat } from '@moonshot/design-system/icons';
 import { Stepper } from '@moonshot/design-system/stepper';
 import { Text } from '@moonshot/design-system/typography';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
@@ -34,11 +34,11 @@ export function WorkoutCard({ v }: { v: PlannerVals }) {
       {progress ? (
         <SessionProgress bare label={v.progLabel} pct={v.progPct ?? 0} allDone={!!v.allDone} note={v.progNote ?? ''}>
           {cue ? (
-            <div
-              aria-hidden="true"
-              style={{ marginTop: 'var(--space-4)', padding: 'var(--space-2) var(--space-3)', borderRadius: 'var(--radius-md)', background: 'var(--color-pink)', color: 'var(--color-surface)', fontFamily: 'var(--font-heading)', fontWeight: 'var(--font-weight-semibold)' }}
-            >
-              {cue.label}
+            // The design system's notice, hidden from screen readers (the page's announcement says it).
+            <div aria-hidden="true" style={{ marginTop: 'var(--space-4)' }}>
+              <Callout tone="success" icon={<Check color="var(--color-pink-deep)" strokeWidth={2.4} size={16} />}>
+                {cue.label}
+              </Callout>
             </div>
           ) : null}
           {v.holdShown ? (
@@ -228,6 +228,10 @@ function HoldSection({ v }: { v: PlannerVals }) {
         <Text variant="body" tone="muted" as="div" style={{ marginTop: 'var(--space-1)' }}>
           {v.holdLine}
         </Text>
+        {/* A quiet way out before the time starts. */}
+        <Button type="neutral" ghost size="sm" onClick={v.holdCancel} style={{ marginTop: 'var(--space-3)' }}>
+          Cancel
+        </Button>
       </section>
     );
   return (

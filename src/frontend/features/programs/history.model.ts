@@ -1,7 +1,7 @@
 // Programs on the Profile: the one running (or the last one run), the list of every program run, and each run's page,
 // with the program as it was when it ran. From there it can be shared, or added to the person's programs again.
 import { DOW3, DOWFULL, MON3 } from '@/frontend/shared/constants';
-import { exLine, isoOf, minText, noticePatch, plural } from '@/frontend/shared/helpers';
+import { exLine, isoOf, minText, noticePatch, plural, dayAbbr } from '@/frontend/shared/helpers';
 import { iconSvg } from '@/frontend/shared/icons';
 import { runPlace, runWeeks } from '@/frontend/shared/programs';
 import { blockWorkouts, daysOf, programWeeks, trainingDays, type SharedProgram } from '@/frontend/shared/sharedProgram';
@@ -101,7 +101,7 @@ export function historyVals(ctx: Ctx) {
           done,
           total,
           pct: total ? Math.round((done / total) * 100) : 0,
-          next: next ? 'Sessions done · next: ' + next.av.name + ', ' + DOW3[fromIso(next.iso).getDay()].charAt(0) + DOW3[fromIso(next.iso).getDay()].slice(1).toLowerCase() + ' ' + shortDate(next.iso) : 'Sessions done',
+          next: next ? 'Sessions done · next: ' + next.av.name + ', ' + dayAbbr(fromIso(next.iso).getDay()) + ' ' + shortDate(next.iso) : 'Sessions done',
           count: runs.length,
           openAll,
         };
@@ -219,7 +219,7 @@ export function historyVals(ctx: Ctx) {
                   key,
                   name: w.name,
                   meta: [
-                    daysOf(b, ix).map((d) => DOW3[d].charAt(0) + DOW3[d].slice(1).toLowerCase()).join(', '),
+                    daysOf(b, ix).map((d) => dayAbbr(d)).join(', '),
                     w.kind === 'ride' ? '' : plural(w.exercises.length, 'exercise'),
                     '~' + minText(w.minutes),
                   ]

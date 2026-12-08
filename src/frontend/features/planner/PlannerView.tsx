@@ -8,6 +8,7 @@ import { SaveErrorBanner } from '@/frontend/features/planner/SaveErrorBanner';
 import { SyncBanner } from '@/frontend/features/planner/SyncBanner';
 import { Sidebar } from '@/frontend/features/planner/Sidebar';
 import { TabBar } from '@/frontend/features/planner/TabBar';
+import { LiveBar } from '@/frontend/features/planner/LiveBar';
 import { SignOutDialog } from '@/frontend/features/profile/SignOutDialog';
 import { RanksDialog } from '@/frontend/features/progress/RanksDialog';
 import { SaveScopeDialog } from '@/frontend/features/spellbook/SaveScopeDialog';
@@ -65,6 +66,7 @@ export function PlannerView({ v }: { v: PlannerVals }) {
         >
           <Sidebar v={v} />
           <main style={{ flex: '1 1 560px', minWidth: '0' }}>
+            <LiveBar v={v} />
             {v.saveError ? <SaveErrorBanner v={v} /> : null}
             {v.syncNote ? <SyncBanner v={v} /> : null}
             {v.notice ? <NoticeBanner v={v} /> : null}

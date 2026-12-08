@@ -230,7 +230,8 @@ export async function loadModel(today: Date): Promise<Model> {
       m: hit.m,
       d: hit.d,
       mood: (r.mood.charAt(0).toUpperCase() + r.mood.slice(1)) as Mood,
-      rpe: r.rpe ?? 3,
+      // Effort is optional: 0 when it wasn't picked.
+      rpe: r.rpe ?? 0,
       // Entries saved before empty notes were allowed hold this placeholder as their note.
       note: r.notes === 'No notes for this one.' ? '' : r.notes || '',
       workout: av.name,

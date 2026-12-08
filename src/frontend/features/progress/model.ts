@@ -1,7 +1,7 @@
 import { DOW3, DOWFULL, MON3, MONTHS, RANKS } from '@/frontend/shared/constants';
 import { bossName, bossRank } from '../boss/bosses';
 import { displayName } from '@/shared/auth';
-import { plural, questSeed } from '@/frontend/shared/helpers';
+import { plural, questSeed, dayAbbr } from '@/frontend/shared/helpers';
 import type { Ctx } from '../planner/store/types';
 import { MOOD_COLORS, MOODS } from '@moonshot/design-system/icons';
 import { iconSvg } from '@/frontend/shared/icons';
@@ -175,7 +175,7 @@ export function progressVals(ctx: Ctx) {
         const someDone = list.some((av) => ['Done', 'Partly done'].includes(ctx.sessionStatus(relM(dt), dt.getDate(), av)));
         const dot: DayStatus = dayComplete[k] ? 'done' : back === 0 ? 'planned' : someDone ? 'partly' : 'missed';
         out.unshift({
-          day: DOW3[dt.getDay()].charAt(0) + DOW3[dt.getDay()].slice(1).toLowerCase(),
+          day: dayAbbr(dt.getDay()),
           num: dt.getDate(),
           dot,
           today: back === 0,
