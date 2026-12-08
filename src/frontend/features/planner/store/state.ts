@@ -279,6 +279,8 @@ export interface PlannerState {
   addNote?: { key: string; text: string } | null;
   /** Just taken out of the workout being edited, with what to put back on "Undo". */
   undoRemove?: { key: string; text: string; prev: Pick<PlannerState, 'extra' | 'removed'> } | null;
+  /** A whole exercise just ticked off or unticked on a session's page (its sets logged or cleared), with "Undo". */
+  tickUndo?: { key: string; text: string; prev: Pick<PlannerState, 'done' | 'setsDone' | 'setLog'> } | null;
   /** Exercises done on each side whose two sides are set separately ("Same for both sides" off), by list key | name. */
   sideSplit?: Record<string, boolean> | null;
   // The new-exercise form (shared with the Spellbook's; see shared/exerciseDraft.ts)

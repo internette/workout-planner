@@ -5,8 +5,9 @@ import { t } from '@/frontend/features/planner/viewHelpers';
 import { Card } from '@moonshot/design-system/card';
 import { Text } from '@moonshot/design-system/typography';
 import { Chip, ChipGroup } from '@moonshot/design-system/chip';
-import { Button, Pressable } from '@moonshot/design-system/buttons';
-import { Calendar, ChevronDown, ChevronRight, Clock, Pencil, Repeat } from '@moonshot/design-system/icons';
+import { Button, IconButton, Pressable } from '@moonshot/design-system/buttons';
+import { Callout } from '@moonshot/design-system/callout';
+import { Calendar, ChevronDown, ChevronRight, Clock, Close, Pencil, Repeat } from '@moonshot/design-system/icons';
 import { Popover } from '@moonshot/design-system/popover';
 import { Dialog } from '@moonshot/design-system/dialog';
 import { TextField } from '@moonshot/design-system/text-field';
@@ -160,14 +161,14 @@ export function SessionScreen({ v }: { v: PlannerVals }) {
         ))}
       </ChipGroup>
       <NeedsLine text={v.needs} />
-      {v.isFuture ? (
+      {v.isFuture || v.isMissed ? (
         <Card style={{ marginTop: 'var(--space-4)', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-3)' }}>
           <div style={{ flex: '1 1 180px', minWidth: 0 }}>
             <Text variant="micro" tone="slate" as="div">
-              Coming up
+              {v.isMissed ? 'Missed' : 'Coming up'}
             </Text>
             <Text variant="body" tone="ink" as="p" style={{ margin: 'var(--space-1) 0 0' }}>
-              {v.futureNote} Doing it now? Move it to today.
+              {v.isMissed ? v.missedNote : v.futureNote} Doing it now? Move it to today.
             </Text>
           </div>
           <Button type="primary" size="md" onClick={v.doItToday}>
@@ -206,6 +207,25 @@ export function SessionScreen({ v }: { v: PlannerVals }) {
       ) : null}
       {v.dayIsRide ? <RideSessionCard v={v} /> : null}
       {v.dayIsRide && v.mwShow ? <MoonwalkCard v={v} /> : null}
+      {/* A whole exercise just ticked off or unticked: what happened to its sets, with a way to put them back. */}
+      {v.dayIsLift && v.tickUndoNote ? (
+        <Callout
+          tone="success"
+          action={
+            <span style={{ display: 'flex', gap: 'var(--space-1)' }}>
+              <Button type="secondary" ghost size="sm" onClick={v.undoTick}>
+                Undo
+              </Button>
+              <IconButton label="Dismiss" size="md" onClick={v.dismissTickUndo}>
+                <Close color="var(--color-muted)" strokeWidth={2.2} size={14} />
+              </IconButton>
+            </span>
+          }
+          style={{ marginTop: 'var(--space-4)' }}
+        >
+          {v.tickUndoNote}
+        </Callout>
+      ) : null}
       {v.dayIsLift ? (
         <div
           style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', marginTop: 'var(--space-4)' }}

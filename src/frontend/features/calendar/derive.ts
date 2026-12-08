@@ -1,6 +1,6 @@
 import { typeLabelOf } from '@/frontend/components/KindTag';
 import { DOW1, DOW3, MON3, MONTHS, ACCENT } from '@/frontend/shared/constants';
-import { longDay, mod12, monthPatch } from '@/frontend/shared/helpers';
+import { longDay, mod12, monthPatch, newWorkoutPatch } from '@/frontend/shared/helpers';
 import { iconSvg, typeIcon } from '@/frontend/shared/icons';
 import { programPlace } from '@/frontend/shared/programs';
 import type { EntriesCtx } from '../planner/store/types';
@@ -103,14 +103,25 @@ export function calendarStage(ctx: EntriesCtx) {
         labelTone: today0 ? 'accent' : 'muted',
         today: today0,
         dayLabel: DOW3[d.getDay()] + ' ' + d.getDate(),
+        // Today or ahead: "Add" puts a workout on that day, with the same picker as the Day view's Add workout.
+        past: relM(d) * 100 + d.getDate() < TK,
+        add:
+          relM(d) * 100 + d.getDate() < TK
+            ? null
+            : () =>
+                logic.nav(
+                  newWorkoutPatch({ newFrom: 'calendar', schedule: true, arsenalPick: null, ...monthPatch(relM(d)), day: d.getDate() }),
+                ),
+        addAria: 'Add workout on ' + longDay(d),
       }];
     }
     return list.map((a, ix) => weekRow(d, a, ix));
   });
-  // Rest days back to back share one line ("THU 15 – SAT 17"); today stays its own.
+  // Rest days gone by, back to back, share one line ("THU 15 – SAT 17"); today and the days ahead each keep their own,
+  // with its "Add".
   const weekRows = dayRows.reduce<any[]>((rows, r) => {
     const last = rows[rows.length - 1];
-    if (r.isRest && !r.today && last?.isRest && !last.today) {
+    if (r.isRest && r.past && last?.isRest && last.past) {
       last.label = (last.first ?? last.label) + ' – ' + r.dayLabel;
       last.first = last.first ?? last.dayLabel;
       last.days = (last.days ?? 1) + 1;

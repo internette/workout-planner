@@ -474,7 +474,8 @@ export function workoutVals(ctx: Ctx) {
               : ride ? 'Start ' + rideWordOf(ride) : 'Start workout',
       cta: run(logged || complete ? 'goDiary' : isPastDay || isFutureDay ? 'goDetail' : 'startWorkout'),
       // A day ahead opens its session; moving it to today is the smaller choice under that.
-      doToday: !logged && !complete && isFutureDay ? () => doToday(av) : null,
+      // Missed (a day gone by, nothing done or timed) too: done today instead, the more common case.
+      doToday: !logged && !complete && (isFutureDay || (isPastDay && !timer && doneN === 0)) ? () => doToday(av) : null,
       // With the clock going it carries on; with only ticks, the clock starts from zero and the ticks stay.
       restartLabel: 'Start over',
       // Paused, carrying on starts the clock again, so it says so.
@@ -556,6 +557,10 @@ export function workoutVals(ctx: Ctx) {
   })();
   return {
     setNow,
+    // A whole exercise just ticked off or unticked here: what happened to its sets, with "Undo".
+    tickUndoNote: st.tickUndo && st.tickUndo.key === listKey && st.screen === 'detail' ? st.tickUndo.text : '',
+    undoTick: () => setsFor(ctx).undoTick(),
+    dismissTickUndo: () => logic.s({ tickUndo: null }),
     backToDay: () => askThenGo(() => logic.back()),
     goDetail,
     timerLabel: formatElapsed(timerElapsedSec),
@@ -567,6 +572,9 @@ export function workoutVals(ctx: Ctx) {
     showTimer: !isFutureDay && (!!timerState || (!doneSel && !finished && !isPastDay)),
     isFuture: isFutureDay && !!selAct && !doneSel,
     futureNote: 'Planned for ' + DOWFULL[selDate.getDay()] + ', ' + monDay(selDate) + '.',
+    // A day gone by with nothing done: missed, and it can be done today instead.
+    isMissed: isPastDay && !!selAct && !doneSel && !hasProgress && !finished,
+    missedNote: 'Missed on ' + DOWFULL[selDate.getDay()] + ', ' + monDay(selDate) + '.',
     // The session's day on its own line under the title: "Saturday, Dec 5", with "Today" or how far off it is.
     sessionDay: (() => {
       const away = Math.round((new Date(Y, mi, selDay).getTime() - new Date(Y, TODAY_M, TODAY_D).getTime()) / 86400000);

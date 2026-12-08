@@ -1,10 +1,11 @@
-import { exLine, formatElapsed, idOf, isTimed, splitSetsReps } from '@/frontend/shared/helpers';
+import { exLine, formatElapsed, idOf, isTimed, plural, splitSetsReps } from '@/frontend/shared/helpers';
 import type { Ctx } from '../planner/store/types';
 import type { PlannerState } from '../planner/store/state';
 import type { Entry, Exercise, LoggedSet, SetLog } from '@/frontend/data/plannerData';
 import { weightStep, stepWeight } from '@/frontend/shared/weightSteps';
 import { offPlan, planSet, setLabel, startSet as startFrom, typedSet } from './setLog';
 import { countAt } from './clock';
+import { pairName, splitSide } from '@/frontend/shared/sides';
 
 // Sets, and the rest between them. Each "Done set" counts one; the last of an exercise's sets ticks it off, the same
 // as its tick does. After a set, that exercise's rest counts down (unless nothing is left to do), with the next set
@@ -62,9 +63,17 @@ export function setsFor(ctx: Ctx) {
   const draftStr = (n: number | null) => (n == null ? '' : String(n));
   // The exercise just done carries on until its sets are done, then one already started, before the first still to
   // do in the list.
+  // A side's pair (Left and Right of one exercise) goes back and forth: the side with fewer sets done is next, Left
+  // when they're even, so it runs Left 1, Right 1, Left 2, Right 2.
   const nextIn = (list: Exercise[], done: string[], sets: Record<string, number>, after?: string): NextSet | null => {
     const left = list.filter((x) => done.indexOf(x.name) === -1);
-    const e = left.find((x) => x.name === after) || left.find((x) => (sets[x.name] || 0) > 0) || left[0];
+    const first = left.find((x) => x.name === after) || left.find((x) => (sets[x.name] || 0) > 0) || left[0];
+    const pair = first ? pairName(first.name) : null;
+    const e = first
+      ? left
+          .filter((x) => x.name === first.name || x.name === pair)
+          .sort((p, q) => (sets[p.name] || 0) - (sets[q.name] || 0) || (splitSide(p.name).side === 'Left' ? -1 : 1))[0]
+      : undefined;
     if (!e) return null;
     const of = setsIn(e);
     const set = Math.min(of, (sets[e.name] || 0) + 1);
@@ -128,7 +137,7 @@ export function setsFor(ctx: Ctx) {
     const of = setsIn(e);
     const count = Math.min(of, setsDoneOf(id, name) + 1);
     const sets = Object.assign({}, (st.setsDone || {})[id], { [name]: count });
-    const patch: Partial<PlannerState> = { setsDone: Object.assign({}, st.setsDone, { [id]: sets }), hold: null };
+    const patch: Partial<PlannerState> = { setsDone: Object.assign({}, st.setsDone, { [id]: sets }), hold: null, tickUndo: null };
     const now = Date.now();
     const clock = (st.workoutTimer || {})[id];
     if (!clock || !clock.runningSince)
@@ -150,7 +159,9 @@ export function setsFor(ctx: Ctx) {
     if (ticked) patch.done = Object.assign({}, st.done, { [id]: names });
     const next = nextIn(list, names, sets, name);
     const rest = restIn(e);
-    patch.rest = next && rest > 0 ? { id, after: name, endsAt: now + rest * 1000, total: rest } : null;
+    // Straight on to the other side of the same set (Left 1, then Right 1); the rest comes after the pair.
+    const toOtherSide = !!next && next.e.name === pairName(name) && (sets[next.e.name] || 0) < count;
+    patch.rest = next && rest > 0 && !toOtherSide ? { id, after: name, endsAt: now + rest * 1000, total: rest } : null;
     patch.announce =
       (ticked ? name + ' done. ' + names.length + ' of ' + list.length + ' exercises done.' : 'Set ' + count + ' of ' + of + ' done.') +
       (patch.rest ? ' Rest ' + rest + ' seconds.' : '');
@@ -158,6 +169,79 @@ export function setsFor(ctx: Ctx) {
     // A set that doesn't tick its exercise off is saved too, once its weight and reps can be.
     if (ticked || (log && logic.model.setLogReady))
       logic.saveTicks(id, names, names.length === list.length || actualMinutes(at.av) > 0, log);
+  };
+
+  /** What to put back on "Undo" after a whole exercise is ticked off or unticked. */
+  const undoPrev = (): NonNullable<PlannerState['tickUndo']>['prev'] => ({ done: st.done, setsDone: st.setsDone, setLog: st.setLog });
+  const completedOf = (at: { av: Entry }, names: string[], list: Exercise[]) => names.length === list.length || actualMinutes(at.av) > 0;
+
+  /** Ticks a whole exercise off: the sets still to do are logged as they'd go (as the last one done, else the plan),
+   * the same as "Done set" for each. Says so, with "Undo". */
+  const completeAll = (id: string, name: string) => {
+    const at = entry(id);
+    if (!at || at.av.ride) return;
+    const list = exercisesOf(at.av);
+    const e = list.find((x) => x.name === name);
+    const done = (st.done || {})[id] || [];
+    if (!e || done.indexOf(name) !== -1) return;
+    const of = setsIn(e);
+    const had = Math.min(of, setsDoneOf(id, name));
+    const names = done.concat([name]);
+    const patch: Partial<PlannerState> = {
+      done: Object.assign({}, st.done, { [id]: names }),
+      setsDone: Object.assign({}, st.setsDone, { [id]: Object.assign({}, (st.setsDone || {})[id], { [name]: of }) }),
+    };
+    let log: SetLog | undefined;
+    let what = '';
+    if (!timeIn(e)) {
+      const start = startOf(id, e);
+      const prior = logOf(id, name).slice(0, had);
+      log = Object.assign({}, (st.setLog || {})[id], { [name]: prior.concat(Array.from({ length: of - had }, () => start)) });
+      patch.setLog = Object.assign({}, st.setLog, { [id]: log });
+      what = setLabel(start);
+    }
+    if (st.setDraft && st.setDraft.id === id && st.setDraft.name === name) patch.setDraft = null;
+    if (st.hold && st.hold.id === id && st.hold.name === name) patch.hold = null;
+    if (st.rest && st.rest.id === id && st.rest.after === name) patch.rest = null;
+    const n = of - had;
+    const text =
+      n > 0 ? 'Logged ' + plural(n, 'set') + ' of ' + name + (what ? ' at ' + what : '') + '.' : name + ' marked done.';
+    patch.tickUndo = { key: id, text, prev: undoPrev() };
+    patch.announce = text + ' ' + names.length + ' of ' + list.length + ' exercises done.';
+    logic.s(patch);
+    logic.saveTicks(id, names, completedOf(at, names, list), log);
+  };
+
+  /** Unticks an exercise: its sets start again from the first, and what they were logged as goes too. Says so, with
+   * "Undo" to put them back. */
+  const clearAll = (id: string, name: string) => {
+    const at = entry(id);
+    if (!at || at.av.ride) return;
+    const list = exercisesOf(at.av);
+    const done = (st.done || {})[id] || [];
+    const names = done.filter((x) => x !== name);
+    const logged = logOf(id, name).length;
+    const { [name]: _cleared, ...logLeft } = (st.setLog || {})[id] || {};
+    const text = logged > 0 ? 'Cleared ' + plural(logged, 'set') + ' of ' + name + '.' : name + ' unmarked.';
+    logic.s({
+      done: Object.assign({}, st.done, { [id]: names }),
+      setsDone: Object.assign({}, st.setsDone, { [id]: Object.assign({}, (st.setsDone || {})[id], { [name]: 0 }) }),
+      setLog: Object.assign({}, st.setLog, { [id]: logLeft }),
+      tickUndo: logged > 0 || setsDoneOf(id, name) > 0 ? { key: id, text, prev: undoPrev() } : null,
+      announce: text + ' ' + names.length + ' of ' + list.length + ' done.',
+    });
+    logic.saveTicks(id, names, completedOf(at, names, list), logLeft);
+  };
+
+  /** Puts a session's ticks, sets and log back as they were before the last whole-exercise tick or untick. */
+  const undoTick = () => {
+    const u = logic.state.tickUndo;
+    if (!u) return;
+    const at = entry(u.key);
+    logic.s({ ...u.prev, tickUndo: null, announce: 'Put back.' });
+    if (!at) return;
+    const names = (u.prev.done || {})[u.key] || [];
+    logic.saveTicks(u.key, names, completedOf(at, names, exercisesOf(at.av)), (u.prev.setLog || {})[u.key] || {});
   };
 
   /** Opens the next set of an exercise to change its weight or reps, starting from where it would be logged. */
@@ -214,6 +298,9 @@ export function setsFor(ctx: Ctx) {
     setsDoneOf,
     nextSet,
     completeSet,
+    completeAll,
+    clearAll,
+    undoTick,
     startSet,
     logOf,
     startOf,
