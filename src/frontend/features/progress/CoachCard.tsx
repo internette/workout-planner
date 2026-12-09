@@ -15,7 +15,9 @@ import type { PlannerVals } from '@/frontend/features/planner/store/types';
 // coach is off, not set up, or for someone it isn't turned on for, the card isn't shown at all.
 // Make this change opens a sheet with the before and after (each week's, when the plan steps up week by week, as
 // every week moves by the same step) and which upcoming workouts it changes; one more tap saves
-// it, and Undo puts them back. A swap opens the next workout with that exercise instead, where Edit is.
+// it, and Undo puts them back (kept with the check-in on this device, so it lasts the week). Each suggestion's change
+// is worked out when the card shows, so a button is only offered where it does something. A swap opens the next
+// workout with that exercise in Edit, with the coach's pick searched for.
 
 type Kind = 'heavier' | 'lighter' | 'more_reps' | 'longer_hold' | 'move_day' | 'swap' | 'keep';
 type Change = {
@@ -82,7 +84,7 @@ type Step = { from: string; to: string; before: string; after: string };
 type Plan =
   | { kind: 'exercise'; exercise: string; before: string; after: string; by: string; steps: Step[]; plan: { entryId: string; patch: db.ExercisePatch }[]; undo: { entryId: string; patch: db.ExercisePatch }[]; count: number; dates: string[]; workouts: string[] }
   | { kind: 'move'; workout: string; entryId: string; from: string; to: string }
-  | { kind: 'none'; why: string };
+  | { kind: 'none'; why: string; short: string };
 
 const setsOf = (text: string) => {
   const h = text.match(/^(\d+)\s*[×x]\s*(\d+)\s*sec/i);
@@ -164,13 +166,13 @@ function stepText(kind: Kind, d: Delta): string {
 async function planFor(s: Suggestion, today: string): Promise<Plan> {
   if (s.kind === 'move_day') {
     const c = s.change;
-    if (!s.workout || !c?.from_date || !c.to_date) return { kind: 'none', why: 'The coach didn’t say which day to move.' };
-    if (c.to_date < today) return { kind: 'none', why: 'That day has already passed.' };
+    if (!s.workout || !c?.from_date || !c.to_date) return { kind: 'none', why: 'The coach didn’t say which day to move.', short: 'No day to move' };
+    if (c.to_date < today) return { kind: 'none', why: 'That day has already passed.', short: 'That day has passed' };
     const hit = await db.sessionOn(s.workout, c.from_date);
-    if (!hit) return { kind: 'none', why: `There’s no ${s.workout} left to move on that day.` };
+    if (!hit) return { kind: 'none', why: `There’s no ${s.workout} left to move on that day.`, short: 'Nothing left to move that day' };
     return { kind: 'move', workout: s.workout, entryId: hit.entryId, from: c.from_date, to: c.to_date };
   }
-  if (!s.exercise) return { kind: 'none', why: 'The coach didn’t say which exercise.' };
+  if (!s.exercise) return { kind: 'none', why: 'The coach didn’t say which exercise.', short: 'No exercise named' };
   const hits = await db.upcomingWithExercise(s.exercise, today, s.workout);
   // The step is measured from the next session the suggestion applies to.
   let delta: Delta | null = null;
@@ -178,8 +180,9 @@ async function planFor(s: Suggestion, today: string): Promise<Plan> {
     delta = deltaFor(s, h.exercise);
     if (delta) break;
   }
+  if (!hits.length) return { kind: 'none', why: `${s.exercise} isn’t in any of your upcoming workouts.`, short: 'Not in your upcoming workouts' };
   if (!delta || !rightWay(s.kind, delta))
-    return { kind: 'none', why: `None of your upcoming workouts would change: ${s.exercise} is already there, or isn’t planned.` };
+    return { kind: 'none', why: `Your upcoming workouts already have ${s.exercise} there.`, short: 'Already in your plan' };
   const plan: { entryId: string; patch: db.ExercisePatch }[] = [];
   const undo: { entryId: string; patch: db.ExercisePatch }[] = [];
   const steps: Step[] = [];
@@ -196,7 +199,7 @@ async function planFor(s: Suggestion, today: string): Promise<Plan> {
     if (last && last.before === p.before && last.after === p.after) last.to = h.date;
     else if (!(last && last.to === h.date && last.before === p.before)) steps.push({ from: h.date, to: h.date, before: p.before, after: p.after });
   }
-  if (!plan.length) return { kind: 'none', why: `None of your upcoming workouts would change: ${s.exercise} is already there, or isn’t planned.` };
+  if (!plan.length) return { kind: 'none', why: `Your upcoming workouts already have ${s.exercise} there.`, short: 'Already in your plan' };
   return {
     kind: 'exercise',
     exercise: s.exercise,
@@ -217,18 +220,26 @@ const dayText = (iso: string, weekday = false) => {
   return new Date(y, m - 1, d).toLocaleDateString(undefined, { ...(weekday ? { weekday: 'short' as const } : {}), month: 'short', day: 'numeric' });
 };
 const plural = (n: number, one: string) => n + ' ' + one + (n === 1 ? '' : 's');
+/** The card's button for a change that does something: what one more tap on the sheet will do. */
+const buttonFor = (p: Plan) => (p.kind === 'move' ? 'Move to ' + dayText(p.to, true) : p.kind === 'exercise' ? 'Change ' + plural(p.count, 'workout') : '');
 
-// Changes made from this week's check-in, on this device: what the suggestion now says it did.
+// Changes made from this week's check-in, on this device: what the suggestion now says it did, and what Undo needs to
+// put it back, so Undo is still there after leaving Progress and coming back. (Saved before Undo was kept: text only.)
+type UndoData =
+  | { kind: 'exercise'; exercise: string; patches: { entryId: string; patch: db.ExercisePatch }[] }
+  | { kind: 'move'; entryId: string; from: string };
+type Applied = { text: string; undo?: UndoData };
 const appliedKey = (weekStart: string) => 'moonshot.coach.applied.' + weekStart;
-function readApplied(weekStart: string): Record<number, string> {
+function readApplied(weekStart: string): Record<number, Applied> {
   try {
     const raw = localStorage.getItem(appliedKey(weekStart));
-    return raw ? (JSON.parse(raw) as Record<number, string>) : {};
+    const got = raw ? (JSON.parse(raw) as Record<number, string | Applied>) : {};
+    return Object.fromEntries(Object.entries(got).map(([k, a]) => [k, typeof a === 'string' ? { text: a } : a]));
   } catch {
     return {};
   }
 }
-function writeApplied(weekStart: string, applied: Record<number, string>) {
+function writeApplied(weekStart: string, applied: Record<number, Applied>) {
   try {
     localStorage.setItem(appliedKey(weekStart), JSON.stringify(applied));
   } catch {
@@ -251,9 +262,14 @@ export function CoachCard({ v, style }: { v: PlannerVals; style?: CSSProperties 
   const [asking, setAsking] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [hidden, setHidden] = useState<number[]>([]);
-  const [applied, setApplied] = useState<Record<number, string>>({});
-  const [undos, setUndos] = useState<Record<number, () => Promise<unknown>>>({});
+  const [applied, setApplied] = useState<Record<number, Applied>>({});
+  // What each suggestion would change, worked out as soon as the check-in is shown (and again after any change), so a
+  // button is only offered where it does something, with the count on it.
+  const [plans, setPlans] = useState<Record<number, Plan>>({});
+  const [planRun, setPlanRun] = useState(0);
   const [sheet, setSheet] = useState<{ i: number; s: Suggestion; plan: Plan | null } | null>(null);
+  // Refresh after changes were made from this check-in: asked first, since the new one replaces it.
+  const [refreshAsk, setRefreshAsk] = useState(false);
   const [saving, setSaving] = useState(false);
   const [sheetProblem, setSheetProblem] = useState<string | null>(null);
 
@@ -275,6 +291,23 @@ export function CoachCard({ v, style }: { v: PlannerVals; style?: CSSProperties 
     };
   }, []);
 
+  const current = reply?.checkIn ?? null;
+  useEffect(() => {
+    if (!current) return;
+    let live = true;
+    const today = isoOf(new Date());
+    setPlans({});
+    current.suggestions.forEach((s, i) => {
+      if (!CHANGES.includes(s.kind)) return;
+      planFor(s, today)
+        .catch((): Plan => ({ kind: 'none', why: 'Your workouts couldn’t be read just now. Try again in a moment.', short: 'Couldn’t check your plan' }))
+        .then((plan) => live && setPlans((old) => ({ ...old, [i]: plan })));
+    });
+    return () => {
+      live = false;
+    };
+  }, [current, planRun]);
+
   const ask = useCallback(async () => {
     setAsking(true);
     setProblem(null);
@@ -290,7 +323,6 @@ export function CoachCard({ v, style }: { v: PlannerVals; style?: CSSProperties 
         setHidden(readHidden(r.checkIn.weekStart));
         // A fresh check-in has new suggestions: what was changed from the last one no longer lines up.
         setApplied({});
-        setUndos({});
         writeApplied(r.checkIn.weekStart, {});
       } else {
         setProblem(PROBLEMS[r.state] ?? PROBLEMS.error);
@@ -314,27 +346,27 @@ export function CoachCard({ v, style }: { v: PlannerVals; style?: CSSProperties 
     writeHidden(check.weekStart, next);
   };
 
-  const markApplied = (i: number, text: string | null, undo?: () => Promise<unknown>) => {
+  const markApplied = (i: number, a: Applied | null) => {
     if (!check) return;
     const next = { ...applied };
-    if (text) next[i] = text;
+    if (a) next[i] = a;
     else delete next[i];
     setApplied(next);
     writeApplied(check.weekStart, next);
-    setUndos((u) => {
-      const n = { ...u };
-      if (undo) n[i] = undo;
-      else delete n[i];
-      return n;
-    });
   };
 
+  // The sheet opens on the plan already worked out for the card.
   const openSheet = (i: number, s: Suggestion) => {
-    setSheet({ i, s, plan: null });
+    setSheet({ i, s, plan: plans[i] ?? null });
     setSheetProblem(null);
-    planFor(s, isoOf(new Date()))
-      .then((plan) => setSheet((cur) => (cur && cur.i === i ? { ...cur, plan } : cur)))
-      .catch(() => setSheet((cur) => (cur && cur.i === i ? { ...cur, plan: { kind: 'none', why: 'Your workouts couldn’t be read just now. Try again in a moment.' } } : cur)));
+  };
+
+  // A swap: the next workout with that exercise, opened in Edit with the coach's pick searched for.
+  const canSwap = (s: Suggestion) => !!s.exercise && v.coachCanOpen(s.exercise);
+
+  const refresh = () => {
+    if (Object.keys(applied).length) setRefreshAsk(true);
+    else ask();
   };
 
   const confirm = async () => {
@@ -345,33 +377,40 @@ export function CoachCard({ v, style }: { v: PlannerVals; style?: CSSProperties 
     setSheetProblem(null);
     let done: boolean;
     let text: string;
-    let undo: () => Promise<unknown>;
+    let undo: UndoData;
     if (p.kind === 'exercise') {
       done = await v.coachSave(() => db.patchSessions(p.exercise, p.plan, today));
       text =
         p.steps.length > 1
           ? `${sheet.s.kind === 'lighter' ? 'Down' : 'Up'} ${p.by} in ${plural(p.count, 'workout')}`
           : `Changed to ${p.after} in ${plural(p.count, 'workout')}`;
-      undo = () => v.coachSave(() => db.patchSessions(p.exercise, p.undo, isoOf(new Date())));
+      undo = { kind: 'exercise', exercise: p.exercise, patches: p.undo };
     } else {
       done = await v.coachSave(() => db.moveSession(p.entryId, p.to));
       text = `Moved to ${dayText(p.to, true)}`;
-      undo = () => v.coachSave(() => db.moveSession(p.entryId, p.from));
+      undo = { kind: 'move', entryId: p.entryId, from: p.from };
     }
     setSaving(false);
     if (!done) {
       setSheetProblem('That didn’t save. Check your connection and try again.');
       return;
     }
-    markApplied(sheet.i, text, undo);
+    markApplied(sheet.i, { text, undo });
     setSheet(null);
+    setPlanRun((n) => n + 1);
   };
 
   const undoChange = async (i: number) => {
-    const u = undos[i];
+    const u = applied[i]?.undo;
     if (!u) return;
+    const before = applied[i];
     markApplied(i, null);
-    await u();
+    const done = await v.coachSave(() =>
+      u.kind === 'exercise' ? db.patchSessions(u.exercise, u.patches, isoOf(new Date())) : db.moveSession(u.entryId, u.from),
+    );
+    // Not saved: the change is still there, and so is its Undo.
+    if (!done) markApplied(i, before);
+    setPlanRun((n) => n + 1);
   };
 
   const p = sheet?.plan ?? null;
@@ -427,9 +466,9 @@ export function CoachCard({ v, style }: { v: PlannerVals; style?: CSSProperties 
                           <span aria-hidden="true" style={{ width: '22px', height: '22px', borderRadius: 'var(--radius-full)', background: 'var(--color-pink)', display: 'grid', placeItems: 'center' }}>
                             <Check color="var(--color-surface)" size={13} strokeWidth={2.8} />
                           </span>
-                          {applied[i]}
+                          {applied[i].text}
                         </span>
-                        {undos[i] ? (
+                        {applied[i].undo ? (
                           <Button type="neutral" ghost size="sm" onClick={() => undoChange(i)}>
                             Undo
                           </Button>
@@ -438,13 +477,29 @@ export function CoachCard({ v, style }: { v: PlannerVals; style?: CSSProperties 
                     ) : s.kind !== 'keep' ? (
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
                         {CHANGES.includes(s.kind) ? (
-                          <Button type="primary" size="sm" onClick={() => openSheet(i, s)}>
-                            Make this change
-                          </Button>
-                        ) : s.kind === 'swap' && s.exercise ? (
-                          <Button type="primary" size="sm" onClick={() => v.coachOpenExercise(s.exercise as string)}>
-                            Open workout
-                          </Button>
+                          !plans[i] ? (
+                            <Button type="primary" size="sm" disabled>
+                              Make this change
+                            </Button>
+                          ) : plans[i].kind === 'none' ? (
+                            <Text variant="body" tone="muted" style={{ alignSelf: 'center', marginRight: 'var(--space-2)' }}>
+                              {(plans[i] as { short: string }).short}
+                            </Text>
+                          ) : (
+                            <Button type="primary" size="sm" onClick={() => openSheet(i, s)}>
+                              {buttonFor(plans[i])}
+                            </Button>
+                          )
+                        ) : s.kind === 'swap' ? (
+                          canSwap(s) ? (
+                            <Button type="primary" size="sm" onClick={() => v.coachOpenExercise(s.exercise as string, s.change?.new_exercise ?? null)}>
+                              {s.change?.new_exercise ? 'Swap in Edit' : 'Open in Edit'}
+                            </Button>
+                          ) : (
+                            <Text variant="body" tone="muted" style={{ alignSelf: 'center', marginRight: 'var(--space-2)' }}>
+                              Not in your upcoming workouts
+                            </Text>
+                          )
                         ) : null}
                         <Button type="neutral" ghost size="sm" onClick={() => notNow(i)}>
                           Not now
@@ -472,7 +527,7 @@ export function CoachCard({ v, style }: { v: PlannerVals; style?: CSSProperties 
 
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--space-2) var(--space-3)', marginTop: 'var(--space-4)' }}>
         {check ? (
-          <Button type="neutral" ghost size="sm" onClick={ask} disabled={asking || left < 1}>
+          <Button type="neutral" ghost size="sm" onClick={refresh} disabled={asking || left < 1}>
             {asking ? 'Checking in…' : 'Refresh'}
           </Button>
         ) : (
@@ -484,6 +539,34 @@ export function CoachCard({ v, style }: { v: PlannerVals; style?: CSSProperties 
           {left < 1 ? 'No coach requests left today' : `${left} coach ${left === 1 ? 'request' : 'requests'} left today`}
         </Text>
       </div>
+
+      <Dialog
+        open={refreshAsk}
+        onClose={() => setRefreshAsk(false)}
+        title="Get a new check-in?"
+        actions={
+          <>
+            <Button type="neutral" ghost size="md" onClick={() => setRefreshAsk(false)}>
+              Cancel
+            </Button>
+            <Button
+              type="primary"
+              size="md"
+              onClick={() => {
+                setRefreshAsk(false);
+                ask();
+              }}
+            >
+              Get a new one
+            </Button>
+          </>
+        }
+      >
+        <Text variant="body" as="p" tone="slate" style={{ margin: 'var(--space-3) 0 0' }}>
+          You made {plural(Object.keys(applied).length, 'change')} from this check-in. A new one replaces it and uses one of
+          today’s coach requests. Your changes stay in your plan, but you won’t be able to undo them from here.
+        </Text>
+      </Dialog>
 
       <Dialog
         open={!!sheet}

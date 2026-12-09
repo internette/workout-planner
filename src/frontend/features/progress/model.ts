@@ -64,6 +64,14 @@ export function progressVals(ctx: Ctx) {
         .find(Boolean);
     return hit && hit.id ? hit.id : null;
   };
+  // The next session from today on, not done, with this exercise: where a coach swap is made.
+  const coachNext = (exercise: string) => {
+    const key = (n: string) => splitSide(n).base.trim().toLowerCase();
+    const today = isoOf(new Date());
+    return (logic.model?.entries ?? []).find(
+      (x) => x.iso >= today && x.av.s !== 'c' && (logic.model?.EXV[x.av.exKey] ?? []).some((e) => key(e.name) === key(exercise)),
+    );
+  };
   // A week by its dates: "Sep 20–26", or "Aug 30 – Sep 5" across a month.
   const weekRange = (b) =>
     b.start.getMonth() === b.end.getMonth()
@@ -315,17 +323,23 @@ export function progressVals(ctx: Ctx) {
     openMonth: () =>
       logic.openDay(TODAY_M, TODAY_D, 'Month'),
     openChronicle: () => logic.nav({ screen: 'diaryList' }),
-    // The weekly coach check-in: a change it suggests is saved like any other write (the plan reloads after), and a
-    // swap opens the next upcoming session with that exercise, where Edit is.
+    // The weekly coach check-in: a change it suggests is saved like any other write (the plan reloads after). A swap
+    // opens the next upcoming session with that exercise in Edit, with "Add exercise" open and the coach's pick
+    // searched for, so the new one is a tap away (the old one is removed from its row as usual).
     coachSave: (write: () => Promise<unknown>) => logic.save(write),
-    coachOpenExercise: (exercise: string): boolean => {
-      const key = (n: string) => splitSide(n).base.trim().toLowerCase();
-      const today = isoOf(new Date());
-      const hit = (logic.model?.entries ?? []).find(
-        (x) => x.iso >= today && x.av.s !== 'c' && (logic.model?.EXV[x.av.exKey] ?? []).some((e) => key(e.name) === key(exercise)),
-      );
+    coachCanOpen: (exercise: string): boolean => !!coachNext(exercise),
+    coachOpenExercise: (exercise: string, pick?: string | null): boolean => {
+      const hit = coachNext(exercise);
       if (!hit) return false;
       logic.openSession(hit.m, hit.d, hit.av.id, { seg: 'Day', monthOpen: false });
+      logic.nav({
+        screen: 'edit',
+        editing: true,
+        creating: false,
+        editKey: hit.m + '-' + hit.d,
+        editId: hit.av.id,
+        ...(pick ? { addOpen: true, addMode: 'lib', pickQ: pick, pickAll: true, addNote: null } : {}),
+      });
       return true;
     },
     hasNext: !!nextUp,
