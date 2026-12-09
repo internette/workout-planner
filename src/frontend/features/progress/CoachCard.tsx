@@ -13,7 +13,8 @@ import type { PlannerVals } from '@/frontend/features/planner/store/types';
 // Progress: the weekly coach check-in. Claude looks over the last four weeks and suggests what to change; the server
 // (/api/coach) keeps each week's check-in, so opening Progress again shows it without asking Claude again. When the
 // coach is off, not set up, or for someone it isn't turned on for, the card isn't shown at all.
-// Make this change opens a sheet with the before and after and which upcoming workouts it changes; one more tap saves
+// Make this change opens a sheet with the before and after (each week's, when the plan steps up week by week, as
+// every week moves by the same step) and which upcoming workouts it changes; one more tap saves
 // it, and Undo puts them back. A swap opens the next workout with that exercise instead, where Edit is.
 
 type Kind = 'heavier' | 'lighter' | 'more_reps' | 'longer_hold' | 'move_day' | 'swap' | 'keep';
@@ -73,9 +74,13 @@ const checkedOn = (iso: string) => {
   return isNaN(dt.getTime()) ? '' : 'Checked in ' + dt.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
 };
 
-// What Make this change will do, worked out from the upcoming workouts before anything is saved.
+// What Make this change will do, worked out from the upcoming workouts before anything is saved. An exercise change
+// moves every upcoming session by the same step, measured from the next one: a plan that rises week by week keeps
+// rising (40, 45, 50 with "go to 45" becomes 45, 50, 55), so no later week ever goes the wrong way. `steps` lists each
+// run of sessions with the same before and after, in date order, for the sheet.
+type Step = { from: string; to: string; before: string; after: string };
 type Plan =
-  | { kind: 'exercise'; exercise: string; before: string; after: string; plan: { entryId: string; patch: db.ExercisePatch }[]; undo: { entryId: string; patch: db.ExercisePatch }[]; count: number; dates: string[]; workouts: string[] }
+  | { kind: 'exercise'; exercise: string; before: string; after: string; by: string; steps: Step[]; plan: { entryId: string; patch: db.ExercisePatch }[]; undo: { entryId: string; patch: db.ExercisePatch }[]; count: number; dates: string[]; workouts: string[] }
   | { kind: 'move'; workout: string; entryId: string; from: string; to: string }
   | { kind: 'none'; why: string };
 
@@ -85,29 +90,75 @@ const setsOf = (text: string) => {
   const m = text.match(/^(\d+)\s*[×x]\s*(\d+)/);
   return m ? { sets: Number(m[1]), reps: Number(m[2]) as number | null, hold: null as number | null } : null;
 };
+const lbOf = (weight: string) => (/^\d/.test(weight || '') ? parseFloat(weight) : null);
+const round = (n: number) => Math.round(n * 10) / 10;
 
-/** The new value of one exercise for this suggestion, or null where it doesn't apply (a band, a timed hold for reps). */
-function patchFor(s: Suggestion, ex: db.Exercise): { patch: db.ExercisePatch; before: string; after: string } | null {
+/** How far the suggestion moves things, measured from the next session's exercise; null where it doesn't apply. */
+type Delta = { w?: number; sets?: number; reps?: number; hold?: number };
+function deltaFor(s: Suggestion, ex: db.Exercise): Delta | null {
   const c = s.change;
   if (!c) return null;
   if (s.kind === 'heavier' || s.kind === 'lighter') {
-    if (c.weight_lb == null || !/^\d/.test(ex.weight || '')) return null;
-    const after = c.weight_lb + ' lb';
+    const w = lbOf(ex.weight);
+    if (c.weight_lb == null || w == null) return null;
+    return { w: round(c.weight_lb - w) };
+  }
+  const cur = setsOf(ex.sets || '');
+  if (!cur) return null;
+  const sets = c.sets != null ? c.sets - cur.sets : 0;
+  if (s.kind === 'more_reps') {
+    if (cur.hold != null || cur.reps == null || (c.reps == null && c.sets == null)) return null;
+    return { sets, reps: c.reps != null ? c.reps - cur.reps : 0 };
+  }
+  if (s.kind === 'longer_hold') {
+    if (cur.hold == null || c.hold_seconds == null) return null;
+    return { sets, hold: c.hold_seconds - cur.hold };
+  }
+  return null;
+}
+
+/** Whether the step goes the way the suggestion says (a "go heavier" that would lower things is no change). */
+function rightWay(kind: Kind, d: Delta): boolean {
+  if (kind === 'heavier') return (d.w ?? 0) > 0;
+  if (kind === 'lighter') return (d.w ?? 0) < 0;
+  if (kind === 'more_reps') return (d.reps ?? 0) >= 0 && (d.sets ?? 0) >= 0 && ((d.reps ?? 0) > 0 || (d.sets ?? 0) > 0);
+  if (kind === 'longer_hold') return (d.hold ?? 0) > 0 && (d.sets ?? 0) >= 0;
+  return false;
+}
+
+/** One session's exercise moved by the step, or null where it doesn't apply (a band, a timed hold for reps). */
+function applyDelta(kind: Kind, d: Delta, ex: db.Exercise): { patch: db.ExercisePatch; before: string; after: string } | null {
+  if (kind === 'heavier' || kind === 'lighter') {
+    const w = lbOf(ex.weight);
+    if (w == null) return null;
+    const after = Math.max(0, round(w + (d.w ?? 0))) + ' lb';
     return { patch: { weight: after }, before: ex.weight, after };
   }
   const cur = setsOf(ex.sets || '');
   if (!cur) return null;
-  if (s.kind === 'more_reps') {
-    if (cur.hold != null || (c.reps == null && c.sets == null)) return null;
-    const after = (c.sets ?? cur.sets) + ' × ' + (c.reps ?? cur.reps);
+  const sets = Math.max(1, cur.sets + (d.sets ?? 0));
+  if (kind === 'more_reps') {
+    if (cur.hold != null || cur.reps == null) return null;
+    const after = sets + ' × ' + Math.max(1, cur.reps + (d.reps ?? 0));
     return { patch: { sets: after }, before: ex.sets, after };
   }
-  if (s.kind === 'longer_hold') {
-    if (cur.hold == null || c.hold_seconds == null) return null;
-    const after = (c.sets ?? cur.sets) + ' × ' + c.hold_seconds + ' sec';
+  if (kind === 'longer_hold') {
+    if (cur.hold == null) return null;
+    const after = sets + ' × ' + Math.max(5, cur.hold + (d.hold ?? 0)) + ' sec';
     return { patch: { sets: after }, before: ex.sets, after };
   }
   return null;
+}
+
+/** The step in words, for the sheet and the card: "5 lb", "2 reps", "1 set and 2 reps", "15 sec". */
+function stepText(kind: Kind, d: Delta): string {
+  const n = (x: number, one: string) => Math.abs(x) + ' ' + one + (Math.abs(x) === 1 ? '' : 's');
+  if (kind === 'heavier' || kind === 'lighter') return Math.abs(d.w ?? 0) + ' lb';
+  const parts: string[] = [];
+  if (d.sets) parts.push(n(d.sets, 'set'));
+  if (kind === 'more_reps' && d.reps) parts.push(n(d.reps, 'rep'));
+  if (kind === 'longer_hold' && d.hold) parts.push(Math.abs(d.hold) + ' sec');
+  return parts.join(' and ');
 }
 
 async function planFor(s: Suggestion, today: string): Promise<Plan> {
@@ -121,25 +172,44 @@ async function planFor(s: Suggestion, today: string): Promise<Plan> {
   }
   if (!s.exercise) return { kind: 'none', why: 'The coach didn’t say which exercise.' };
   const hits = await db.upcomingWithExercise(s.exercise, today, s.workout);
+  // The step is measured from the next session the suggestion applies to.
+  let delta: Delta | null = null;
+  for (const h of hits) {
+    delta = deltaFor(s, h.exercise);
+    if (delta) break;
+  }
+  if (!delta || !rightWay(s.kind, delta))
+    return { kind: 'none', why: `None of your upcoming workouts would change: ${s.exercise} is already there, or isn’t planned.` };
   const plan: { entryId: string; patch: db.ExercisePatch }[] = [];
   const undo: { entryId: string; patch: db.ExercisePatch }[] = [];
-  const befores = new Set<string>();
-  let after = '';
+  const steps: Step[] = [];
   const dates = new Set<string>();
   const workouts = new Set<string>();
   for (const h of hits) {
-    const p = patchFor(s, h.exercise);
+    const p = applyDelta(s.kind, delta, h.exercise);
     if (!p || p.before === p.after) continue;
     plan.push({ entryId: h.entryId, patch: p.patch });
     undo.push({ entryId: h.entryId, patch: 'weight' in p.patch ? { weight: h.exercise.weight } : { sets: h.exercise.sets } });
-    befores.add(p.before);
-    after = p.after;
     dates.add(h.date);
     workouts.add(h.workoutName);
+    const last = steps[steps.length - 1];
+    if (last && last.before === p.before && last.after === p.after) last.to = h.date;
+    else if (!(last && last.to === h.date && last.before === p.before)) steps.push({ from: h.date, to: h.date, before: p.before, after: p.after });
   }
   if (!plan.length) return { kind: 'none', why: `None of your upcoming workouts would change: ${s.exercise} is already there, or isn’t planned.` };
-  const before = befores.size === 1 ? [...befores][0] : 'Varies';
-  return { kind: 'exercise', exercise: s.exercise, before, after, plan, undo, count: new Set(plan.map((x) => x.entryId)).size, dates: [...dates].sort(), workouts: [...workouts] };
+  return {
+    kind: 'exercise',
+    exercise: s.exercise,
+    before: steps[0].before,
+    after: steps[0].after,
+    by: stepText(s.kind, delta),
+    steps,
+    plan,
+    undo,
+    count: new Set(plan.map((x) => x.entryId)).size,
+    dates: [...dates].sort(),
+    workouts: [...workouts],
+  };
 }
 
 const dayText = (iso: string, weekday = false) => {
@@ -278,7 +348,10 @@ export function CoachCard({ v, style }: { v: PlannerVals; style?: CSSProperties 
     let undo: () => Promise<unknown>;
     if (p.kind === 'exercise') {
       done = await v.coachSave(() => db.patchSessions(p.exercise, p.plan, today));
-      text = `Changed to ${p.after} in ${plural(p.count, 'workout')}`;
+      text =
+        p.steps.length > 1
+          ? `${sheet.s.kind === 'lighter' ? 'Down' : 'Up'} ${p.by} in ${plural(p.count, 'workout')}`
+          : `Changed to ${p.after} in ${plural(p.count, 'workout')}`;
       undo = () => v.coachSave(() => db.patchSessions(p.exercise, p.undo, isoOf(new Date())));
     } else {
       done = await v.coachSave(() => db.moveSession(p.entryId, p.to));
@@ -445,7 +518,7 @@ export function CoachCard({ v, style }: { v: PlannerVals; style?: CSSProperties 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', gap: 'var(--space-2)', background: 'var(--color-mist)', borderRadius: 'var(--radius-md)', padding: 'var(--space-3)', textAlign: 'center' }}>
                 <span>
                   <Text variant="micro" as="span" tone="muted" style={{ display: 'block' }}>
-                    Now
+                    {p.kind === 'exercise' && p.steps.length > 1 ? 'Next workout' : 'Now'}
                   </Text>
                   <Text variant="heading" as="span" tone="muted" style={{ display: 'block' }}>
                     {p.kind === 'move' ? dayText(p.from, true) : p.before}
@@ -461,6 +534,31 @@ export function CoachCard({ v, style }: { v: PlannerVals; style?: CSSProperties 
                   </Text>
                 </span>
               </div>
+              {p.kind === 'exercise' && p.steps.length > 1 ? (
+                // The plan changes week by week: each run of sessions with its own before and after, so it's clear
+                // every week moves by the same step and none goes the other way.
+                <div>
+                  <Text variant="body" as="p" weight="semibold" tone="ink" style={{ margin: 0 }}>
+                    {sheet?.s.kind === 'lighter' ? 'Every week goes down ' : 'Every week goes up '}
+                    {p.by}, so your plan keeps its steps:
+                  </Text>
+                  <ul style={{ listStyle: 'none', margin: 'var(--space-2) 0 0', padding: 0 }}>
+                    {p.steps.map((st, k) => (
+                      <li
+                        key={k}
+                        style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 'var(--space-1) var(--space-3)', padding: 'var(--space-2) 0', borderTop: k ? '1px solid var(--color-line)' : undefined }}
+                      >
+                        <Text variant="body" tone="slate">
+                          {st.from === st.to ? dayText(st.from, true) : dayText(st.from) + ' to ' + dayText(st.to)}
+                        </Text>
+                        <Text variant="body" tone="ink" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                          {st.before} → <b>{st.after}</b>
+                        </Text>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
               <Text variant="body" as="p" tone="slate" style={{ margin: 0 }}>
                 {p.kind === 'move'
                   ? 'Only this one workout moves. The rest of your plan stays where it is.'
