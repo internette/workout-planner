@@ -297,7 +297,7 @@ export function workoutVals(ctx: Ctx) {
             entryNote: null,
           });
         // A ride comes back from the reload marked done, so it isn't set here.
-        return { finish: null, workoutTimer: timers, ...(pouch ? { pouch, moonwalk: dropTrack(logic, id) } : {}), ...(now.rest && now.rest.id === id ? { rest: null } : {}), ...(now.hold && now.hold.id === id ? { hold: null } : {}), ...(celebrate ? {} : noticePatch(
+        return { finish: null, workoutTimer: timers, ...(fin.didIt ? { tickUndo: null } : {}), ...(pouch ? { pouch, moonwalk: dropTrack(logic, id) } : {}), ...(now.rest && now.rest.id === id ? { rest: null } : {}), ...(now.hold && now.hold.id === id ? { hold: null } : {}), ...(celebrate ? {} : noticePatch(
           fin.correcting ? 'Time changed to ' + minText(finMinutes) + '.' : minText(finMinutes) + ' recorded.',
           'detail',
         )) };
@@ -599,12 +599,35 @@ export function workoutVals(ctx: Ctx) {
     // What kind of workout it is, above its name: "Lifting", "Warm-up · Stretching".
     eTypeLabel: selAct ? typeLabelOf(selAct) : '',
     doItToday: () => doToday(selAct),
+    // A missed workout that was done after all: every set logged as planned, then the Finish sheet, its time the
+    // workout's planned length. Cancel there takes the sets back off.
+    didIt: () => {
+      if (!selAct) return;
+      setsFor(ctx).completeEvery(idOf(selAct));
+      openFinish();
+      const f = logic.state.finish;
+      if (!f) return;
+      // "~45 min", "1 h 15 min".
+      const time = String(selAct.time || '');
+      const h = time.match(/(\d+)\s*h/);
+      const mm = time.match(/(\d+)\s*min/);
+      const planned = selRide ? 0 : (h ? Number(h[1]) * 60 : 0) + (mm ? Number(mm[1]) : 0);
+      logic.s({
+        finish: {
+          ...f,
+          didIt: !selRide,
+          ...(planned > 0 && !f.hrs && !f.mins
+            ? { hrs: planned >= 60 ? String(Math.floor(planned / 60)) : '', mins: String(planned % 60), planned: true }
+            : {}),
+        },
+      });
+    },
     canFinish: !!timerState && !!selAct,
     openFinish,
     finishOpen: !!fin,
     finishTitle: fin && fin.correcting ? 'Change your time' : 'Workout done',
     // Correcting a recorded time is a plain edit: Cancel and Save. Finishing is "Keep going" and Save.
-    finishCancelLabel: fin && fin.correcting ? 'Cancel' : 'Keep going',
+    finishCancelLabel: fin && (fin.correcting || fin.didIt) ? 'Cancel' : 'Keep going',
     finishSaveLabel: 'Save',
     // Finishing (not correcting) is the Finish sheet: the recap, the time in a line, and how it felt.
     finishSheet: !!fin && !fin.correcting,
@@ -612,7 +635,7 @@ export function workoutVals(ctx: Ctx) {
     finishBest: recap ? recap.best : '',
     // The time as one line until it's opened to change; a ride's always open, with its distance and climb.
     finishEditTime: !!fin && (fin.correcting || fin.ride || !!fin.editTime || finMinutes <= 0),
-    finishTimeLine: fin && finMinutes > 0 ? 'Took ' + minText(finMinutes) : '',
+    finishTimeLine: fin && finMinutes > 0 ? 'Took ' + minText(finMinutes) + (fin.planned ? ' (planned)' : '') : '',
     openFinishTime: () => patchFinish({ editTime: true }),
     // Already written about (finished, reopened, finished again): no second entry is offered.
     finishAskFeel: !!fin && !fin.correcting && !!selAct && !DIARY[idOf(selAct)],
@@ -670,6 +693,8 @@ export function workoutVals(ctx: Ctx) {
     cancelFinish: () => {
       const wasRunning = !!(fin && fin.wasRunning);
       logic.s({ finish: null });
+      // "I did it", then Cancel: the sets it logged come back off.
+      if (fin && fin.didIt) return setsFor(ctx).undoTick();
       if (wasRunning && timerState && !timerState.runningSince) resumeTimer();
     },
     // "Took 35 min" on a finished session: tap to correct it.

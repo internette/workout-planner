@@ -1505,9 +1505,9 @@ export function editVals(ctx: Ctx) {
           const announce = e.name + (nowDone ? ' marked done' : ' unmarked') + '. ' + names.length + ' of ' + tot + ' done.';
           // In the editor, ticks are saved with the rest of the edit, so Cancel and "Discard" leave them as they were.
           if (st.screen === 'edit') return logic.s({ editDone: names, announce });
-          // On a session's page: ticked off today, its sets still to do are logged as they'd go; unticked, its logged
-          // sets go. Either way it says so, with "Undo".
-          if (st.screen === 'detail' && !creating && nowDone && mi * 100 + selDay === ctx.TK) return sets.completeAll(listKey, e.name);
+          // On a session's page: ticked off today or on a day gone by, its sets still to do are logged as they'd go;
+          // unticked, its logged sets go. Either way it says so, with "Undo".
+          if (st.screen === 'detail' && !creating && nowDone && mi * 100 + selDay <= ctx.TK) return sets.completeAll(listKey, e.name);
           if (st.screen === 'detail' && !creating && !nowDone) return sets.clearAll(listKey, e.name);
           // On the session page a tick counts at once. A finished session stays completed while ticks change;
           // otherwise it's done once all are ticked.

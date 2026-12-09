@@ -174,12 +174,24 @@ export function SessionScreen({ v }: { v: PlannerVals }) {
               {v.isMissed ? 'Missed' : 'Coming up'}
             </Text>
             <Text variant="body" tone="ink" as="p" style={{ margin: 'var(--space-1) 0 0' }}>
-              {v.isMissed ? v.missedNote : v.futureNote} Doing it now? Move it to today.
+              {v.isMissed ? v.missedNote : v.futureNote + ' Doing it now? Move it to today.'}
             </Text>
           </div>
-          <Button type="primary" size="md" onClick={v.doItToday}>
-            Do it today
-          </Button>
+          {v.isMissed ? (
+            // Done after all, just not logged: "I did it" logs it as planned. Doing it today instead is the other choice.
+            <div style={{ flex: '1 1 100%', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+              <Button type="primary" size="lg" fullWidth onClick={v.didIt}>
+                I did it
+              </Button>
+              <Button type="secondary" size="md" fullWidth onClick={v.doItToday}>
+                Do it today instead
+              </Button>
+            </div>
+          ) : (
+            <Button type="primary" size="md" onClick={v.doItToday}>
+              Do it today
+            </Button>
+          )}
         </Card>
       ) : null}
       {/* The clock, and for a lift its progress, sets and rest (nothing to tick off before its day). Under way, it's
