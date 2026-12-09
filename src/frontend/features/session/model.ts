@@ -1,3 +1,4 @@
+import { exerciseIdByName as exerciseIdOf } from '@/frontend/features/spellbook/exerciseId';
 import { typeLabelOf } from '@/frontend/components/KindTag';
 import { programPlace } from '@/frontend/shared/programs';
 import { DOWFULL } from '@/frontend/shared/constants';
@@ -550,6 +551,11 @@ export function workoutVals(ctx: Ctx) {
       pips: Array.from({ length: n.of }, (_, i) => i < n.set - 1),
       // The sets logged for it in the latest session before this one: "Last time, Nov 28: 45 × 8, 45 × 8, 40 × 6".
       lastTime: lastTimeLine(logic.model.entries, st.setLog, listKey, n.e.name, isoOf(new Date())),
+      // Tapped, "Last time" opens the exercise's page with its History (the live bar comes back here).
+      openHistory: (() => {
+        const xid = exerciseIdOf(logic.model, ctx.EX, n.e.name);
+        return xid ? () => logic.nav({ screen: 'exercise', exerciseId: xid, historyAll: false }) : null;
+      })(),
       onDone: going && !time ? () => sets.completeSet(listKey, n.e.name) : undefined,
       onStart: going && time ? () => sets.startSet(listKey, n.e.name) : undefined,
       startAria: 'Start: ' + n.e.name + (n.of > 1 ? ', set ' + n.set + ' of ' + n.of : '') + ', ' + time + ' seconds',

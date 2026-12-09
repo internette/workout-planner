@@ -52,15 +52,29 @@ export function SessionExerciseRow({ exercise }: { exercise: any }) {
       {past && past.isOpen ? (
         <div style={{ flex: '1 1 100%' }}>
           <div className={logStyles.rows}>
+            {/* A set at a time: its name, then its weight and reps a row each, at the full 44px size (side by side they
+                didn't fit a phone). */}
             {past.rows.map((r: any, i: number) => (
-              <div key={i} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-2) var(--space-3)' }}>
-                <Text variant="body" tone="slate" style={{ flex: '0 0 auto', minWidth: '44px' }}>
+              <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', paddingTop: i ? 'var(--space-3)' : 0, borderTop: i ? '1px solid var(--color-line)' : undefined }}>
+                <Text variant="body" weight="semibold" tone="ink">
                   {r.label}
                 </Text>
-                <span style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)', justifyContent: 'flex-end' }}>
-                  {r.weight ? <PastStepper f={r.weight} unit="lb" inputMode="decimal" /> : null}
-                  {r.reps ? <PastStepper f={r.reps} inputMode="numeric" /> : null}
-                </span>
+                {r.weight ? (
+                  <div className={logStyles.row}>
+                    <Text variant="body" tone="slate">
+                      Weight
+                    </Text>
+                    <PastStepper f={r.weight} unit="lb" inputMode="decimal" />
+                  </div>
+                ) : null}
+                {r.reps ? (
+                  <div className={logStyles.row}>
+                    <Text variant="body" tone="slate">
+                      Reps
+                    </Text>
+                    <PastStepper f={r.reps} inputMode="numeric" />
+                  </div>
+                ) : null}
               </div>
             ))}
           </div>
@@ -82,7 +96,6 @@ export function SessionExerciseRow({ exercise }: { exercise: any }) {
 function PastStepper({ f, unit, inputMode }: { f: any; unit?: string; inputMode: 'decimal' | 'numeric' }) {
   return (
     <Stepper
-      size="sm"
       value={f.value}
       onChange={f.onChange}
       onLess={f.less}

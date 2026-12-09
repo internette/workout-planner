@@ -6,6 +6,7 @@ import type { Ctx } from '../planner/store/types';
 import { MOOD_COLORS, MOODS } from '@moonshot/design-system/icons';
 import { iconSvg } from '@/frontend/shared/icons';
 import { splitSide } from '@/frontend/shared/sides';
+import { exerciseIdByName as exerciseIdOf } from '@/frontend/features/spellbook/exerciseId';
 import type { DayStatus } from '@/frontend/components/StatusDot';
 
 // Progress and profile: streaks, weekly chart, records, XP and the rank ladder.
@@ -53,17 +54,7 @@ export function progressVals(ctx: Ctx) {
     bossFight,
   } = ctx;
   // An exercise's page by its name (either side counting): in your exercises, the built-ins, then your workouts.
-  const exerciseIdByName = (name: string): string | null => {
-    const key = splitSide(name).base.trim().toLowerCase();
-    const same = (e: { name: string }) => e.name.trim().toLowerCase() === key;
-    const hit =
-      logic.model.library.find(same) ||
-      logic.model.builtins.find(same) ||
-      Object.keys(ctx.EX)
-        .map((w) => (ctx.EX[w] || []).find(same))
-        .find(Boolean);
-    return hit && hit.id ? hit.id : null;
-  };
+  const exerciseIdByName = (name: string) => exerciseIdOf(logic.model, ctx.EX, name);
   // The next session from today on, not done, with this exercise: where a coach swap is made.
   const coachNext = (exercise: string) => {
     const key = (n: string) => splitSide(n).base.trim().toLowerCase();

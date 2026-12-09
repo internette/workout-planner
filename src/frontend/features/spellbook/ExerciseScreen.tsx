@@ -111,12 +111,24 @@ function HistoryCard({ h }: { h: History }) {
     <Card style={{ marginTop: 'var(--space-5)' }}>
       <SectionLabel label="History" aside={h.best} />
       {pts.length > 1 ? (
+        // The line, with its highest and lowest weight beside it, so it reads as pounds and not just a shape.
+        <div style={{ display: 'grid', gridTemplateColumns: 'auto minmax(0, 1fr)', gap: 'var(--space-2)', marginTop: 'var(--space-3)' }}>
+          <div aria-hidden="true" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '56px', textAlign: 'right' }}>
+            <Text variant="small" tone="muted" style={{ fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>
+              {hi} lb
+            </Text>
+            {hi !== lo ? (
+              <Text variant="small" tone="muted" style={{ fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>
+                {lo} lb
+              </Text>
+            ) : null}
+          </div>
         <svg
           viewBox="0 0 100 56"
           preserveAspectRatio="none"
           role="img"
           aria-label={'Heaviest set each session, from ' + pts[0] + ' to ' + pts[pts.length - 1] + ' lb'}
-          style={{ display: 'block', width: '100%', height: '56px', marginTop: 'var(--space-3)' }}
+          style={{ display: 'block', width: '100%', height: '56px' }}
         >
           <polyline
             points={pts.map((p, i) => x(i) + ',' + y(p)).join(' ')}
@@ -128,6 +140,7 @@ function HistoryCard({ h }: { h: History }) {
             vectorEffect="non-scaling-stroke"
           />
         </svg>
+        </div>
       ) : null}
       <div style={{ marginTop: 'var(--space-2)' }}>
         {h.rows.map((r, i) => (

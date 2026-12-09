@@ -373,6 +373,14 @@ export function CoachCard({ v, style }: { v: PlannerVals; style?: CSSProperties 
   // With nothing else folded away, the summary shows too: there's nothing to open.
   const showSummary = open || shown.length <= 1;
 
+  const hiddenHere = check ? hidden.filter((i) => i < check.suggestions.length).length : 0;
+  const showHidden = () => {
+    if (!check) return;
+    setHidden([]);
+    writeHidden(check.weekStart, []);
+    setOpen(true);
+  };
+
   const notNow = (i: number) => {
     if (!check) return;
     const next = [...hidden, i];
@@ -585,9 +593,18 @@ export function CoachCard({ v, style }: { v: PlannerVals; style?: CSSProperties 
             {asking ? 'Checking in…' : 'Get this week’s check-in'}
           </Button>
         )}
-        <Text variant="small" tone="muted">
-          {left < 1 ? 'No coach requests left today' : `${left} coach ${left === 1 ? 'request' : 'requests'} left today`}
-        </Text>
+        {/* Said only when it's about to matter: one left, or none. */}
+        {left <= 1 ? (
+          <Text variant="small" tone="muted">
+            {left < 1 ? 'No coach requests left today' : '1 coach request left today'}
+          </Text>
+        ) : null}
+        {/* Suggestions set aside with Not now: a way to bring them back. */}
+        {check && hiddenHere > 0 ? (
+          <Button type="neutral" ghost size="sm" onClick={showHidden} style={{ marginLeft: 'auto' }}>
+            {hiddenHere} set aside · Show
+          </Button>
+        ) : null}
       </div>
 
       <Dialog
