@@ -1,8 +1,8 @@
 import type { ChangeEvent, CSSProperties } from 'react';
-import { Button } from '@moonshot/design-system/buttons';
+import { Button, Pressable } from '@moonshot/design-system/buttons';
 import { Callout } from '@moonshot/design-system/callout';
 import { Card } from '@moonshot/design-system/card';
-import { Check, Pencil, Repeat } from '@moonshot/design-system/icons';
+import { Check, ChevronRight, Pencil, Repeat } from '@moonshot/design-system/icons';
 import { Stepper } from '@moonshot/design-system/stepper';
 import { Text } from '@moonshot/design-system/typography';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
@@ -88,7 +88,8 @@ function TimerSection({ v }: { v: PlannerVals }) {
         </div>
         <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
           <Button
-            type={v.canFinish || v.timerButtonLabel === 'Pause' ? 'secondary' : 'primary'}
+            // The set card's big button (Done set, Start set or Resume) is the one pink button when there is one.
+            type={v.canFinish || v.timerButtonLabel === 'Pause' || v.setNow?.onDone || v.setNow?.onStart || v.setNow?.onResume ? 'secondary' : 'primary'}
             size="md"
             onClick={v.timerButtonAction}
           >
@@ -129,9 +130,23 @@ function NextSet({ now }: { now: NonNullable<PlannerVals['setNow']> }) {
         ) : null}
       </span>
       {now.lastTime ? (
-        <Text variant="body" tone="muted" style={{ display: 'block', marginTop: 'var(--space-1)', fontVariantNumeric: 'tabular-nums' }}>
-          {now.lastTime}
-        </Text>
+        now.openHistory ? (
+          // Opens the exercise's History.
+          <Pressable
+            onClick={now.openHistory}
+            aria-label={now.lastTime + '. Open history'}
+            style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1)', minHeight: '44px', marginBlock: '-6px', textAlign: 'left' }}
+          >
+            <Text variant="body" tone="muted" style={{ fontVariantNumeric: 'tabular-nums' }}>
+              {now.lastTime}
+            </Text>
+            <ChevronRight color="var(--color-pink-deep)" strokeWidth={2.2} size={14} style={{ flex: 'none' }} />
+          </Pressable>
+        ) : (
+          <Text variant="body" tone="muted" style={{ display: 'block', marginTop: 'var(--space-1)', fontVariantNumeric: 'tabular-nums' }}>
+            {now.lastTime}
+          </Text>
+        )
       ) : null}
     </span>
   );

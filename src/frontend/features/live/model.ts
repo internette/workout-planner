@@ -32,9 +32,16 @@ export function liveVals(ctx: Ctx) {
   const liveActivity: LiveActivity | null = av
     ? { id: av.id, name: nameOf(av.name), clock: { elapsed: timers[av.id].elapsed, runningSince: timers[av.id].runningSince } }
     : null;
-  // Anywhere but its own page: a slim bar back to it.
+  // Anywhere but its own page: a slim bar back to it. Not on the Day view of its day either, where its own card already
+  // says it's going and has Continue, nor in its own Edit, which goes back to it with Cancel or Save.
+  const here =
+    !!liveActivity &&
+    !!x &&
+    ((st.screen === 'detail' && st.entryId === liveActivity.id) ||
+      (st.screen === 'day' && (st.seg || 'Day') === 'Day' && ctx.mi === x.m && ctx.selDay === x.d) ||
+      (st.screen === 'edit' && st.editId === liveActivity.id));
   const liveBar =
-    liveActivity && x && !(st.screen === 'detail' && st.entryId === liveActivity.id)
+    liveActivity && x && !here
       ? {
           name: liveActivity.name,
           state: liveActivity.clock.runningSince ? 'In progress' : 'Paused',
