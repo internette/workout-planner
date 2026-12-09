@@ -212,6 +212,39 @@ export function setsFor(ctx: Ctx) {
     logic.saveTicks(id, names, completedOf(at, names, list), log);
   };
 
+  /** Ticks every exercise still to do off at once, each logged as planned (as completeAll does for one): "I did it" on a
+   * workout gone by. One save, and one "Undo" that puts all of them back. Returns how many sets it logged. */
+  const completeEvery = (id: string): number => {
+    const at = entry(id);
+    if (!at || at.av.ride) return 0;
+    const list = exercisesOf(at.av);
+    const done = (st.done || {})[id] || [];
+    const names = done.slice();
+    const setsDone = Object.assign({}, (st.setsDone || {})[id]);
+    const log: SetLog = Object.assign({}, (st.setLog || {})[id]);
+    let n = 0;
+    for (const e of list) {
+      if (names.indexOf(e.name) !== -1) continue;
+      const of = setsIn(e);
+      const had = Math.min(of, setsDoneOf(id, e.name));
+      names.push(e.name);
+      setsDone[e.name] = of;
+      if (!timeIn(e)) log[e.name] = logOf(id, e.name).slice(0, had).concat(Array.from({ length: of - had }, () => startOf(id, e)));
+      n += of - had;
+    }
+    const text = 'Logged ' + plural(n, 'set') + ' as planned.';
+    logic.s({
+      done: Object.assign({}, st.done, { [id]: names }),
+      setsDone: Object.assign({}, st.setsDone, { [id]: setsDone }),
+      setLog: Object.assign({}, st.setLog, { [id]: log }),
+      pastDraft: null,
+      tickUndo: { key: id, text, prev: undoPrev() },
+      announce: text,
+    });
+    logic.saveTicks(id, names, completedOf(at, names, list), log);
+    return n;
+  };
+
   /** Unticks an exercise: its sets start again from the first, and what they were logged as goes too. Says so, with
    * "Undo" to put them back. */
   const clearAll = (id: string, name: string) => {
@@ -351,6 +384,7 @@ export function setsFor(ctx: Ctx) {
     nextSet,
     completeSet,
     completeAll,
+    completeEvery,
     pastOf,
     openPast,
     typePast,

@@ -97,6 +97,10 @@ export interface FinishState {
   rpe?: number | null;
   /** The time's hours and minutes opened to change, rather than the one line "Took 32 min". */
   editTime?: boolean;
+  /** "I did it" on a missed workout: its sets were just logged as planned, and Cancel takes them back off. */
+  didIt?: boolean;
+  /** The time is the workout's planned length, not a clock's reading: said on its line. */
+  planned?: boolean;
 }
 
 /** A workout just finished from its Finish sheet, for the celebration after it: what was done, in a line, and whether

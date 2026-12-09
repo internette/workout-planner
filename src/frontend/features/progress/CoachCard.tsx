@@ -4,7 +4,7 @@ import { Button } from '@moonshot/design-system/buttons';
 import { Callout } from '@moonshot/design-system/callout';
 import { Dialog } from '@moonshot/design-system/dialog';
 import { Card } from '@moonshot/design-system/card';
-import { Check, Moon } from '@moonshot/design-system/icons';
+import { Check, ChevronDown, Moon } from '@moonshot/design-system/icons';
 import { SectionLabel, Text } from '@moonshot/design-system/typography';
 import { isoOf } from '@/frontend/shared/helpers';
 import * as db from '@/frontend/data/plannerData';
@@ -45,6 +45,8 @@ const KINDS: Record<Kind, { label: string; color: string }> = {
 
 // The suggestions Make this change can save; a swap opens the workout instead.
 const CHANGES: Kind[] = ['heavier', 'lighter', 'more_reps', 'longer_hold', 'move_day'];
+
+const SEEN_KEY = 'moonshot.coach.seen';
 
 const PROBLEMS: Record<string, string> = {
   limit: 'You’ve used today’s coach requests. Try again tomorrow.',
@@ -270,8 +272,20 @@ export function CoachCard({ v, style }: { v: PlannerVals; style?: CSSProperties 
   const [sheet, setSheet] = useState<{ i: number; s: Suggestion; plan: Plan | null } | null>(null);
   // Refresh after changes were made from this check-in: asked first, since the new one replaces it.
   const [refreshAsk, setRefreshAsk] = useState(false);
+  // Compact: the headline and the first suggestion still to act on; the summary and the rest open in place.
+  const [open, setOpen] = useState(false);
+  // Shown last time on this device: while the check-in loads, the card holds its place so Progress doesn't jump.
+  const [seen, setSeen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [sheetProblem, setSheetProblem] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      setSeen(localStorage.getItem(SEEN_KEY) === '1');
+    } catch {
+      /* private mode */
+    }
+  }, []);
 
   useEffect(() => {
     let live = true;
@@ -280,6 +294,12 @@ export function CoachCard({ v, style }: { v: PlannerVals; style?: CSSProperties 
       .then((r) => {
         if (!live) return;
         setReply(r);
+        try {
+          if (r.state === 'ok') localStorage.setItem(SEEN_KEY, '1');
+          else localStorage.removeItem(SEEN_KEY);
+        } catch {
+          /* private mode */
+        }
         if (r.checkIn) {
           setHidden(readHidden(r.checkIn.weekStart));
           setApplied(readApplied(r.checkIn.weekStart));
@@ -334,10 +354,24 @@ export function CoachCard({ v, style }: { v: PlannerVals; style?: CSSProperties 
     setAsking(false);
   }, []);
 
-  if (!reply || reply.state !== 'ok') return null;
+  if (!reply)
+    return seen ? (
+      <Card as="section" aria-busy="true" aria-label="Weekly check-in" style={{ ...style, minHeight: '200px' }}>
+        <Text variant="body" as="p" tone="muted" style={{ margin: 0 }}>
+          Loading your check-in…
+        </Text>
+      </Card>
+    ) : null;
+  if (reply.state !== 'ok') return null;
   const check = reply.checkIn ?? null;
   const left = reply.left ?? 0;
   const shown = check ? check.suggestions.map((s, i) => ({ s, i })).filter(({ i }) => !hidden.includes(i)) : [];
+  // Folded, one suggestion: the first not yet acted on (a "keep it" needs nothing), else the first.
+  const first = shown.find(({ s, i }) => !applied[i] && s.kind !== 'keep') ?? shown[0];
+  const list = open || !first ? shown : [first];
+  const more = shown.length - list.length;
+  // With nothing else folded away, the summary shows too: there's nothing to open.
+  const showSummary = open || shown.length <= 1;
 
   const notNow = (i: number) => {
     if (!check) return;
@@ -443,12 +477,14 @@ export function CoachCard({ v, style }: { v: PlannerVals; style?: CSSProperties 
                 {check.headline}
               </Text>
             ) : null}
-            <Text variant="body" as="p" tone="ink" style={{ margin: 0 }}>
-              {check.summary}
-            </Text>
-            {shown.length ? (
+            {showSummary ? (
+              <Text variant="body" as="p" tone="ink" style={{ margin: 0 }}>
+                {check.summary}
+              </Text>
+            ) : null}
+            {list.length ? (
               <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-                {shown.map(({ s, i }) => (
+                {list.map(({ s, i }) => (
                   <li
                     key={i}
                     style={{ background: 'var(--color-mist)', borderRadius: 'var(--radius-md)', padding: 'var(--space-3)', display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}
@@ -510,11 +546,25 @@ export function CoachCard({ v, style }: { v: PlannerVals; style?: CSSProperties 
                 ))}
               </ul>
             ) : null}
+            {more > 0 || (open && shown.length > 1) ? (
+              <Button
+                type="secondary"
+                ghost
+                size="sm"
+                fullWidth
+                aria-expanded={open}
+                onClick={() => setOpen(!open)}
+                style={{ borderTop: '1px solid var(--color-line)', borderRadius: 0 }}
+              >
+                {open ? 'Show less' : more === 1 ? '1 more suggestion' : more + ' more suggestions'}
+                <ChevronDown color="var(--color-pink-deep)" strokeWidth={2.2} size={14} style={open ? { transform: 'rotate(180deg)' } : undefined} />
+              </Button>
+            ) : null}
           </>
         ) : (
           <Text variant="body" as="p" tone="slate" style={{ margin: 0 }}>
             Your coach looks over your last four weeks, set by set, and suggests what to change next week. Nothing
-            changes until you edit it yourself.
+            changes until you confirm it.
           </Text>
         )}
 
