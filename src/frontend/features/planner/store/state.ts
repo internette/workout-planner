@@ -385,6 +385,8 @@ export interface PlannerState {
   // The session ended while the page was open (see data/session), and whether its "Sign in again" dialog is showing.
   signedOut?: boolean;
   signedOutOpen?: boolean;
+  /** The header's offline pill has its panel open (what's waiting to be saved). */
+  syncPillOpen?: boolean;
   signingOut?: boolean;
 
   // Messages

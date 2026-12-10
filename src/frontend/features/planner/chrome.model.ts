@@ -73,17 +73,25 @@ export function chromeVals(ctx: Ctx) {
     dismissNotice: () => logic.s({ notice: null }),
     saveError: st.saveError || '',
     dismissError: () => logic.s({ saveError: null }),
-    // No signal: what's waiting, and the way to try again now (it also happens by itself when the connection is back).
+    // The sign-in ending, or (with a connection) a plan that couldn't be refreshed: a note at the top of the screen.
+    // No signal is the header's pill instead (syncPill).
     syncNote: st.signedOut
       ? 'Your sign-in has ended, so nothing new can be saved until you sign in again.'
-      : logic.ticksOffline
-        ? 'No connection. Your ticks are kept on this device and save when you’re back online.'
-        : logic.offlineAt != null
-          ? `No connection. This is your plan as of ${savedTime(logic.offlineAt)}; changes other than ticks need a connection.`
-          : logic.stale
-            ? 'Couldn’t refresh your plan, so what’s here may be out of date.'
-          : '',
+      : logic.stale && !logic.offline
+        ? 'Couldn’t refresh your plan, so what’s here may be out of date.'
+        : '',
     syncAction: st.signedOut ? 'Sign in' : 'Try again',
+    // No signal: "Offline · 4 waiting", and "Saved" for a moment once it's all saved. Pressing it says what's waiting.
+    syncPill: st.signedOut
+      ? null
+      : logic.offline
+        ? { tone: 'offline' as const, text: logic.waitingCount ? `Offline · ${logic.waitingCount} waiting` : 'Offline' }
+        : logic.justSaved
+          ? { tone: 'saved' as const, text: 'Saved' }
+          : null,
+    syncPillOpen: !!st.syncPillOpen,
+    setSyncPillOpen: (on: boolean) => logic.s({ syncPillOpen: on }),
+    syncDetail: syncDetail(logic),
     resync: () => (st.signedOut ? logic.s({ signedOutOpen: true }) : void logic.resync()),
     // A nav item is a link, so it can open in a new tab. A plain click goes there without a page load. `dest` is
     // which nav item this is ('day', 'arsenal', ...); if there's a workout draft in the way, the click is held and
@@ -291,6 +299,12 @@ export function chromeVals(ctx: Ctx) {
     isDiary: st.screen === 'diary',
     isDetail: st.screen === 'detail',
   };
+}
+
+// What the pill's panel says: what's waiting, by workout, and how old the plan on screen is.
+function syncDetail(logic: any): { lines: string[]; asOf: string } {
+  const lines: string[] = logic.waitingList();
+  return { lines, asOf: logic.offlineAt != null ? savedTime(logic.offlineAt) : '' };
 }
 
 // When the plan kept on this device was read: the time if it was today, otherwise the date too.

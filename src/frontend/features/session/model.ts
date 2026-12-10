@@ -276,13 +276,13 @@ export function workoutVals(ctx: Ctx) {
     logic.saveOnce(
       'finish',
       async () => {
-        await db.finishSession(id, { ride: fin.ride, minutes: finMinutes, dist: fin.dist, elev: fin.elev });
-        // An effort without a mood needs the 20261210000000_diary_mood_optional migration: until it's run, that entry
-        // isn't written, but the workout is still finished.
-        if (wrote) {
-          const save = db.saveDiary(id, { mood: fin.mood || null, rpe: fin.rpe || null, note: '' });
-          await (fin.mood ? save : save.catch(() => null));
-        }
+        // The finish and its entry wait on this device until they're saved, so a workout finished with no signal
+        // is finished all the same, and saved when the connection is back (see PlannerLogic.flushWaiting).
+        logic.queueWaiting(id, {
+          finish: { ride: fin.ride, minutes: finMinutes, dist: fin.dist, elev: fin.elev },
+          ...(wrote ? { diary: { mood: fin.mood || null, rpe: fin.rpe || null, note: '' } } : {}),
+        });
+        await logic.flushWaiting();
         // A Run/Walk or Cycling session tracked by Moonwalk opens its pouch. If that doesn't save, the session is still
         // finished, and its card offers to open the pouch again.
         return fin.ride ? openPouch(logic, id, !!ctx.bossFight).catch(() => null) : null;

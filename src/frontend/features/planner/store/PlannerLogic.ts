@@ -3,6 +3,7 @@ import { DCLogic } from './dcLogic';
 import * as db from '@/frontend/data/plannerData';
 import { isSignedOut } from '@/frontend/data/session';
 import { readPlan, savePlan } from '@/frontend/data/offlinePlan';
+import { withWaiting, type Waiting } from './waiting';
 import type { Model, SetLog } from '@/frontend/data/plannerData';
 import { HOME_OF, MONTHS } from '@/frontend/shared/constants';
 import { monthPatch, noticePatch } from '@/frontend/shared/helpers';
@@ -118,8 +119,8 @@ export class PlannerLogic extends DCLogic<PlannerState> {
       // Signed in again (in another tab, say): the note that it had ended goes.
       const back = this.state.signedOut && !isSignedOut() ? { signedOut: false, signedOutOpen: false } : {};
       this.setState({ done, rideDone: model.rideDone, setLog, workoutTimer, setsDone, ...opened, ...back, ...patch });
-      // Ticks kept from a visit that lost its connection: saved now the plan has loaded.
-      if (first && this.ticksWaiting) void this.save(() => this.flushTicks(), {}, true);
+      // Changes kept from a visit that lost its connection: saved now the plan has loaded.
+      if (first && this.waitingCount) void this.save(() => this.flushWaiting(), {}, true);
       // The "Today" shortcut: today's first session not yet done, as its card on the calendar opens it. With none left
       // today, the calendar stays on today.
       if (first && this.openToday) {
@@ -154,28 +155,41 @@ export class PlannerLogic extends DCLogic<PlannerState> {
   // How long the first load may take before the plan kept on this device is shown instead (a weak signal).
   static SAVED_AFTER_MS = 6000;
 
-  // The plan from the database, kept on this device for next time. On opening, with no connection (or one too slow
-  // to wait for), the plan kept from last time stands in, marked stale so it's read again when the connection is
-  // back; a read that comes in late still loads. Once the plan is on screen a failed reload keeps it (see load).
+  // The plan from the database, kept on this device for next time, with the changes still waiting to be saved laid
+  // over it. With no connection (or, on opening, one too slow to wait for), the plan kept from last time stands in,
+  // marked stale so it's read again when the connection is back; a read that comes in late still loads.
   private async readModel(first: boolean): Promise<{ model: Model; savedAt: number | null }> {
-    const fresh = db.fetchPlanRows();
+    // The phone knows it has no connection: not even tried (each read would only fail, after a few tries).
+    const phoneOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    const fresh = phoneOffline ? Promise.reject(new TypeError('Offline')) : db.fetchPlanRows();
     const key = this.planKey;
     void fresh.then((rows) => savePlan(key, rows), () => undefined);
-    const build = (rows: db.PlanRows, savedAt: number | null) => ({ model: db.buildModel(rows, new Date(), savedAt == null), savedAt });
-    if (!first) return build(await fresh, null);
+    const build = (rows: db.PlanRows, savedAt: number | null) => ({
+      model: db.buildModel(withWaiting(rows, this.unsaved, this.waiting), new Date(), savedAt == null),
+      savedAt,
+    });
     const kept = () => readPlan<db.PlanRows>(key);
+    // Already known to be offline (the phone says so, or the last read didn't get through): no point waiting, as the
+    // database client tries a failed read again a few times. Opening waits a few seconds; a reload, until it fails.
+    const offline = phoneOffline || this.offlineAt != null;
+    const wait = offline ? 0 : first ? PlannerLogic.SAVED_AFTER_MS : null;
     let slow: ReturnType<typeof setTimeout> | undefined;
-    // The phone already knows it's offline: no point waiting (the database client tries a failed read again a few times).
-    const wait = typeof navigator !== 'undefined' && navigator.onLine === false ? 0 : PlannerLogic.SAVED_AFTER_MS;
-    const late = new Promise<'slow'>((resolve) => (slow = setTimeout(() => resolve('slow'), wait)));
+    const late = new Promise<'slow'>((resolve) => {
+      if (wait != null) slow = setTimeout(() => resolve('slow'), wait);
+    });
     try {
       const got = await Promise.race([fresh, late]);
       if (got !== 'slow') return build(got, null);
       const saved = await kept();
       if (!saved) return build(await fresh, null);
-      // Shown from the device for now; the real plan replaces it once it arrives.
+      // Shown from the device for now; the real plan replaces it once it arrives (read again, now that the
+      // connection is known to work, so waited for).
       void fresh.then(
-        () => this.offlineAt != null && this.load(),
+        () => {
+          if (this.offlineAt == null) return;
+          this.offlineAt = null;
+          void this.resync();
+        },
         () => undefined,
       );
       return build(saved.rows, saved.at);
@@ -195,22 +209,43 @@ export class PlannerLogic extends DCLogic<PlannerState> {
   // the latest one again is always right.
   ticksKey = '';
   private unsaved: Record<string, { names: string[]; completed: boolean; log?: SetLog }> = {};
+  // The rest of a workout done with no signal, per session, kept the same way (`waitingKey`): a ride marked done or
+  // not, the finish (its time), and the Chronicle entry. Each is written whole too, so the latest one wins.
+  waitingKey = '';
+  private waiting: Record<string, Waiting> = {};
   /** Some ticks haven't been saved yet. */
   get ticksWaiting() {
     return Object.keys(this.unsaved).length > 0;
   }
-  // A save of them didn't reach the database. Until then a tick that's simply on its way isn't "waiting": every tick
-  // is unsaved for the moment its save takes, and that's no reason to say the connection is gone.
-  private ticksStuck = false;
-  /** Ticks are waiting because a save of them couldn't get through, so say so. */
-  get ticksOffline() {
-    return this.ticksStuck && this.ticksWaiting;
+  /** How many changes are waiting to be saved: a session's ticks count as one, as do its finish and its entry. */
+  get waitingCount() {
+    return (
+      Object.keys(this.unsaved).length +
+      Object.values(this.waiting).reduce((n, w) => n + (w.rideDone != null ? 1 : 0) + (w.finish ? 1 : 0) + (w.diary ? 1 : 0), 0)
+    );
   }
-  restoreTicks(key: string) {
+  // A save of them didn't reach the database. Until then a change that's simply on its way isn't "waiting": every
+  // tick is unsaved for the moment its save takes, and that's no reason to say the connection is gone.
+  private ticksStuck = false;
+  /** Changes are waiting because a save of them couldn't get through, so say so. */
+  get ticksOffline() {
+    return this.ticksStuck && this.waitingCount > 0;
+  }
+  /** No connection: the phone says so, the plan on screen is the one kept on this device, or a save couldn't get
+   * through. */
+  get offline() {
+    return (typeof navigator !== 'undefined' && navigator.onLine === false) || this.offlineAt != null || this.ticksOffline;
+  }
+  /** When the changes made offline were last all saved: the header says "Saved" for a moment. */
+  savedAt = 0;
+  restoreTicks(key: string, waitingKey: string) {
     this.ticksKey = key;
+    this.waitingKey = waitingKey;
     try {
       const kept = JSON.parse(window.localStorage.getItem(key) || 'null');
       if (kept && typeof kept === 'object') this.unsaved = kept;
+      const rest = JSON.parse(window.localStorage.getItem(waitingKey) || 'null');
+      if (rest && typeof rest === 'object') this.waiting = rest;
     } catch {
       // No storage: nothing was kept.
     }
@@ -219,22 +254,32 @@ export class PlannerLogic extends DCLogic<PlannerState> {
     try {
       if (this.ticksWaiting) window.localStorage.setItem(this.ticksKey, JSON.stringify(this.unsaved));
       else window.localStorage.removeItem(this.ticksKey);
+      if (Object.keys(this.waiting).length) window.localStorage.setItem(this.waitingKey, JSON.stringify(this.waiting));
+      else window.localStorage.removeItem(this.waitingKey);
     } catch {
       // No storage: they're kept for this visit only.
     }
+  }
+  // A change the database refused (rather than one lost on the way): saving it again won't help. It stops waiting and
+  // the error shows; the reload puts that session back to what was saved.
+  private refused(e: unknown, made: boolean) {
+    if (!made) return this.fail(e);
+    this.setState({
+      saveError:
+        'A change made offline couldn’t be saved, so it was left out. That workout may have been removed or changed on another device.',
+      ...SAVE_DIALOGS_CLOSED,
+    });
   }
   private async flushTicks() {
     for (const [id, t] of Object.entries(this.unsaved)) {
       try {
         await db.setExercisesDone(id, t.names, t.completed, this.model?.setLogReady ? t.log : undefined);
       } catch (e) {
-        // Refused by the database rather than lost on the way: saving it again won't help. It stops waiting, the error
-        // shows, and the reload puts that session's ticks back to what was saved.
         if (!unreachable(e)) {
           const { [id]: _refused, ...rest } = this.unsaved;
           this.unsaved = rest;
           this.keepTicks();
-          this.fail(e);
+          this.refused(e, this.ticksStuck);
         } else this.ticksStuck = true;
         throw e;
       }
@@ -245,7 +290,81 @@ export class PlannerLogic extends DCLogic<PlannerState> {
         this.keepTicks();
       }
     }
-    this.ticksStuck = false;
+  }
+  // The rest, after the ticks, in the order they happen: a ride done, its finish, then its entry.
+  private async flushRest() {
+    for (const id of Object.keys(this.waiting)) {
+      for (const part of ['rideDone', 'finish', 'diary'] as const) {
+        const w = this.waiting[id];
+        if (!w || w[part] == null) continue;
+        const value = w[part];
+        try {
+          if (part === 'rideDone') await db.setRideDone(id, !!value);
+          else if (part === 'finish') await db.finishSession(id, value as NonNullable<Waiting['finish']>);
+          else await db.saveDiary(id, value as NonNullable<Waiting['diary']>);
+        } catch (e) {
+          if (unreachable(e)) {
+            this.ticksStuck = true;
+            throw e;
+          }
+          this.refused(e, this.ticksStuck);
+        }
+        // Saved (or refused): it stops waiting, unless it changed while it was on its way.
+        const now = this.waiting[id];
+        if (now && now[part] === value) {
+          const { [part]: _done, ...left } = now;
+          if (Object.keys(left).length) this.waiting = { ...this.waiting, [id]: left };
+          else {
+            const { [id]: _gone, ...rest } = this.waiting;
+            this.waiting = rest;
+          }
+          this.keepTicks();
+        }
+      }
+    }
+  }
+  /** Saves everything waiting. With no connection it all goes on waiting, and that isn't an error: this resolves
+   * either way. A change the database refused shows the error. */
+  async flushWaiting() {
+    const was = this.ticksStuck;
+    try {
+      await this.flushTicks();
+      await this.flushRest();
+      this.ticksStuck = false;
+      // Back from offline with everything saved: the header says so for a moment.
+      if (was) {
+        this.savedAt = Date.now();
+        setTimeout(() => this.forceUpdate(), PlannerLogic.SAVED_FOR_MS + 50);
+      }
+    } catch (e) {
+      if (!unreachable(e)) throw e;
+      this.ticksStuck = true;
+    }
+  }
+  static SAVED_FOR_MS = 3000;
+  /** Everything was just saved after being offline. */
+  get justSaved() {
+    return Date.now() - this.savedAt < PlannerLogic.SAVED_FOR_MS;
+  }
+  /** What's waiting to be saved, a line each, by workout: "Ticks on Pull day", "Finish of Pull day". */
+  waitingList(): string[] {
+    const name = (id: string) => this.model?.entries.find((x) => x.av.id === id)?.av.name || 'a workout';
+    const lines: string[] = [];
+    Object.keys(this.unsaved).forEach((id) => lines.push('Sets and ticks on ' + name(id)));
+    Object.entries(this.waiting).forEach(([id, w]) => {
+      if (w.rideDone != null) lines.push((w.rideDone ? 'Marking ' : 'Unmarking ') + name(id) + ' done');
+      if (w.finish) lines.push('Finishing ' + name(id));
+      if (w.diary) lines.push('Chronicle entry for ' + name(id));
+    });
+    return lines;
+  }
+  /** Queues part of a workout to be saved (see `waiting`), without saving it yet: the write that called this saves it
+   * with flushWaiting. Ticks too (`ticks`), the same as saveTicks. */
+  queueWaiting(id: string, w: Waiting & { ticks?: { names: string[]; completed: boolean } }) {
+    const { ticks, ...rest } = w;
+    if (ticks) this.unsaved = { ...this.unsaved, [id]: { ...this.unsaved[id], ...ticks } };
+    if (Object.keys(rest).length) this.waiting = { ...this.waiting, [id]: { ...this.waiting[id], ...rest } };
+    this.keepTicks();
   }
   /** Saves a session's ticks: `names` done, and whether that completes it, with what each set was (`log`) once the
    * set log migration has run. Left out, the log still waiting from an earlier tick goes with it. One that doesn't go
@@ -255,12 +374,12 @@ export class PlannerLogic extends DCLogic<PlannerState> {
     const kept = log !== undefined && this.model?.setLogReady ? log : this.unsaved[entryId]?.log;
     this.unsaved = { ...this.unsaved, [entryId]: { names, completed, ...(kept ? { log: kept } : {}) } };
     this.keepTicks();
-    return this.save(() => this.flushTicks(), {}, true);
+    return this.save(() => this.flushWaiting(), {}, true);
   }
-  /** Back online, or back to the app: saves the ticks still waiting, and reloads a plan that may be out of date (or
-   * one signed out of, in case the person has signed in again elsewhere). */
+  /** Back online, or back to the app: saves what's waiting, and reloads a plan that may be out of date (or one signed
+   * out of, in case the person has signed in again elsewhere). */
   resync() {
-    if (this.ticksWaiting) return this.save(() => this.flushTicks(), {}, true);
+    if (this.waitingCount) return this.save(() => this.flushWaiting(), {}, true);
     if (this.stale || this.state.signedOut) return this.load();
   }
 
@@ -335,7 +454,15 @@ export class PlannerLogic extends DCLogic<PlannerState> {
   fail(e: unknown) {
     // The dialog the save was started from closes, so the banner isn't hidden behind it. What it was saving stays:
     // the editor's draft, the session's clock.
-    this.setState({ saveError: e instanceof Error ? e.message : String(e), ...SAVE_DIALOGS_CLOSED });
+    // No connection: only a workout's own changes wait to be saved (ticks, finish, entry). Anything else says so
+    // plainly, not with the browser's "Failed to fetch".
+    const message =
+      unreachable(e) && !isSignedOut()
+        ? 'This needs a connection, so nothing was changed. Try again once you’re back online.'
+        : e instanceof Error
+          ? e.message
+          : String(e);
+    this.setState({ saveError: message, ...SAVE_DIALOGS_CLOSED });
   }
 
   s(p: Partial<PlannerState>) {
