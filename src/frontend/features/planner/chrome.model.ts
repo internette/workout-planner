@@ -78,8 +78,10 @@ export function chromeVals(ctx: Ctx) {
       ? 'Your sign-in has ended, so nothing new can be saved until you sign in again.'
       : logic.ticksOffline
         ? 'No connection. Your ticks are kept on this device and save when you’re back online.'
-        : logic.stale
-          ? 'Couldn’t refresh your plan, so what’s here may be out of date.'
+        : logic.offlineAt != null
+          ? `No connection. This is your plan as of ${savedTime(logic.offlineAt)}; changes other than ticks need a connection.`
+          : logic.stale
+            ? 'Couldn’t refresh your plan, so what’s here may be out of date.'
           : '',
     syncAction: st.signedOut ? 'Sign in' : 'Try again',
     resync: () => (st.signedOut ? logic.s({ signedOutOpen: true }) : void logic.resync()),
@@ -289,4 +291,13 @@ export function chromeVals(ctx: Ctx) {
     isDiary: st.screen === 'diary',
     isDetail: st.screen === 'detail',
   };
+}
+
+// When the plan kept on this device was read: the time if it was today, otherwise the date too.
+function savedTime(at: number) {
+  const d = new Date(at);
+  const time = d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  return d.toDateString() === new Date().toDateString()
+    ? time
+    : `${d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}, ${time}`;
 }
