@@ -4,7 +4,7 @@ import { Button } from '@moonshot/design-system/buttons';
 import { Callout } from '@moonshot/design-system/callout';
 import { Dialog } from '@moonshot/design-system/dialog';
 import { Card } from '@moonshot/design-system/card';
-import { Check, ChevronDown, Moon } from '@moonshot/design-system/icons';
+import { Check, ChevronDown, ChevronRight, Moon } from '@moonshot/design-system/icons';
 import { SectionLabel, Text } from '@moonshot/design-system/typography';
 import { isoOf } from '@/frontend/shared/helpers';
 import * as db from '@/frontend/data/plannerData';
@@ -58,7 +58,7 @@ const PROBLEMS: Record<string, string> = {
 
 // Suggestions set aside with Not now, per week, on this device only.
 const hiddenKey = (weekStart: string) => 'moonshot.coach.hidden.' + weekStart;
-function readHidden(weekStart: string): number[] {
+export function readHidden(weekStart: string): number[] {
   try {
     const raw = localStorage.getItem(hiddenKey(weekStart));
     return raw ? (JSON.parse(raw) as number[]) : [];
@@ -271,7 +271,7 @@ type UndoData =
   | { kind: 'add'; exercise: string; entryIds: string[] };
 type Applied = { text: string; undo?: UndoData };
 const appliedKey = (weekStart: string) => 'moonshot.coach.applied.' + weekStart;
-function readApplied(weekStart: string): Record<number, Applied> {
+export function readApplied(weekStart: string): Record<number, Applied> {
   try {
     const raw = localStorage.getItem(appliedKey(weekStart));
     const got = raw ? (JSON.parse(raw) as Record<number, string | Applied>) : {};
@@ -298,7 +298,21 @@ const mark: CSSProperties = {
   flex: 'none',
 };
 
-export function CoachCard({ v, style }: { v: PlannerVals; style?: CSSProperties }) {
+/**
+ * `full` is the Coach page's: every suggestion shown, nothing folded. On Progress, `onBreakdown` adds the link to the
+ * Coach page, which also holds the suggestions folded away here.
+ */
+export function CoachCard({
+  v,
+  style,
+  full = false,
+  onBreakdown,
+}: {
+  v: PlannerVals;
+  style?: CSSProperties;
+  full?: boolean;
+  onBreakdown?: () => void;
+}) {
   const [reply, setReply] = useState<Reply | null>(null);
   const [asking, setAsking] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -312,7 +326,8 @@ export function CoachCard({ v, style }: { v: PlannerVals; style?: CSSProperties 
   // Refresh after changes were made from this check-in: asked first, since the new one replaces it.
   const [refreshAsk, setRefreshAsk] = useState(false);
   // Compact: the headline and the first suggestion still to act on; the summary and the rest open in place.
-  const [open, setOpen] = useState(false);
+  const [openHere, setOpen] = useState(false);
+  const open = full || openHere;
   // Shown last time on this device: while the check-in loads, the card holds its place so Progress doesn't jump.
   const [seen, setSeen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -511,7 +526,7 @@ export function CoachCard({ v, style }: { v: PlannerVals; style?: CSSProperties 
           <Moon color="var(--color-surface)" size={18} />
         </span>
         <div style={{ flex: '1', minWidth: '0' }}>
-          <SectionLabel as="h2" label={<span id="coach-title">Weekly check-in</span>} tone="ink" />
+          <SectionLabel as="h2" label={<span id="coach-title">{full ? 'This week’s check-in' : 'Weekly check-in'}</span>} tone="ink" />
           {check ? (
             <Text variant="small" as="p" tone="muted" style={{ margin: 0 }}>
               {checkedOn(check.createdAt)}
@@ -601,7 +616,7 @@ export function CoachCard({ v, style }: { v: PlannerVals; style?: CSSProperties 
                 ))}
               </ul>
             ) : null}
-            {more > 0 || (open && shown.length > 1) ? (
+            {!full && !onBreakdown && (more > 0 || (open && shown.length > 1)) ? (
               <Button
                 type="secondary"
                 ghost
@@ -622,6 +637,20 @@ export function CoachCard({ v, style }: { v: PlannerVals; style?: CSSProperties 
             changes until you confirm it.
           </Text>
         )}
+
+        {/* Progress: the Coach page, with the whole check-in and the numbers behind it. */}
+        {onBreakdown && !full && !asking ? (
+          <Button
+            type="secondary"
+            ghost
+            size="sm"
+            onClick={onBreakdown}
+            style={{ borderTop: '1px solid var(--color-line)', borderRadius: 0, justifyContent: 'space-between' }}
+          >
+            {check && more > 0 ? `See the breakdown and ${more} more` : 'See the breakdown'}
+            <ChevronRight color="var(--color-pink-deep)" strokeWidth={2.2} size={14} />
+          </Button>
+        ) : null}
 
         {problem ? (
           <Callout tone="danger" role="alert">

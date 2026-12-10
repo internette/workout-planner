@@ -8,7 +8,7 @@ import { askCoach, CoachRefused } from '@/backend/coach/claude';
 import { gatherContext, weekStartOf } from '@/backend/coach/gather';
 import { vendorOn } from '@/shared/vendors';
 
-// The weekly coach check-in. GET returns this week's saved check-in (no call to Claude). POST asks Claude for a new
+// The weekly coach check-in. GET returns this week's saved check-in (no call to Claude); with ?past=1, earlier weeks'. POST asks Claude for a new
 // one, counted against the person's daily limit, saves it and returns it. Both read and write with the person's own
 // sign-in, so row-level security keeps everything to their rows.
 //
@@ -65,7 +65,9 @@ async function usedToday(who: Who): Promise<number> {
 export async function GET(request: Request) {
   const who = await signedIn();
   if (who instanceof NextResponse) return who;
-  const today = todayFrom(new URL(request.url).searchParams.get('today'));
+  const params = new URL(request.url).searchParams;
+  const today = todayFrom(params.get('today'));
+  if (params.get('past')) return past(who, today);
   const { data, error } = await who.db
     .from('coach_checkins').select('result, created_at, week_start')
     .eq('week_start', weekStartOf(today)).order('created_at', { ascending: false }).limit(1);
@@ -77,6 +79,24 @@ export async function GET(request: Request) {
   const row = (data as any[] | null)?.[0] ?? null;
   const left = Math.max(0, dailyLimit() - (await usedToday(who)));
   return respond({ state: 'ok', left, checkIn: row ? { ...row.result, createdAt: row.created_at, weekStart: row.week_start } : null });
+}
+
+/** Earlier weeks' check-ins for the Coach page: the latest of each week before this one, newest first, up to eight. */
+async function past(who: Who, today: string) {
+  const { data, error } = await who.db
+    .from('coach_checkins').select('result, created_at, week_start')
+    .lt('week_start', weekStartOf(today)).order('created_at', { ascending: false }).limit(40);
+  if (error) {
+    if (isMissing(error.code)) return respond({ state: 'not_ready' });
+    console.error('Coach: reading past check-ins failed:', error.message);
+    return respond({ state: 'error' }, 500);
+  }
+  const seen = new Set<string>();
+  const weeks = ((data as any[] | null) ?? [])
+    .filter((r) => !seen.has(r.week_start) && !!seen.add(r.week_start))
+    .slice(0, 8)
+    .map((r) => ({ ...r.result, createdAt: r.created_at, weekStart: r.week_start }));
+  return respond({ state: 'ok', past: weeks });
 }
 
 /** A new check-in from Claude. */

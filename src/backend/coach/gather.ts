@@ -133,7 +133,7 @@ export async function gatherContext(db: SupabaseClient, today: string): Promise<
   const aheadNames = new Set(
     entries.filter((e) => e.scheduled_date > today).map((e) => workoutById.get(e.workout_id)?.name).filter(Boolean) as string[],
   );
-  const balance = await muscleBalance({ db, today, from, recentFrom: isoPlus(today, -14), entries, workoutById, exByWorkout });
+  const balance = await muscleBalance({ db, today, entries, workoutById, exByWorkout });
 
   const running = runs.filter((r) => !r.ended_at).map((r) => `${r.program_name || 'A program'}, started ${r.start_date}`);
   const text = [

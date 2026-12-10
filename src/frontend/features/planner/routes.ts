@@ -9,6 +9,8 @@ export const TAB_PATHS = {
   profile: '/profile',
 } as const;
 
+// The Coach page is Progress's: the full weekly check-in and the numbers behind it.
+export const COACH_PATH = TAB_PATHS.progress + '/coach';
 // Settings is a page of Profile's, with its own address under it.
 export const SETTINGS_PATH = TAB_PATHS.profile + '/settings';
 // So is the list of every program run, with a page for each.
@@ -32,6 +34,7 @@ export function pathForScreen(screen: string): string | null {
   if (screen === 'diaryList') return TAB_PATHS.chronicle;
   if (ARSENAL.includes(screen)) return TAB_PATHS.arsenal;
   if (screen === 'summary') return TAB_PATHS.progress;
+  if (screen === 'coach') return COACH_PATH;
   if (screen === 'profile') return TAB_PATHS.profile;
   if (screen === 'settings') return SETTINGS_PATH;
   if (screen === 'programRuns') return RUNS_PATH;
@@ -110,6 +113,8 @@ export function screenForPath(path: string): string | null {
       return 'arsenal';
     case TAB_PATHS.progress:
       return 'summary';
+    case COACH_PATH:
+      return 'coach';
     case TAB_PATHS.profile:
       return 'profile';
     case SETTINGS_PATH:

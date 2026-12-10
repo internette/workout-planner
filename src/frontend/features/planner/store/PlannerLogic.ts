@@ -23,6 +23,7 @@ import { historyVals } from '@/frontend/features/programs/history.model';
 import { progressVals } from '@/frontend/features/progress/model';
 import { bossVals } from '@/frontend/features/boss/model';
 import { achievementVals } from '@/frontend/features/achievements/model';
+import { coachVals } from '@/frontend/features/coach/model';
 import { moonwalkVals } from '@/frontend/features/moonwalk/model';
 import { charmVals } from '@/frontend/features/moonwalk/charmModel';
 import { liveVals } from '@/frontend/features/live/model';
@@ -541,6 +542,7 @@ export class PlannerLogic extends DCLogic<PlannerState> {
       ...progressVals(ctx),
       ...bossVals(ctx),
       ...achievementVals(ctx),
+      ...coachVals(ctx),
       ...moonwalkVals(ctx),
       ...charmVals(ctx),
       ...liveVals(ctx),
