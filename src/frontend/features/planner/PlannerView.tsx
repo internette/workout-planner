@@ -5,6 +5,7 @@ import { AddToDayDialog } from '@/frontend/features/calendar/AddToDayDialog';
 import { ConfirmDialog } from '@/frontend/features/planner/ConfirmDialog';
 import { NoticeBanner } from '@/frontend/features/planner/NoticeBanner';
 import { SaveErrorBanner } from '@/frontend/features/planner/SaveErrorBanner';
+import { SyncPill } from './SyncPill';
 import { SyncBanner } from '@/frontend/features/planner/SyncBanner';
 import { Sidebar } from '@/frontend/features/planner/Sidebar';
 import { TabBar } from '@/frontend/features/planner/TabBar';
@@ -68,6 +69,7 @@ export function PlannerView({ v }: { v: PlannerVals }) {
           <main style={{ flex: '1 1 560px', minWidth: '0' }}>
             <LiveBar v={v} />
             {v.saveError ? <SaveErrorBanner v={v} /> : null}
+            <SyncPill v={v} />
             {v.syncNote ? <SyncBanner v={v} /> : null}
             {v.notice ? <NoticeBanner v={v} /> : null}
             {v.isCal ? <CalendarScreen v={v} /> : null}

@@ -76,6 +76,8 @@ export default function Planner({ account = null }: { account?: Account | null }
   const setsKey = 'moonshot.sets.' + (account?.email || 'local');
   // Ticks not saved yet (made with no signal), kept the same way, so a reload doesn't lose them.
   const ticksKey = 'moonshot.unsavedTicks.' + (account?.email || 'local');
+  // The rest of a workout done offline (a finish, a Chronicle entry), the same way.
+  const waitingKey = 'moonshot.waiting.' + (account?.email || 'local');
 
   useEffect(() => {
     try {
@@ -90,8 +92,8 @@ export default function Planner({ account = null }: { account?: Account | null }
     } catch {
       // Unreadable or unavailable storage: start without saved timers.
     }
-    logic.restoreTicks(ticksKey);
-  }, [logic, timersKey, setsKey, ticksKey]);
+    logic.restoreTicks(ticksKey, waitingKey);
+  }, [logic, timersKey, setsKey, ticksKey, waitingKey]);
 
   // The session ending while the page is open is said here, in a dialog, so a workout or a draft isn't left behind.
   // Before the plan has loaded there's nothing to keep, so it's the front door, which comes back here.
@@ -108,7 +110,10 @@ export default function Planner({ account = null }: { account?: Account | null }
   // is reloaded.
   useWindowEvent('online', () => {
     if (logic.status === 'ready') void logic.resync();
+    logic.forceUpdate();
   });
+  // The connection gone: the header says so (see SyncPill).
+  useWindowEvent('offline', () => logic.forceUpdate());
   useEffect(() => {
     const onShow = () => {
       if (document.visibilityState === 'visible' && logic.status === 'ready') void logic.resync();

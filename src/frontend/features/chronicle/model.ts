@@ -36,12 +36,11 @@ export function diaryVals(ctx: Ctx) {
   const entrySession = logic.model.entries.find((x) => x.av.id === entryKey) || null;
   const offerMarkDone = !!entrySession && !isDoneEntry(entrySession.av) && entrySession.m * 100 + entrySession.d <= TK;
   const markDone = offerMarkDone && !!st.entryMarkDone;
+  // Marking the session done, with the entry: queued with it (see saveEntry).
   const markSessionDone = () => {
-    if (!markDone || !entrySession) return Promise.resolve();
+    if (!markDone || !entrySession) return {};
     const av = entrySession.av;
-    return av.ride
-      ? db.setRideDone(av.id, true)
-      : db.setExercisesDone(av.id, (ctx.EXV[av.exKey] || []).map((e) => e.name), true);
+    return av.ride ? { rideDone: true } : { ticks: { names: (ctx.EXV[av.exKey] || []).map((e) => e.name), completed: true } };
   };
   // Writing or changing an entry, with changes not yet saved: leaving asks first.
   const saved = ENTRIES[entryKey];
@@ -152,14 +151,19 @@ export function diaryVals(ctx: Ctx) {
         ? logic.s({ announce: entryHint })
         : ((fromPicker) => logic.saveOnce(
             'entry',
-            () =>
-              db
-                .saveDiary(entryKey, {
+            // Waits on this device until it's saved, so an entry written with no signal is kept and saved when the
+            // connection is back (see PlannerLogic.flushWaiting).
+            () => {
+              logic.queueWaiting(entryKey, {
+                diary: {
                   mood: st.mood || null,
                   rpe: st.rpe,
                   note: st.entryNote == null ? ENTRIES[entryKey]?.note || '' : st.entryNote,
-                })
-                .then(markSessionDone),
+                },
+                ...markSessionDone(),
+              });
+              return logic.flushWaiting();
+            },
             {
               // Changing an entry, or writing one from the Chronicle, returns to reading it; a new one from a workout
               // gets the "Entry saved" screen.
