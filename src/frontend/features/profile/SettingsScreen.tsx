@@ -1,5 +1,5 @@
 // Settings: a page of Profile's, at /profile/settings. How the app looks on this device, what shows during a workout,
-// installing it, and the account, with deleting it last.
+// installing it, downloading your data, and the account, with deleting it last.
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { BackBar } from '@/frontend/components/BackBar';
 import { PageHeader } from '@/frontend/components/PageHeader';
@@ -9,6 +9,7 @@ import { DeleteAccount } from '@/frontend/features/profile/DeleteAccount';
 import { InstallSetting } from '@/frontend/features/profile/InstallSetting';
 import { LiveSetting } from '@/frontend/features/profile/LiveSetting';
 import { SettingsCard } from '@/frontend/features/profile/SettingsCard';
+import { YourDataSetting } from '@/frontend/features/profile/YourDataSetting';
 import { Button } from '@moonshot/design-system/buttons';
 import { Text } from '@moonshot/design-system/typography';
 
@@ -35,6 +36,7 @@ export function SettingsScreen({ v }: { v: PlannerVals }) {
           </Button>
         </div>
       </SettingsCard>
+      <YourDataSetting v={v} />
       {v.canSignOut ? (
         <>
           <AccountCard v={v} />

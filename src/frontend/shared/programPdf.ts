@@ -5,6 +5,7 @@
 
 import { alpha, colors } from '@moonshot/design-system/colors';
 import { DOW3 } from './constants';
+import { saveFile } from './saveFile';
 import { dayAbbr, exLine, minText, plural } from './helpers';
 import { blockWorkouts, daysOf, programEquipment, programWeeks, trainingDays, type SharedProgram, type SharedWorkout } from './sharedProgram';
 
@@ -165,33 +166,8 @@ export async function programPdf(name: string, program: SharedProgram): Promise<
 /** A file name for it: "Fall routine.pdf", with characters file systems refuse taken out. */
 export const pdfName = (name: string) => (name.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Program') + '.pdf';
 
-/** A phone or tablet. Desktop Chrome and Safari take files in the share sheet too, but there it should just download. */
-const isMobile = () =>
-  window.matchMedia('(pointer: coarse) and (hover: none)').matches ||
-  (navigator as Navigator & { userAgentData?: { mobile?: boolean } }).userAgentData?.mobile === true;
-
-/**
- * Makes the PDF and hands it over: on a phone, to the share sheet where it takes files (to send, or save to Files),
- * else downloaded. Resolves once it's out, or the share sheet was closed.
- */
+/** Makes the PDF and hands it over (see saveFile): the share sheet on a phone, else a download. */
 export async function savePdf(name: string, program: SharedProgram) {
   const bytes = await programPdf(name, program);
-  const file = new File([bytes], pdfName(name), { type: 'application/pdf' });
-  if (isMobile() && typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file], title: name });
-      return;
-    } catch (e: any) {
-      if (e?.name === 'AbortError') return;
-      // Refused (the tap was too long ago, say): download it instead.
-    }
-  }
-  const url = URL.createObjectURL(file);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = file.name;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  await saveFile(new File([bytes], pdfName(name), { type: 'application/pdf' }), name);
 }
