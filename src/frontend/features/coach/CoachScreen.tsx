@@ -2,7 +2,8 @@
 // The Coach page, from the check-in card on Progress: this week's whole check-in, then the numbers behind it (sets
 // per muscle, the main lifts, how hard each week felt) and earlier check-ins. The numbers are counted in the app
 // (coach/model.ts), so they need no coach request. Tapping a muscle shows what worked it, and for a low one offers an
-// exercise to add to the next workout that fits, with Undo, the same way the coach's own adds are saved.
+// exercise to add to the next workout that fits, with Undo, the same way the coach's own adds are saved. Under Effort,
+// Take a lighter week makes a week easier any time (see LighterWeekSheet).
 import { useEffect, useState } from 'react';
 import { Button } from '@moonshot/design-system/buttons';
 import { Callout } from '@moonshot/design-system/callout';
@@ -16,6 +17,8 @@ import { isoOf } from '@/frontend/shared/helpers';
 import * as db from '@/frontend/data/plannerData';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import type { CoachMuscle } from './model';
+import { LighterWeekSheet, undoLighter, type LighterApplied } from './LighterWeekSheet';
+import { LIGHTER_EVENT, rangeText, readLighter, weeksSince, writeLighter } from '@/frontend/shared/lighterWeek';
 
 type Coach = NonNullable<PlannerVals['coach']>;
 type PastCheckIn = {
@@ -32,6 +35,7 @@ const LABELS: Record<string, string> = {
   move_day: 'Move a day',
   swap: 'Swap an exercise',
   add: 'Add an exercise',
+  lighter_week: 'Lighter week',
   keep: 'Keep it',
 };
 
@@ -351,7 +355,72 @@ function Lifts({ c }: { c: Coach }) {
   );
 }
 
-function Effort({ c }: { c: Coach }) {
+// How hard each week felt, which way it's heading, and a lighter week whenever you want one: the coach suggests one
+// when effort keeps climbing, but this button doesn't wait for a check-in or use a coach request.
+function Effort({ c, v }: { c: Coach; v: PlannerVals }) {
+  const today = isoOf(new Date());
+  const [marks, setMarks] = useState<db.LighterMark[]>([]);
+  const [open, setOpen] = useState(false);
+  const [applied, setApplied] = useState<LighterApplied | null>(null);
+  const [undoing, setUndoing] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    setMarks(readLighter());
+    db.lighterWeeks()
+      .then((list) => {
+        if (!live || !list) return;
+        setMarks(list);
+        writeLighter(list);
+      })
+      .catch(() => undefined);
+    const sync = () => setMarks(readLighter());
+    window.addEventListener(LIGHTER_EVENT, sync);
+    return () => {
+      live = false;
+      window.removeEventListener(LIGHTER_EVENT, sync);
+    };
+  }, []);
+
+  const known = c.effort.filter((w) => w.avg != null).map((w) => w.avg as number);
+  let climbing = 0;
+  for (let k = c.effort.length - 1; k > 0; k--) {
+    const a = c.effort[k].avg;
+    const b = c.effort[k - 1].avg;
+    if (a == null || b == null || a <= b) break;
+    climbing++;
+  }
+  const trend =
+    known.length < 2
+      ? ''
+      : climbing >= 2
+        ? `Up ${climbing} weeks running.`
+        : known[known.length - 1] > known[known.length - 2]
+          ? 'Up a little from last week.'
+          : known[known.length - 1] < known[known.length - 2]
+            ? 'Down from last week.'
+            : 'Steady.';
+  const ahead = marks.find((m) => m.to >= today);
+  const since = weeksSince(marks, today);
+  const last = ahead
+    ? `${rangeText(ahead.from, ahead.to)} is a lighter week.`
+    : since == null
+      ? 'You haven’t had a lighter week yet.'
+      : since === 0
+        ? 'Your last lighter week just ended.'
+        : `Your last lighter week was ${plural(since, 'week')} ago.`;
+
+  const undo = async () => {
+    if (!applied) return;
+    setUndoing(true);
+    setProblem(null);
+    const done = await undoLighter(v.coachSave, applied);
+    setUndoing(false);
+    if (done) setApplied(null);
+    else setProblem('That didn’t undo. Check your connection and try again.');
+  };
+
   return (
     <Section title="Effort" aside="Average, 1 easy to 5 all-out">
       {c.hasEffort ? (
@@ -376,6 +445,41 @@ function Effort({ c }: { c: Coach }) {
           Write how hard a workout felt in the Chronicle and each week’s average shows up here.
         </Text>
       )}
+      <Text variant="body" as="p" tone="slate" style={{ margin: 'var(--space-4) 0 0' }}>
+        {trend ? trend + ' ' : ''}
+        {last}
+      </Text>
+      <div aria-live="polite" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--space-2) var(--space-3)', marginTop: 'var(--space-3)' }}>
+        {applied ? (
+          <>
+            <Text variant="body" weight="semibold" style={{ color: 'var(--color-pink-deep)' }}>
+              Made {plural(applied.count, 'workout')} lighter
+            </Text>
+            <Button type="neutral" ghost size="sm" onClick={undo} disabled={undoing}>
+              {undoing ? 'Undoing…' : 'Undo'}
+            </Button>
+          </>
+        ) : ahead ? null : (
+          <Button type="secondary" size="md" fullWidth onClick={() => setOpen(true)}>
+            Take a lighter week
+          </Button>
+        )}
+      </div>
+      {problem ? (
+        <Callout tone="danger" role="alert" style={{ marginTop: 'var(--space-3)' }}>
+          {problem}
+        </Callout>
+      ) : null}
+      <LighterWeekSheet
+        open={open}
+        onClose={() => setOpen(false)}
+        save={v.coachSave}
+        why="Same workouts on the same days, just easier, so your body can catch up. Nothing else in your plan moves."
+        onDone={(a) => {
+          setApplied(a);
+          setOpen(false);
+        }}
+      />
     </Section>
   );
 }
@@ -445,7 +549,7 @@ export function CoachScreen({ v }: { v: PlannerVals }) {
         <>
           <Muscles c={c} v={v} />
           <Lifts c={c} />
-          <Effort c={c} />
+          <Effort c={c} v={v} />
         </>
       ) : null}
       <Past />

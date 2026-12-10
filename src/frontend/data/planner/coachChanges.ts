@@ -79,7 +79,7 @@ export async function patchSessions(exercise: string, plan: { entryId: string; p
  * a saved workout is, with those others moved onto a copy that keeps what they had. `change` gets the workout's
  * exercises (id and name) and returns the edit, or null for nothing to do.
  */
-async function editSessions(
+export async function editSessions(
   plan: { entryId: string; key: string }[],
   todayIso: string,
   change: (exercises: any[], key: string) => WorkoutEdit['exercises'] | null,
@@ -99,7 +99,7 @@ async function editSessions(
   }
   for (const g of groups.values()) {
     const exercises: any[] = await ok(
-      supabase.from('workout_exercises').select('id, name').eq('workout_id', g.workoutId),
+      supabase.from('workout_exercises').select('*').eq('workout_id', g.workoutId),
     );
     const exerciseEdit = change(exercises, g.key);
     if (!exerciseEdit) continue;

@@ -8,6 +8,8 @@ import { askCoach, CoachRefused } from '@/backend/coach/claude';
 import { gatherContext, weekStartOf } from '@/backend/coach/gather';
 import { vendorOn } from '@/shared/vendors';
 
+// Rows whose result has a `kind` are notes, not check-ins (a lighter week taken, see data/planner/lighterWeek.ts), so
+// both reads leave them out.
 // The weekly coach check-in. GET returns this week's saved check-in (no call to Claude); with ?past=1, earlier weeks'. POST asks Claude for a new
 // one, counted against the person's daily limit, saves it and returns it. Both read and write with the person's own
 // sign-in, so row-level security keeps everything to their rows.
@@ -70,7 +72,7 @@ export async function GET(request: Request) {
   if (params.get('past')) return past(who, today);
   const { data, error } = await who.db
     .from('coach_checkins').select('result, created_at, week_start')
-    .eq('week_start', weekStartOf(today)).order('created_at', { ascending: false }).limit(1);
+    .eq('week_start', weekStartOf(today)).is('result->>kind', null).order('created_at', { ascending: false }).limit(1);
   if (error) {
     if (isMissing(error.code)) return respond({ state: 'not_ready' });
     console.error('Coach: reading the check-in failed:', error.message);
@@ -85,7 +87,7 @@ export async function GET(request: Request) {
 async function past(who: Who, today: string) {
   const { data, error } = await who.db
     .from('coach_checkins').select('result, created_at, week_start')
-    .lt('week_start', weekStartOf(today)).order('created_at', { ascending: false }).limit(40);
+    .lt('week_start', weekStartOf(today)).is('result->>kind', null).order('created_at', { ascending: false }).limit(40);
   if (error) {
     if (isMissing(error.code)) return respond({ state: 'not_ready' });
     console.error('Coach: reading past check-ins failed:', error.message);

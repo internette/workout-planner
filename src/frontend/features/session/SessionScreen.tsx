@@ -37,7 +37,7 @@ const dayLine = {
 } as const;
 
 /** "Saturday, Dec 5" in the heading font, with "Today" or how far off it is in the theme color. */
-function DayLineText({ day }: { day: { label: string; rel: string } }) {
+function DayLineText({ day }: { day: { label: string; rel: string; lighter?: string } }) {
   return (
     <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '0 var(--space-2)', minWidth: 0 }}>
       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)', alignSelf: 'center' }}>
@@ -49,6 +49,11 @@ function DayLineText({ day }: { day: { label: string; rel: string } }) {
       {day.rel ? (
         <Text variant="body" weight="semibold" tone="accent" as="span">
           {day.rel}
+        </Text>
+      ) : null}
+      {day.lighter ? (
+        <Text variant="small" tone="slate" as="span" style={{ flexBasis: '100%' }}>
+          {day.lighter}
         </Text>
       ) : null}
     </span>
