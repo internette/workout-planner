@@ -9,6 +9,7 @@ import { SectionLabel, Text } from '@moonshot/design-system/typography';
 import { isoOf } from '@/frontend/shared/helpers';
 import * as db from '@/frontend/data/plannerData';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
+import { writeLighter } from '@/frontend/shared/lighterWeek';
 
 // Progress: the weekly coach check-in. Claude looks over the last four weeks and suggests what to change; the server
 // (/api/coach) keeps each week's check-in, so opening Progress again shows it without asking Claude again. When the
@@ -364,6 +365,14 @@ export function CoachCard({
       live = false;
     };
   }, []);
+
+  // Lighter weeks taken (on any device), so the workout page can say so under the date.
+  useEffect(() => {
+    if (reply?.state !== 'ok') return;
+    db.lighterWeeks()
+      .then((list) => list && writeLighter(list))
+      .catch(() => undefined);
+  }, [reply?.state]);
 
   const current = reply?.checkIn ?? null;
   useEffect(() => {

@@ -89,7 +89,7 @@ Kinds:
 - swap: replace an exercise; set change.new_exercise.
 - add: add an exercise for a muscle marked LOW in "Sets per muscle". Set workout to a workout in the week ahead that already trains that muscle's area (or the closest fit), change.new_exercise to one of the exercises listed for that muscle (exact name), and change.sets with change.reps (or change.hold_seconds for a hold): start easy, 2 or 3 sets of 10 to 15. Prefer one they've done before, then one using equipment they already use. Say which muscle and the numbers behind it ("your calves got no sets in 4 weeks"). Never add back, biceps or grip work to a workout on a climbing day, and never pile more onto a day that's already long. At most one add per check-in, two only if two muscles had no sets at all. Leave exercise null.
 - keep: no change; say why staying put is right.
-Leave every other change field null. workout and exercise must be names exactly as they appear in the log; leave exercise null for move_day and add.
+Leave every other change field null. workout and exercise must be names exactly as they appear in the log; leave exercise null for move_day and add. A week listed under "Lighter weeks" had lower weights and fewer sets on purpose: don't read its numbers as a slump.
 
 Style: warm and direct, like a good coach texting. Plain words, no emoji, no medical advice. If something sounds like pain or injury in a note, suggest easing off and seeing a professional rather than training through it. Never invent sessions, numbers or exercises that aren't in the log; an add uses only the exercises listed for a low muscle.`;
 

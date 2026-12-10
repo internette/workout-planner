@@ -1,5 +1,6 @@
 import { exerciseIdByName as exerciseIdOf } from '@/frontend/features/spellbook/exerciseId';
 import { typeLabelOf } from '@/frontend/components/KindTag';
+import { isoAdd, lighterOn, shortDay as shortDayOf } from '@/frontend/shared/lighterWeek';
 import { programPlace } from '@/frontend/shared/programs';
 import { DOWFULL } from '@/frontend/shared/constants';
 import { dayShort, digitsOnly, shortDay, exLine, isoMonthDay, isoOf, formatElapsed, idOf, longDay, monDay, monthPatch, newWorkoutPatch, noticePatch, numericOnly, plural, questSeed, rollMinutes, toMinutes } from '@/frontend/shared/helpers';
@@ -646,7 +647,10 @@ export function workoutVals(ctx: Ctx) {
             : away === -1 ? 'Yesterday'
               : Math.abs(away) <= 6 ? (away > 0 ? 'In ' + away + ' days' : -away + ' days ago')
                 : '';
-      return { label, rel, aria: longDay(selDate) + (Math.floor(mi / 12) ? ', ' + selDate.getFullYear() : '') + (rel ? ', ' + rel.toLowerCase() : '') };
+      // A lifting workout in a lighter week says so, and when the plan comes back.
+      const lw = selAct && typeLabelOf(selAct) === 'Lifting' ? lighterOn(isoOf(selDate)) : null;
+      const lighter = lw ? 'Lighter week · back to plan ' + shortDayOf(isoAdd(lw.to, 1), true) : '';
+      return { label, rel, lighter, aria: longDay(selDate) + (Math.floor(mi / 12) ? ', ' + selDate.getFullYear() : '') + (rel ? ', ' + rel.toLowerCase() : '') };
     })(),
     // What kind of workout it is, above its name: "Lifting", "Warm-up · Stretching".
     eTypeLabel: selAct ? typeLabelOf(selAct) : '',
