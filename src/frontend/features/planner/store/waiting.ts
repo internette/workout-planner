@@ -1,8 +1,11 @@
-import type { PlanRows, SetLog } from '@/frontend/data/plannerData';
+import type { Exercise, PlanRows, SetLog } from '@/frontend/data/plannerData';
+import { exerciseRow, parseSets } from '@/frontend/data/planner/convert';
 
-/** Part of a workout done with no signal, waiting to be saved (see PlannerLogic.waiting): a ride marked done or not,
- * the finish (its time), and the Chronicle entry. */
+/** Part of a workout done with no signal, waiting to be saved (see PlannerLogic.waiting): its exercises after a swap,
+ * a ride marked done or not, the finish (its time), and the Chronicle entry. */
 export type Waiting = {
+  /** The session's whole exercise list after a swap, in order (see data/planner/swap.ts). */
+  swap?: Exercise[];
   rideDone?: boolean;
   finish?: { ride: boolean; minutes: number; dist?: string; elev?: string };
   diary?: { mood: string | null; rpe: number | null; note: string };
@@ -22,11 +25,35 @@ export function withWaiting(
   waiting: Record<string, Waiting>,
 ): PlanRows {
   if (!Object.keys(ticks).length && !Object.keys(waiting).length) return rows;
+  // A session with exercises swapped is on a copy of its workout of its own, as it will be once saved: the copy and its
+  // exercises are made up here, under ids no saved row has.
+  const workouts = rows.workouts as any[];
+  const copies: any[] = [];
+  const copiedExercises: any[] = [];
+  const swapped = (r: any) => {
+    const list = waiting[r.id]?.swap;
+    const w = list && workouts.find((x) => x.id === r.workout_id);
+    if (!list || !w) return r.workout_id;
+    const id = 'swap-' + r.id;
+    copies.push({ ...w, id, archived: true, repeat_enabled: false });
+    list.forEach((e, i) =>
+      copiedExercises.push({
+        ...exerciseRow(e),
+        // Its time, whether or not the column is known yet: these rows are only read.
+        hold_seconds: parseSets(e.sets)?.hold ?? null,
+        id: id + '-' + i,
+        workout_id: id,
+        order_index: i,
+      }),
+    );
+    return id;
+  };
   const plan = (rows.plan as any[]).map((r) => {
     const t = ticks[r.id];
     const w = waiting[r.id];
     if (!t && !w) return r;
     let row = { ...r };
+    if (w?.swap) row = { ...row, workout_id: swapped(r) };
     if (t) row = { ...row, done_exercises: t.names, ...completion(t.completed, row), ...(t.log && 'set_log' in row ? { set_log: t.log } : {}) };
     if (w?.rideDone != null) row = { ...row, ...completion(w.rideDone, row) };
     if (w?.finish)
@@ -51,5 +78,7 @@ export function withWaiting(
         })),
       ]
     : rows.diary;
-  return { ...rows, plan, diary };
+  return copies.length
+    ? { ...rows, plan, diary, workouts: workouts.concat(copies), exercises: (rows.exercises as any[]).concat(copiedExercises) }
+    : { ...rows, plan, diary };
 }

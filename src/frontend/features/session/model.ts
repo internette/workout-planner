@@ -7,10 +7,12 @@ import { iconSvg, typeIcon } from '@/frontend/shared/icons';
 import * as db from '@/frontend/data/plannerData';
 import type { Ctx } from '../planner/store/types';
 import { DEFAULT_ZONE } from '@/shared/planDraft';
+import { splitSide } from '@/frontend/shared/sides';
 import type { Entry, Exercise, LoggedSet } from '@/frontend/data/plannerData';
 import { weightStep } from '@/frontend/shared/weightSteps';
 import { doneLine, lastTimeLine, offPlan, planSet, setLabel, typedSet } from './setLog';
 import { setsFor, setsIn, timeIn } from './sets';
+import { swapFor } from './swap';
 import { leaveRunningWorkout, pausedClock } from './leave';
 import { clockPatch } from './clock';
 import { dropTrack, openPouch } from '../moonwalk/model';
@@ -544,6 +546,7 @@ export function workoutVals(ctx: Ctx) {
   const setNow = (() => {
     if (st.screen !== 'detail' || selRide || isCycleView || mi * 100 + selDay !== TK || !selAct || doneSel) return null;
     const sets = setsFor(ctx);
+    const swapper = swapFor(ctx);
     const n = sets.nextSet(listKey);
     if (!n) return null;
     const time = timeIn(n.e);
@@ -569,6 +572,9 @@ export function workoutVals(ctx: Ctx) {
       // While the workout is going, what the set will be logged as ("40 lb × 8"), to tap and change before "Done set":
       // its weight and reps open in place, each with − and + and a box to type in.
       log: going && !time ? setLogVals(sets, n.e) : null,
+      // Its machine taken: swap it for another, for today.
+      swap: swapper.canSwap(n.e.name) ? () => swapper.open(n.e.name) : undefined,
+      swapAria: 'Swap ' + splitSide(n.e.name).base + ' for another exercise',
     };
   })();
   return {

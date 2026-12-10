@@ -4,8 +4,8 @@ import { Text } from '@moonshot/design-system/typography';
 import { DoneTick } from '@/frontend/components/DoneTick';
 import { SetPips } from '@/frontend/components/SetPips';
 import { ExerciseName } from '@/frontend/components/ExerciseName';
-import { Button, Pressable } from '@moonshot/design-system/buttons';
-import { ChevronDown } from '@moonshot/design-system/icons';
+import { Button, IconButton, Pressable } from '@moonshot/design-system/buttons';
+import { ChevronDown, Swap } from '@moonshot/design-system/icons';
 import { Stepper } from '@moonshot/design-system/stepper';
 import logStyles from './setlog.module.css';
 
@@ -36,8 +36,14 @@ export function SessionExerciseRow({ exercise }: { exercise: any }) {
           </Text>
         </Pressable>
       ) : (
-        <span style={{ minWidth: '0', flex: '1 1 auto' }}>{head}</span>
+        <span style={{ minWidth: '0', flex: '1 1 0' }}>{head}</span>
       )}
+      {/* Not done yet, today: swap it for another exercise (its machine is taken). */}
+      {exercise?.swap ? (
+        <IconButton label={exercise.swapAria} size="md" onClick={exercise.swap} style={{ marginLeft: 'auto', flex: 'none' }}>
+          <Swap color="var(--color-pink-deep)" size={18} />
+        </IconButton>
+      ) : null}
       {exercise?.showTick ? (
         <DoneTick done={!!exercise?.isDone} onToggle={exercise?.toggleDone} label={exercise?.doneAria ?? ''} />
       ) : null}

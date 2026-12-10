@@ -7,6 +7,7 @@ import * as db from '@/frontend/data/plannerData';
 import { themed } from '@moonshot/design-system/colors';
 import type { Ctx } from '../planner/store/types';
 import { setsFor, setsIn } from '../session/sets';
+import { swapFor } from '../session/swap';
 import { doneLine, lastTimeLine, planSet } from '../session/setLog';
 import { kindOf } from '@/frontend/components/KindTag';
 import { DEFAULT_ZONE } from '@/shared/planDraft';
@@ -72,6 +73,7 @@ export function editVals(ctx: Ctx) {
     tplMode,
   } = ctx;
   const sets = setsFor(ctx);
+  const swapper = swapFor(ctx);
   // A program's workout for one of its weeks says which: "Build, week 2 of 3".
   const tplProgram = tplMode && st.editTemplate ? programOfWorkout(logic.model, st.editTemplate) : null;
   const tplWeek =
@@ -1526,6 +1528,9 @@ export function editVals(ctx: Ctx) {
           if (!creating)
             logic.saveTicks(listKey, names, (tot > 0 && names.length === tot) || !!(selAct && ctx.actualMinutes(selAct)), nowDone ? undefined : logLeft);
         },
+        // Today's session, not done yet: swapped for another exercise, for today (both sides of one done on each).
+        swap: st.screen === 'detail' && swapper.canSwap(e.name) ? () => swapper.open(e.name) : null,
+        swapAria: 'Swap ' + splitSide(e.name).base + ' for another exercise',
         // One done on each side comes out with its other side, unless just this side is asked for.
         remove: () =>
           partner

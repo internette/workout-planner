@@ -52,6 +52,16 @@ export const Repeat = strokeIcon(
     <path d="M21 13v2a4 4 0 0 1-4 4H3" />
   </>,
 );
+// Two arrows passing each other: one thing swapped for another.
+export const Swap = strokeIcon(
+  'Swap',
+  <>
+    <polyline points="7 4 3 8 7 12" />
+    <line x1="3" y1="8" x2="16" y2="8" />
+    <polyline points="17 12 21 16 17 20" />
+    <line x1="21" y1="16" x2="8" y2="16" />
+  </>,
+);
 export const Pencil = strokeIcon(
   'Pencil',
   <>

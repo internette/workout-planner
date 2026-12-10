@@ -288,7 +288,16 @@ export interface PlannerState {
   /** An exercise of a past session opened to fill in its sets: each set's weight and reps as typed. */
   pastDraft?: { id: string; name: string; sets: { w: string; r: string }[] } | null;
   /** A whole exercise just ticked off or unticked on a session's page (its sets logged or cleared), with "Undo". */
-  tickUndo?: { key: string; text: string; prev: Pick<PlannerState, 'done' | 'setsDone' | 'setLog'> } | null;
+  tickUndo?: {
+    key: string;
+    text: string;
+    prev: Pick<PlannerState, 'done' | 'setsDone' | 'setLog'>;
+    /** After a swap: the session's exercises (and their order) to put back. */
+    swapBack?: { list: Exercise[]; exOrder: string[] | null };
+  } | null;
+  /** The sheet for swapping an exercise of today's session for another: which session and exercise, the search, and
+   * the one picked. */
+  swapSheet?: { id: string; name: string; q: string; pick: string | null } | null;
   /** Exercises done on each side whose two sides are set separately ("Same for both sides" off), by list key | name. */
   sideSplit?: Record<string, boolean> | null;
   // The new-exercise form (shared with the Spellbook's; see shared/exerciseDraft.ts)

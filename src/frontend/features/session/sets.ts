@@ -271,9 +271,21 @@ export function setsFor(ctx: Ctx) {
     const u = logic.state.tickUndo;
     if (!u) return;
     const at = entry(u.key);
-    logic.s({ ...u.prev, tickUndo: null, announce: 'Put back.' });
+    const back = u.swapBack;
+    logic.s({
+      ...u.prev,
+      ...(back && back.exOrder ? { exOrder: { ...st.exOrder, [u.key]: back.exOrder } } : {}),
+      tickUndo: null,
+      announce: 'Put back.',
+    });
     if (!at) return;
     const names = (u.prev.done || {})[u.key] || [];
+    // A swap: the exercises go back as they were too (saved as this session's list, like the swap itself).
+    if (back) {
+      logic.queueWaiting(u.key, { swap: back.list });
+      logic.applyWaiting();
+      return logic.saveTicks(u.key, names, names.length === back.list.length || actualMinutes(at.av) > 0, (u.prev.setLog || {})[u.key] || {});
+    }
     logic.saveTicks(u.key, names, completedOf(at, names, exercisesOf(at.av)), (u.prev.setLog || {})[u.key] || {});
   };
 
