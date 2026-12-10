@@ -17,6 +17,13 @@ export function SessionExerciseRow({ exercise }: { exercise: any }) {
       <ExerciseName name={exercise?.name ?? ''} done={!!exercise?.nameDone} />
       <Text variant="body" tone="muted" style={{ display: 'block', marginTop: 'var(--space-1)' }}>
         {exercise?.detail}
+        {exercise?.bestNote ? (
+          <span style={{ color: 'var(--color-pink-deep)', fontWeight: 'var(--font-weight-semibold)', whiteSpace: 'nowrap' }}>
+            {' · '}
+            <span aria-hidden="true">✦ </span>
+            {exercise?.bestNote}
+          </span>
+        ) : null}
       </Text>
     </>
   );

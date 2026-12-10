@@ -2,7 +2,7 @@ import type { ChangeEvent, CSSProperties } from 'react';
 import { Button, Pressable } from '@moonshot/design-system/buttons';
 import { Callout } from '@moonshot/design-system/callout';
 import { Card } from '@moonshot/design-system/card';
-import { Check, ChevronRight, Pencil, Repeat, Swap } from '@moonshot/design-system/icons';
+import { Check, ChevronRight, Pencil, Repeat, Sparkle, Swap } from '@moonshot/design-system/icons';
 import { Stepper } from '@moonshot/design-system/stepper';
 import { Text } from '@moonshot/design-system/typography';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
@@ -13,6 +13,7 @@ import { Countdown } from '@/frontend/components/Countdown';
 import { endCue } from '@/frontend/features/live/cue';
 import styles from './hold.module.css';
 import logStyles from './setlog.module.css';
+import bestStyles from './best.module.css';
 
 const divider: CSSProperties = { border: 0, borderTop: '1px solid var(--color-line)', margin: 'var(--space-4) 0' };
 
@@ -300,8 +301,34 @@ function RestSection({ v }: { v: PlannerVals }) {
       <Button type="secondary" size="md" fullWidth onClick={v.restMore} style={{ marginTop: 'var(--space-2)' }}>
         +30 sec
       </Button>
-      {/* The set just done, to fix a slip (a typo, a rep miscounted) before the next one. */}
-      {v.lastSet ? (
+      {/* The set just done, to fix a slip (a typo, a rep miscounted) before the next one. A new best says so, in a
+          pink strip with a few sparkles that twinkle once; still under reduced motion. No sound, no buzz. */}
+      {v.lastSet?.best ? (
+        <div className={bestStyles.wrap}>
+          <span aria-hidden="true" className={bestStyles.spark} style={{ left: '-4px', top: '-8px' }}>✦</span>
+          <span aria-hidden="true" className={bestStyles.spark} style={{ right: '72px', top: '-10px', color: 'var(--color-periwinkle)', animationDelay: '0.25s' }}>✦</span>
+          <span aria-hidden="true" className={bestStyles.spark} style={{ left: '42%', bottom: '-10px', color: 'var(--color-teal)', animationDelay: '0.5s' }}>✦</span>
+          <Callout
+            tone="success"
+            icon={<Sparkle size={16} />}
+            action={
+              <Button type="secondary" ghost size="sm" onClick={v.lastSet.change} aria-label={v.lastSet.changeAria} style={{ marginRight: 'calc(-1 * var(--space-2))' }}>
+                Change
+              </Button>
+            }
+          >
+            <span className={bestStyles.sr}>{v.lastSet.best.aria}</span>
+            <span aria-hidden="true">
+              <Text variant="strong" weight="semibold" as="span" style={{ display: 'block', color: 'var(--color-pink-deep)' }}>
+                New best
+              </Text>
+              <Text variant="body" tone="ink" as="span" style={{ display: 'block', fontVariantNumeric: 'tabular-nums' }}>
+                {v.lastSet.label} {v.lastSet.value} · {v.lastSet.best.was}
+              </Text>
+            </span>
+          </Callout>
+        </div>
+      ) : v.lastSet ? (
         <div
           style={{
             display: 'flex',

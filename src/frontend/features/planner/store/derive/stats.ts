@@ -1,12 +1,12 @@
 import { typeIcon } from '@/frontend/shared/icons';
 import { MON3, RANK_XP } from '@/frontend/shared/constants';
-import { idOf, numericOnly, questSeed, shortDay } from '@/frontend/shared/helpers';
+import { idOf, isTimed, numericOnly, questSeed, shortDay } from '@/frontend/shared/helpers';
 import type { CalendarCtx } from '../types';
-import type { Entry } from '@/frontend/data/plannerData';
+import type { Entry, LoggedSet } from '@/frontend/data/plannerData';
 import { bossStage } from '@/frontend/features/boss/derive';
 import { achievementStage } from '@/frontend/features/achievements/derive';
 import { coveredDays, usesByDay } from '@/frontend/features/moonwalk/effects';
-import { heaviest } from '@/frontend/features/session/setLog';
+import { heaviest, planSet } from '@/frontend/features/session/setLog';
 
 // Streaks, weekly buckets, XP and rank, records and quest counts, derived from every entry.
 /** One session in a week of the Progress chart. */
@@ -165,6 +165,26 @@ export function statsStage(ctx: CalendarCtx) {
     return bestByEx;
   };
   const bestByEx = bestsExcept();
+  // Every set done on each exercise in the sessions up to today, leaving one out (the one on screen), for telling a new
+  // best as it's lifted (session/bests.ts). A set ticked off without being logged counts as the plan had it. Timed
+  // holds aren't logged, so they're left out.
+  const priorCache: Record<string, Record<string, LoggedSet[]>> = {};
+  const setsExcept = (skip: string): Record<string, LoggedSet[]> => {
+    if (priorCache[skip]) return priorCache[skip];
+    const out: Record<string, LoggedSet[]> = {};
+    pastDays.forEach((x) => {
+      if (x.av.ride || idOf(x.av) === skip) return;
+      const ticked = (st.done || {})[idOf(x.av)] || [];
+      const logged = (st.setLog || {})[idOf(x.av)] || {};
+      (EXV[x.av.exKey] || []).forEach((e) => {
+        if (isTimed(e.sets)) return;
+        const sets = logged[e.name] && logged[e.name].length ? logged[e.name] : ticked.includes(e.name) ? [planSet(e)] : [];
+        if (sets.length) out[e.name] = (out[e.name] || []).concat(sets);
+      });
+    });
+    priorCache[skip] = out;
+    return out;
+  };
   // The longest ride done, by what was ridden when that was recorded, and the longest run or walk the same way.
   const longestOf = (run: boolean) =>
     pastDays.reduce((max, x) => (x.av.ride && !!x.av.ride.run === run && x.done ? Math.max(max, parseFloat(distOf(x.av)) || 0) : max), 0);
@@ -218,6 +238,7 @@ export function statsStage(ctx: CalendarCtx) {
     moodTotal,
     bestByEx,
     bestsExcept,
+    setsExcept,
     longestRide,
     longestRun,
     weekAll,

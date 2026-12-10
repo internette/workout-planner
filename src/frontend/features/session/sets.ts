@@ -4,6 +4,7 @@ import type { PlannerState } from '../planner/store/state';
 import type { Entry, Exercise, LoggedSet, SetLog } from '@/frontend/data/plannerData';
 import { weightStep, stepWeight } from '@/frontend/shared/weightSteps';
 import { offPlan, planSet, setLabel, startSet as startFrom, typedSet } from './setLog';
+import { bestIn, bestSpoken } from './bests';
 import { countAt } from './clock';
 import { pairName, splitSide } from '@/frontend/shared/sides';
 
@@ -476,7 +477,11 @@ export function restVals(ctx: Ctx) {
     const label = last ? setLabel(last) : '';
     if (!label) return null;
     const n = sets.length;
+    // A new best, when this set is this workout's best on the exercise so far: said in place of the plain line.
+    const top = bestIn(sets, ctx.setsExcept(r.id)[r.after]);
+    const best = top && top.set === n - 1 ? { was: top.was, aria: bestSpoken(top) } : null;
     return {
+      best,
       label: 'Set ' + n + ':',
       value: label,
       change: () => s.openFix(r.id, r.after, n - 1),

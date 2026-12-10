@@ -107,6 +107,13 @@ export function DayWorkoutCard({ card, headingAs = 'h2' }: { card: any; headingA
                   </Text>
                   <Text variant="body" tone="muted" style={{ display: 'block', marginTop: 'var(--space-1)' }}>
                     {x?.exDetail}
+                    {x?.exBest ? (
+                      <span style={{ color: 'var(--color-pink-deep)', fontWeight: 'var(--font-weight-semibold)', whiteSpace: 'nowrap' }}>
+                        {' · '}
+                        <span aria-hidden="true">✦ </span>
+                        {x?.exBest}
+                      </span>
+                    ) : null}
                   </Text>
                   {x?.setNow ? (
                     <Text variant="small" tone="accent" weight="semibold" style={{ display: 'block', marginTop: 'var(--space-1)' }}>
