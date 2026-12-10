@@ -10,6 +10,7 @@ import { setsFor, setsIn } from '../session/sets';
 import { swapFor } from '../session/swap';
 import { muscleChoice, musclesKnown } from '@/shared/muscles';
 import { doneLine, lastTimeLine, planSet } from '../session/setLog';
+import { bestIn } from '../session/bests';
 import { kindOf } from '@/frontend/components/KindTag';
 import { DEFAULT_ZONE } from '@/shared/planDraft';
 import { stepWeight, weightStep } from '@/frontend/shared/weightSteps';
@@ -1450,6 +1451,9 @@ export function editVals(ctx: Ctx) {
         icoSvg: iconSvg(cur),
         // On a session's page, with sets logged, what they were after the plan: "… · did 40 × 8, 35 × 8".
         detail: [exLine(e, true), st.screen === 'detail' ? doneLine(((st.setLog || {})[listKey] || {})[e.name]) : ''].filter(Boolean).join(' · '),
+        // A new best among those sets, against every session before this one (session/bests.ts).
+        bestNote:
+          st.screen === 'detail' && bestIn(((st.setLog || {})[listKey] || {})[e.name], ctx.setsExcept(listKey)[e.name]) ? 'New best' : '',
         // Ticked off: its name is struck through and muted.
         nameDone: !!doneSet[e.name],
         isDone: !!doneSet[e.name],

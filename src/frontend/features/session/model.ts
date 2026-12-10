@@ -12,6 +12,7 @@ import type { Entry, Exercise, LoggedSet } from '@/frontend/data/plannerData';
 import { weightStep } from '@/frontend/shared/weightSteps';
 import { doneLine, lastTimeLine, offPlan, planSet, setLabel, typedSet } from './setLog';
 import { setsFor, setsIn, timeIn } from './sets';
+import { bestIn, bestValue, bestsIn } from './bests';
 import { swapFor } from './swap';
 import { leaveRunningWorkout, pausedClock } from './leave';
 import { clockPatch } from './clock';
@@ -57,7 +58,6 @@ export function workoutVals(ctx: Ctx) {
     TK,
     Y,
     RPE_WORDS,
-    bestsExcept,
   } = ctx;
   // A session on a day still ahead can't be done yet: starting it early would count it for that day. It can be moved
   // to today instead, and started there.
@@ -239,22 +239,22 @@ export function workoutVals(ctx: Ctx) {
       if (parseFloat(fin.dist) > 0) stats.push({ value: fin.dist + ' mi', label: 'Distance' });
       if (parseFloat(fin.elev) > 0) stats.push({ value: fin.elev + ' ft', label: 'Climb' });
       const line = [parseFloat(fin.dist) > 0 ? fin.dist + ' mi' : '', minText(finMinutes)].filter(Boolean).join(' in ');
-      return { stats, best: '', line: line ? line.charAt(0).toUpperCase() + line.slice(1) + '.' : '' };
+      return { stats, best: '', bests: [] as { name: string; value: string }[], line: line ? line.charAt(0).toUpperCase() + line.slice(1) + '.' : '' };
     }
     const setsDone = Object.values((st.setsDone || {})[id] || {}).reduce((n: number, c) => n + (Number(c) || 0), 0);
     const logged = (st.setLog || {})[id] || {};
     const lifted = Math.round(
       Object.values(logged).reduce((sum: number, sets) => sum + (sets || []).reduce((t, x) => t + (x.w != null && x.r != null ? x.w * x.r : 0), 0), 0),
     );
-    // A new best: heavier than any session before this one. A first time isn't one, so it isn't said for everything.
-    const before = bestsExcept(id);
-    const best = Object.keys(logged)
-      .map((name) => {
-        const w = (logged[name] || []).reduce<number | null>((m, x) => (x.w != null && (m == null || x.w > m) ? x.w : m), null);
-        return { name, w, was: before[name] || 0 };
-      })
-      .filter((b) => b.w != null && b.was > 0 && b.w > b.was)
-      .sort((a, b) => b.w! - a.w!)[0];
+    // Every new best in it (heavier, more reps, or more bodyweight reps than any session before this one), in the
+    // workout's order. A first time isn't one, so it isn't said for everything. See session/bests.ts.
+    const found = bestsIn(logged, ctx.setsExcept(id));
+    const bests = selList
+      .map((e) => e.name)
+      .concat(Object.keys(found).filter((n) => !selList.some((e) => e.name === n)))
+      .filter((n) => found[n])
+      .map((name) => ({ name, value: bestValue(found[name]) }));
+    const best = bests[0];
     const count = setsDone > 0 ? plural(setsDone, 'set') : plural(doneCount, 'exercise');
     const stats = [
       { value: minText(finMinutes) || '—', label: 'Time' },
@@ -263,8 +263,13 @@ export function workoutVals(ctx: Ctx) {
     if (lifted > 0) stats.push({ value: lifted.toLocaleString('en-US') + ' lb', label: 'Lifted' });
     return {
       stats,
-      best: best ? 'New best: ' + best.name + ', ' + best.w + ' lb' : '',
-      line: count + (finMinutes > 0 ? ' in ' + minText(finMinutes) : '') + (best ? ', a new best on ' + best.name : '') + '.',
+      best: bests.length > 1 ? bests.length + ' new bests' : best ? 'New best' : '',
+      bests,
+      line:
+        count +
+        (finMinutes > 0 ? ' in ' + minText(finMinutes) : '') +
+        (bests.length > 1 ? ', ' + bests.length + ' new bests' : best ? ', a new best on ' + best.name : '') +
+        '.',
     };
   })();
   const saveFinish = () => {
@@ -347,10 +352,12 @@ export function workoutVals(ctx: Ctx) {
   };
   // Day view shows a card for every workout on the day. A card's buttons pick its session first, then do what
   // the same button does for the session on screen, so the detail, timer and diary all follow that session.
-  const exerciseRow = (e, doneNames, logged?: LoggedSet[]) => ({
+  const exerciseRow = (e, doneNames, logged?: LoggedSet[], before?: Record<string, LoggedSet[]>) => ({
     exName: e.name,
     // With sets logged, what they were after the plan: "3 × 8 · 40 lb · did 40 × 8, 35 × 8".
     exDetail: [exLine(e), doneLine(logged)].filter(Boolean).join(' · '),
+    // "· ✦ New best" after it, when one of those sets beat every session before this one.
+    exBest: before && bestIn(logged, before[e.name]) ? 'New best' : '',
     exDone: doneNames.includes(e.name),
     isH: e.i === 'h',
     isV: e.i === 'v',
@@ -400,7 +407,7 @@ export function workoutVals(ctx: Ctx) {
     // Under way, the ones still to do come first and the done ones drop to the bottom, so the next is on top.
     const ordered = now ? [...left, ...list.filter((e) => doneNames.includes(e.name))] : list;
     const rows = ordered.map((e) => ({
-      ...exerciseRow(e, doneNames, ((st.setLog || {})[id] || {})[e.name]),
+      ...exerciseRow(e, doneNames, ((st.setLog || {})[id] || {})[e.name], ctx.setsExcept(id)),
       setNow: now && e.name === now.name && setsIn(e) > 1 ? 'Set ' + Math.min(setsIn(e), (setsOf[e.name] || 0) + 1) + ' of ' + setsIn(e) : '',
     }));
     // Paused with the clock, a rest or timed set leaves the line saying "Paused", as the clock does.
@@ -678,6 +685,8 @@ export function workoutVals(ctx: Ctx) {
     finishSheet: !!fin && !fin.correcting,
     finishStats: recap ? recap.stats : [],
     finishBest: recap ? recap.best : '',
+    /** Each new best under it: "Bench Press", "50 lb × 8". */
+    finishBests: recap ? recap.bests : [],
     // The time as one line until it's opened to change; a ride's always open, with its distance and climb.
     finishEditTime: !!fin && (fin.correcting || fin.ride || !!fin.editTime || finMinutes <= 0),
     finishTimeLine: fin && finMinutes > 0 ? 'Took ' + minText(finMinutes) + (fin.planned ? ' (planned)' : '') : '',

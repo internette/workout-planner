@@ -40,8 +40,18 @@ export function FinishDialog({ v }: { v: PlannerVals }) {
     >
       {sheet && v.finishStats?.length ? <StatRow stats={v.finishStats} style={{ marginTop: 'var(--space-4)' }} /> : null}
       {sheet && v.finishBest ? (
-        <Callout tone="success" icon={<Sparkle size={14} />} style={{ marginTop: 'var(--space-4)' }}>
-          {v.finishBest}
+        <Callout tone="success" icon={<Sparkle size={14} />} style={{ marginTop: 'var(--space-4)', alignItems: 'flex-start' }}>
+          <Text variant="strong" weight="semibold" as="p" style={{ margin: 0, color: 'var(--color-pink-deep)' }}>
+            {v.finishBest}
+          </Text>
+          <ul style={{ listStyle: 'none', margin: 'var(--space-1) 0 0', padding: 0 }}>
+            {(v.finishBests ?? []).map((b) => (
+              <li key={b.name} style={{ display: 'flex', justifyContent: 'space-between', gap: 'var(--space-3)', color: 'var(--color-ink)' }}>
+                <span style={{ minWidth: 0 }}>{b.name}</span>
+                <span style={{ flex: 'none', fontVariantNumeric: 'tabular-nums' }}>{b.value}</span>
+              </li>
+            ))}
+          </ul>
         </Callout>
       ) : null}
       {v.finishEditTime ? (
