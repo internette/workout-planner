@@ -107,6 +107,58 @@
   font-size: var(--text-xl);
   font-weight: var(--font-weight-semibold);
 }
+/* Boss loot on the Victory screen: one row per thing the win gave, as the stats are drawn. */
+.loot {
+  width: 100%;
+  text-align: left;
+  animation: rise 0.7s ease-out 1.1s both;
+}
+.lootLabel {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+  color: color-mix(in srgb, white var(--alpha-6), transparent);
+}
+.lootList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.lootRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, white 8%, transparent);
+}
+.lootIcon {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: var(--radius-md);
+  display: grid;
+  place-items: center;
+}
+.lootSwatch {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-full);
+  box-shadow: 0 0 0 2px color-mix(in srgb, white var(--alpha-6), transparent);
+}
+.lootText {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.lootTitle {
+  font-family: var(--font-heading);
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-semibold);
+}
 .action {
   width: 100%;
   margin-top: var(--space-4);
@@ -192,6 +244,7 @@
   .felled,
   .name,
   .sub,
+  .loot,
   .stats,
   .action {
     animation: none;

@@ -1,12 +1,17 @@
 import { RANKS } from '@/frontend/shared/constants';
 import { plural } from '@/frontend/shared/helpers';
 import type { Ctx } from '../planner/store/types';
+import { ACCENTS } from '@moonshot/design-system/colors';
+import { FINDS, PER_SET, SETS } from '@/frontend/features/moonwalk/catalog';
 import { BOSS_COUNT, BOSS_DAYS, BOSS_XP, bossName, bossRank } from './bosses';
+import { THEME_LOOT } from './loot';
 
 // Boss battles on screen: the fight's card (Day view and the session), the ceremonies when one appears and when it
 // falls, and the trophies on Profile.
 export function bossVals(ctx: Ctx) {
-  const { bossFight: f, bossWins, bossBlocks, bossTodayPlan, derivedRank, st, mi, selDay, TODAY_M, TODAY_D } = ctx;
+  const { bossFight: f, bossWins, bossBlocks, bossTodayPlan, derivedRank, st, mi, selDay, TODAY_M, TODAY_D, logic } = ctx;
+  // The Lunar Find a win drops (see charmModel), named only where Moonwalk's charms are set up.
+  const lunarReady = !!logic.model && logic.model.charmsReady && logic.model.moonwalkReady;
   const gemOf = (k: number) => (bossRank(k) === RANKS.length - 1 ? 'var(--color-gold)' : RANKS[bossRank(k)].gem);
   // A trophy is drawn in the deep shade its rank's pill uses for text, on that rank's tint: most bright gems are under
   // 3:1 on a light tile, and the deep shade is 4.7:1 or more.
@@ -40,6 +45,17 @@ export function bossVals(ctx: Ctx) {
       }
     : null;
   const lastWin = bossWins.length ? bossWins[bossWins.length - 1] : null;
+  // Boss loot, listed on the Victory screen: the crest, a color theme for some, and the Lunar Find.
+  const lootOf = (k: number) => {
+    const theme = THEME_LOOT.find((x) => x.k === k);
+    const themeLabel = theme ? ACCENTS.find((a) => a.name === theme.accent)?.label : undefined;
+    const lunar = FINDS[(k % SETS.length) * PER_SET + PER_SET - 1];
+    return [
+      { kind: 'crest' as const, title: bossName(k).replace(/^The /, '') + ' crest', note: 'Wear it on your profile picture, from the Bosses card.' },
+      ...(theme && themeLabel ? [{ kind: 'theme' as const, accent: theme.accent, title: themeLabel + ' color theme', note: 'In Settings, under Color.' }] : []),
+      ...(lunarReady && lunar ? [{ kind: 'lunar' as const, title: lunar.name, note: 'A Lunar Find, stamped in your Starbook.' }] : []),
+    ];
+  };
   const nextK = bossWins.length;
   return {
     bossCard: card,
@@ -73,6 +89,8 @@ export function bossVals(ctx: Ctx) {
             (lastWin.escapes ? ', after it got away ' + (lastWin.escapes === 1 ? 'once' : lastWin.escapes + ' times') : '') +
             '.',
           bonus: '+' + BOSS_XP + ' XP',
+          loot: lootOf(lastWin.k),
+          ...trophyLookOf(lastWin.k),
           count: bossWins.length + ' of ' + BOSS_COUNT,
           next:
             nextK < BOSS_COUNT
@@ -80,6 +98,9 @@ export function bossVals(ctx: Ctx) {
               : 'Every boss is beaten.',
         }
       : null,
+    bossWonKs: bossWins.map((w) => w.k),
+    // Every beaten boss's crest, drawn as its trophy is, for the profile picture's badge.
+    bossCrests: bossWins.map((w) => ({ k: w.k, name: bossName(w.k), ...trophyLookOf(w.k) })),
     bossesLabel: bossWins.length + ' of ' + BOSS_COUNT + ' beaten',
     bossTrophies: Array.from({ length: BOSS_COUNT }, (_, k) => {
       const won = bossWins.some((w) => w.k === k);

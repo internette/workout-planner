@@ -71,7 +71,7 @@ export const sections: Section[] = [
     slug: 'themes',
     title: 'Themes',
     category: 'foundations',
-    description: 'The five colors: pick one to see its light and dark themes side by side.',
+    description: 'The seven colors (gold and peach are boss loot in the app): pick one to see its light and dark themes side by side.',
     anchors: [{ id: 'light-and-dark', title: 'Light and dark' }],
   },
   {

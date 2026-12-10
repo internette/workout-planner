@@ -1,4 +1,4 @@
-// The color themes: the same app in teal, periwinkle, slate or coral instead of pink, each with a light and a dark
+// The color themes: the same app in teal, periwinkle, slate, coral, gold or peach instead of pink, each with a light and a dark
 // version. Chosen in Profile → Settings → Color, and applied as <html data-accent="teal"> (with data-theme="dark" for
 // the dark version). Pink needs nothing here: it's the default light palette and Plum dusk.
 //
@@ -13,7 +13,7 @@
 import { colorValues, cssColor, cssVarName, resolveColors, type ColorName } from './tokens';
 import { darkColors } from './dark';
 
-export type Accent = 'pink' | 'teal' | 'periwinkle' | 'slate' | 'coral';
+export type Accent = 'pink' | 'teal' | 'periwinkle' | 'slate' | 'coral' | 'gold' | 'peach';
 
 type Light = { accent: string; hover: string; deep: string; tint: string; canvas: string; mist: string };
 type Dark = Light & {
@@ -29,6 +29,9 @@ const LIGHT: Record<Exclude<Accent, 'pink'>, Light> = {
   periwinkle: { accent: '#5B73BC', hover: '#4963B3', deep: 'periwinkleDeep', tint: 'periwinkleTint', canvas: '#F4F5FB', mist: '#EDEFF7' },
   slate: { accent: 'slate', hover: '#505A77', deep: 'accentHover', tint: 'slateTint', canvas: '#F5F5F8', mist: '#EEEFF3' },
   coral: { accent: '#C84E43', hover: '#BA4136', deep: '#A4502C', tint: '#FDEDE6', canvas: '#FDF5F1', mist: '#F6EEEA' },
+  // Gold and peach are boss loot in the app: their swatches stay locked until a boss is beaten.
+  gold: { accent: '#946A10', hover: '#85600E', deep: 'goldDeep', tint: 'goldTint', canvas: '#FCF8EF', mist: '#F5F0E4' },
+  peach: { accent: '#B5532F', hover: '#A44A29', deep: 'peachDeep', tint: 'peachTint', canvas: '#FDF6F2', mist: '#F6EFEA' },
 };
 
 const DARK: Record<Exclude<Accent, 'pink'>, Dark> = {
@@ -47,6 +50,14 @@ const DARK: Record<Exclude<Accent, 'pink'>, Dark> = {
   coral: {
     canvas: '#1D1614', surface: '#281F1C', mist: '#342925', accent: '#F4AE93', hover: '#F7BEA7', deep: 'accentHover', tint: '#48302A',
     ink: '#F4EAE6', slate: '#D4C6C1', textMuted: '#B9A9A3', outline: '#95857F',
+  },
+  gold: {
+    canvas: '#1C1810', surface: '#272116', mist: '#332B1D', accent: '#E8BA5C', hover: '#EEC87A', deep: '#EFCB82', tint: '#3E3220',
+    ink: '#F4EEE2', slate: '#D3C8B4', textMuted: '#B8AD98', outline: '#958A76',
+  },
+  peach: {
+    canvas: '#1E1612', surface: '#2A1F1A', mist: '#362923', accent: '#F7B088', hover: '#F9C0A0', deep: '#F9C3A5', tint: '#4A3126',
+    ink: '#F5EAE4', slate: '#D6C5BC', textMuted: '#BBA89F', outline: '#97857C',
   },
 };
 
@@ -79,7 +90,7 @@ export function paletteFor(theme: 'light' | 'dark', accent: Accent): Record<Colo
   return resolveColors({ ...colorValues, ...(theme === 'dark' ? darkColors : {}), ...over } as Record<ColorName, string>);
 }
 
-const ACCENT_LABELS: Record<Accent, string> = { pink: 'Pink', teal: 'Teal', periwinkle: 'Periwinkle', slate: 'Slate', coral: 'Coral' };
+const ACCENT_LABELS: Record<Accent, string> = { pink: 'Pink', teal: 'Teal', periwinkle: 'Periwinkle', slate: 'Slate', coral: 'Coral', gold: 'Gold', peach: 'Peach' };
 
 /** The color themes, each with its light accent as a swatch. */
 export const ACCENTS: { name: Accent; label: string; swatch: string }[] = (Object.keys(ACCENT_LABELS) as Accent[]).map((name) => ({

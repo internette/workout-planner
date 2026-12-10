@@ -3,6 +3,7 @@
 // handlers come from setup/model.
 import { useEffect, useRef, type ReactNode } from 'react';
 import { ACCENTS, paletteFor } from '@moonshot/design-system/colors';
+import { accentOpen } from '@/frontend/features/boss/loot';
 import { Button, Pressable } from '@moonshot/design-system/buttons';
 import { Card } from '@moonshot/design-system/card';
 import { Dialog } from '@moonshot/design-system/dialog';
@@ -133,7 +134,7 @@ export function Setup({ s }: { s: S | null }) {
           kind="swatch"
           shape="round"
           style={{ gap: 'var(--space-2)' }}
-          options={ACCENTS.map((a) => ({ value: a.name, label: a.label, color: a.swatch, checkColor: paletteFor('light', a.name).surface }))}
+          options={ACCENTS.filter((a) => accentOpen(a.name, s.bossWonKs)).map((a) => ({ value: a.name, label: a.label, color: a.swatch, checkColor: paletteFor('light', a.name).surface }))}
           value={s.accent}
           onChange={s.setAccent}
         />
