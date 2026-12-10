@@ -7,7 +7,7 @@ import type { CoachContext } from './gather';
 
 export const COACH_MODEL = () => process.env.COACH_MODEL || 'claude-opus-5-5';
 
-export const SUGGESTION_KINDS = ['heavier', 'lighter', 'more_reps', 'longer_hold', 'move_day', 'swap', 'add', 'lighter_week', 'keep'] as const;
+export const SUGGESTION_KINDS = ['heavier', 'lighter', 'more_reps', 'longer_hold', 'move_day', 'swap', 'add', 'keep'] as const;
 export type SuggestionKind = (typeof SUGGESTION_KINDS)[number];
 
 export type Suggestion = {
@@ -88,9 +88,8 @@ Kinds:
 - move_day: move a planned session; set change.from_date and change.to_date (YYYY-MM-DD, both from the week ahead or a free day in it).
 - swap: replace an exercise; set change.new_exercise.
 - add: add an exercise for a muscle marked LOW in "Sets per muscle". Set workout to a workout in the week ahead that already trains that muscle's area (or the closest fit), change.new_exercise to one of the exercises listed for that muscle (exact name), and change.sets with change.reps (or change.hold_seconds for a hold): start easy, 2 or 3 sets of 10 to 15. Prefer one they've done before, then one using equipment they already use. Say which muscle and the numbers behind it ("your calves got no sets in 4 weeks"). Never add back, biceps or grip work to a workout on a climbing day, and never pile more onto a day that's already long. At most one add per check-in, two only if two muscles had no sets at all. Leave exercise null.
-- lighter_week: a deload, the whole week ahead made easier (the app takes one set off each lift and brings weights to about two-thirds; holds, stretching, yoga, rides and runs stay). Set change.from_date to the Monday of next week (YYYY-MM-DD). Suggest it only when "Effort by week" or the log clearly shows training getting harder to recover from: average effort up three weeks in a row, or 4 or more two weeks running, or logged reps short of plan on two or more lifts in the last two weeks, or notes about being tired, sore or run down. Never in the first three weeks of the log, never within four weeks of a lighter week listed under "Lighter weeks", and never alongside heavier or more_reps for next week. Give the numbers ("effort went 3.1, 3.6, 4.0, 4.4"). Put it first when you suggest it. Leave workout and exercise null.
 - keep: no change; say why staying put is right.
-Leave every other change field null. workout and exercise must be names exactly as they appear in the log; leave exercise null for move_day, add and lighter_week. A week listed under "Lighter weeks" had lower weights and fewer sets on purpose: don't read its numbers as a slump.
+Leave every other change field null. workout and exercise must be names exactly as they appear in the log; leave exercise null for move_day and add. A week listed under "Lighter weeks" had lower weights and fewer sets on purpose: don't read its numbers as a slump.
 
 Style: warm and direct, like a good coach texting. Plain words, no emoji, no medical advice. If something sounds like pain or injury in a note, suggest easing off and seeing a professional rather than training through it. Never invent sessions, numbers or exercises that aren't in the log; an add uses only the exercises listed for a low muscle.`;
 
@@ -128,11 +127,10 @@ function tidy(raw: CheckIn, ctx: CoachContext): CheckIn {
     .map((s): Suggestion => {
       const c = s.change ?? ({} as Suggestion['change']);
       const add = s.kind === 'add';
-      const week = s.kind === 'lighter_week';
       return {
         kind: s.kind,
-        workout: !week && s.workout && (add ? ctx.ahead : ctx.workouts).has(s.workout) ? s.workout : null,
-        exercise: !add && !week && s.exercise && ctx.exercises.has(s.exercise) ? s.exercise : null,
+        workout: s.workout && (add ? ctx.ahead : ctx.workouts).has(s.workout) ? s.workout : null,
+        exercise: !add && s.exercise && ctx.exercises.has(s.exercise) ? s.exercise : null,
         text: clip(s.text, 400),
         change: {
           weight_lb: numOrNull(c.weight_lb, 2000),

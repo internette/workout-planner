@@ -35,7 +35,6 @@ const LABELS: Record<string, string> = {
   move_day: 'Move a day',
   swap: 'Swap an exercise',
   add: 'Add an exercise',
-  lighter_week: 'Lighter week',
   keep: 'Keep it',
 };
 

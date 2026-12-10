@@ -137,18 +137,6 @@ export async function gatherContext(db: SupabaseClient, today: string): Promise<
   );
   const balance = await muscleBalance({ db, today, entries, workoutById, exByWorkout });
 
-  // Average effort for each of the last four weeks (Monday to Sunday), from the Chronicle.
-  const thisMonday = weekStartOf(today);
-  const effortWeeks = [3, 2, 1, 0].map((k) => {
-    const start = isoPlus(thisMonday, -7 * k);
-    const end = isoPlus(start, 6);
-    const rpes = entries
-      .filter((e) => e.scheduled_date >= start && e.scheduled_date <= end && e.scheduled_date <= today)
-      .map((e) => Number(diaryByEntry.get(e.id)?.rpe))
-      .filter((n) => n > 0);
-    const avg = rpes.length ? Math.round((rpes.reduce((a, n) => a + n, 0) / rpes.length) * 10) / 10 : null;
-    return `- Week of ${start}${k === 0 ? ' (this week so far)' : ''}: ${avg != null ? `${avg} from ${rpes.length} workout${rpes.length === 1 ? '' : 's'}` : 'none written'}`;
-  });
   const lighterLines = lighter
     .map((r: any) => r.result)
     .filter((x: any) => typeof x?.from === 'string' && typeof x?.to === 'string')
@@ -165,9 +153,6 @@ export async function gatherContext(db: SupabaseClient, today: string): Promise<
     '## The week ahead',
     ahead.length ? ahead.join('\n\n') : '(nothing planned yet)',
     ...(balance.text ? ['', balance.text] : []),
-    '',
-    '## Effort by week (average, 1 easy to 5 all-out)',
-    ...effortWeeks,
     '',
     '## Lighter weeks',
     ...(lighterLines.length ? lighterLines : ['- none yet']),
