@@ -19,7 +19,7 @@ import type { PlannerVals } from '@/frontend/features/planner/store/types';
 // is worked out when the card shows, so a button is only offered where it does something. A swap opens the next
 // workout with that exercise in Edit, with the coach's pick searched for.
 
-type Kind = 'heavier' | 'lighter' | 'more_reps' | 'longer_hold' | 'move_day' | 'swap' | 'keep';
+type Kind = 'heavier' | 'lighter' | 'more_reps' | 'longer_hold' | 'move_day' | 'swap' | 'add' | 'keep';
 type Change = {
   weight_lb: number | null;
   reps: number | null;
@@ -40,11 +40,12 @@ const KINDS: Record<Kind, { label: string; color: string }> = {
   longer_hold: { label: 'Longer hold', color: 'var(--color-teal-deep)' },
   move_day: { label: 'Move a day', color: 'var(--color-periwinkle-deep)' },
   swap: { label: 'Swap an exercise', color: 'var(--color-periwinkle-deep)' },
+  add: { label: 'Add an exercise', color: 'var(--color-teal-deep)' },
   keep: { label: 'Keep it', color: 'var(--color-gold-deep)' },
 };
 
 // The suggestions Make this change can save; a swap opens the workout instead.
-const CHANGES: Kind[] = ['heavier', 'lighter', 'more_reps', 'longer_hold', 'move_day'];
+const CHANGES: Kind[] = ['heavier', 'lighter', 'more_reps', 'longer_hold', 'move_day', 'add'];
 
 const SEEN_KEY = 'moonshot.coach.seen';
 
@@ -86,6 +87,7 @@ type Step = { from: string; to: string; before: string; after: string };
 type Plan =
   | { kind: 'exercise'; exercise: string; before: string; after: string; by: string; steps: Step[]; plan: { entryId: string; patch: db.ExercisePatch }[]; undo: { entryId: string; patch: db.ExercisePatch }[]; count: number; dates: string[]; workouts: string[] }
   | { kind: 'move'; workout: string; entryId: string; from: string; to: string }
+  | { kind: 'add'; workout: string; exercise: db.Exercise; before: string; after: string; entryIds: string[]; dates: string[] }
   | { kind: 'none'; why: string; short: string };
 
 const setsOf = (text: string) => {
@@ -174,6 +176,7 @@ async function planFor(s: Suggestion, today: string): Promise<Plan> {
     if (!hit) return { kind: 'none', why: `There’s no ${s.workout} left to move on that day.`, short: 'Nothing left to move that day' };
     return { kind: 'move', workout: s.workout, entryId: hit.entryId, from: c.from_date, to: c.to_date };
   }
+  if (s.kind === 'add') return addPlan(s, today);
   if (!s.exercise) return { kind: 'none', why: 'The coach didn’t say which exercise.', short: 'No exercise named' };
   const hits = await db.upcomingWithExercise(s.exercise, today, s.workout);
   // The step is measured from the next session the suggestion applies to.
@@ -217,19 +220,55 @@ async function planFor(s: Suggestion, today: string): Promise<Plan> {
   };
 }
 
+// An exercise added for a muscle that's getting little work: to every upcoming session of the workout the coach
+// named, at the coach's sets and reps, wherever it isn't there already.
+async function addPlan(s: Suggestion, today: string): Promise<Plan> {
+  const name = s.change?.new_exercise;
+  if (!s.workout || !name) return { kind: 'none', why: 'The coach didn’t say what to add where.', short: 'Nothing to add' };
+  const [sessions, found] = await Promise.all([db.upcomingOfWorkoutNamed(s.workout, today, name), db.spellbookExercise(name)]);
+  if (!found) return { kind: 'none', why: `${name} isn’t in your Spellbook.`, short: 'Not in your Spellbook' };
+  if (!sessions.length) return { kind: 'none', why: `There’s no ${s.workout} left in your plan.`, short: `No ${s.workout} coming up` };
+  const open = sessions.filter((x) => !x.has);
+  if (!open.length) return { kind: 'none', why: `${s.workout} already has ${name}.`, short: 'Already in your plan' };
+  const c = s.change;
+  const sets = c?.hold_seconds
+    ? `${c.sets || 3} × ${c.hold_seconds} sec`
+    : c?.reps
+      ? `${c.sets || 3} × ${c.reps}`
+      : found.sets;
+  const exercise: db.Exercise = { ...found, sets };
+  return {
+    kind: 'add',
+    workout: s.workout,
+    exercise,
+    before: plural(open[0].count, 'exercise'),
+    after: plural(open[0].count + 1, 'exercise'),
+    entryIds: open.map((x) => x.entryId),
+    dates: open.map((x) => x.date),
+  };
+}
+
 const dayText = (iso: string, weekday = false) => {
   const [y, m, d] = iso.split('-').map(Number);
   return new Date(y, m - 1, d).toLocaleDateString(undefined, { ...(weekday ? { weekday: 'short' as const } : {}), month: 'short', day: 'numeric' });
 };
 const plural = (n: number, one: string) => n + ' ' + one + (n === 1 ? '' : 's');
 /** The card's button for a change that does something: what one more tap on the sheet will do. */
-const buttonFor = (p: Plan) => (p.kind === 'move' ? 'Move to ' + dayText(p.to, true) : p.kind === 'exercise' ? 'Change ' + plural(p.count, 'workout') : '');
+const buttonFor = (p: Plan) =>
+  p.kind === 'move'
+    ? 'Move to ' + dayText(p.to, true)
+    : p.kind === 'exercise'
+      ? 'Change ' + plural(p.count, 'workout')
+      : p.kind === 'add'
+        ? 'Add to ' + plural(p.entryIds.length, 'workout')
+        : '';
 
 // Changes made from this week's check-in, on this device: what the suggestion now says it did, and what Undo needs to
 // put it back, so Undo is still there after leaving Progress and coming back. (Saved before Undo was kept: text only.)
 type UndoData =
   | { kind: 'exercise'; exercise: string; patches: { entryId: string; patch: db.ExercisePatch }[] }
-  | { kind: 'move'; entryId: string; from: string };
+  | { kind: 'move'; entryId: string; from: string }
+  | { kind: 'add'; exercise: string; entryIds: string[] };
 type Applied = { text: string; undo?: UndoData };
 const appliedKey = (weekStart: string) => 'moonshot.coach.applied.' + weekStart;
 function readApplied(weekStart: string): Record<number, Applied> {
@@ -427,6 +466,10 @@ export function CoachCard({ v, style }: { v: PlannerVals; style?: CSSProperties 
           ? `${sheet.s.kind === 'lighter' ? 'Down' : 'Up'} ${p.by} in ${plural(p.count, 'workout')}`
           : `Changed to ${p.after} in ${plural(p.count, 'workout')}`;
       undo = { kind: 'exercise', exercise: p.exercise, patches: p.undo };
+    } else if (p.kind === 'add') {
+      done = await v.coachSave(() => db.addToSessions(p.exercise, p.entryIds, today));
+      text = `Added ${p.exercise.name} to ${plural(p.entryIds.length, 'workout')}`;
+      undo = { kind: 'add', exercise: p.exercise.name, entryIds: p.entryIds };
     } else {
       done = await v.coachSave(() => db.moveSession(p.entryId, p.to));
       text = `Moved to ${dayText(p.to, true)}`;
@@ -448,7 +491,11 @@ export function CoachCard({ v, style }: { v: PlannerVals; style?: CSSProperties 
     const before = applied[i];
     markApplied(i, null);
     const done = await v.coachSave(() =>
-      u.kind === 'exercise' ? db.patchSessions(u.exercise, u.patches, isoOf(new Date())) : db.moveSession(u.entryId, u.from),
+      u.kind === 'exercise'
+        ? db.patchSessions(u.exercise, u.patches, isoOf(new Date()))
+        : u.kind === 'add'
+          ? db.removeFromSessions(u.exercise, u.entryIds, isoOf(new Date()))
+          : db.moveSession(u.entryId, u.from),
     );
     // Not saved: the change is still there, and so is its Undo.
     if (!done) markApplied(i, before);
@@ -640,7 +687,15 @@ export function CoachCard({ v, style }: { v: PlannerVals; style?: CSSProperties 
         onClose={() => !saving && setSheet(null)}
         variant="sheet"
         size="sm"
-        title={sheet ? (sheet.s.kind === 'move_day' ? sheet.s.workout ?? 'Move a day' : sheet.s.exercise ?? 'Make this change') : ''}
+        title={
+          sheet
+            ? sheet.s.kind === 'move_day'
+              ? sheet.s.workout ?? 'Move a day'
+              : sheet.s.kind === 'add'
+                ? 'Add ' + (sheet.s.change?.new_exercise ?? 'an exercise')
+                : sheet.s.exercise ?? 'Make this change'
+            : ''
+        }
         actions={
           <>
             <Button type="neutral" ghost size="md" onClick={() => setSheet(null)} disabled={saving}>
@@ -648,7 +703,7 @@ export function CoachCard({ v, style }: { v: PlannerVals; style?: CSSProperties 
             </Button>
             {p && p.kind !== 'none' ? (
               <Button type="primary" size="md" onClick={confirm} disabled={saving}>
-                {saving ? 'Saving…' : p.kind === 'move' ? 'Move it' : `Change ${plural(p.count, 'workout')}`}
+                {saving ? 'Saving…' : p.kind === 'move' ? 'Move it' : p.kind === 'add' ? `Add to ${plural(p.entryIds.length, 'workout')}` : `Change ${plural(p.count, 'workout')}`}
               </Button>
             ) : null}
           </>
@@ -712,7 +767,11 @@ export function CoachCard({ v, style }: { v: PlannerVals; style?: CSSProperties 
               <Text variant="body" as="p" tone="slate" style={{ margin: 0 }}>
                 {p.kind === 'move'
                   ? 'Only this one workout moves. The rest of your plan stays where it is.'
-                  : `In ${plural(p.count, 'upcoming workout')} (${p.workouts.join(', ')}), ${
+                  : p.kind === 'add'
+                    ? `${p.exercise.name}, ${p.exercise.sets}, goes at the end of ${p.workout} in ${plural(p.entryIds.length, 'upcoming workout')} (${
+                        p.dates.length === 1 ? dayText(p.dates[0]) : dayText(p.dates[0]) + ' to ' + dayText(p.dates[p.dates.length - 1])
+                      }). Workouts you’ve done keep what they had.`
+                    : `In ${plural(p.count, 'upcoming workout')} (${p.workouts.join(', ')}), ${
                       p.dates.length === 1 ? dayText(p.dates[0]) : dayText(p.dates[0]) + ' to ' + dayText(p.dates[p.dates.length - 1])
                     }. Workouts you’ve done keep what they had.`}
               </Text>

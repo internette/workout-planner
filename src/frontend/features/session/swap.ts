@@ -3,7 +3,7 @@ import { forWorkout, splitSide } from '@/frontend/shared/sides';
 import type { Exercise } from '@/frontend/data/plannerData';
 import type { Ctx } from '../planner/store/types';
 import { historyFor } from './setLog';
-import { musclesOf } from '@/frontend/shared/muscles';
+import { musclesOf } from '@/shared/muscles';
 import { setsFor, setsIn } from './sets';
 
 // Swapping an exercise of today's session for another mid-workout (its machine is taken): from the set card or the

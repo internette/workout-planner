@@ -7,7 +7,7 @@ import { countsOk, digitsOnly, editTemplatePatch, exerciseDraftDirty, exLine, is
 import type { Ctx } from '../planner/store/types';
 import { kitOf } from '@/frontend/shared/equipment';
 import { historyFor } from '../session/setLog';
-import { areaOfMuscle, muscleChoice } from '@/frontend/shared/muscles';
+import { areaOfMuscle, muscleChoice } from '@/shared/muscles';
 import { areaToggles, draftBand, plainExercise, DRAFT_CLEARED, draftClash, draftItem, draftOpened, draftReady, equipmentToggles } from '@/frontend/shared/exerciseDraft';
 import { bandLevelOf, bandWeight, takesWeight, usesBand, type BandLevel } from '@/frontend/shared/bands';
 import type { BuiltinWorkout, Exercise, WorkoutSummary } from '@/frontend/data/plannerData';

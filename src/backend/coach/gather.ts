@@ -1,5 +1,6 @@
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { muscleBalance } from './balance';
 
 // What the coach reads: the person's last four weeks of sessions (what was planned, what was done, each set as
 // logged, how it felt) and the week ahead, written out as plain text for Claude. Read with the person's own sign-in,
@@ -48,6 +49,10 @@ export type CoachContext = {
   /** Every workout and exercise name in it, so a suggestion can be checked against what's really there. */
   workouts: Set<string>;
   exercises: Set<string>;
+  /** Exercises the coach may add for a low muscle, by their names in Moonshot. */
+  addable: Set<string>;
+  /** Workouts in the week ahead, by name: where an exercise can be added. */
+  ahead: Set<string>;
   sessions: { done: number; planned: number };
 };
 
@@ -125,6 +130,11 @@ export async function gatherContext(db: SupabaseClient, today: string): Promise<
   const back = entries.filter((e) => e.scheduled_date <= today).map((e) => sessionBlock(e, false)).filter(Boolean);
   const ahead = entries.filter((e) => e.scheduled_date > today).map((e) => sessionBlock(e, true)).filter(Boolean);
 
+  const aheadNames = new Set(
+    entries.filter((e) => e.scheduled_date > today).map((e) => workoutById.get(e.workout_id)?.name).filter(Boolean) as string[],
+  );
+  const balance = await muscleBalance({ db, today, from, recentFrom: isoPlus(today, -14), entries, workoutById, exByWorkout });
+
   const running = runs.filter((r) => !r.ended_at).map((r) => `${r.program_name || 'A program'}, started ${r.start_date}`);
   const text = [
     `Today is ${dayLabel(today)}. Weights are in pounds.`,
@@ -135,7 +145,8 @@ export async function gatherContext(db: SupabaseClient, today: string): Promise<
     '',
     '## The week ahead',
     ahead.length ? ahead.join('\n\n') : '(nothing planned yet)',
+    ...(balance.text ? ['', balance.text] : []),
   ].join('\n');
 
-  return { text, workouts: workoutNames, exercises: exerciseNames, sessions: { done, planned } };
+  return { text, workouts: workoutNames, exercises: exerciseNames, addable: balance.addable, ahead: aheadNames, sessions: { done, planned } };
 }
