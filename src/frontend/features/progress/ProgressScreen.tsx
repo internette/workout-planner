@@ -21,7 +21,7 @@ export function ProgressScreen({ v }: { v: PlannerVals }) {
         <ThisWeekCard v={v} />
       </div>
       {/* The weekly coach check-in: hidden when the coach is off or not set up. */}
-      <CoachCard v={v} style={{ marginTop: 'var(--space-4)' }} />
+      <CoachCard v={v} style={{ marginTop: 'var(--space-4)' }} onBreakdown={v.goCoach} />
       <SessionsPerWeekCard v={v} />
       <AllTimeCard v={v} />
       {/* The game (quests, bosses, achievements) lives on Profile; one row goes there. */}
