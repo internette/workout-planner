@@ -63,16 +63,22 @@ export function setsFor(ctx: Ctx) {
   const draftStr = (n: number | null) => (n == null ? '' : String(n));
   // The exercise just done carries on until its sets are done, then one already started, before the first still to
   // do in the list.
-  // A side's pair (Left and Right of one exercise) goes back and forth: the side with fewer sets done is next, Left
-  // when they're even, so it runs Left 1, Right 1, Left 2, Right 2.
+  // A side's pair (Left and Right of one exercise) is done one side at a time: all of one side's sets, then straight
+  // on to the other side's, so it runs Left 1, Left 2, Left 3, Right 1, Right 2, Right 3. Left first when neither is
+  // started.
   const nextIn = (list: Exercise[], done: string[], sets: Record<string, number>, after?: string): NextSet | null => {
     const left = list.filter((x) => done.indexOf(x.name) === -1);
-    const first = left.find((x) => x.name === after) || left.find((x) => (sets[x.name] || 0) > 0) || left[0];
+    const afterPair = after ? pairName(after) : null;
+    const first =
+      left.find((x) => x.name === after) ||
+      left.find((x) => x.name === afterPair) ||
+      left.find((x) => (sets[x.name] || 0) > 0) ||
+      left[0];
     const pair = first ? pairName(first.name) : null;
     const e = first
       ? left
           .filter((x) => x.name === first.name || x.name === pair)
-          .sort((p, q) => (sets[p.name] || 0) - (sets[q.name] || 0) || (splitSide(p.name).side === 'Left' ? -1 : 1))[0]
+          .sort((p, q) => (sets[q.name] || 0) - (sets[p.name] || 0) || (splitSide(p.name).side === 'Left' ? -1 : 1))[0]
       : undefined;
     if (!e) return null;
     const of = setsIn(e);
@@ -159,8 +165,8 @@ export function setsFor(ctx: Ctx) {
     if (ticked) patch.done = Object.assign({}, st.done, { [id]: names });
     const next = nextIn(list, names, sets, name);
     const rest = restIn(e);
-    // Straight on to the other side of the same set (Left 1, then Right 1); the rest comes after the pair.
-    const toOtherSide = !!next && next.e.name === pairName(name) && (sets[next.e.name] || 0) < count;
+    // Straight on to the other side once this side's sets are all done: that side has rested meanwhile.
+    const toOtherSide = ticked && !!next && next.e.name === pairName(name);
     patch.rest = next && rest > 0 && !toOtherSide ? { id, after: name, endsAt: now + rest * 1000, total: rest } : null;
     patch.announce =
       (ticked ? name + ' done. ' + names.length + ' of ' + list.length + ' exercises done.' : 'Set ' + count + ' of ' + of + ' done.') +
