@@ -1,0 +1,38 @@
+# AGENTS.md
+
+Guidance for AI coding agents working in this repository. Claude Code loads it through `CLAUDE.md`.
+
+## What this is
+
+Moonshot is a workout planner with a magical-girl theme, built as a Next.js 14 PWA. People schedule workouts on a calendar, run them live, keep a diary, and earn XP up a rank ladder with boss battles.
+
+- **Data:** Supabase. **Sign-in:** Auth0 (Google and Apple, switched in `vendors.config.ts`). **AI coach:** the Claude API, with the key kept server-side in Vercel.
+- **Code layout:** `src/app` (routes), `src/frontend` (screens, components, data), `src/backend` (API, Auth0, coach, MCP connector), `src/shared` (used by both), and the design system in `packages/design-system`.
+- **Deploys:** Vercel deploys `main` straight to production. There's no CI, so anything merged goes live.
+- **No test suite.** Check a change with `npm ci`, `npm run typecheck`, `npm run lint` and `npm run build`. The app needs Auth0 and Supabase keys to run, so a cloud session can't open it; say when a change was checked by build only.
+
+## Database changes
+
+- Migrations go in `supabase/migrations`, named `YYYYMMDDHHMMSS_short_name.sql`, with a timestamp later than the newest file there.
+- Nothing runs them automatically. Antoinette runs each one by hand in the Supabase SQL editor, so a PR's description must say whether it needs a migration and name the file. Also copy the file to the project's `migrations/` folder when working in a Claude project.
+- The app must keep working **before** the migration runs, because Vercel deploys the code first. Detect the new column or table when loading (see the `<x>Ready` flags in `src/frontend/data/planner/read.ts`, such as `holdReady` and `setLogReady`) and hide or skip the feature until it's there.
+- Write migrations so they're safe to run twice (`add column if not exists`, `create table if not exists`).
+- Prefer features that need no migration when a no-migration version works just as well, and say which one you picked.
+
+## Design rules
+
+- Build screens from the design system in `packages/design-system` (Card, Callout, Stepper, Chip, Dialog and the rest) before writing a one-off component.
+- **If a feature needs something the design system doesn't have** (a component, variant or token), first decide whether it belongs there: would another screen use it, or is it a variant of something already there? If yes, add it to the design system (with its page on the design-system site) in its own PR, and build the feature on top of it in a second PR. If it's truly one-off, keep it in the feature and say why in the PR.
+- Use its color, spacing, radius and type tokens. Never hard-code a hex color. Each rank has its own color tokens, so a rank or boss is drawn in its own rank's tokens.
+- Meet WCAG 2.1 AA: 4.5:1 text contrast (3:1 for large text and UI edges), 44px touch targets, labels on icon-only buttons, and respect reduced motion. `npm run check:contrast` checks the token pairs.
+- Reuse the app's existing words. Live workouts say "Set 2 of 3", "Done set" and "+30 sec"; don't invent new verbs like "Start hold" for the same thing.
+- Keep the magical-girl voice light: names like Spellbook and Chronicle stay, but buttons and errors say plainly what happens.
+- Things not to bring back: a workout notification (it buzzed the smart watch), "Up 5 lb" tags, any sound that ducks music, and weekly challenges.
+
+## How Antoinette likes to work
+
+- **Mockups first.** For a new feature or any visual change, make a mockup with two or three options and a recommended one, and wait for a pick before building. Bug fixes and copy tweaks don't need one.
+- Once an option is picked, build it. "Merge it" means merge the PR.
+- Keep PRs small and about one thing. Split big work into steps that each work on their own (for example server first, then the screen).
+- Every PR description says: what changed for the user, whether it needs a migration (and which file), and how it was checked. Say "not phone-tested" until it's been tried on a phone.
+- Write for a person, not a developer: plain words in PR descriptions, and no code names in anything Antoinette reads.
