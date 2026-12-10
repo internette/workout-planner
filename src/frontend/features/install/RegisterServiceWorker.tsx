@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 
 /**
- * Registers the pass-through worker in public/sw.js, which is what lets Chrome offer to install the app. Production
+ * Registers the worker in public/sw.js, which lets the app open with no connection and lets Chrome offer to install it. Production
  * only: in development a worker sits between the page and the dev server, and the install prompt is not wanted there.
  */
 export function RegisterServiceWorker() {

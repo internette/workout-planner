@@ -2,6 +2,7 @@ import { setupVals } from '@/frontend/features/setup/model';
 import { DCLogic } from './dcLogic';
 import * as db from '@/frontend/data/plannerData';
 import { isSignedOut } from '@/frontend/data/session';
+import { readPlan, savePlan } from '@/frontend/data/offlinePlan';
 import type { Model, SetLog } from '@/frontend/data/plannerData';
 import { HOME_OF, MONTHS } from '@/frontend/shared/constants';
 import { monthPatch, noticePatch } from '@/frontend/shared/helpers';
@@ -66,8 +67,9 @@ export class PlannerLogic extends DCLogic<PlannerState> {
   // Fetches everything from Supabase and resets the ticks to what the database says.
   async load(patch: any = {}) {
     try {
-      const model = await db.loadModel(new Date());
       const first = this.status !== 'ready';
+      const { model, savedAt } = await this.readModel(first);
+      this.offlineAt = savedAt;
       this.model = model;
       this.status = 'ready';
       const ids = new Set(model.entries.map((x) => x.av.id));
@@ -111,7 +113,8 @@ export class PlannerLogic extends DCLogic<PlannerState> {
       const setLog = model.setLogReady
         ? { ...model.setLog, ...Object.fromEntries(Object.entries(this.unsaved).filter(([, t]) => t.log).map(([k, t]) => [k, t.log!])) }
         : this.state.setLog || {};
-      this.stale = false;
+      // The plan kept on this device may be out of date: it's read again when the connection is back.
+      this.stale = this.offlineAt != null;
       // Signed in again (in another tab, say): the note that it had ended goes.
       const back = this.state.signedOut && !isSignedOut() ? { signedOut: false, signedOutOpen: false } : {};
       this.setState({ done, rideDone: model.rideDone, setLog, workoutTimer, setsDone, ...opened, ...back, ...patch });
@@ -143,6 +146,48 @@ export class PlannerLogic extends DCLogic<PlannerState> {
 
   /** The last reload didn't go through, so what's on screen may be out of date. */
   stale = false;
+  /** On screen is the plan kept on this device, from this time (ms), as the database couldn't be reached. */
+  offlineAt: number | null = null;
+
+  // Where the plan is kept on this device, per account (set by the host component). See offlinePlan.ts.
+  planKey = '';
+  // How long the first load may take before the plan kept on this device is shown instead (a weak signal).
+  static SAVED_AFTER_MS = 6000;
+
+  // The plan from the database, kept on this device for next time. On opening, with no connection (or one too slow
+  // to wait for), the plan kept from last time stands in, marked stale so it's read again when the connection is
+  // back; a read that comes in late still loads. Once the plan is on screen a failed reload keeps it (see load).
+  private async readModel(first: boolean): Promise<{ model: Model; savedAt: number | null }> {
+    const fresh = db.fetchPlanRows();
+    const key = this.planKey;
+    void fresh.then((rows) => savePlan(key, rows), () => undefined);
+    const build = (rows: db.PlanRows, savedAt: number | null) => ({ model: db.buildModel(rows, new Date(), savedAt == null), savedAt });
+    if (!first) return build(await fresh, null);
+    const kept = () => readPlan<db.PlanRows>(key);
+    let slow: ReturnType<typeof setTimeout> | undefined;
+    // The phone already knows it's offline: no point waiting (the database client tries a failed read again a few times).
+    const wait = typeof navigator !== 'undefined' && navigator.onLine === false ? 0 : PlannerLogic.SAVED_AFTER_MS;
+    const late = new Promise<'slow'>((resolve) => (slow = setTimeout(() => resolve('slow'), wait)));
+    try {
+      const got = await Promise.race([fresh, late]);
+      if (got !== 'slow') return build(got, null);
+      const saved = await kept();
+      if (!saved) return build(await fresh, null);
+      // Shown from the device for now; the real plan replaces it once it arrives.
+      void fresh.then(
+        () => this.offlineAt != null && this.load(),
+        () => undefined,
+      );
+      return build(saved.rows, saved.at);
+    } catch (e) {
+      if (!unreachable(e) && !/sign-in check failed/i.test(e instanceof Error ? e.message : String(e))) throw e;
+      const saved = await kept();
+      if (!saved) throw e;
+      return build(saved.rows, saved.at);
+    } finally {
+      clearTimeout(slow);
+    }
+  }
 
   // Ticks not saved yet, per session: the whole list of exercises done, and whether that completes it. They're kept in
   // this browser, per account (`ticksKey`, set by the host component), so a tick made with no signal survives a

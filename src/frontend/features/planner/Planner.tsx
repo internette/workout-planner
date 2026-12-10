@@ -8,6 +8,7 @@ import { pathForState, stateForPath } from './routes';
 import { exerciseDraftDirty, workoutDraftDirty } from '@/frontend/shared/helpers';
 import type { Account } from '@/shared/auth';
 import { logoutUrl } from '../auth/links';
+import { forgetPlan, keepBuildFiles } from '@/frontend/data/offlinePlan';
 import { SignedOutDialog } from '../auth/SignedOutDialog';
 import { onSignedOut, welcomeHere } from '@/frontend/data/session';
 import { useWindowEvent } from '@moonshot/design-system/utils';
@@ -50,7 +51,18 @@ export default function Planner({ account = null }: { account?: Account | null }
   const [, rerender] = useReducer((n: number) => n + 1, 0);
   logic.viewport = useViewport();
   // Signing out is a trip to the server's logout route, which ends the session and returns to the front door.
-  logic.auth = { account, signOut: () => window.location.assign(logoutUrl()) };
+  // The plan kept on this device for opening with no connection (see offlinePlan.ts), per account. Signing out
+  // removes it, and the page the service worker kept, before leaving.
+  const planKey = 'plan.' + (account?.email || 'local');
+  logic.planKey = planKey;
+  logic.auth = {
+    account,
+    signOut: () => {
+      const leave = () => window.location.assign(logoutUrl());
+      // Not held up for long by a slow device.
+      void Promise.race([forgetPlan(planKey), new Promise((r) => setTimeout(r, 800))]).then(leave, leave);
+    },
+  };
 
   // Back from the logout trip can restore this page as it was left, mid sign-out. Put the dialog away.
   useWindowEvent('pageshow', (e) => {
@@ -385,6 +397,14 @@ export default function Planner({ account = null }: { account?: Account | null }
 
   // Offers to install the app on a phone, once the plan has loaded.
   const installPrompt = useInstallPrompt(status === 'ready');
+  // Once the planner is up, every file it needs to open offline has loaded: the service worker keeps those and drops
+  // older builds' files.
+  const keptFiles = useRef(false);
+  useEffect(() => {
+    if (status !== 'ready' || keptFiles.current) return;
+    keptFiles.current = true;
+    keepBuildFiles();
+  }, [status]);
 
   const timers = logic.state.workoutTimer;
   useEffect(() => {

@@ -12,7 +12,9 @@ import { setHoldColumn, toExercise, areasOf, numStr, workoutView, estimateMinute
 import { ok, okOr } from './db';
 import type { Mood } from '@moonshot/design-system/icons';
 
-export async function loadModel(today: Date): Promise<Model> {
+/** Everything the planner shows, as the database has it: what `buildModel` makes the plan from. Plain data, so it can
+ * be kept on the device (see offlinePlan.ts) and the plan built again from it with no connection. */
+export async function fetchPlanRows() {
   const [workouts, exercises, plan, diary, library, builtins, builtinWorkoutRows, repeatDaysProbe, weeksProbe, programRows, blockRows, runRows, builtinProgramRows, profileRows, foundRows, charmRows] = await Promise.all([
     ok(supabase.from('workouts').select('*')),
     ok(supabase.from('workout_exercises').select('*').order('order_index')),
@@ -38,6 +40,24 @@ export async function loadModel(today: Date): Promise<Model> {
     // Moonwalk's charms, until their migration has run: none (and none can be crafted yet).
     okOr<any[] | null>(supabase.from('moonwalk_charms').select('*').order('created_at'), null),
   ]);
+  return {
+    workouts, exercises, plan, diary, library, builtins, builtinWorkoutRows,
+    // Only whether each probe worked: the rest of its answer isn't needed.
+    repeatDaysProbe: { error: !!repeatDaysProbe.error },
+    weeksProbe: { error: !!weeksProbe.error },
+    programRows, blockRows, runRows, builtinProgramRows, profileRows, foundRows, charmRows,
+  };
+}
+export type PlanRows = Awaited<ReturnType<typeof fetchPlanRows>>;
+
+export async function loadModel(today: Date): Promise<Model> {
+  return buildModel(await fetchPlanRows(), today);
+}
+
+/** The plan from its rows, as of `today`. `live`: the rows were just read, so the fixes it finds can be saved back
+ * (rows kept on the device may be out of date, and there may be no connection). */
+export function buildModel(rows: PlanRows, today: Date, live = true): Model {
+  const { workouts, exercises, plan, diary, library, builtins, builtinWorkoutRows, repeatDaysProbe, weeksProbe, programRows, blockRows, runRows, builtinProgramRows, profileRows, foundRows, charmRows } = rows;
 
   // The catalog always has rows, so it says whether the timed-holds migration has run. Before any row is read as an
   // exercise, so each one's sets come out timed.
@@ -284,7 +304,7 @@ export async function loadModel(today: Date): Promise<Model> {
   });
 
   // Saved in the background: until they are, the next load labels the same rows again.
-  if (renames.length) Promise.all(renames).catch(() => {});
+  if (live && renames.length) Promise.all(renames).catch(() => {});
 
   const builtinPrograms: BuiltinProgram[] = builtinProgramRows.map((r: any) => {
     const blocks = (Array.isArray(r.blocks) ? r.blocks : []).map((b: any) => ({

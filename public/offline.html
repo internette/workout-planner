@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Moonshot · No connection</title>
-<!-- Shown by the service worker (sw.js) when the app is opened with no connection. It has to stand alone: no scripts or
+<!-- Shown by the service worker (sw.js) when a page is opened with no connection and nothing is kept for it (the planner opens from what the worker kept). It has to stand alone: no scripts or
      styles from the app, which can't be fetched either. Colors are the design system's default pink theme. -->
 <style>
   :root { --canvas: #FBF1F3; --ink: #232A45; --pink: #D63479; --deep: #B22461; color-scheme: light; }
@@ -26,7 +26,7 @@
 <main>
   <svg width="48" height="48" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" fill="var(--pink)"/></svg>
   <h1>No connection</h1>
-  <p>Moonshot needs a connection to open your plan. A workout you started keeps its clock, so nothing is lost.</p>
+  <p>Moonshot needs a connection the first time it opens on this device. After that it opens with no signal too, with your plan as it last saw it.</p>
   <button type="button" onclick="location.reload()">Try again</button>
 </main>
 <script>
