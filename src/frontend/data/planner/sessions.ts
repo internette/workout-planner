@@ -51,12 +51,12 @@ export async function reopenSession(entryId: string) {
   );
 }
 
-export async function saveDiary(entryId: string, e: { mood: string; rpe: number | null; note: string }) {
+export async function saveDiary(entryId: string, e: { mood: string | null; rpe: number | null; note: string }) {
   await ok(
     supabase
       .from('diary_entries')
       .upsert(
-        { plan_entry_id: entryId, mood: e.mood.toLowerCase(), rpe: e.rpe || null, notes: e.note },
+        { plan_entry_id: entryId, mood: e.mood ? e.mood.toLowerCase() : null, rpe: e.rpe || null, notes: e.note },
         { onConflict: 'plan_entry_id' },
       ),
   );

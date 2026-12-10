@@ -37,9 +37,11 @@ export function EntryReadView({ v }: { v: PlannerVals }) {
           pad="sm"
           style={{ flex: '1 1 200px', display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}
         >
-          <span className="fc-keep" style={{ width: '44px', height: '44px', flex: 'none', borderRadius: 'var(--radius-full)', display: 'flex', alignItems: 'center', justifyContent: 'center', background: v.readMoodColor }}>
-            {v.readMoodSvg}
-          </span>
+          {v.readHasMood ? (
+            <span className="fc-keep" style={{ width: '44px', height: '44px', flex: 'none', borderRadius: 'var(--radius-full)', display: 'flex', alignItems: 'center', justifyContent: 'center', background: v.readMoodColor }}>
+              {v.readMoodSvg}
+            </span>
+          ) : null}
           <Stat label="Mood" value={v.readMood} style={{ minWidth: '0' }} />
         </Card>
         <Card pad="sm" style={{ flex: '1 1 200px' }}>

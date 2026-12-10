@@ -229,7 +229,8 @@ export async function loadModel(today: Date): Promise<Model> {
     DIARY[av.id] = {
       m: hit.m,
       d: hit.d,
-      mood: (r.mood.charAt(0).toUpperCase() + r.mood.slice(1)) as Mood,
+      // Mood is optional too (an entry can hold just how hard it felt): null when it wasn't picked.
+      mood: r.mood ? ((r.mood.charAt(0).toUpperCase() + r.mood.slice(1)) as Mood) : null,
       // Effort is optional: 0 when it wasn't picked.
       rpe: r.rpe ?? 0,
       // Entries saved before empty notes were allowed hold this placeholder as their note.

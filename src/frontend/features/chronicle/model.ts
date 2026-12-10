@@ -90,7 +90,10 @@ export function diaryVals(ctx: Ctx) {
   };
   // Just finished from the Finish sheet: the celebration says what was done (see SavedScreen).
   const finished = st.screen === 'saved' && st.finishRecap && st.finishRecap.id === entryKey ? st.finishRecap : null;
-  const entryHint = !st.mood ? 'Pick a mood.' : '';
+  // "Neutral · Hard effort", "Neutral" or "Hard effort": how it felt, from whichever was picked.
+  const feltLine = [st.mood || '', st.rpe ? RPE_WORDS[Math.max(1, Math.min(5, st.rpe)) - 1] + ' effort' : ''].filter(Boolean).join(' · ');
+  // A mood or an effort is enough for an entry (an effort alone keeps how hard it felt).
+  const entryHint = !st.mood && !st.rpe ? 'Pick a mood or an effort.' : '';
   const unloggedItem = (x) => ({
       // The day in two short lines: weekday, then the date (with its month when it isn't this month's).
       dayTop: DOW3[new Date(Y, x.m, x.d).getDay()],
@@ -139,20 +142,20 @@ export function diaryVals(ctx: Ctx) {
           ? 'Mark all ' + plural((ctx.EXV[entrySession.av.exKey] || []).length, 'exercise') + ' done (' +
             ctx.doneCountAt(entrySession.av) + ' ticked so far)'
           : 'Mark this workout done',
-    canSaveEntry: !!st.mood,
+    canSaveEntry: !!st.mood || !!st.rpe,
     saveEntryHint: entryHint,
     entryNote: st.entryNote == null ? ENTRIES[entryKey]?.note || '' : st.entryNote,
     setEntryNote: (e) => logic.s({ entryNote: e.target.value }),
     // Stays focusable while it waits for a mood and effort; pressing it then says what's missing.
     saveEntry: () =>
-      !st.mood || !st.rpe
+      !st.mood && !st.rpe
         ? logic.s({ announce: entryHint })
         : ((fromPicker) => logic.saveOnce(
             'entry',
             () =>
               db
                 .saveDiary(entryKey, {
-                  mood: st.mood,
+                  mood: st.mood || null,
                   rpe: st.rpe,
                   note: st.entryNote == null ? ENTRIES[entryKey]?.note || '' : st.entryNote,
                 })
@@ -190,11 +193,9 @@ export function diaryVals(ctx: Ctx) {
     // "Neutral · Steady effort on Upper Push, Sep 25.": the effort in the same words the entry shows it. From the
     // Finish sheet, what was done after it: "Happy · Hard effort on Upper A. 9 sets in 32 min."
     savedLine: finished
-      ? (finished.wrote && st.mood ? st.mood + ' · ' + (st.rpe ? RPE_WORDS[Math.max(1, Math.min(5, st.rpe)) - 1] + ' effort' : 'effort') + ' on ' + selName + '. ' : selName + '. ') +
+      ? (finished.wrote && (st.mood || st.rpe) ? feltLine + ' on ' + selName + '. ' : selName + '. ') +
         finished.line
-      : st.mood +
-      ' · ' +
-      (st.rpe ? RPE_WORDS[Math.max(1, Math.min(5, st.rpe)) - 1] + ' effort' : 'effort') +
+      : feltLine +
       ' on ' +
       selName +
       ', ' +
@@ -281,7 +282,8 @@ export function diaryVals(ctx: Ctx) {
         const dt = new Date(Y, en.m, en.d);
         // An entry from another year says which.
         const yr = dt.getFullYear() !== Y ? ' ' + dt.getFullYear() : '';
-        const bg = MOOD_COLORS[en.mood] || 'var(--color-danger)';
+        // Only an effort, no mood: a plain circle, not a mood's color.
+        const bg = en.mood ? MOOD_COLORS[en.mood] || 'var(--color-danger)' : 'var(--color-mist)';
         return {
           date: DOW3[dt.getDay()] + ', ' + MON3[mod12(en.m)] + ' ' + en.d + yr,
           name: en.workout || (seedAt(en.m, en.d) || {}).name || 'Workout',
@@ -299,7 +301,7 @@ export function diaryVals(ctx: Ctx) {
             ': ' +
             (en.workout || (seedAt(en.m, en.d) || {}).name || 'Workout') +
             ', ' +
-            en.mood +
+            (en.mood || 'No mood') +
             (en.rpe ? ', effort ' + en.rpe + ' of 5' : ''),
           open: () =>
             logic.nav({
@@ -334,7 +336,8 @@ export function diaryVals(ctx: Ctx) {
           label: 'Delete entry',
         },
       }),
-    readMood: st.mood,
+    readMood: st.mood || 'Not picked',
+    readHasMood: !!st.mood,
     readNote: ENTRIES[entryKey]?.note || 'No notes for this one.',
     readMoodColor: MOOD_COLORS[st.mood] || 'var(--color-danger)',
     readMoodSvg: moodSvg(st.mood),
