@@ -2,6 +2,8 @@ import type { ChangeEvent, CSSProperties } from 'react';
 import { Button, Pressable } from '@moonshot/design-system/buttons';
 import { Callout } from '@moonshot/design-system/callout';
 import { Card } from '@moonshot/design-system/card';
+import { Dialog } from '@moonshot/design-system/dialog';
+import { OptionCard, OptionGroup } from '@moonshot/design-system/option-card';
 import { Check, ChevronRight, Pencil, Repeat, Swap } from '@moonshot/design-system/icons';
 import { Stepper } from '@moonshot/design-system/stepper';
 import { Text } from '@moonshot/design-system/typography';
@@ -177,9 +179,19 @@ function NextSet({ now }: { now: NonNullable<PlannerVals['setNow']> }) {
             {log.planNote}
           </Text>
         ) : null}
+        {/* Keep the change for this set without doing it yet, or put it back. */}
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-2)', marginTop: 'var(--space-4)' }}>
+          <Button type="neutral" ghost size="md" onClick={log.cancel}>
+            Cancel
+          </Button>
+          <Button type="secondary" size="md" onClick={log.save}>
+            Save set
+          </Button>
+        </div>
         <Button type="primary" size="lg" fullWidth onClick={now.onDone} aria-label={now.doneAria} style={{ marginTop: 'var(--space-4)' }}>
           Done set
         </Button>
+        {log.ask ? <SaveSetDialog ask={log.ask} /> : null}
       </div>
     );
   // "Done set" (or "Start set") is always the card's full-width button under the set, open or not, so it never moves
@@ -187,6 +199,12 @@ function NextSet({ now }: { now: NonNullable<PlannerVals['setNow']> }) {
   return (
     <div style={{ marginTop: 'var(--space-4)' }}>
       {head}
+      {/* Saved with "Save set" and off the plan: what the plan was. */}
+      {log && log.planNote ? (
+        <Text variant="body" as="p" weight="medium" style={{ margin: 'var(--space-3) 0 0', color: 'var(--color-pink-deep)' }}>
+          {log.planNote}
+        </Text>
+      ) : null}
       {now.onDone ? (
         <Button type="primary" size="lg" fullWidth onClick={now.onDone} aria-label={now.doneAria} style={{ marginTop: 'var(--space-4)' }}>
           Done set
@@ -201,6 +219,46 @@ function NextSet({ now }: { now: NonNullable<PlannerVals['setNow']> }) {
         </Button>
       ) : null}
     </div>
+  );
+}
+
+type SaveAsk = NonNullable<NonNullable<NonNullable<PlannerVals['setNow']>['log']>['ask']>;
+
+/** "Save set": for this set only, or the rest of its sets too. */
+function SaveSetDialog({ ask }: { ask: SaveAsk }) {
+  return (
+    <Dialog
+      open
+      onClose={ask.cancel}
+      title={ask.title}
+      size="md"
+      actions={
+        <>
+          <Button type="neutral" ghost size="md" onClick={ask.cancel}>
+            Cancel
+          </Button>
+          <Button type="primary" size="md" onClick={ask.save}>
+            Save
+          </Button>
+        </>
+      }
+    >
+      <div style={{ marginTop: 'var(--space-4)' }}>
+        <OptionGroup label="How far the change goes">
+          {ask.options.map((o) => (
+            <OptionCard
+              key={o.value}
+              name="saveSetChoice"
+              value={o.value}
+              checked={ask.choice === o.value}
+              onChange={ask.setChoice}
+              title={o.title}
+              description={o.description}
+            />
+          ))}
+        </OptionGroup>
+      </div>
+    </Dialog>
   );
 }
 
