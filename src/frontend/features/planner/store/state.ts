@@ -53,6 +53,8 @@ export interface ExerciseDraft {
   i: string;
   areas: string[];
   equipment?: string[] | null;
+  /** The muscles it works, under its areas; null until picked. Missing until the database has muscles. */
+  muscles?: string[] | null;
 }
 
 /** A question the planner asks before doing something (delete, end a series, discard changes...). */
@@ -312,6 +314,8 @@ export interface PlannerState {
   dIcon?: string;
   dAreas?: string[];
   dEquip?: string[];
+  /** The new exercise's muscles, once picked (null: guessed from its name). */
+  dMuscles?: string[] | null;
   dEquipOpen?: boolean;
   /** "Each side", once switched by hand; until then it's guessed from the name. */
   dSided?: boolean | null;

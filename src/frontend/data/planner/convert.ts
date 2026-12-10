@@ -62,6 +62,7 @@ export const toExercise = (r: any): Exercise => ({
   i: r.icon || 'h',
   areas: r.target_areas || [],
   equipment: Array.isArray(r.equipment) ? r.equipment : r.equipment === null ? null : undefined,
+  ...('muscles' in r ? { muscles: Array.isArray(r.muscles) && r.muscles.length ? r.muscles : null } : {}),
 });
 
 export function exerciseRow(e: Exercise) {
@@ -78,6 +79,7 @@ export function exerciseRow(e: Exercise) {
     icon: e.i || 'h',
     target_areas: e.areas || [],
     ...(e.equipment !== undefined ? { equipment: e.equipment } : {}),
+    ...(e.muscles !== undefined ? { muscles: e.muscles && e.muscles.length ? e.muscles : null } : {}),
     ...(e.band !== undefined ? { band_level: levelOfBand(e.band) } : {}),
   };
 }

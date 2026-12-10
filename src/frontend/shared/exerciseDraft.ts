@@ -1,5 +1,6 @@
 import { EQUIPMENT, EQUIPMENT_GROUPS, TARGET_AREAS } from './constants';
 import { bandLevelOf, bandWeight, takesWeight, usesBand, type BandLevel } from '@/frontend/shared/bands';
+import { musclesKnown } from './muscles';
 import { countsOk, joinSetsReps, joinSetsTime, withLb, withSec } from './helpers';
 
 // The new-exercise form, used by the editor's "Create new" and the Spellbook's "New exercise". Its fields live in
@@ -23,6 +24,7 @@ export const DRAFT_CLEARED = {
   dEquip: [],
   dEquipOpen: false,
   dSided: null,
+  dMuscles: null,
 };
 
 // Equipment is only asked for once the database has it at all.
@@ -59,6 +61,7 @@ export const plainExercise = (e) => ({
   i: e.i,
   areas: e.areas || [],
   ...(e.equipment !== undefined ? { equipment: e.equipment } : {}),
+  ...(e.muscles !== undefined ? { muscles: e.muscles } : {}),
 });
 
 // What a new exercise is done with decides what it asks for (shared/bands): a band level with a resistance band, a
@@ -81,6 +84,7 @@ export const draftItem = (st, model) => ({
   i: st.dIcon || 'h',
   areas: st.dAreas || [],
   ...(equipmentKnown(model) ? { equipment: st.dEquip || [] } : {}),
+  ...(musclesKnown(model) ? { muscles: st.dMuscles && st.dMuscles.length ? st.dMuscles : null } : {}),
 });
 
 // A toggle per target area, given the ones picked; `set` gets the new list.

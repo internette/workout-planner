@@ -8,6 +8,7 @@ import { themed } from '@moonshot/design-system/colors';
 import type { Ctx } from '../planner/store/types';
 import { setsFor, setsIn } from '../session/sets';
 import { swapFor } from '../session/swap';
+import { muscleChoice, musclesKnown } from '@/frontend/shared/muscles';
 import { doneLine, lastTimeLine, planSet } from '../session/setLog';
 import { kindOf } from '@/frontend/components/KindTag';
 import { DEFAULT_ZONE } from '@/shared/planDraft';
@@ -699,6 +700,10 @@ export function editVals(ctx: Ctx) {
     draftWeighted: draftWeighted(st, logic.model),
     setRest: (e) => logic.s({ dRest: digitsOnly(e.target.value) }),
     draftAreas: areaToggles(st.dAreas || [], (dAreas) => logic.s({ dAreas })),
+    // The muscles under each area picked, once the database can keep them; guessed from the name until picked.
+    draftMuscles: musclesKnown(logic.model)
+      ? muscleChoice(st.dName || '', st.dAreas || [], st.dMuscles, (dMuscles) => logic.s({ dMuscles }))
+      : null,
     // A new exercise's equipment: one row that opens to the picker, as in the exercise editor. Only once the database
     // has equipment at all.
     draftEquipment: !equipmentKnown(logic.model)
@@ -1376,6 +1381,7 @@ export function editVals(ctx: Ctx) {
       const setBand = setField('band');
       const setRest = setField('rest');
       const setAreas = setField('areas');
+      const setMuscles = setField('muscles');
       const exAreas = e.areas || [];
       const n = selList.length;
       // Moves this exercise to another place in the list (dragged by its handle, or moved with the arrow keys on it).
@@ -1437,6 +1443,10 @@ export function editVals(ctx: Ctx) {
         lastTime: lastTimeLine(logic.model.entries, st.setLog, listKey, e.name, isoOf(new Date())),
         setRest: (ev) => setRest({ target: { value: withSec(digitsOnly(ev.target.value)) } }),
         areas: areaToggles(exAreas, (value) => setAreas({ target: { value } })),
+        muscles:
+          e.muscles === undefined
+            ? null
+            : muscleChoice(e.name, exAreas, e.muscles, (value) => setMuscles({ target: { value } })),
         icoSvg: iconSvg(cur),
         // On a session's page, with sets logged, what they were after the plan: "… · did 40 × 8, 35 × 8".
         detail: [exLine(e, true), st.screen === 'detail' ? doneLine(((st.setLog || {})[listKey] || {})[e.name]) : ''].filter(Boolean).join(' · '),

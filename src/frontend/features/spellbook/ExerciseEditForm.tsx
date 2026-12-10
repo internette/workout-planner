@@ -27,6 +27,7 @@ export function ExerciseEditForm({ v }: { v: PlannerVals }) {
           weighted={v.exerciseEdit.weighted}
           onRest={v.exerciseEdit.setRest}
           areas={v.exerciseEdit.areas ?? []}
+          muscles={v.exerciseEdit.muscles}
           equipment={v.exerciseEdit.equipmentGroups ? { id: 'exercise-equipment', open: v.exerciseEdit.equipmentOpen, onToggle: v.exerciseEdit.toggleEquipment, summary: v.exerciseEdit.equipmentSummary, groups: v.exerciseEdit.equipmentGroups } : null}
           icon={v.exerciseEdit.icons}
         />
