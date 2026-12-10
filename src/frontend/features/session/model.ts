@@ -505,10 +505,11 @@ export function workoutVals(ctx: Ctx) {
     };
   });
   // The next set's weight and reps on the progress card: what it'll be logged as, and, opened, a row each to change it.
-  const setLogVals = (sets: ReturnType<typeof setsFor>, e: Exercise) => {
+  const setLogVals = (sets: ReturnType<typeof setsFor>, e: Exercise, n: { set: number; of: number }) => {
     const start = sets.startOf(listKey, e);
     if (start.w == null && start.r == null) return null;
     const d = sets.draftOf(listKey, e.name);
+    const saved = sets.savedOf(listKey, e.name);
     const plan = planSet(e);
     const typed = d ? typedSet(start, d.w, d.r) : start;
     const step = weightStep(e);
@@ -540,8 +541,36 @@ export function workoutVals(ctx: Ctx) {
               moreAria: 'One rep more',
             }
           : null,
-      // Changed from the plan: what the plan was, so it's clear this set is different.
-      planNote: d && (typed.w !== plan.w || typed.r !== plan.r) && setLabel(plan) ? 'Plan was ' + setLabel(plan) : '',
+      // Changed from the plan (open, or saved with "Save set"): what the plan was, so it's clear this set is different.
+      planNote: (d || saved) && (typed.w !== plan.w || typed.r !== plan.r) && setLabel(plan) ? 'Plan was ' + setLabel(plan) : '',
+      // Open: keep the change for this set without doing it yet, or put it back as it was.
+      save: d ? sets.askSave : undefined,
+      cancel: d ? () => logic.s({ setDraft: null, saveSetAsk: null }) : undefined,
+      // "Save set" asking how far the change goes: this set alone, or the sets after it too.
+      ask:
+        d && st.saveSetAsk
+          ? {
+              title: 'Save ' + (setLabel(typed) || 'set ' + n.set),
+              choice: st.saveSetAsk.choice,
+              setChoice: (v: string) => logic.s({ saveSetAsk: { choice: v === 'rest' ? 'rest' : 'only' } }),
+              options: [
+                {
+                  value: 'only' as const,
+                  title: 'Only this set',
+                  description: setLabel(sets.baseOf(listKey, e))
+                    ? 'Set ' + (n.set + 1) + ' goes back to ' + setLabel(sets.baseOf(listKey, e)) + '.'
+                    : 'The sets after it stay as they are.',
+                },
+                {
+                  value: 'rest' as const,
+                  title: 'This set and the rest of its sets',
+                  description: setLabel(typed) ? 'Set ' + (n.set + 1) + ' starts at ' + setLabel(typed) + ' too.' : 'The sets after it start here too.',
+                },
+              ],
+              save: () => sets.saveNext(st.saveSetAsk ? st.saveSetAsk.choice : 'only'),
+              cancel: () => logic.s({ saveSetAsk: null }),
+            }
+          : null,
       // Far off the plan, likely a typo: said before "Done set", which still works if it's right.
       check: d && offPlan(typed, plan) ? offPlan(typed, plan) + ' Check it’s right before you tap Done set.' : '',
     };
@@ -578,7 +607,7 @@ export function workoutVals(ctx: Ctx) {
       doneAria: 'Done: ' + n.e.name + (n.of > 1 ? ', set ' + n.set + ' of ' + n.of : ''),
       // While the workout is going, what the set will be logged as ("40 lb × 8"), to tap and change before "Done set":
       // its weight and reps open in place, each with − and + and a box to type in.
-      log: going && !time ? setLogVals(sets, n.e) : null,
+      log: going && !time ? setLogVals(sets, n.e, n) : null,
       // Its machine taken: swap it for another, for today.
       swap: swapper.canSwap(n.e.name) ? () => swapper.open(n.e.name) : undefined,
       swapAria: 'Swap ' + splitSide(n.e.name).base + ' for another exercise',

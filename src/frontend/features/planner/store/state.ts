@@ -332,6 +332,11 @@ export interface PlannerState {
   /** The set up next, opened to change its weight or reps before "Done set": which session and exercise, and the two
    * boxes as typed. */
   setDraft?: SetDraft | null;
+  /** The next set's weight and reps saved with "Save set" before it's done, per session + '|' + exercise: which set
+   * (1 for the first) and, with `only`, for that set alone (the one after goes back to where it would have started). */
+  setSaved?: Record<string, { set: number; w: number | null; r: number | null; only: boolean }>;
+  /** "Save set" asking how far the change goes: this set only, or the rest of its sets too. */
+  saveSetAsk?: { choice: 'only' | 'rest' } | null;
   /** The rest between sets, counting down. */
   rest?: RestState | null;
   hold?: HoldState | null;
