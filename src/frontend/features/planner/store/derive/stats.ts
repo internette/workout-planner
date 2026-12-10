@@ -132,9 +132,10 @@ export function statsStage(ctx: CalendarCtx) {
   const moodCounts = {};
   Object.keys(ENTRIES).forEach((k) => {
     const m = ENTRIES[k].mood;
-    moodCounts[m] = (moodCounts[m] || 0) + 1;
+    // An entry with only an effort has no mood to count.
+    if (m) moodCounts[m] = (moodCounts[m] || 0) + 1;
   });
-  const moodTotal = Object.keys(ENTRIES).length || 1;
+  const moodTotal: number = (Object.values(moodCounts) as number[]).reduce((n, c) => n + c, 0) || 1;
   // A quest belongs to a day, and is cleared when every session that day is done. So these count days, not sessions.
   const questCounts = {};
   const questDays = Object.keys(plannedByDay);

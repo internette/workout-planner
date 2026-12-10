@@ -10,7 +10,7 @@ import type { PlannerVals } from '@/frontend/features/planner/store/types';
 
 /**
  * Finishing a session, as a sheet: what was done (time, sets, pounds lifted, a new best), the time in one line with
- * Change, and how it felt (mood and effort, both optional). Save records it, writes the Chronicle entry when both were
+ * Change, and how it felt (mood and effort, both optional). Save records it, writes the Chronicle entry when either was
  * picked, and goes on to the celebration. Correcting a time already recorded is the plain "Change your time" dialog.
  */
 export function FinishDialog({ v }: { v: PlannerVals }) {
@@ -126,11 +126,6 @@ export function FinishDialog({ v }: { v: PlannerVals }) {
               </Text>
             ) : null}
           </div>
-          {v.finishFeelNote ? (
-            <Text variant="body" tone="muted" as="p" role="status" style={{ margin: 'var(--space-2) 0 0' }}>
-              {v.finishFeelNote}
-            </Text>
-          ) : null}
         </div>
       ) : null}
     </Dialog>

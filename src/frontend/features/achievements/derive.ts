@@ -38,7 +38,7 @@ export function achievementStage(
     const e = ENTRIES[k];
     const day = dayNum(e.m, e.d);
     if (day > today) return;
-    at(day).moods.push(e.mood);
+    if (e.mood) at(day).moods.push(e.mood);
     if (e.rpe) at(day).rpes.push(e.rpe);
   });
   boss.bossWins.forEach((w) => at(w.day).wins.push(w));

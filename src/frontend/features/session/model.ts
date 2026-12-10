@@ -268,9 +268,8 @@ export function workoutVals(ctx: Ctx) {
   const saveFinish = () => {
     if (!fin || !selAct || finMinutes <= 0) return;
     const id = idOf(selAct);
-    // Finishing with a mood and effort picked writes the Chronicle entry in the same Save.
-    // A mood is enough; how hard it felt is kept when it's picked too.
-    const wrote = !fin.correcting && !!fin.mood && !DIARY[id];
+    // Finishing with a mood or an effort picked (either is enough) writes the Chronicle entry in the same Save.
+    const wrote = !fin.correcting && (!!fin.mood || !!fin.rpe) && !DIARY[id];
     const line = recap ? recap.line : '';
     // The dialog and the clock stay until the time is saved: if it doesn't go through, the clock is still there to
     // finish from again. Read from the state as it is when the save lands, which may have moved on since.
@@ -278,7 +277,12 @@ export function workoutVals(ctx: Ctx) {
       'finish',
       async () => {
         await db.finishSession(id, { ride: fin.ride, minutes: finMinutes, dist: fin.dist, elev: fin.elev });
-        if (wrote) await db.saveDiary(id, { mood: fin.mood, rpe: fin.rpe || null, note: '' });
+        // An effort without a mood needs the 20261210000000_diary_mood_optional migration: until it's run, that entry
+        // isn't written, but the workout is still finished.
+        if (wrote) {
+          const save = db.saveDiary(id, { mood: fin.mood || null, rpe: fin.rpe || null, note: '' });
+          await (fin.mood ? save : save.catch(() => null));
+        }
         // A Run/Walk or Cycling session tracked by Moonwalk opens its pouch. If that doesn't save, the session is still
         // finished, and its card offers to open the pouch again.
         return fin.ride ? openPouch(logic, id, !!ctx.bossFight).catch(() => null) : null;
@@ -651,8 +655,6 @@ export function workoutVals(ctx: Ctx) {
     setFinishRpe: (n) => patchFinish({ rpe: n }),
     finishRpeLabel: fin && fin.rpe ? RPE_WORDS[Math.max(1, Math.min(5, fin.rpe)) - 1] : '',
     finishRpeWords: RPE_WORDS,
-    // Only one of the two picked: said under them, so it's clear nothing is written until both are.
-    finishFeelNote: fin && !fin.correcting && !fin.mood && !!fin.rpe ? 'Pick a mood too to write it into your Chronicle. Or leave it for later.' : '',
     finishIsRide: !!(fin && fin.ride),
     // A lift finished with exercises left unticked is done only because of Finish, so Finish can be undone here (a
     // ride has its own "Ride completed" switch; a lift with everything ticked is undone by unticking).

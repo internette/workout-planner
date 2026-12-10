@@ -72,7 +72,8 @@ export interface Entry {
 export interface DiaryEntry {
   m: number;
   d: number;
-  mood: Mood;
+  /** Null for an entry with only how hard it felt. */
+  mood: Mood | null;
   rpe: number;
   note: string;
   workout: string;
