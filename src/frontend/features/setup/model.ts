@@ -80,7 +80,7 @@ export function newSetup(profile: Profile | null, signInName: string): SetupDraf
 }
 
 export function setupVals(ctx: Ctx) {
-  const { logic, st, Y, derivedRank } = ctx;
+  const { logic, st, Y, derivedRank, bossWins } = ctx;
   const d = st.setup;
   if (!d) return { setup: null };
   const model = logic.model;
@@ -132,6 +132,8 @@ export function setupVals(ctx: Ctx) {
       setName: (e: { target: { value: string } }) => set({ name: e.target.value }),
       rankName: rank.name,
       accent: d.accent,
+      // Gold and peach are boss loot: only offered once their boss is beaten.
+      bossWonKs: bossWins.map((w) => w.k),
       setAccent: (a: string) => {
         setAccent(a as Accent);
         set({ accent: a as Accent });

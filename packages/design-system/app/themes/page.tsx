@@ -93,7 +93,7 @@ export default function ThemesPage() {
   return (
     <DocPage title="Themes">
       <p style={{ ...note, marginTop: 8 }}>
-        Five colors, each with a light and a dark theme, picked on Profile → Settings. Every theme uses the same
+        Seven colors (gold and peach are boss loot in the app), each with a light and a dark theme, picked on Profile → Settings. Every theme uses the same
         variables, so a component written with them (<code>var(--color-pink)</code>, not a hex) follows whichever is
         set. The theme is set on <code>&lt;html&gt;</code> as <code>data-accent</code> (left out for pink) and{' '}
         <code>data-theme=&quot;dark&quot;</code>; the previews below set the same attributes on themselves. The rest of

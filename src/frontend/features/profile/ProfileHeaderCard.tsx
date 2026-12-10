@@ -8,9 +8,14 @@ import { Text } from '@moonshot/design-system/typography';
 import { t } from '@/frontend/features/planner/viewHelpers';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { RankGem } from '@/frontend/components/RankGem';
+import { BossGlyph } from '@/frontend/features/boss/BossGlyph';
+import { useWornCrest } from '@/frontend/features/boss/loot';
 
 /** Profile: the avatar and name, the rank and the XP to the next one. */
 export function ProfileHeaderCard({ v }: { v: PlannerVals }) {
+  // Boss loot: a beaten boss's crest, when one is worn, takes the badge's place. The rank pill below keeps the gem.
+  const crestK = useWornCrest(v.bossWonKs);
+  const crest = crestK == null ? null : v.bossCrests?.find((c) => c.k === crestK);
   return (
     <Card
       pad="lg"
@@ -79,24 +84,47 @@ export function ProfileHeaderCard({ v }: { v: PlannerVals }) {
         <span style={{ position: 'absolute', top: '0', right: '-3px' }}>
           <Sparkle size={16} color={vars.gold} glow={5} />
         </span>
-        <span
-          aria-hidden="true"
-          style={{
-            position: 'absolute',
-            right: '-3px',
-            bottom: '-3px',
-            width: '28px',
-            height: '28px',
-            borderRadius: 'var(--radius-full)',
-            background: 'var(--color-surface)',
-            boxShadow: 'var(--elevation-raised)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <RankGem fill={v.avatarGem} />
-        </span>
+        {crest ? (
+          <span
+            role="img"
+            aria-label={'Wearing ' + crest.name.replace(/^The /, 'the ') + '’s crest'}
+            title={crest.name.replace(/^The /, '') + ' crest'}
+            style={{
+              position: 'absolute',
+              right: '-6px',
+              bottom: '-6px',
+              width: '34px',
+              height: '34px',
+              borderRadius: 'var(--radius-full)',
+              background: crest.tint,
+              boxShadow: '0 0 0 2px var(--color-surface), var(--elevation-raised)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <BossGlyph k={crest.k} fill={crest.deep} size={24} solid />
+          </span>
+        ) : (
+          <span
+            aria-hidden="true"
+            style={{
+              position: 'absolute',
+              right: '-3px',
+              bottom: '-3px',
+              width: '28px',
+              height: '28px',
+              borderRadius: 'var(--radius-full)',
+              background: 'var(--color-surface)',
+              boxShadow: 'var(--elevation-raised)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <RankGem fill={v.avatarGem} />
+          </span>
+        )}
       </div>
       <div style={{ minWidth: '0', flex: '1 1 200px' }}>
         <Text variant="title" as="h2" style={{ margin: '0' }}>

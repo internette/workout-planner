@@ -18,7 +18,7 @@ export function SettingsScreen({ v }: { v: PlannerVals }) {
       <BackBar label={v.backLabel} onBack={v.goBack} />
       <PageHeader title="Settings" style={{ marginTop: 'var(--space-2)' }} />
       <SettingsCard title="Appearance" note="on this device">
-        <AppearanceSetting />
+        <AppearanceSetting won={v.bossWonKs ?? []} />
       </SettingsCard>
       <LiveSetting />
       <InstallSetting />

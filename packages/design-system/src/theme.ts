@@ -1,4 +1,4 @@
-// The app's look: light (the default) or dark, in pink (the default) or one of four other colors. Chosen in Profile →
+// The app's look: light (the default) or dark, in pink (the default) or one of six other colors (gold and peach are boss loot). Chosen in Profile →
 // Settings and remembered in this browser. Applied as <html data-theme="dark"> and <html data-accent="teal">, which
 // switch the color, shadow and hover tokens.
 import { ACCENTS, PAGE_COLORS, type Accent } from './colors/themes';

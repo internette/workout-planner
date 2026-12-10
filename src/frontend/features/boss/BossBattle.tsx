@@ -2,6 +2,8 @@
 
 import { useId, useLayoutEffect, useRef, type SyntheticEvent } from 'react';
 import { Button } from '@moonshot/design-system/buttons';
+import { ACCENTS } from '@moonshot/design-system/colors';
+import { FindGlyph } from '@/frontend/features/moonwalk/FindGlyph';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { BossGlyph } from './BossGlyph';
 import styles from './boss.module.css';
@@ -93,6 +95,32 @@ function BossPanel({ v, show, onClose }: { v: PlannerVals; show: 'appear' | 'won
               <span className={styles.statValue}>{w.count}</span>
             </div>
           </div>
+          {w.loot.length ? (
+            <div className={styles.loot}>
+              <p className={styles.lootLabel}>Loot</p>
+              <ul className={styles.lootList}>
+                {w.loot.map((l) => (
+                  <li key={l.kind} className={styles.lootRow}>
+                    {l.kind === 'crest' ? (
+                      <span className={styles.lootIcon} style={{ background: w.tint }}>
+                        <BossGlyph k={w.k} fill={w.deep} size={26} solid />
+                      </span>
+                    ) : l.kind === 'theme' ? (
+                      <span className={styles.lootIcon}>
+                        <span className={styles.lootSwatch} style={{ background: ACCENTS.find((a) => a.name === l.accent)?.swatch }} />
+                      </span>
+                    ) : (
+                      <FindGlyph rarity="lunar" found tint="var(--color-gold-tint)" fill="var(--color-gold)" stroke="var(--color-gold-deep)" size={40} />
+                    )}
+                    <span className={styles.lootText}>
+                      <span className={styles.lootTitle}>{l.title}</span>
+                      <span className={styles.statLabel}>{l.note}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
           <p className={styles.sub}>{w.next}</p>
           <div className={styles.action}>
             <Button type="primary" size="lg" glow fullWidth onClick={onClose}>
