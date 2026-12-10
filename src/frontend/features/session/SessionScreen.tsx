@@ -16,6 +16,7 @@ import { FormActions } from '@/frontend/components/FormActions';
 import { NeedsLine } from '@/frontend/components/NeedsLine';
 import { PageTitle } from '@/frontend/components/PageTitle';
 import { FinishDialog } from '@/frontend/features/session/FinishDialog';
+import { SwapSheet } from '@/frontend/features/session/SwapSheet';
 import { LeaveWorkoutDialog } from '@/frontend/features/session/LeaveWorkoutDialog';
 import { RideSessionCard } from '@/frontend/features/session/RideSessionCard';
 import { MoonwalkCard } from '@/frontend/features/moonwalk/MoonwalkCard';
@@ -139,6 +140,7 @@ export function SessionScreen({ v }: { v: PlannerVals }) {
     <div>
       <LeaveWorkoutDialog v={v} />
       <FinishDialog v={v} />
+      <SwapSheet v={v} />
       <BackBar label={v.backLabel} onBack={v.backToDay}>
         <Button type="secondary" size="sm" onClick={v.goEdit} style={{ whiteSpace: 'nowrap' }}>
           <Pencil color="var(--color-pink-deep)" size={16} />

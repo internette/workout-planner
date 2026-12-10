@@ -27,6 +27,7 @@ import { moonwalkVals } from '@/frontend/features/moonwalk/model';
 import { charmVals } from '@/frontend/features/moonwalk/charmModel';
 import { liveVals } from '@/frontend/features/live/model';
 import { restVals } from '@/frontend/features/session/sets';
+import { swapVals } from '@/frontend/features/session/swap';
 
 import { CALENDAR_KEY, NOTICE_KEY } from '@/frontend/shared/handoff';
 
@@ -164,10 +165,10 @@ export class PlannerLogic extends DCLogic<PlannerState> {
     const fresh = phoneOffline ? Promise.reject(new TypeError('Offline')) : db.fetchPlanRows();
     const key = this.planKey;
     void fresh.then((rows) => savePlan(key, rows), () => undefined);
-    const build = (rows: db.PlanRows, savedAt: number | null) => ({
-      model: db.buildModel(withWaiting(rows, this.unsaved, this.waiting), new Date(), savedAt == null),
-      savedAt,
-    });
+    const build = (rows: db.PlanRows, savedAt: number | null) => {
+      this.rows = rows;
+      return { model: db.buildModel(withWaiting(rows, this.unsaved, this.waiting), new Date(), savedAt == null), savedAt };
+    };
     const kept = () => readPlan<db.PlanRows>(key);
     // Already known to be offline (the phone says so, or the last read didn't get through): no point waiting, as the
     // database client tries a failed read again a few times. Opening waits a few seconds; a reload, until it fails.
@@ -203,6 +204,16 @@ export class PlannerLogic extends DCLogic<PlannerState> {
     }
   }
 
+  // The rows the plan on screen was built from, so a change waiting to be saved can show at once (see applyWaiting).
+  private rows: db.PlanRows | null = null;
+  /** Builds the plan again from the rows it was last built from, with what's waiting laid over them: a swap shows at
+   * once, before (or without) the save and the reload that follow it. */
+  applyWaiting() {
+    if (!this.rows) return;
+    this.model = db.buildModel(withWaiting(this.rows, this.unsaved, this.waiting), new Date(), false);
+    this.forceUpdate();
+  }
+
   // Ticks not saved yet, per session: the whole list of exercises done, and whether that completes it. They're kept in
   // this browser, per account (`ticksKey`, set by the host component), so a tick made with no signal survives a
   // reload, and they're saved again when the connection is back. A session's done list is written whole, so saving
@@ -221,7 +232,7 @@ export class PlannerLogic extends DCLogic<PlannerState> {
   get waitingCount() {
     return (
       Object.keys(this.unsaved).length +
-      Object.values(this.waiting).reduce((n, w) => n + (w.rideDone != null ? 1 : 0) + (w.finish ? 1 : 0) + (w.diary ? 1 : 0), 0)
+      Object.values(this.waiting).reduce((n, w) => n + (w.swap ? 1 : 0) + (w.rideDone != null ? 1 : 0) + (w.finish ? 1 : 0) + (w.diary ? 1 : 0), 0)
     );
   }
   // A save of them didn't reach the database. Until then a change that's simply on its way isn't "waiting": every
@@ -291,15 +302,16 @@ export class PlannerLogic extends DCLogic<PlannerState> {
       }
     }
   }
-  // The rest, after the ticks, in the order they happen: a ride done, its finish, then its entry.
+  // The rest, after the ticks, in the order they happen: a swap, a ride done, its finish, then its entry.
   private async flushRest() {
     for (const id of Object.keys(this.waiting)) {
-      for (const part of ['rideDone', 'finish', 'diary'] as const) {
+      for (const part of ['swap', 'rideDone', 'finish', 'diary'] as const) {
         const w = this.waiting[id];
         if (!w || w[part] == null) continue;
         const value = w[part];
         try {
-          if (part === 'rideDone') await db.setRideDone(id, !!value);
+          if (part === 'swap') await db.setSessionExercises(id, value as NonNullable<Waiting['swap']>);
+          else if (part === 'rideDone') await db.setRideDone(id, !!value);
           else if (part === 'finish') await db.finishSession(id, value as NonNullable<Waiting['finish']>);
           else await db.saveDiary(id, value as NonNullable<Waiting['diary']>);
         } catch (e) {
@@ -352,6 +364,7 @@ export class PlannerLogic extends DCLogic<PlannerState> {
     const lines: string[] = [];
     Object.keys(this.unsaved).forEach((id) => lines.push('Sets and ticks on ' + name(id)));
     Object.entries(this.waiting).forEach(([id, w]) => {
+      if (w.swap) lines.push('Exercises swapped on ' + name(id));
       if (w.rideDone != null) lines.push((w.rideDone ? 'Marking ' : 'Unmarking ') + name(id) + ' done');
       if (w.finish) lines.push('Finishing ' + name(id));
       if (w.diary) lines.push('Chronicle entry for ' + name(id));
@@ -532,6 +545,7 @@ export class PlannerLogic extends DCLogic<PlannerState> {
       ...charmVals(ctx),
       ...liveVals(ctx),
       ...restVals(ctx),
+      ...swapVals(ctx),
       ...setupVals(ctx),
     };
   }

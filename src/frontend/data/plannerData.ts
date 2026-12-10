@@ -6,6 +6,7 @@ export { loadModel, fetchPlanRows, buildModel, type PlanRows } from './planner/r
 export { setExercisesDone, setRideDone, finishSession, reopenSession, saveDiary, deleteDiary, deletePlanEntries, endSeries, scheduleWorkout, upcomingOfWorkout, countUpcoming, sessionScope, copySession } from './planner/sessions';
 export { ownCopyOfBuiltin, createWorkout, updateWorkout, archiveWorkout } from './planner/workouts';
 export { updateWorkoutTemplate } from './planner/workoutTemplate';
+export { setSessionExercises } from './planner/swap';
 export { planWeightScope, spreadPlanWeights } from './planner/planWeights';
 export { upcomingWithExercise, patchSessions, moveSession, sessionOn, type ExercisePatch, type Hit } from './planner/coachChanges';
 export { deleteLibraryExercise, createLibraryExercise, updateLibraryExercise } from './planner/exercises';

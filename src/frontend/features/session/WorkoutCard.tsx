@@ -2,7 +2,7 @@ import type { ChangeEvent, CSSProperties } from 'react';
 import { Button, Pressable } from '@moonshot/design-system/buttons';
 import { Callout } from '@moonshot/design-system/callout';
 import { Card } from '@moonshot/design-system/card';
-import { Check, ChevronRight, Pencil, Repeat } from '@moonshot/design-system/icons';
+import { Check, ChevronRight, Pencil, Repeat, Swap } from '@moonshot/design-system/icons';
 import { Stepper } from '@moonshot/design-system/stepper';
 import { Text } from '@moonshot/design-system/typography';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
@@ -115,7 +115,16 @@ function NextSet({ now }: { now: NonNullable<PlannerVals['setNow']> }) {
   const log = now.log;
   const head = (
     <span style={{ display: 'block', minWidth: 0 }}>
-      <ExerciseName name={now.name} />
+      <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-2)' }}>
+        <ExerciseName name={now.name} />
+        {/* Its machine taken: another exercise for today, from a sheet. */}
+        {now.swap ? (
+          <Button type="secondary" ghost size="sm" onClick={now.swap} aria-label={now.swapAria} style={{ flex: 'none', marginRight: 'calc(-1 * var(--space-2))' }}>
+            <Swap color="var(--color-pink-deep)" size={16} />
+            Swap
+          </Button>
+        ) : null}
+      </span>
       <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--space-2)', marginTop: 'var(--space-1)' }}>
         <SetPips pips={now.pips} />
         <Text variant="body" tone="slate" style={{ fontVariantNumeric: 'tabular-nums' }}>
