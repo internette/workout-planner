@@ -3,6 +3,7 @@ import { forWorkout, splitSide } from '@/frontend/shared/sides';
 import type { Exercise } from '@/frontend/data/plannerData';
 import type { Ctx } from '../planner/store/types';
 import { historyFor } from './setLog';
+import { musclesOf } from '@/frontend/shared/muscles';
 import { setsFor, setsIn } from './sets';
 
 // Swapping an exercise of today's session for another mid-workout (its machine is taken): from the set card or the
@@ -89,13 +90,25 @@ export function swapFor(ctx: Ctx) {
         .slice(0, FOUND);
     const areas = first.areas || [];
     const kit = Array.isArray(first.equipment) ? first.equipment : [];
-    const overlap = (e: Exercise) => (e.areas || []).filter((a) => areas.includes(a)).length;
+    // The same muscles when it has any (its own, else guessed from its name): the more of them shared, and the fewer
+    // others, the closer. Without any, the same areas, as before muscles.
+    const mine = musclesOf(first);
+    const overlap = mine.length
+      ? (e: Exercise) => {
+          const theirs = musclesOf(e);
+          const shared = theirs.filter((m) => mine.includes(m)).length;
+          return shared ? shared / new Set(mine.concat(theirs)).size : 0;
+        }
+      : (e: Exercise) => (e.areas || []).filter((a) => areas.includes(a)).length;
     const otherKit = (e: Exercise) => (Array.isArray(e.equipment) && kit.length && !e.equipment.some((x) => kit.includes(x)) ? 1 : 0);
+    const within = (e: Exercise) => ((e.areas || []).every((a) => areas.includes(a)) ? 1 : 0);
     const doneBefore = (e: Exercise) => (lastTop(e.name) != null || historyFor(logic.model.entries, st.setLog, e.name, todayIso).length ? 1 : 0);
     return all
       .filter((e) => overlap(e) > 0)
-      .map((e) => ({ e, s: [otherKit(e), overlap(e), doneBefore(e)] }))
-      .sort((a, b) => b.s[0] - a.s[0] || b.s[1] - a.s[1] || b.s[2] - a.s[2] || a.e.name.localeCompare(b.e.name))
+      .map((e) => ({ e, s: [otherKit(e), overlap(e), doneBefore(e), within(e)] }))
+      // Closest muscles first, then ones working no other areas (a curl before a chin-up), then other equipment, then
+      // ones done before.
+      .sort((a, b) => b.s[1] - a.s[1] || b.s[3] - a.s[3] || b.s[0] - a.s[0] || b.s[2] - a.s[2] || a.e.name.localeCompare(b.e.name))
       .slice(0, SUGGESTED)
       .map((x) => x.e);
   })();
@@ -164,12 +177,15 @@ export function swapVals(ctx: Ctx) {
   const sheet = s.sheet;
   const was = s.first ? splitSide(s.first.name).base : '';
   const searching = !!sheet && !!sheet.q.trim();
-  const areas = s.first?.areas || [];
-  const areaWords = areas.length <= 1 ? areas[0] || '' : areas.slice(0, -1).join(', ') + ' and ' + areas[areas.length - 1];
+  const words = (list: string[]) => (list.length <= 1 ? list[0] || '' : list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1]);
+  const muscles = s.first ? musclesOf(s.first) : [];
+  const areaWords = words(s.first?.areas || []);
   return {
     swapOpen: !!sheet && !!s.first,
     swapTitle: 'Swap ' + was,
-    swapNote: 'For today only.' + (areaWords ? ' Same areas: ' + areaWords + '.' : ''),
+    swapNote:
+      'For today only.' +
+      (muscles.length ? ' Same muscles: ' + words(muscles) + '.' : areaWords ? ' Same areas: ' + areaWords + '.' : ''),
     swapQuery: sheet ? sheet.q : '',
     setSwapQuery: (e: { target: { value: string } }) => sheet && logic.s({ swapSheet: { ...sheet, q: e.target.value, pick: null } }),
     clearSwapQuery: () => sheet && logic.s({ swapSheet: { ...sheet, q: '', pick: null } }),
@@ -179,14 +195,14 @@ export function swapVals(ctx: Ctx) {
         const h = historyFor(logic.model.entries, ctx.st.setLog, e.name, isoOf(new Date()))[0];
         return h && h.top != null ? 'last time ' + h.top + ' lb' : h ? 'done before' : '';
       })();
-      return { value: e.name, label: e.name, description: [kitLine(e), top].filter(Boolean).join(' · ') || undefined };
+      return { value: e.name, label: e.name, description: [kitLine(e), musclesOf(e).join(', '), top].filter(Boolean).join(' · ') || undefined };
     }),
     swapPick: s.pick ? s.pick.name : '',
     setSwapPick: (name: string) => sheet && logic.s({ swapSheet: { ...sheet, pick: name } }),
     swapEmpty: !s.choices.length
       ? searching
         ? 'No exercises match “' + sheet!.q.trim() + '”.'
-        : 'Nothing else in your Spellbook works ' + (areaWords || 'the same areas') + '. Search for any exercise.'
+        : 'Nothing else in your Spellbook works ' + (words(muscles) || areaWords || 'the same areas') + '. Search for any exercise.'
       : '',
     swapStatus: s.choices.length === 1 ? '1 exercise' : s.choices.length + ' exercises',
     // What it takes on: "Takes its 3 × 10." or, part way through, "Takes the 2 sets left."

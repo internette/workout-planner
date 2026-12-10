@@ -13,6 +13,7 @@ export interface ExerciseFieldsProps extends SetsFieldsProps {
   /** e.g. Enter to add it. */
   onNameKeyDown?: KeyboardEventHandler<HTMLInputElement>;
   areas: AreaChoiceProps['areas'];
+  muscles?: AreaChoiceProps['muscles'];
   /** The equipment picker, where equipment is known (left out until the migration adds it). */
   equipment?: EquipmentPickerProps | null;
   icon: { value: string; onChange: (value: string) => void; options: IconChoiceOption<string>[] };
@@ -20,7 +21,7 @@ export interface ExerciseFieldsProps extends SetsFieldsProps {
 
 /** An exercise's fields, in one order everywhere: name, sets and reps, target areas, equipment, icon. The Spellbook's
  * "New exercise", the exercise editor and "Create new" in the workout editor all use it; each adds its own buttons. */
-export function ExerciseFields({ name, onName, nameError, onNameKeyDown, areas, equipment, icon, ...sets }: ExerciseFieldsProps) {
+export function ExerciseFields({ name, onName, nameError, onNameKeyDown, areas, muscles, equipment, icon, ...sets }: ExerciseFieldsProps) {
   return (
     <>
       <TextField
@@ -33,7 +34,7 @@ export function ExerciseFields({ name, onName, nameError, onNameKeyDown, areas, 
       />
       {equipment ? <EquipmentPicker {...equipment} /> : null}
       <SetsFields {...sets} />
-      <AreaChoice areas={areas} />
+      <AreaChoice areas={areas} muscles={muscles} />
       <Label style={{ margin: 'var(--space-4) 0 var(--space-2)' }}>Icon</Label>
       <IconChoiceGroup label="Icon" columns={4} {...icon} />
     </>

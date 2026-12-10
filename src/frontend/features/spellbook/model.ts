@@ -7,6 +7,7 @@ import { countsOk, digitsOnly, editTemplatePatch, exerciseDraftDirty, exLine, is
 import type { Ctx } from '../planner/store/types';
 import { kitOf } from '@/frontend/shared/equipment';
 import { historyFor } from '../session/setLog';
+import { areaOfMuscle, muscleChoice } from '@/frontend/shared/muscles';
 import { areaToggles, draftBand, plainExercise, DRAFT_CLEARED, draftClash, draftItem, draftOpened, draftReady, equipmentToggles } from '@/frontend/shared/exerciseDraft';
 import { bandLevelOf, bandWeight, takesWeight, usesBand, type BandLevel } from '@/frontend/shared/bands';
 import type { BuiltinWorkout, Exercise, WorkoutSummary } from '@/frontend/data/plannerData';
@@ -191,6 +192,8 @@ export function arsenalVals(ctx: Ctx) {
     // Left out until the database has equipment, and the editor then shows no picker for it. Not set (null) when it isn't
     // known: none, but done with pounds, isn't bodyweight (shared/equipment).
     ...(ex.equipment !== undefined ? { equipment: kitOf(ex) } : {}),
+    // Left out until the database has muscles; null until picked (guessed from the name).
+    ...(ex.muscles !== undefined ? { muscles: ex.muscles || null } : {}),
   });
   const copiesIn =
     found && !found.workout && !found.ex.builtin
@@ -383,6 +386,11 @@ export function arsenalVals(ctx: Ctx) {
     weighted: takesWeight(exDraft),
     setRest: (e) => logic.s({ exDraft: { ...exDraft, rest: withSec(digitsOnly(e.target.value)) } }),
     areas: areaToggles(exDraft.areas || [], (areas) => logic.s({ exDraft: { ...exDraft, areas } })),
+    // The muscles under each area picked, once the database can keep them.
+    muscles:
+      exDraft.muscles === undefined
+        ? null
+        : muscleChoice(exDraft.name, exDraft.areas || [], exDraft.muscles, (muscles) => logic.s({ exDraft: { ...exDraft, muscles } })),
     // Equipment is one row that opens to the picker: what's picked, "Bodyweight", or "Not set", while it's closed.
     equipmentOpen: !!st.exEquipOpen,
     toggleEquipment: () => logic.s({ exEquipOpen: !st.exEquipOpen }),
@@ -443,6 +451,10 @@ export function arsenalVals(ctx: Ctx) {
         areas: exDraft.areas || [],
         // Still not set: left as it is, so a database from before not-set equipment keeps its column's none.
         ...(exDraft.equipment != null ? { equipment: exDraft.equipment } : {}),
+        // Only those under its areas; none is not picked.
+        ...(exDraft.muscles !== undefined
+          ? { muscles: ((m) => (m.length ? m : null))((exDraft.muscles || []).filter((x) => (exDraft.areas || []).includes(areaOfMuscle(x)))) }
+          : {}),
       };
       if (copying)
         return logic.saveOnce('exercise', () => db.createLibraryExercise(patch), (r) => ({

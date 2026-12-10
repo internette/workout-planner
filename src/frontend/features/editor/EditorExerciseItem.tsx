@@ -105,7 +105,7 @@ export function EditorExerciseItem({ exercise, handle }: { exercise: any; handle
           </Checkbox>
         </div>
       ) : null}
-      <AreaChoice areas={exercise?.areas ?? []} />
+      <AreaChoice areas={exercise?.areas ?? []} muscles={exercise?.muscles ?? null} />
       {/* Its icon and removing it, with the rest of its settings: the closed row keeps its room for the details. */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', marginTop: 'var(--space-4)', paddingTop: 'var(--space-3)', borderTop: '1px solid var(--color-line)' }}>
         <IconPicker

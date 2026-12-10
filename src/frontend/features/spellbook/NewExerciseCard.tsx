@@ -30,6 +30,7 @@ export function NewExerciseCard({ v }: { v: PlannerVals }) {
           weighted={v.draftWeighted}
           onRest={v.setRest}
           areas={v.draftAreas ?? []}
+          muscles={v.draftMuscles}
           equipment={v.draftEquipment ? { id: 'new-exercise-equipment', open: v.draftEquipment.open, onToggle: v.draftEquipment.toggle, summary: v.draftEquipment.summary, groups: v.draftEquipment.groups } : null}
           icon={v.iconGrid}
         />

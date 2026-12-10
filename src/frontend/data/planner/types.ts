@@ -17,6 +17,9 @@ export interface Exercise {
   // What it needs (from EQUIPMENT); empty is bodyweight, null is not set yet. Missing until the equipment migration has
   // run, and then left out of every write, so the app keeps working against a database without the column.
   equipment?: string[] | null;
+  // The muscles it works, picked under its areas (see shared/muscles.ts); null when not picked (they're guessed from
+  // its name). Missing until the muscles migration has run, and then left out of every write.
+  muscles?: string[] | null;
   builtin?: boolean; // from the shared catalog: read-only, copy it to change it
 }
 
