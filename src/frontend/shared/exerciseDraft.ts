@@ -1,6 +1,6 @@
 import { EQUIPMENT, EQUIPMENT_GROUPS, TARGET_AREAS } from './constants';
 import { bandLevelOf, bandWeight, takesWeight, usesBand, type BandLevel } from '@/frontend/shared/bands';
-import { musclesKnown } from './muscles';
+import { musclesKnown } from '@/shared/muscles';
 import { countsOk, joinSetsReps, joinSetsTime, withLb, withSec } from './helpers';
 
 // The new-exercise form, used by the editor's "Create new" and the Spellbook's "New exercise". Its fields live in

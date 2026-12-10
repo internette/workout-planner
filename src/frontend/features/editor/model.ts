@@ -8,7 +8,7 @@ import { themed } from '@moonshot/design-system/colors';
 import type { Ctx } from '../planner/store/types';
 import { setsFor, setsIn } from '../session/sets';
 import { swapFor } from '../session/swap';
-import { muscleChoice, musclesKnown } from '@/frontend/shared/muscles';
+import { muscleChoice, musclesKnown } from '@/shared/muscles';
 import { doneLine, lastTimeLine, planSet } from '../session/setLog';
 import { kindOf } from '@/frontend/components/KindTag';
 import { DEFAULT_ZONE } from '@/shared/planDraft';
