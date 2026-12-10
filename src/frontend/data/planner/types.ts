@@ -27,6 +27,7 @@ export interface Exercise {
 export interface LoggedSet {
   w: number | null;
   r: number | null;
+  only?: boolean; // saved for this set alone: the set after it starts from the one before, or the plan
 }
 // A session's sets as done, by exercise name, in the order they were done.
 export type SetLog = Record<string, LoggedSet[]>;

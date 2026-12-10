@@ -48,8 +48,32 @@ export function setsFor(ctx: Ctx) {
   const setsDoneOf = (id: string, name: string) => ((st.setsDone || {})[id] || {})[name] || 0;
   /** The sets of an exercise logged so far in a session. */
   const logOf = (id: string, name: string): LoggedSet[] => ((st.setLog || {})[id] || {})[name] || [];
-  /** Where the next set of an exercise starts: the last one done in this session, else the plan. */
-  const startOf = (id: string, e: Exercise) => startFrom(e, logOf(id, e.name));
+  /** The next set's weight and reps as saved with "Save set", if it's still the set up next. */
+  const savedOf = (id: string, name: string) => {
+    const sv = (st.setSaved || {})[id + '|' + name];
+    return sv && sv.set === setsDoneOf(id, name) + 1 ? sv : null;
+  };
+  /** Where a set starts without a saved one: the last one done in this session (not one saved for itself alone), else
+   * the plan. */
+  const baseOf = (id: string, e: Exercise) => startFrom(e, logOf(id, e.name).filter((x) => !x.only));
+  /** Where the next set of an exercise starts: as saved for it, else the last one done in this session, else the plan. */
+  const startOf = (id: string, e: Exercise): LoggedSet => {
+    const sv = savedOf(id, e.name);
+    return sv ? { w: sv.w, r: sv.r } : baseOf(id, e);
+  };
+  /** The saves still waiting, without this exercise's. */
+  const savedWithout = (id: string, name: string) => {
+    const { [id + '|' + name]: _gone, ...left } = st.setSaved || {};
+    return left;
+  };
+  /** The sets still to do of an exercise, logged as they'd go: the next as saved, the rest as they'd start after it. */
+  const restOfSets = (id: string, e: Exercise, n: number): LoggedSet[] => {
+    const sv = savedOf(id, e.name);
+    const first = startOf(id, e);
+    const only = !!sv && sv.only && n > 1;
+    const after = only ? baseOf(id, e) : first;
+    return Array.from({ length: n }, (_, i) => (i === 0 ? (only ? { ...first, only: true } : first) : after));
+  };
   /** The next set opened to change, if it's this one. */
   const draftOf = (id: string, nm: string) => {
     const d = st.setDraft;
@@ -155,11 +179,16 @@ export function setsFor(ctx: Ctx) {
     if (!timeIn(e)) {
       const start = startOf(id, e);
       const d = draftOf(id, name);
+      const sv = savedOf(id, name);
       const prior = logOf(id, name).slice(0, count - 1);
-      log = Object.assign({}, (st.setLog || {})[id], { [name]: prior.concat([d ? typedSet(start, d.w, d.r) : start]) });
+      const now: LoggedSet = d ? typedSet(start, d.w, d.r) : start;
+      // Saved for this set alone: marked, so the next one starts where it would have.
+      if (sv && sv.only && count < of) now.only = true;
+      log = Object.assign({}, (st.setLog || {})[id], { [name]: prior.concat([now]) });
       patch.setLog = Object.assign({}, st.setLog, { [id]: log });
     }
     patch.setDraft = null;
+    patch.setSaved = savedWithout(id, name);
     const ticked = count >= of;
     const names = ticked ? done.concat([name]) : done;
     if (ticked) patch.done = Object.assign({}, st.done, { [id]: names });
@@ -202,11 +231,12 @@ export function setsFor(ctx: Ctx) {
     if (!timeIn(e)) {
       const start = startOf(id, e);
       const prior = logOf(id, name).slice(0, had);
-      log = Object.assign({}, (st.setLog || {})[id], { [name]: prior.concat(Array.from({ length: of - had }, () => start)) });
+      log = Object.assign({}, (st.setLog || {})[id], { [name]: prior.concat(restOfSets(id, e, of - had)) });
       patch.setLog = Object.assign({}, st.setLog, { [id]: log });
       what = setLabel(start);
     }
     if (st.setDraft && st.setDraft.id === id && st.setDraft.name === name) patch.setDraft = null;
+    patch.setSaved = savedWithout(id, name);
     if (st.hold && st.hold.id === id && st.hold.name === name) patch.hold = null;
     if (st.rest && st.rest.id === id && st.rest.after === name) patch.rest = null;
     const n = of - had;
@@ -235,7 +265,7 @@ export function setsFor(ctx: Ctx) {
       const had = Math.min(of, setsDoneOf(id, e.name));
       names.push(e.name);
       setsDone[e.name] = of;
-      if (!timeIn(e)) log[e.name] = logOf(id, e.name).slice(0, had).concat(Array.from({ length: of - had }, () => startOf(id, e)));
+      if (!timeIn(e)) log[e.name] = logOf(id, e.name).slice(0, had).concat(restOfSets(id, e, of - had));
       n += of - had;
     }
     const text = 'Logged ' + plural(n, 'set') + ' as planned.';
@@ -243,6 +273,7 @@ export function setsFor(ctx: Ctx) {
       done: Object.assign({}, st.done, { [id]: names }),
       setsDone: Object.assign({}, st.setsDone, { [id]: setsDone }),
       setLog: Object.assign({}, st.setLog, { [id]: log }),
+      setSaved: Object.fromEntries(Object.entries(st.setSaved || {}).filter(([k]) => k.indexOf(id + '|') !== 0)),
       pastDraft: null,
       tickUndo: { key: id, text, prev: undoPrev() },
       announce: text,
@@ -266,6 +297,7 @@ export function setsFor(ctx: Ctx) {
       done: Object.assign({}, st.done, { [id]: names }),
       setsDone: Object.assign({}, st.setsDone, { [id]: Object.assign({}, (st.setsDone || {})[id], { [name]: 0 }) }),
       setLog: Object.assign({}, st.setLog, { [id]: logLeft }),
+      setSaved: savedWithout(id, name),
       tickUndo: logged > 0 || setsDoneOf(id, name) > 0 ? { key: id, text, prev: undoPrev() } : null,
       announce: text + ' ' + names.length + ' of ' + list.length + ' done.',
     });
@@ -366,7 +398,8 @@ export function setsFor(ctx: Ctx) {
     const sets = logOf(d.id, d.name);
     const was = sets[d.set];
     if (!at || !was) return logic.s({ setDraft: null });
-    const now = typedSet(was, d.w, d.r);
+    // Saved for itself alone stays so: the set after it still starts where it would have.
+    const now: LoggedSet = was.only ? { ...typedSet(was, d.w, d.r), only: true } : typedSet(was, d.w, d.r);
     const log = Object.assign({}, (st.setLog || {})[d.id], { [d.name]: sets.map((x, i) => (i === d.set ? now : x)) });
     const names = (st.done || {})[d.id] || [];
     logic.s({
@@ -376,6 +409,33 @@ export function setsFor(ctx: Ctx) {
     });
     if (logic.model.setLogReady)
       logic.saveTicks(d.id, names, names.length === exercisesOf(at.av).length || actualMinutes(at.av) > 0, log);
+  };
+  /** Keeps the next set's weight and reps as changed, for it alone (`only`) or the sets after it too, and closes it. */
+  const saveNext = (choice: 'only' | 'rest') => {
+    const d = logic.state.setDraft;
+    if (!d || d.set != null) return logic.s({ saveSetAsk: null });
+    const at = entry(d.id);
+    const e = at ? exercisesOf(at.av).find((x) => x.name === d.name) : null;
+    if (!e) return logic.s({ setDraft: null, saveSetAsk: null });
+    const now = typedSet(startOf(d.id, e), d.w, d.r);
+    const set = setsDoneOf(d.id, d.name) + 1;
+    logic.s({
+      setSaved: Object.assign({}, st.setSaved, { [d.id + '|' + d.name]: { set, w: now.w, r: now.r, only: choice === 'only' } }),
+      setDraft: null,
+      saveSetAsk: null,
+      announce: 'Set ' + set + ' saved' + (setLabel(now) ? ' at ' + setLabel(now) : '') + '.',
+    });
+  };
+  /** "Save set" on the next set opened to change: asks whether it's for this set only or the rest of its sets too,
+   * unless it's the last set, which has none after it. */
+  const askSave = () => {
+    const d = logic.state.setDraft;
+    if (!d || d.set != null) return;
+    const at = entry(d.id);
+    const e = at ? exercisesOf(at.av).find((x) => x.name === d.name) : null;
+    if (!e) return logic.s({ setDraft: null });
+    if (setsDoneOf(d.id, d.name) + 1 >= setsIn(e)) return saveNext('rest');
+    logic.s({ saveSetAsk: { choice: 'only' } });
   };
   /** Types into the open set's weight (`w`) or reps (`r`) box. */
   const typeDraft = (key: 'w' | 'r', text: string) => {
@@ -420,6 +480,10 @@ export function setsFor(ctx: Ctx) {
     openFix,
     saveFix,
     cancelFix: () => logic.s({ setDraft: null }),
+    savedOf,
+    baseOf,
+    askSave,
+    saveNext,
     typeDraft,
     stepDraft,
     holdNow,
