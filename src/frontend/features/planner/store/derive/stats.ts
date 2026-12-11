@@ -157,6 +157,22 @@ export function statsStage(ctx: CalendarCtx) {
     return bestByEx;
   };
   const bestByEx = bestsExcept();
+  // Each lift's heaviest weight in each session up to today, on its day, for the week in review's new bests
+  // (progress/weekReview.ts). Counted the same way as the bests above.
+  const liftDays: { day: number; name: string; weight: number }[] = [];
+  pastDays.forEach((x) => {
+    if (x.av.ride) return;
+    const ticked = (st.done || {})[idOf(x.av)] || [];
+    const logged = (st.setLog || {})[idOf(x.av)] || {};
+    const day = Math.round(Date.UTC(Y, x.m, x.d) / 864e5);
+    (EXV[x.av.exKey] || []).forEach((e) => {
+      if (isTimed(e.sets)) return;
+      const most = heaviest(logged[e.name]);
+      if (!ticked.includes(e.name) && most == null) return;
+      const w = most != null ? most : parseFloat(numericOnly(String(e.weight)));
+      if (!isNaN(w) && w > 0) liftDays.push({ day, name: e.name, weight: w });
+    });
+  });
   // Every set done on each exercise in the sessions up to today, leaving one out (the one on screen), for telling a new
   // best as it's lifted (session/bests.ts). A set ticked off without being logged counts as the plan had it. Timed
   // holds aren't logged, so they're left out.
@@ -232,6 +248,8 @@ export function statsStage(ctx: CalendarCtx) {
     bestByEx,
     bestsExcept,
     setsExcept,
+    liftDays,
+    xpLog,
     longestRide,
     longestRun,
     weekAll,

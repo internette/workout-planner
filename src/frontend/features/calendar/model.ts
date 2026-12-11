@@ -165,6 +165,11 @@ export function calendarVals(ctx: Ctx) {
     // Only what's true: a day with a session gets a quest.
     emptyWeekNote: 'No sessions scheduled this week. Add one and that day gets a quest. The editor lets you pick any day.',
     weekAllDone: weekRows.some((r) => r.hasRow) && weekRows.filter((r) => r.hasRow).every((r) => r.done),
+    // "See your week" under Week sealed opens Progress, which is about the week today is in, so only that week has it.
+    sealedIsThisWeek: (() => {
+      const back = Math.round((new Date(todayDate.getFullYear(), todayDate.getMonth(), todayDate.getDate()).getTime() - weekStart.getTime()) / 864e5);
+      return back >= 0 && back < 7;
+    })(),
     weekDoneNote: (weekRows.filter((r) => r.hasRow).length === 1 ? 'Its one session done.' : 'All ' + weekRows.filter((r) => r.hasRow).length + ' sessions done.') + ' Every quest this week is cleared.',
     todayLabel: 'TODAY · ' + DOW3[todayDate.getDay()] + ' ' + TODAY_D,
     hasToday: isCurMonth && todayActs.length > 0,

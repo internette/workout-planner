@@ -323,6 +323,11 @@ export function CalendarScreen({ v }: { v: PlannerVals }) {
               >
                 {v.weekDoneNote}
               </Text>
+              {v.sealedIsThisWeek ? (
+                <Button tone="secondary" size="md" onClick={v.goSummary} style={{ marginTop: 'var(--space-4)' }}>
+                  See your week
+                </Button>
+              ) : null}
             </div>
           ) : null}
           {v.noRows ? (
