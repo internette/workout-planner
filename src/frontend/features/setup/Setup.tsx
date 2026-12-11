@@ -249,6 +249,11 @@ export function Setup({ s }: { s: S | null }) {
               Plan one workout instead
             </Button>
           ) : null}
+          {!g && s.withCoach ? (
+            <Button tone="secondary" variant="link" size="sm" onClick={s.withCoach} disabled={s.busy} style={{ minHeight: 44 }}>
+              Build with the coach
+            </Button>
+          ) : null}
           <Button tone="neutral" variant="link" size="sm" onClick={s.later} disabled={s.busy} style={{ minHeight: 44 }}>
             I’ll look around first
           </Button>

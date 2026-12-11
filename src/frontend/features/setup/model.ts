@@ -11,6 +11,7 @@ import * as db from '@/frontend/data/plannerData';
 import type { Profile } from '@/frontend/data/plannerData';
 import type { Ctx } from '../planner/store/types';
 import { suggestProgram } from './suggest';
+import { vendorOn } from '@/shared/vendors';
 
 /** Where they are in it and what they've said so far. */
 export interface SetupDraft {
@@ -203,6 +204,13 @@ export function setupVals(ctx: Ctx) {
         finish('plan');
       },
       later: () => finish('later'),
+      // No ready-made program fits: the coach can write one (docs/specs/coach.md, "Where you find it").
+      withCoach: !suggestion && vendorOn('coach')
+        ? () => {
+            logic.s({ setup: null, programBuild: { from: 'arsenal', step: 'wizard' } });
+            finish('plan');
+          }
+        : null,
 
       // 5: the send-off
       finaleName: (d.name.trim() || 'You') + ', ' + rank.name,

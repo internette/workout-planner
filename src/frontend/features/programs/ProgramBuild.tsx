@@ -14,6 +14,7 @@ import { DisclosureRow } from '@moonshot/design-system/disclosure';
 import { Bike, Check, ChevronLeft, Close, Dumbbell, LotusFlower, Lunge, Pencil, Runner, Sparkle } from '@moonshot/design-system/icons';
 import { IconTile } from '@moonshot/design-system/icon-tile';
 import { ListRow } from '@moonshot/design-system/list-row';
+import { PhotoPicker } from '@moonshot/design-system/photo-picker';
 import { StatusScreen } from '@moonshot/design-system/status-screen';
 import { StepGems } from '@moonshot/design-system/status-dot';
 import { Stepper } from '@moonshot/design-system/stepper';
@@ -23,12 +24,14 @@ import { WeekStrip } from '@moonshot/design-system/week-strip';
 import { WeekdayToggles } from '@moonshot/design-system/weekday-toggles';
 import { EQUIPMENT, EQUIPMENT_GROUPS } from '@/shared/equipmentList';
 import {
+  CHANGE_PICKS,
   CROSS,
   DRAFT_LIMITS,
   EASY_ON,
   GOALS,
   MINUTES,
   WEEKS,
+  changeAsk,
   cleanAnswers,
   crossName,
   type CrossKind,
@@ -42,6 +45,7 @@ import {
 } from '@/shared/programDraft';
 import { draftExercises, draftShape } from '@/frontend/shared/programFromDraft';
 import { isoOf } from '@/frontend/shared/helpers';
+import { usePhotoScan } from '@/frontend/shared/usePhotoScan';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 
 type B = PlannerVals['programBuild'];
@@ -143,6 +147,17 @@ function Wizard({ b }: { b: B }) {
   const [waiting, setWaiting] = useState<Waiting | null>(null);
   const [problem, setProblem] = useState('');
   const [ownEasy, setOwnEasy] = useState('');
+  // Change something (rule 33): the sheet, its quick picks and own words.
+  const [changing, setChanging] = useState(false);
+  const [picks, setPicks] = useState<string[]>([]);
+  const [ownChange, setOwnChange] = useState('');
+  // From a photo on the equipment step (rule 24): what the last photo added.
+  const [photoAdded, setPhotoAdded] = useState('');
+  const scanner = usePhotoScan((scan) => {
+    const found = scan.equipment.filter((x) => EQUIPMENT.includes(x));
+    setA((old) => ({ ...old, equipment: EQUIPMENT.filter((e) => old.equipment.includes(e) || found.includes(e)) }));
+    setPhotoAdded(found.length ? 'Added ' + found.join(' and ') + '.' : 'Nothing new to add from that photo.');
+  }, 'pick it from the list');
 
   useEffect(() => {
     let live = true;
@@ -175,27 +190,36 @@ function Wizard({ b }: { b: B }) {
   const set = (patch: Partial<ProgramAnswers>) => setA((old) => ({ ...old, ...patch }));
   const toggle = <T,>(list: T[], x: T) => (list.includes(x) ? list.filter((y) => y !== x) : [...list, x]);
 
-  const write = useCallback(async () => {
+  // Writing from the answers, or changing the waiting draft; a change that fails goes back to the look-over.
+  const write = useCallback(async (ask?: string) => {
+    const back = ask && waiting ? 'look' : 'questions';
     setPhase('writing');
     setProblem('');
     try {
       const res = await fetch('/api/coach/program', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ answers: a, today: isoOf(new Date()) }),
+        body: JSON.stringify(ask && waiting ? { change: { id: waiting.id, ask }, today: isoOf(new Date()) } : { answers: a, today: isoOf(new Date()) }),
       });
       const r = (await res.json()) as Reply;
       if (typeof r.left === 'number') setLeft(r.left);
       if (r.state === 'ok' && r.waiting) {
         setWaiting(r.waiting);
+        setPicks([]);
+        setOwnChange('');
         return setPhase('look');
       }
       setProblem(PROBLEMS[r.state] ?? TRY_AGAIN);
     } catch {
       setProblem(TRY_AGAIN);
     }
-    setPhase('questions');
-  }, [a]);
+    setPhase(back);
+  }, [a, waiting]);
+  const changeText = changeAsk(picks, ownChange);
+  const askChange = () => {
+    setChanging(false);
+    write(changeText);
+  };
 
   const close = (id: string, status: 'saved' | 'faded') =>
     fetch('/api/coach/program', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, status }) }).catch(() => undefined);
@@ -242,15 +266,59 @@ function Wizard({ b }: { b: B }) {
   if (phase === 'loading') return page(<StatusScreen inline kind="loading" title="Opening the coach" note="One moment." />);
   if (phase === 'writing')
     return page(
-      <StatusScreen inline kind="loading" title="The coach is writing your program" note="This can take a minute. Keep this open." />,
+      <StatusScreen inline kind="loading" title={waiting ? 'The coach is changing your program' : 'The coach is writing your program'} note="This can take a minute. Keep this open." />,
     );
-  if (phase === 'look' && waiting) return page(<LookOver w={waiting} onBack={() => (setStep(6), setPhase('questions'))} />, (
+  if (phase === 'look' && waiting) return page(
+    <>
+      <LookOver w={waiting} onBack={() => (setStep(6), setProblem(''), setPhase('questions'))} />
+      {problem ? (
+        <Callout tone="warning" role="alert" style={{ marginTop: 'var(--space-5)' }}>
+          {problem}
+        </Callout>
+      ) : null}
+      <Dialog
+        open={changing}
+        onClose={() => setChanging(false)}
+        title="Change something"
+        variant="sheet"
+        actions={
+          <>
+            <Button tone="neutral" variant="ghost" size="md" onClick={() => setChanging(false)}>
+              Cancel
+            </Button>
+            <Button tone="primary" size="md" onClick={askChange} disabled={!changeText || left === 0}>
+              Ask the coach
+            </Button>
+          </>
+        }
+      >
+        <Text variant="body" tone="muted" as="p" style={{ margin: 'var(--space-2) 0 0' }}>
+          The coach changes only what you ask and keeps the rest. Small changes, like a weight or one exercise, you can make in Edit after saving.
+        </Text>
+        <ChipGroup label="Quick picks" style={{ marginTop: 'var(--space-4)' }}>
+          {CHANGE_PICKS.map((c) => (
+            <Chip key={c.label} tone="choice" size="md" selected={picks.includes(c.label)} aria-pressed={picks.includes(c.label)} onClick={() => setPicks(toggle(picks, c.label))} icon={picks.includes(c.label) ? <Check strokeWidth={3} size={13} /> : undefined}>
+              {c.label}
+            </Chip>
+          ))}
+        </ChipGroup>
+        <div style={{ marginTop: 'var(--space-4)' }}>
+          <TextField label="Or in your own words" value={ownChange} maxLength={DRAFT_LIMITS.note} placeholder="No legs on Fridays" onChange={(e) => setOwnChange(e.target.value)} />
+        </div>
+        <Text variant="body" tone="muted" as="p" style={{ margin: 'var(--space-3) 0 0' }}>
+          {left1(left)}
+        </Text>
+      </Dialog>
+    </>, (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', marginTop: 'var(--space-6)' }}>
       <Button tone="primary" size="lg" fullWidth onClick={() => keep(true)} disabled={b.busy}>
         Start program
       </Button>
       <Button tone="secondary" size="md" fullWidth onClick={() => keep(false)} disabled={b.busy}>
         Save for later
+      </Button>
+      <Button tone="secondary" variant="ghost" size="md" fullWidth onClick={() => (setProblem(''), setChanging(true))} disabled={b.busy}>
+        Change something
       </Button>
       <Button tone="neutral" variant="ghost" size="md" fullWidth onClick={fade} disabled={b.busy}>
         Let it fade
@@ -345,6 +413,33 @@ function Wizard({ b }: { b: B }) {
             A full gym
           </Chip>
         </ChipGroup>
+        <div style={{ marginTop: 'var(--space-5)' }}>
+          <PhotoPicker
+            title="From a photo"
+            description="Snap a machine, rack or weights and the coach adds it. Uses 1 coach request."
+            photo={scanner.photo ?? undefined}
+            photoAlt="Your photo of the equipment"
+            onPick={(file) => (setPhotoAdded(''), scanner.read(file, null))}
+            onRemove={scanner.photo ? () => (scanner.reset(), setPhotoAdded('')) : undefined}
+            disabled={scanner.busy || !scanner.online}
+            note={scanner.online ? null : 'Needs a connection. You can still pick from the list below.'}
+          >
+            {scanner.busy ? (
+              <Text variant="body" tone="slate" as="p" style={{ margin: 0 }} role="status">
+                Looking at your photo…
+              </Text>
+            ) : photoAdded ? (
+              <Text variant="body" as="p" style={{ margin: 0 }} role="status">
+                {photoAdded}
+              </Text>
+            ) : null}
+          </PhotoPicker>
+          {scanner.problem ? (
+            <Callout tone="warning" role="status" style={{ marginTop: 'var(--space-3)' }}>
+              {scanner.problem}
+            </Callout>
+          ) : null}
+        </div>
         {EQUIPMENT_GROUPS.map((g) => (
           <div key={g.label}>
             {label(g.label)}
@@ -488,7 +583,7 @@ function Wizard({ b }: { b: B }) {
       next
     ) : (
       <div style={{ marginTop: 'var(--space-6)' }}>
-        <Button tone="primary" size="lg" fullWidth glow onClick={write} disabled={left === 0}>
+        <Button tone="primary" size="lg" fullWidth glow onClick={() => write()} disabled={left === 0}>
           Write my program
         </Button>
         <Text variant="body" tone="muted" as="p" style={{ margin: 'var(--space-2) 0 0', textAlign: 'center' }}>

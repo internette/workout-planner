@@ -1,6 +1,6 @@
 # Coach
 
-_Last checked against the code: 2026-12-11 (main after PR #349). The program wizard section is being built (option B); its screens aren't in the app yet._
+_Last checked against the code: 2026-12-11 (main after PR #353, with the program wizard's last step: Change something, From a photo and the Setup way in)._
 
 ## What it's for
 
