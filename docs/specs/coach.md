@@ -1,16 +1,18 @@
 # Coach
 
-_Last checked against the code: 2026-12-11 (main after PR #338)._
+_Last checked against the code: 2026-12-11 (main after PR #349). The program wizard section is being built (option B); its screens aren't in the app yet._
 
 ## What it's for
 
-An AI coach (Claude) that reads the last four weeks of training and suggests a few concrete changes, which can be made with one tap and undone. It also reads photos of gym equipment, and backs its advice with a Coach page of numbers counted in the app.
+An AI coach (Claude) that reads the last four weeks of training and suggests a few concrete changes, which can be made with one tap and undone. It also writes whole programs from a few questions (the program wizard), reads photos of gym equipment, and backs its advice with a Coach page of numbers counted in the app.
 
 ## Where you find it
 
 - **Weekly check-in** card on Progress.
 - **See the breakdown** on that card opens the **Coach** page.
 - **From a photo** in Add exercise, and **Scan another machine** in the Swap sheet (see the Workout editor and Live workout specs).
+- **New program** (in **Add a program** on Your programs, and on **Spellbook → Programs**) first asks **How do you want to build it?**: **Build with the coach** opens the program wizard; **Build it yourself** makes an empty program to fill in, as before; it never asks the coach and uses no coach requests. With the coach off, New program goes straight to building it yourself.
+- **Build with the coach** also shows in Customize your experience's **Here's where to begin** when no built-in program fits.
 
 ## How it works
 
@@ -46,6 +48,33 @@ An AI coach (Claude) that reads the last four weeks of training and suggests a f
 19. The coach suggests a **Lighter week** when effort keeps climbing (for example up three weeks in a row), logged reps fall short, or misses grow; not in the first three weeks, and not within four weeks of the last one.
 20. A workout in a lighter week says "Lighter week" under its date, and when the plan comes back.
 
+### The program wizard
+
+21. **Build with the coach** opens a wizard, one question a screen, with **Back** and a gem for each of its six steps ("Step 3 of 6"). Days, length and equipment start from the person's answers in Customize your experience; the rest start from their last wizard answers, if any.
+22. **Step 1, What's it for?** Up to two of **Get stronger**, **Build muscle**, **Splits and mobility**, **Feel fitter overall**; and **How long have you trained?** (**New to it**, **A few months**, **Over a year**).
+23. **Step 2, When does training fit?** Training days (weekdays), **About how long** (30, 45, 60 or 75 min) and **How many weeks** (4, 6, 8 or 12).
+24. **Step 3, What do you have to hand?** The app's equipment list by group, plus **Just me (bodyweight only)** and **A full gym**, and **Heaviest dumbbell** (optional). **From a photo** adds what a photo shows (as in Add exercise, with the same limit rules).
+25. **Step 4, Do you train anything else?** **No** or **Yes**; then what (**Climbing**, **Running**, **Cycling**, **Swimming**, **Yoga**, **A sport** with its name), on which days, **Easy** or **Hard**, and whether to **Put it on the calendar with the program**.
+26. **Step 5, Warm-ups and stretching.** A warm-up before each workout (**Yes, 5–10 min** or **No**); stretching **None**, **A cool-down after each workout** or **Days of their own**; and **Go easy on** (optional: **Knees**, **Lower back**, **Shoulders**, **Wrists**, or up to three of their own in a few words).
+27. **Step 6, Ready to write it?** The answers, each tappable to change, an optional note to the coach, and **Write my program** with "Uses 1 coach request · N left today".
+28. The coach writes a program from the answers, the person's Spellbook (their own exercises and the built-ins), their logged weights, and the muscles each exercise works. The app checks what comes back:
+    - Blocks of weeks that add up to the weeks asked for (one to four blocks). A block can go **Week by week**, with weighted lifts climbing a set amount every week or every other week.
+    - Workouts only on the training days asked for, and no more than that many days. Cross training only on its own days, and only when it's to go on the calendar.
+    - Only exercises the equipment allows: with **Just me**, bodyweight only and no weights. No weight over the heaviest dumbbell for dumbbell or kettlebell work.
+    - Exercises from the Spellbook first, by their exact names; anything else is marked **New to you**, with the equipment it needs.
+    - Sensible numbers: 1 to 10 sets, 1 to 50 reps or 5 to 600 seconds a set, rest up to 5 minutes.
+    - A warm-up workout on each training day when asked, none when not. Stretching as asked: a cool-down on each training day, days of their own, or none.
+    - No back, biceps or grip work (lats, upper back, biceps, forearms) on a climbing day or the day before a hard one, warm-ups aside. No leg lifting the day before a hard run or ride.
+    - Each training day's workouts add up to no more than 15 minutes over the length asked for.
+    - The go-easy areas and the note are told to the coach, which leaves out what would load them; the app can't check those.
+29. Anything the checks find wrong is sent back to the coach once to fix. If it's still wrong, nothing is shown, nothing is counted, and the screen says "That didn't go through. Try again in a moment."
+30. Writing counts as one coach request, taken only once a program comes back. With none left, **Write my program** is off and says "No coach requests left today".
+31. **The look-over** shows the program as a draft ("Draft · not saved yet"): its name, how many weeks and days a week, about how long, the coach's reasons in a sentence or two, then each block with its week laid out (Sunday first) and each workout opening to its exercises (sets, reps or time, weight, **New to you**).
+32. From the look-over: **Start program** saves it to Your programs and opens the usual Start sheet; **Save for later** saves it to Your programs without starting it; **Change something** opens a sheet; **Let it fade** throws the draft away. Saving adds its new exercises to the Spellbook.
+33. **Change something:** quick picks (**Shorter workouts**, **One day fewer**, **Easier to start**, **More splits work**) or the person's own words, then **Ask the coach**. The coach changes only what was asked and keeps the rest; it counts as one coach request, with the same checks. Small changes (a weight, one exercise) can be made in Edit after saving.
+34. The draft is kept until it's started, saved or let fade, so closing the app doesn't lose it; **Build with the coach** opens the waiting draft first. A newer draft replaces it.
+35. A saved program is an ordinary program: Edit, Share, Save as PDF, running two at once and the rest work as for any other (see the Programs spec).
+
 ## Words on screen
 
 | Where | Words |
@@ -54,6 +83,8 @@ An AI coach (Claude) that reads the last four weeks of training and suggests a f
 | Limits | "1 coach request left today", "No coach requests left today" |
 | Coach page | "Coach", "Muscles", "Lifts", "Effort", "Past check-ins", "Take a lighter week" |
 | Lighter week sheet | "Which week", "How light" |
+| Program wizard | "New program", "How do you want to build it?", "Build with the coach", "Build it yourself", "What's it for?", "How long have you trained?", "When does training fit?", "What do you have to hand?", "Just me (bodyweight only)", "Heaviest dumbbell", "Do you train anything else?", "Put it on the calendar with the program", "Warm-ups and stretching", "Go easy on", "Ready to write it?", "Write my program", "Uses 1 coach request · N left today" |
+| Look-over | "Draft · not saved yet", "New to you", "Start program", "Save for later", "Change something", "Ask the coach", "Let it fade" |
 
 ## Decisions and why
 
@@ -63,19 +94,23 @@ An AI coach (Claude) that reads the last four weeks of training and suggests a f
 - **2026-12-10, PRs #307–#308:** the coach suggests adds for low muscles (option B); Coach page as one scrolling page (option A).
 - **2026-12-10, PRs #314, #316:** lighter weeks, option B: Take a lighter week on the Coach page plus the coach suggesting one. No migration.
 - **2026-12-11, PRs #331–#334:** equipment photos read by the coach.
+- **2026-12-11:** the program wizard, step by step (Antoinette's call), option B: a look-over draft with Change something, over opening straight in Edit (A) or writing one block at a time (C). No migration: the draft is a coach check-in row whose result has kind "program".
 
 ## Not doing
 
 - A coach chat (option C, not picked).
 - A planned lighter week per program block (option C, needed a migration, not picked).
+- A one-page wizard form (Antoinette chose step by step), and opening a written program straight in Edit (option A).
+- The coach writing each next block from the weekly check-in (option C, not picked for now).
 
 ## Not yet checked
 
 - Not run against the real Claude since the muscle, lighter-week and photo additions; none of those phone-tested.
+- The program wizard: not run against the real Claude.
 
 ## For developers
 
-- Server: `src/backend/coach/` (`access.ts` limits and settings, `gather.ts`, `balance.ts`, `claude.ts` with `SUGGESTION_KINDS`, `scan.ts`); routes `/api/coach` (GET saved, `?past=1`, POST new) and `/api/coach/scan`.
+- Server: `src/backend/coach/` (`access.ts` limits and settings, `gather.ts`, `balance.ts`, `claude.ts` with `SUGGESTION_KINDS`, `scan.ts`); routes `/api/coach` (GET saved, `?past=1`, POST new), `/api/coach/scan`, and `/api/coach/program` (GET the waiting draft, POST write or change, PATCH saved or faded). Program wizard: `backend/coach/program.ts` (the request), `shared/programDraft.ts` (answers and draft shapes, and the checks in rule 28).
 - Settings: `ANTHROPIC_API_KEY`, `COACH_DAILY_LIMIT` (default 5), `COACH_USERS`, `COACH_MODEL` (default claude-opus-5-5); `vendors.config.ts` switch `coach`.
 - Screens: `features/progress/CoachCard.tsx`, `features/coach/` (CoachScreen, LighterWeekSheet, model.ts). Changes: `data/planner/coachChanges.ts`, `data/planner/lighterWeek.ts`; counting in `shared/muscleBalance.ts`.
-- Data: `coach_checkins` (lighter weeks are rows whose result has a `kind`), `coach_usage`, `coach_take` rpc. Not now and lighter weeks cached in localStorage.
+- Data: `coach_checkins` (lighter weeks and program drafts are rows whose result has a `kind`; a draft's result is `{ kind: "program", status, answers, draft }`), `coach_usage`, `coach_take` rpc. Not now and lighter weeks cached in localStorage.

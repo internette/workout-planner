@@ -10,6 +10,7 @@ Multi-week training plans: blocks of weeks with workouts on set weekdays, which 
 
 - **Spellbook → Programs**: the person's own programs and the built-in ones. A running one is listed under **Running**.
 - **Profile → Your programs**: the program running (or the last one run), every program run, and **Add a program**.
+- **New program** (Add a program, Spellbook → Programs) asks **How do you want to build it?**: **Build with the coach** (the coach writes one from six questions; see the Coach spec, the program wizard) or **Build it yourself**.
 - **Save as program** on the Calendar's Week view, and **Make it a program** from a weekly series.
 - A shared link (`/p/…`) opens a public page anyone can see.
 
