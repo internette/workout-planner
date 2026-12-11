@@ -60,7 +60,7 @@ export default function IconChoiceGroupPage() {
 
       <h2 id="icons" style={h2}>Icons</h2>
       <p style={note}>
-        The default <code>kind=&quot;icon&quot;</code>: a grid of 48px tiles on the canvas color, the chosen one on
+        The default <code>variant=&quot;icon&quot;</code>: a grid of 48px tiles on the canvas color, the chosen one on
         accent tint with an accent ring. Set <code>columns</code> to fit the space; a form uses five, or four on a narrow
         card. Put a visible <code>Label</code> above it, and name the group with <code>label</code>.
       </p>
@@ -71,7 +71,7 @@ export default function IconChoiceGroupPage() {
 
       <h2 id="colors" style={h2}>Colors</h2>
       <p style={note}>
-        <code>kind=&quot;swatch&quot;</code>: a wrapping row of 34px squares (the default <code>shape</code>), each filled with its option&apos;s{' '}
+        <code>variant=&quot;swatch&quot;</code>: a wrapping row of 34px squares (the default <code>shape</code>), each filled with its option&apos;s{' '}
         <code>color</code>. The chosen one takes a ring in its own color, set off by a white gap. Pass the palette&apos;s
         CSS variables (<code>themed(hex)</code>), so the swatches follow the theme. In a workout&apos;s icon picker the
         color recolors the icons above it.
@@ -92,7 +92,7 @@ export default function IconChoiceGroupPage() {
         <Text variant="micro" as="div" tone="slate" style={{ padding: '14px 2px 10px' }}>
           COLOR
         </Text>
-        <IconChoiceGroup label="Icon color" kind="swatch" options={swatches} value={color} onChange={setColor} />
+        <IconChoiceGroup label="Icon color" variant="swatch" options={swatches} value={color} onChange={setColor} />
       </Card>
 
       <h2 id="round-swatches" style={h2}>Round swatches</h2>
@@ -109,7 +109,7 @@ export default function IconChoiceGroupPage() {
           </Text>
           <IconChoiceGroup
             labelledBy="ds-color-label"
-            kind="swatch"
+            variant="swatch"
             shape="round"
             style={{ flexWrap: 'nowrap', gap: 6 }}
             options={ACCENT_SWATCHES}

@@ -23,6 +23,7 @@ Moonshot is a workout planner with a magical-girl theme, built as a Next.js 14 P
 
 - Build screens from the design system in `packages/design-system` (Card, Callout, Stepper, Chip, Dialog and the rest) before writing a one-off component.
 - **If a feature needs something the design system doesn't have** (a component, variant or token), first decide whether it belongs there: would another screen use it, or is it a variant of something already there? If yes, add it to the design system (with its page on the design-system site) in its own PR, and build the feature on top of it in a second PR. If it's truly one-off, keep it in the feature and say why in the PR.
+- Name component props the same way everywhere: `tone` is what a color means (primary, danger, neutral…), `variant` is how it's drawn (solid, ghost, inset…), and `size` is xs to lg. Don't add `kind` or `type` for either.
 - Use its color, spacing, radius and type tokens. Never hard-code a hex color. Each rank has its own color tokens, so a rank or boss is drawn in its own rank's tokens.
 - Meet WCAG 2.1 AA: 4.5:1 text contrast (3:1 for large text and UI edges), 44px touch targets, labels on icon-only buttons, and respect reduced motion. `npm run check:contrast` checks the token pairs.
 - Reuse the app's existing words. Live workouts say "Set 2 of 3", "Done set" and "+30 sec"; don't invent new verbs like "Start hold" for the same thing.

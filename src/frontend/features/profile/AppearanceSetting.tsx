@@ -45,7 +45,7 @@ export function AppearanceSetting({ won }: { won: readonly number[] }) {
         </div>
         <IconChoiceGroup
           labelledBy="color-label"
-          kind="swatch"
+          variant="swatch"
           shape="round"
           style={{ flexWrap: 'nowrap', gap: 'var(--space-1)' }}
           options={open.map((a) => ({

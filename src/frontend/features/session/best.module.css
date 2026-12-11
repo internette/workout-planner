@@ -17,10 +17,10 @@
 @keyframes twinkle {
   0% { opacity: 0; transform: scale(0.4); }
   35% { opacity: 1; transform: scale(1.25); }
-  100% { opacity: 0.85; transform: scale(1); }
+  100% { opacity: var(--alpha-7); transform: scale(1); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .spark { animation: none; opacity: 0.85; }
+  .spark { animation: none; opacity: var(--alpha-7); }
 }
 .sr {
   position: absolute;

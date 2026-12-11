@@ -123,7 +123,7 @@ export function ProgramEditScreen({ v }: { v: PlannerVals }) {
             </div>
             {b.weekModes ? (
               // Held still while its weeks save: copying workouts into every week takes a moment.
-              <div aria-busy={b.weeksBusy} style={{ marginTop: 'var(--space-4)', ...(b.weeksBusy ? { pointerEvents: 'none', opacity: 0.6 } : {}) }}>
+              <div aria-busy={b.weeksBusy} style={{ marginTop: 'var(--space-4)', ...(b.weeksBusy ? { pointerEvents: 'none', opacity: 'var(--alpha-5)' } : {}) }}>
                 <SegmentedControl label="How its weeks go" options={b.weekModes} value={b.byWeek ? 'week' : 'same'} onChange={b.setWeekMode} tone="quiet" fullWidth equalWidth />
               </div>
             ) : null}

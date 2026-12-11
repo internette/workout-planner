@@ -9,9 +9,9 @@ export interface IconChoiceOption<T extends string> {
   value: T;
   /** Names the option for screen readers, for example "Dumbbell icon" or "Teal": the button only shows a picture. */
   label: string;
-  /** icon kind: the icon to show, drawn about 20px. */
+  /** icon variant: the icon to show, drawn about 20px. */
   icon?: ReactNode;
-  /** swatch kind: the color to fill the button with, a CSS color or variable. */
+  /** swatch variant: the color to fill the button with, a CSS color or variable. */
   color?: string;
   /** Round swatches: the color of the tick on the chosen one, readable on `color`. White by default. */
   checkColor?: string;
@@ -28,11 +28,11 @@ export interface IconChoiceGroupProps<T extends string> {
    * but stays open while the arrow keys move through it. */
   onChange: (value: T, via: 'click' | 'arrow') => void;
   /** icon: a grid of icon tiles. swatch: a wrapping row of color squares. */
-  kind?: 'icon' | 'swatch';
-  /** swatch kind: square (the default) for a color that tints something else, like a workout's icon; round, with a
+  variant?: 'icon' | 'swatch';
+  /** swatch variant: square (the default) for a color that tints something else, like a workout's icon; round, with a
    * tick on the chosen one, for a color that is itself the setting, like the app's theme color. */
   shape?: 'square' | 'round';
-  /** icon kind: how many tiles to a row. The up and down arrow keys move by a row. */
+  /** icon variant: how many tiles to a row. The up and down arrow keys move by a row. */
   columns?: number;
   style?: CSSProperties;
   className?: string;
@@ -46,7 +46,7 @@ export function IconChoiceGroup<T extends string>({
   options,
   value,
   onChange,
-  kind = 'icon',
+  variant = 'icon',
   shape = 'square',
   columns = 5,
   style,
@@ -56,7 +56,7 @@ export function IconChoiceGroup<T extends string>({
   const selected = options.findIndex((o) => o.value === value);
   // With nothing chosen, the first option takes the Tab stop so the group can still be reached.
   const tabStop = Math.max(0, selected);
-  const isGrid = kind === 'icon';
+  const isGrid = variant === 'icon';
   const round = !isGrid && shape === 'round';
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -102,13 +102,13 @@ export function IconChoiceGroup<T extends string>({
             role="radio"
             aria-checked={on}
             aria-label={option.label}
-            title={kind === 'swatch' ? option.label : undefined}
+            title={variant === 'swatch' ? option.label : undefined}
             tabIndex={i === tabStop ? 0 : -1}
             onClick={() => onChange(option.value, 'click')}
             className={[isGrid ? styles.tile : styles.swatch, round && styles.round, on && styles.selected]
               .filter(Boolean)
               .join(' ')}
-            style={kind === 'swatch' ? ({ '--swatch': option.color } as CSSProperties) : undefined}
+            style={variant === 'swatch' ? ({ '--swatch': option.color } as CSSProperties) : undefined}
           >
             {isGrid ? option.icon : round && on ? <Check color={option.checkColor ?? 'var(--color-surface)'} strokeWidth={3} size={15} /> : null}
           </button>
