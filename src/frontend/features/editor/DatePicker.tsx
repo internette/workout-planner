@@ -59,7 +59,7 @@ export function DatePicker({ v }: { v: PlannerVals }) {
                       fontSize: 'var(--text-base)',
                       textAlign: 'center',
                       ...(p?.selected
-                        ? { fontWeight: 'var(--font-weight-bold)', background: 'var(--color-pink)', color: 'var(--color-surface)' }
+                        ? { fontWeight: 'var(--font-weight-bold)', background: 'var(--color-accent)', color: 'var(--color-surface)' }
                         : { fontWeight: 'var(--font-weight-medium)', color: 'var(--color-ink)' }),
                     }}
                   >

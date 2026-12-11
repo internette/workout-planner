@@ -38,9 +38,9 @@ export function PersonalBestsCard({ v, style }: { v: PlannerVals; style?: CSSPro
               {r?.value}
             </Text>
             {r?.delta ? (
-              <span style={{ flex: 'none', width: '44px', textAlign: 'right', fontSize: 'var(--text-sm)', fontWeight: 'var(--font-weight-semibold)', color: 'var(--color-pink-deep)' }}>{r?.delta}</span>
+              <span style={{ flex: 'none', width: '44px', textAlign: 'right', fontSize: 'var(--text-sm)', fontWeight: 'var(--font-weight-semibold)', color: 'var(--color-accent-deep)' }}>{r?.delta}</span>
             ) : null}
-            {r?.open ? <ChevronRight color="var(--color-pink-deep)" strokeWidth={2.2} size={16} /> : null}
+            {r?.open ? <ChevronRight color="var(--color-accent-deep)" strokeWidth={2.2} size={16} /> : null}
           </Row>
         ))}
       </div>

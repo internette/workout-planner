@@ -27,7 +27,7 @@ export default function SpacingPage() {
             <tr key={step}>
               <td style={{ ...cell, fontWeight: 600, whiteSpace: 'nowrap' }}>--space-{step}</td>
               <td style={cell}>{value}</td>
-              <td style={{ ...cell, width: 160 }}><div style={{ width: `var(--space-${step})`, height: 12, borderRadius: 'var(--radius-full)', background: 'var(--color-pink)' }} /></td>
+              <td style={{ ...cell, width: 160 }}><div style={{ width: `var(--space-${step})`, height: 12, borderRadius: 'var(--radius-full)', background: 'var(--color-accent)' }} /></td>
               <td style={muted}>{use}</td>
             </tr>
           ))}

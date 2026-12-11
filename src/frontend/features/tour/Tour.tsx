@@ -123,19 +123,19 @@ export function Tour({ step, name, onStep, onEnd, onCustomize, fresh, onPlan }: 
           </div>
           <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', marginTop: 'var(--space-5)' }}>
             <LinkRow
-              leading={<IconTile as="span" size="sm"><Sliders color="var(--color-pink-deep)" size={18} /></IconTile>}
+              leading={<IconTile as="span" size="sm"><Sliders color="var(--color-accent-deep)" size={18} /></IconTile>}
               title="Customize your experience"
               detail="Your name, color, what you train and when."
               onClick={onCustomize}
             />
             <LinkRow
-              leading={<IconTile as="span" size="sm"><Sparkle color="var(--color-pink-deep)" size={18} /></IconTile>}
+              leading={<IconTile as="span" size="sm"><Sparkle color="var(--color-accent-deep)" size={18} /></IconTile>}
               title="Take the tour"
               detail="Seven stops, about a minute."
               onClick={() => go(0, 1)}
             />
             <LinkRow
-              leading={<IconTile as="span" size="sm"><Calendar color="var(--color-pink-deep)" size={18} /></IconTile>}
+              leading={<IconTile as="span" size="sm"><Calendar color="var(--color-accent-deep)" size={18} /></IconTile>}
               title="Go straight to the app"
               detail="Start on the defaults."
               onClick={onEnd}
@@ -203,7 +203,7 @@ export function Tour({ step, name, onStep, onEnd, onCustomize, fresh, onPlan }: 
             width: rect.width + pad * 2,
             height: rect.height + pad * 2,
             borderRadius: 'var(--radius-lg)',
-            boxShadow: '0 0 0 3px var(--color-pink), 0 0 24px 4px color-mix(in srgb, var(--color-pink) var(--alpha-4), transparent), 0 0 0 100vmax ' + SCRIM,
+            boxShadow: '0 0 0 3px var(--color-accent), 0 0 24px 4px color-mix(in srgb, var(--color-accent) var(--alpha-4), transparent), 0 0 0 100vmax ' + SCRIM,
             transition: 'left 260ms var(--ease-standard), top 260ms var(--ease-standard), width 260ms var(--ease-standard), height 260ms var(--ease-standard)',
           }}
         />

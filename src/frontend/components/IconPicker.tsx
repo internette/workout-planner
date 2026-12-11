@@ -63,7 +63,7 @@ export function IconPicker({ open, onToggle, onClose, current, label, iconsLabel
             width: size === 'sm' ? '16px' : '20px',
             height: size === 'sm' ? '16px' : '20px',
             borderRadius: 'var(--radius-full)',
-            background: 'var(--color-pink)',
+            background: 'var(--color-accent)',
             boxShadow: '0 0 0 2px var(--color-surface)',
             display: 'flex',
             alignItems: 'center',

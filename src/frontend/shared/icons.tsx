@@ -28,7 +28,7 @@ export function WorkoutIcon({ name, size = 20, ...rest }: { name: string } & Ico
 
 // Elements the screen builders hand to the view: a workout icon in a chosen color, and a mood face. A color from the
 // palette (saved as hex) is drawn as its CSS variable, so it follows the theme.
-export const iconSvg = (key: string, color?: string) => <WorkoutIcon name={key} color={themed(color) || 'var(--color-pink)'} />;
+export const iconSvg = (key: string, color?: string) => <WorkoutIcon name={key} color={themed(color) || 'var(--color-accent)'} />;
 
 export const moodSvg = (mood: string) => <MoodFace mood={mood} size={26} />;
 

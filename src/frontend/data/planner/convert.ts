@@ -88,7 +88,7 @@ export function exerciseRow(e: Exercise) {
 // a workout saved with an earlier one shows today's, and still matches the pink in the color picker.
 export const OLD_PINKS = ['#E1699C', '#D53181'];
 
-export const iconColorOf = (hex: string | null) => (hex && OLD_PINKS.includes(hex.toUpperCase()) ? colors.pink : hex);
+export const iconColorOf = (hex: string | null) => (hex && OLD_PINKS.includes(hex.toUpperCase()) ? colors.accent : hex);
 
 // A workout's own target areas aren't set directly any more — they're whatever its exercises target, combined.
 export const areasOf = (list: Exercise[]) => Array.from(new Set(list.flatMap((e) => e.areas || [])));

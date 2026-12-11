@@ -35,12 +35,12 @@ export function SessionProgress({ label, pct, allDone, note, bare, children }: S
           gap: 'var(--space-2)',
           fontSize: 'var(--text-base)',
           fontWeight: allDone ? 'var(--font-weight-semibold)' : 'var(--font-weight-regular)',
-          color: allDone ? 'var(--color-pink-deep)' : 'var(--color-muted)',
+          color: allDone ? 'var(--color-accent-deep)' : 'var(--color-muted)',
         }}
       >
         {allDone ? (
           <span style={{ display: 'flex', animation: 'twinkle 2.6s ease-in-out infinite' }}>
-            <Sparkle size={14} color={vars.pink} glow={5} />
+            <Sparkle size={14} color={vars.accent} glow={5} />
           </span>
         ) : null}
         <span>{note}</span>

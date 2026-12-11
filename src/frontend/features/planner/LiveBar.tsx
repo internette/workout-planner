@@ -21,22 +21,22 @@ export function LiveBar({ v }: { v: PlannerVals }) {
         marginBottom: 'var(--space-4)',
         padding: 'var(--space-2) var(--space-3)',
         borderRadius: 'var(--radius-md)',
-        background: 'var(--color-pink-tint)',
-        border: '1px solid var(--color-pink)',
+        background: 'var(--color-accent-tint)',
+        border: '1px solid var(--color-accent)',
         textAlign: 'left',
       }}
     >
       <span
         aria-hidden="true"
-        style={{ flex: 'none', width: '8px', height: '8px', borderRadius: 'var(--radius-full)', background: going ? 'var(--color-pink)' : 'var(--color-muted)' }}
+        style={{ flex: 'none', width: '8px', height: '8px', borderRadius: 'var(--radius-full)', background: going ? 'var(--color-accent)' : 'var(--color-muted)' }}
       />
       <Text variant="body" weight="semibold" tone="ink" style={{ flex: '1 1 auto', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
         {b.name}
       </Text>
-      <Text variant="body" weight="semibold" style={{ flex: 'none', color: 'var(--color-pink-deep)' }}>
+      <Text variant="body" weight="semibold" style={{ flex: 'none', color: 'var(--color-accent-deep)' }}>
         {b.state}
       </Text>
-      <ChevronRight color="var(--color-pink-deep)" strokeWidth={2.2} size={16} />
+      <ChevronRight color="var(--color-accent-deep)" strokeWidth={2.2} size={16} />
     </Pressable>
   );
 }

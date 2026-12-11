@@ -35,9 +35,9 @@ type CheckIn = { headline: string; summary: string; suggestions: Suggestion[]; c
 type Reply = { state: string; left?: number; checkIn?: CheckIn | null };
 
 const KINDS: Record<Kind, { label: string; color: string }> = {
-  heavier: { label: 'Go heavier', color: 'var(--color-pink-deep)' },
-  lighter: { label: 'Go lighter', color: 'var(--color-pink-deep)' },
-  more_reps: { label: 'More reps', color: 'var(--color-pink-deep)' },
+  heavier: { label: 'Go heavier', color: 'var(--color-accent-deep)' },
+  lighter: { label: 'Go lighter', color: 'var(--color-accent-deep)' },
+  more_reps: { label: 'More reps', color: 'var(--color-accent-deep)' },
   longer_hold: { label: 'Longer hold', color: 'var(--color-teal-deep)' },
   move_day: { label: 'Move a day', color: 'var(--color-periwinkle-deep)' },
   swap: { label: 'Swap an exercise', color: 'var(--color-periwinkle-deep)' },
@@ -577,8 +577,8 @@ export function CoachCard({
                     </Text>
                     {applied[i] ? (
                       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--space-2) var(--space-3)' }}>
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)', color: 'var(--color-pink-deep)', fontWeight: 'var(--font-weight-semibold)' }}>
-                          <span aria-hidden="true" style={{ width: '22px', height: '22px', borderRadius: 'var(--radius-full)', background: 'var(--color-pink)', display: 'grid', placeItems: 'center' }}>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)', color: 'var(--color-accent-deep)', fontWeight: 'var(--font-weight-semibold)' }}>
+                          <span aria-hidden="true" style={{ width: '22px', height: '22px', borderRadius: 'var(--radius-full)', background: 'var(--color-accent)', display: 'grid', placeItems: 'center' }}>
                             <Check color="var(--color-surface)" size={13} strokeWidth={2.8} />
                           </span>
                           {applied[i].text}
@@ -636,7 +636,7 @@ export function CoachCard({
                 style={{ borderTop: '1px solid var(--color-line)', borderRadius: 0 }}
               >
                 {open ? 'Show less' : more === 1 ? '1 more suggestion' : more + ' more suggestions'}
-                <ChevronDown color="var(--color-pink-deep)" strokeWidth={2.2} size={14} style={open ? { transform: 'rotate(180deg)' } : undefined} />
+                <ChevronDown color="var(--color-accent-deep)" strokeWidth={2.2} size={14} style={open ? { transform: 'rotate(180deg)' } : undefined} />
               </Button>
             ) : null}
           </>
@@ -657,7 +657,7 @@ export function CoachCard({
             style={{ borderTop: '1px solid var(--color-line)', borderRadius: 0, justifyContent: 'space-between' }}
           >
             {check && more > 0 ? `See the breakdown and ${more} more` : 'See the breakdown'}
-            <ChevronRight color="var(--color-pink-deep)" strokeWidth={2.2} size={14} />
+            <ChevronRight color="var(--color-accent-deep)" strokeWidth={2.2} size={14} />
           </Button>
         ) : null}
 

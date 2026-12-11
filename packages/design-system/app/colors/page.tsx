@@ -28,7 +28,7 @@ export default function ColorsPage() {
   return (
     <DocPage title="Colors">
       <p style={{ margin: '8px 0 32px', color: 'var(--color-muted)', lineHeight: 'var(--leading-base)' }}>
-        Every color is a CSS variable on <code>:root</code>, for example <code>var(--color-pink)</code>. Import{' '}
+        Every color is a CSS variable on <code>:root</code>, for example <code>var(--color-accent)</code>. Import{' '}
         <code>colors</code> from <code>@moonshot/design-system/colors</code> only where a real hex string is needed. The
         hex values below are the default theme&apos;s (light, pink); the swatches show the theme you&apos;re viewing.
         Each hex is written once: a color that matches another is set as that one, so changing it changes both.

@@ -55,7 +55,7 @@ function PickerDialog({ v }: { v: PlannerVals }) {
                       {w.meta}
                     </Text>
                   </span>
-                  <Plus color="var(--color-pink-deep)" size={16} />
+                  <Plus color="var(--color-accent-deep)" size={16} />
                 </Pressable>
               ))}
             </div>
@@ -109,7 +109,7 @@ export function ProgramEditScreen({ v }: { v: PlannerVals }) {
                 </Text>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1)', height: '48px', padding: '0 var(--space-1)', borderRadius: 'var(--radius-md)', background: 'var(--color-canvas)' }}>
                   <IconButton label="One week fewer" size="md" onClick={b.fewer || undefined} disabled={!b.fewer} aria-disabled={b.weeksBusy || undefined}>
-                    <span aria-hidden="true" style={{ fontSize: 'var(--text-xl)', lineHeight: 1, color: 'var(--color-pink-deep)' }}>
+                    <span aria-hidden="true" style={{ fontSize: 'var(--text-xl)', lineHeight: 1, color: 'var(--color-accent-deep)' }}>
                       −
                     </span>
                   </IconButton>
@@ -117,7 +117,7 @@ export function ProgramEditScreen({ v }: { v: PlannerVals }) {
                     {b.weeks}
                   </Text>
                   <IconButton label="One week more" size="md" onClick={b.more || undefined} disabled={!b.more} aria-disabled={b.weeksBusy || undefined}>
-                    <Plus color="var(--color-pink-deep)" size={16} />
+                    <Plus color="var(--color-accent-deep)" size={16} />
                   </IconButton>
                 </div>
               </div>
@@ -165,7 +165,7 @@ export function ProgramEditScreen({ v }: { v: PlannerVals }) {
                   </div>
                 ))}
                 <Button type="dashed" size="md" onClick={b.addEveryWeek} style={{ width: '100%' }}>
-                  <Plus color="var(--color-pink-deep)" size={14} />
+                  <Plus color="var(--color-accent-deep)" size={14} />
                   Add a workout to every week
                 </Button>
               </div>
@@ -198,7 +198,7 @@ export function ProgramEditScreen({ v }: { v: PlannerVals }) {
                         </div>
                       ))}
                       <Button type="dashed" size="sm" onClick={d.add} aria-label={d.addLabel}>
-                        <Plus color="var(--color-pink-deep)" size={14} />
+                        <Plus color="var(--color-accent-deep)" size={14} />
                         {d.workouts.length ? 'Add another' : 'Add workout'}
                       </Button>
                     </div>
@@ -208,7 +208,7 @@ export function ProgramEditScreen({ v }: { v: PlannerVals }) {
             )}
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)', marginTop: 'var(--space-4)' }}>
               <Button type="secondary" ghost size="sm" onClick={b.copyNext}>
-                <Copy color="var(--color-pink-deep)" size={14} />
+                <Copy color="var(--color-accent-deep)" size={14} />
                 Copy as next block
               </Button>
               {b.remove ? (
@@ -222,7 +222,7 @@ export function ProgramEditScreen({ v }: { v: PlannerVals }) {
         ))}
       </div>
       <Button type="dashed" size="md" onClick={e.addEmpty} style={{ width: '100%', marginTop: 'var(--space-4)' }}>
-        <Plus color="var(--color-pink-deep)" size={16} />
+        <Plus color="var(--color-accent-deep)" size={16} />
         Empty block
       </Button>
       <div style={{ marginTop: 'var(--space-7)' }}>

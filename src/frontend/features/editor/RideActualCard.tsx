@@ -58,7 +58,7 @@ export function RideActualCard({ v }: { v: PlannerVals }) {
         </div>
       </div>
       {/* Plan met: said in the accent. */}
-      <p style={{ margin: 'var(--space-4) 0 0', fontSize: 'var(--text-base)', fontWeight: v.rideMet ? 'var(--font-weight-semibold)' : 'var(--font-weight-regular)', color: v.rideMet ? 'var(--color-pink-deep)' : 'var(--color-muted)' }}>
+      <p style={{ margin: 'var(--space-4) 0 0', fontSize: 'var(--text-base)', fontWeight: v.rideMet ? 'var(--font-weight-semibold)' : 'var(--font-weight-regular)', color: v.rideMet ? 'var(--color-accent-deep)' : 'var(--color-muted)' }}>
         {v.rideNote}
       </p>
     </Card>

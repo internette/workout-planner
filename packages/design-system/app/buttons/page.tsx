@@ -139,7 +139,7 @@ export default function ButtonsPage() {
           [
             ['xs', 24, 'Inside a field: clearing a search', <IconButton key="x" label="Clear search" size="xs"><Close size={14} strokeWidth={2.2} color="var(--color-muted)" /></IconButton>],
             ['md', 36, 'The default: previous and next, closing a dialog, removing an exercise, dismissing a notice', <span key="x" style={{ display: 'flex', gap: 6 }}><IconButton label="Previous week" size="md"><ChevronLeft size={17} strokeWidth={2.2} color="var(--color-slate)" /></IconButton><IconButton label="Next week" size="md"><ChevronRight size={17} strokeWidth={2.2} color="var(--color-slate)" /></IconButton></span>],
-            ['lg', 44, 'A row’s main action: adding an exercise from the list', <IconButton key="x" label="Add Back Squat to workout" size="lg" style={{ background: 'var(--color-surface)', boxShadow: 'inset 0 0 0 1px var(--color-line)' }}><Plus size={18} strokeWidth={2.4} color="var(--color-pink-deep)" /></IconButton>],
+            ['lg', 44, 'A row’s main action: adding an exercise from the list', <IconButton key="x" label="Add Back Squat to workout" size="lg" style={{ background: 'var(--color-surface)', boxShadow: 'inset 0 0 0 1px var(--color-line)' }}><Plus size={18} strokeWidth={2.4} color="var(--color-accent-deep)" /></IconButton>],
           ] as const
         ).map(([size, px, use, example]) => (
           <div key={size} style={row}>

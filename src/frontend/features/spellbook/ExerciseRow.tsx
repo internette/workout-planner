@@ -42,8 +42,8 @@ export function ExerciseRow({ exercise }: { exercise: any }) {
           aria-label={'Add ' + exercise?.name + ' to a workout'}
           style={{ flex: 'none', width: '44px', height: '44px', margin: 'calc(-1 * var(--space-1)) calc(-1 * var(--space-1)) calc(-1 * var(--space-1)) 0', display: 'grid', placeItems: 'center', borderRadius: 'var(--radius-full)' }}
         >
-          <span style={{ width: '32px', height: '32px', display: 'grid', placeItems: 'center', borderRadius: 'var(--radius-full)', background: 'var(--color-pink-tint)' }}>
-            <Plus color="var(--color-pink-deep)" strokeWidth={2.6} size={16} />
+          <span style={{ width: '32px', height: '32px', display: 'grid', placeItems: 'center', borderRadius: 'var(--radius-full)', background: 'var(--color-accent-tint)' }}>
+            <Plus color="var(--color-accent-deep)" strokeWidth={2.6} size={16} />
           </span>
         </Pressable>
       )}

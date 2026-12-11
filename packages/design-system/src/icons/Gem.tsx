@@ -8,7 +8,7 @@ export function Gem({ size, style, className }: Pick<IconProps, 'size' | 'style'
     <Svg size={size} style={style} className={className}>
       <defs>
         <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="var(--color-pink)" />
+          <stop offset="0%" stopColor="var(--color-accent)" />
           <stop offset="50%" stopColor="var(--color-periwinkle)" />
           <stop offset="100%" stopColor="var(--color-teal)" />
         </linearGradient>

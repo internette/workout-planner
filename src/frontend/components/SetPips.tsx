@@ -9,7 +9,7 @@ export function SetPips({ pips }: { pips: boolean[] }) {
             width: '8px',
             height: '8px',
             borderRadius: 'var(--radius-full)',
-            background: on ? 'var(--color-pink)' : 'none',
+            background: on ? 'var(--color-accent)' : 'none',
             boxShadow: on ? 'none' : 'var(--ring-outline)',
           }}
         />

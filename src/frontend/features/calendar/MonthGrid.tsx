@@ -6,8 +6,8 @@ import { StatusDot } from '@/frontend/components/StatusDot';
 
 // A day's tile by what's on it; today that isn't the selected day gets the soft accent ring.
 const TILE: Record<string, CSSProperties> = {
-  selected: { background: 'var(--color-pink)' },
-  missed: { background: 'var(--color-surface-rest)' },
+  selected: { background: 'var(--color-accent)' },
+  missed: { background: 'var(--color-surface-muted)' },
   planned: { background: 'var(--color-surface)', boxShadow: 'var(--elevation-hairline)' },
   rest: { background: 'none' },
 };

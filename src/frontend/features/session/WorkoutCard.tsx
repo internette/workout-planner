@@ -31,7 +31,7 @@ export function WorkoutCard({ v }: { v: PlannerVals }) {
   // page's announcement instead).
   const cue = progress && !v.holdShown && !v.restShown ? endCue() : null;
   return (
-    <Card style={{ marginTop: 'var(--space-4)', ...(cue ? { boxShadow: '0 0 0 3px var(--color-pink), 0 0 22px color-mix(in srgb, var(--color-pink) 35%, transparent)' } : null) }}>
+    <Card style={{ marginTop: 'var(--space-4)', ...(cue ? { boxShadow: '0 0 0 3px var(--color-accent), 0 0 22px color-mix(in srgb, var(--color-accent) 35%, transparent)' } : null) }}>
       {v.showTimer ? <TimerSection v={v} /> : null}
       {v.showTimer && progress ? <hr style={divider} /> : null}
       {progress ? (
@@ -39,7 +39,7 @@ export function WorkoutCard({ v }: { v: PlannerVals }) {
           {cue ? (
             // The design system's notice, hidden from screen readers (the page's announcement says it).
             <div aria-hidden="true" style={{ marginTop: 'var(--space-4)' }}>
-              <Callout tone="success" icon={<Check color="var(--color-pink-deep)" strokeWidth={2.4} size={16} />}>
+              <Callout tone="success" icon={<Check color="var(--color-accent-deep)" strokeWidth={2.4} size={16} />}>
                 {cue.label}
               </Callout>
             </div>
@@ -123,7 +123,7 @@ function NextSet({ now }: { now: NonNullable<PlannerVals['setNow']> }) {
         {/* Its machine taken: another exercise for today, from a sheet. */}
         {now.swap ? (
           <Button type="secondary" ghost size="sm" onClick={now.swap} aria-label={now.swapAria} style={{ flex: 'none', marginRight: 'calc(-1 * var(--space-2))' }}>
-            <Swap color="var(--color-pink-deep)" size={16} />
+            <Swap color="var(--color-accent-deep)" size={16} />
             Swap
           </Button>
         ) : null}
@@ -137,7 +137,7 @@ function NextSet({ now }: { now: NonNullable<PlannerVals['setNow']> }) {
         {log && !log.editing ? (
           <button type="button" className={logStyles.chip} onClick={log.open} aria-label={log.chipAria}>
             {log.chip}
-            <Pencil color="var(--color-pink-deep)" size={16} />
+            <Pencil color="var(--color-accent-deep)" size={16} />
           </button>
         ) : null}
       </span>
@@ -152,7 +152,7 @@ function NextSet({ now }: { now: NonNullable<PlannerVals['setNow']> }) {
             <Text variant="body" tone="muted" style={{ fontVariantNumeric: 'tabular-nums' }}>
               {now.lastTime}
             </Text>
-            <ChevronRight color="var(--color-pink-deep)" strokeWidth={2.2} size={14} style={{ flex: 'none' }} />
+            <ChevronRight color="var(--color-accent-deep)" strokeWidth={2.2} size={14} style={{ flex: 'none' }} />
           </Pressable>
         ) : (
           <Text variant="body" tone="muted" style={{ display: 'block', marginTop: 'var(--space-1)', fontVariantNumeric: 'tabular-nums' }}>
@@ -176,7 +176,7 @@ function NextSet({ now }: { now: NonNullable<PlannerVals['setNow']> }) {
           </Callout>
         ) : null}
         {log.planNote ? (
-          <Text variant="body" as="p" weight="medium" style={{ margin: 'var(--space-4) 0 0', color: 'var(--color-pink-deep)' }}>
+          <Text variant="body" as="p" weight="medium" style={{ margin: 'var(--space-4) 0 0', color: 'var(--color-accent-deep)' }}>
             {log.planNote}
           </Text>
         ) : null}
@@ -202,7 +202,7 @@ function NextSet({ now }: { now: NonNullable<PlannerVals['setNow']> }) {
       {head}
       {/* Saved with "Save set" and off the plan: what the plan was. */}
       {log && log.planNote ? (
-        <Text variant="body" as="p" weight="medium" style={{ margin: 'var(--space-3) 0 0', color: 'var(--color-pink-deep)' }}>
+        <Text variant="body" as="p" weight="medium" style={{ margin: 'var(--space-3) 0 0', color: 'var(--color-accent-deep)' }}>
           {log.planNote}
         </Text>
       ) : null}
@@ -377,7 +377,7 @@ function RestSection({ v }: { v: PlannerVals }) {
           >
             <span className={bestStyles.sr}>{v.lastSet.best.aria}</span>
             <span aria-hidden="true">
-              <Text variant="strong" weight="semibold" as="span" style={{ display: 'block', color: 'var(--color-pink-deep)' }}>
+              <Text variant="strong" weight="semibold" as="span" style={{ display: 'block', color: 'var(--color-accent-deep)' }}>
                 New best
               </Text>
               <Text variant="body" tone="ink" as="span" style={{ display: 'block', fontVariantNumeric: 'tabular-nums' }}>

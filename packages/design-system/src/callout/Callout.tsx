@@ -17,7 +17,7 @@ export interface CalloutProps {
 // Success takes a border in the theme color: its tint is 1.06:1 against the page in light, so without one the strip
 // barely shows. The border is 4.1:1 or more on the page in every theme.
 const TONES = {
-  success: { background: 'var(--color-pink-tint)', color: 'var(--color-pink-deep)', border: '1px solid var(--color-pink)' },
+  success: { background: 'var(--color-accent-tint)', color: 'var(--color-accent-deep)', border: '1px solid var(--color-accent)' },
   // Gold deep on the gold tint is 5.6:1; the gold border keeps the strip visible on the page, as success's does.
   warning: { background: 'var(--color-gold-tint)', color: 'var(--color-gold-deep)', border: '1px solid var(--color-gold)' },
   danger: { background: 'var(--color-danger-tint)', color: 'var(--color-danger)' },

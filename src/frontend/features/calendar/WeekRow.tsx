@@ -22,7 +22,7 @@ export function WeekRow({ row }: { row: any }) {
           </Text>
           {row?.add ? (
             <Button type="secondary" ghost size="sm" onClick={row.add} aria-label={row.addAria} style={{ flex: 'none', marginRight: 'calc(-1 * var(--space-3))' }}>
-              <Plus color="var(--color-pink-deep)" size={15} />
+              <Plus color="var(--color-accent-deep)" size={15} />
               Add
             </Button>
           ) : null}

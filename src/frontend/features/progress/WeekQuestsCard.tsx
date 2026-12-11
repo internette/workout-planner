@@ -23,7 +23,7 @@ export function WeekQuestsCard({ v }: { v: PlannerVals }) {
             style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', width: '100%', minHeight: '44px', padding: 'var(--space-2) 0', borderBottom: q?.last ? undefined : '1px solid var(--color-line)' }}
           >
             {/* Cleared: a filled mark with a tick. */}
-            <span style={{ width: '18px', height: '18px', flex: 'none', borderRadius: 'var(--radius-full)', display: 'flex', alignItems: 'center', justifyContent: 'center', background: q?.done ? 'var(--color-pink)' : 'transparent' }}>
+            <span style={{ width: '18px', height: '18px', flex: 'none', borderRadius: 'var(--radius-full)', display: 'flex', alignItems: 'center', justifyContent: 'center', background: q?.done ? 'var(--color-accent)' : 'transparent' }}>
               {q?.done ? (
                 <Check color="var(--color-surface)" strokeWidth={3} size={10} />
               ) : null}
@@ -31,7 +31,7 @@ export function WeekQuestsCard({ v }: { v: PlannerVals }) {
             <Text variant="micro" tone="muted" style={{ flex: 'none', width: '44px' }}>
               {q?.day}
             </Text>
-            <span style={{ flex: 1, minWidth: 0, fontSize: 'var(--text-base)', fontWeight: 'var(--font-weight-medium)', color: q?.done ? 'var(--color-pink-deep)' : 'var(--color-ink)' }}>{q?.name}</span>
+            <span style={{ flex: 1, minWidth: 0, fontSize: 'var(--text-base)', fontWeight: 'var(--font-weight-medium)', color: q?.done ? 'var(--color-accent-deep)' : 'var(--color-ink)' }}>{q?.name}</span>
             {/* It opens its day on the calendar. */}
             <ChevronRight color="var(--color-muted)" size={15} style={{ flex: 'none', marginLeft: 'auto' }} />
           </Pressable>

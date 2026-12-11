@@ -163,7 +163,7 @@ export function ProgramPage({ id, name, program, signedIn, providers }: ProgramP
         }}
         style={{ marginTop: 'var(--space-4)', whiteSpace: 'nowrap' }}
       >
-        <Download color="var(--color-pink-deep)" size={16} />
+        <Download color="var(--color-accent-deep)" size={16} />
         {pdfBusy ? 'Making PDF…' : 'Save as PDF'}
       </Button>
       {pdfError ? (

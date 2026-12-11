@@ -10,7 +10,7 @@ import { ShowcaseCard } from './ShowcaseCard';
 // A few of the planner's ranks, to play the transformation with. The full ladder is the app's (its src/frontend/shared/constants.ts);
 // the last one shows the top rank's gradient gem.
 const SAMPLES = [
-  { name: 'Novice guardian', step: 'Rank 2 of 20', next: 'Moonlit', gem: 'var(--color-pink)' },
+  { name: 'Novice guardian', step: 'Rank 2 of 20', next: 'Moonlit', gem: 'var(--color-accent)' },
   { name: 'Twilight guardian', step: 'Rank 6 of 20', next: 'Prism', gem: 'var(--color-periwinkle)' },
   { name: 'Nightbloom warden', step: 'Rank 14 of 20', next: 'Cometfall', gem: 'var(--color-teal)' },
   { name: 'Eternal sovereign', step: 'Rank 20 of 20', next: 'the next season', gem: 'var(--gradient-gem)' },

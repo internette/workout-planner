@@ -118,8 +118,8 @@ export function Setup({ s }: { s: S | null }) {
           <Text variant="heading" as="div" style={{ marginTop: 'var(--space-2)' }}>
             {s.name.trim() || 'You'}
           </Text>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-1)', marginTop: 'var(--space-2)', padding: 'var(--space-1) var(--space-3)', borderRadius: 'var(--radius-full)', background: 'var(--color-pink-tint)' }}>
-            <RankGem fill="var(--color-pink)" />
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-1)', marginTop: 'var(--space-2)', padding: 'var(--space-1) var(--space-3)', borderRadius: 'var(--radius-full)', background: 'var(--color-accent-tint)' }}>
+            <RankGem fill="var(--color-accent)" />
             <Text variant="strong" tone="accent">
               {s.rankName}
             </Text>
@@ -157,7 +157,7 @@ export function Setup({ s }: { s: S | null }) {
                 surface="page"
                 checked={t.on}
                 onChange={t.toggle}
-                icon={<IconTile as="span" size="md"><Icon color="var(--color-pink-deep)" size={22} /></IconTile>}
+                icon={<IconTile as="span" size="md"><Icon color="var(--color-accent-deep)" size={22} /></IconTile>}
                 title={t.title}
                 description={t.line}
               />
@@ -267,7 +267,7 @@ export function Setup({ s }: { s: S | null }) {
     <div style={{ position: 'relative', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', textAlign: 'center', overflow: 'hidden' }}>
       <Twinkles />
       <span style={{ position: 'absolute', right: '20%', top: '18%', animation: 'twinkle 3s ease-in-out infinite' }}>
-        <Sparkle size={14} color="var(--color-pink)" glow={5} />
+        <Sparkle size={14} color="var(--color-accent)" glow={5} />
       </span>
       <Medallion size={104} />
       <div style={{ marginTop: 'var(--space-2)' }}>
@@ -280,7 +280,7 @@ export function Setup({ s }: { s: S | null }) {
       {s.firstQuest ? (
         <div style={{ position: 'relative', display: 'flex', alignItems: 'flex-start', gap: 'var(--space-3)', marginTop: 'var(--space-6)', padding: 'var(--space-3) var(--space-4)', borderRadius: 'var(--radius-lg)', background: 'var(--gradient-gem-tint)', textAlign: 'left' }}>
           <span style={{ width: 32, height: 32, flex: 'none', borderRadius: 'var(--radius-sm)', background: 'var(--color-surface)', boxShadow: 'var(--elevation-hairline)', display: 'grid', placeItems: 'center' }}>
-            <Sparkle size={16} color="var(--color-pink)" />
+            <Sparkle size={16} color="var(--color-accent)" />
           </span>
           <span>
             <Text variant="micro" tone="accent" as="div">

@@ -19,8 +19,8 @@
   white-space: nowrap;
   cursor: pointer;
 }
-.chip:hover { background: var(--color-pink-tint); }
-.chip:focus-visible { outline: 2px solid var(--color-pink); outline-offset: 2px; }
+.chip:hover { background: var(--color-accent-tint); }
+.chip:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 
 .rows {
   display: flex;

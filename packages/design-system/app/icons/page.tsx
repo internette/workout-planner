@@ -57,7 +57,7 @@ export default function IconsPage() {
       </h2>
       <div style={grid}>
         <Tile name="Sparkle">
-          <Sparkle size={28} color={colors.pink} />
+          <Sparkle size={28} color={colors.accent} />
         </Tile>
         <Tile name="Sparkle glow">
           <Sparkle size={28} color={colors.periwinkle} glow={5} />
@@ -92,7 +92,7 @@ export default function IconsPage() {
                 alignItems: 'center',
                 justifyContent: 'center',
                 background: [
-                  'var(--color-pink)',
+                  'var(--color-accent)',
                   'var(--color-slate)',
                   'var(--color-periwinkle)',
                   'var(--color-danger)',

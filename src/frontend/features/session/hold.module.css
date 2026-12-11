@@ -5,7 +5,7 @@
   font-size: 4.5rem;
   line-height: 1;
   font-weight: var(--font-weight-bold);
-  color: var(--color-pink-deep);
+  color: var(--color-accent-deep);
   font-variant-numeric: tabular-nums;
   animation: leadPop 0.9s ease-out;
 }

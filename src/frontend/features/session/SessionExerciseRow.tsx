@@ -18,7 +18,7 @@ export function SessionExerciseRow({ exercise }: { exercise: any }) {
       <Text variant="body" tone="muted" style={{ display: 'block', marginTop: 'var(--space-1)' }}>
         {exercise?.detail}
         {exercise?.bestNote ? (
-          <span style={{ color: 'var(--color-pink-deep)', fontWeight: 'var(--font-weight-semibold)', whiteSpace: 'nowrap' }}>
+          <span style={{ color: 'var(--color-accent-deep)', fontWeight: 'var(--font-weight-semibold)', whiteSpace: 'nowrap' }}>
             {' · '}
             <span aria-hidden="true">✦ </span>
             {exercise?.bestNote}
@@ -39,7 +39,7 @@ export function SessionExerciseRow({ exercise }: { exercise: any }) {
           {head}
           <Text variant="body" weight="semibold" tone="accent" style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-1)', marginTop: 'var(--space-1)' }}>
             {past.isOpen ? 'Close' : exercise?.isDone ? 'Change sets' : 'Log sets'}
-            <ChevronDown color="var(--color-pink-deep)" strokeWidth={2.2} size={14} style={past.isOpen ? { transform: 'rotate(180deg)' } : undefined} />
+            <ChevronDown color="var(--color-accent-deep)" strokeWidth={2.2} size={14} style={past.isOpen ? { transform: 'rotate(180deg)' } : undefined} />
           </Text>
         </Pressable>
       ) : (
@@ -48,7 +48,7 @@ export function SessionExerciseRow({ exercise }: { exercise: any }) {
       {/* Not done yet, today: swap it for another exercise (its machine is taken). */}
       {exercise?.swap ? (
         <IconButton label={exercise.swapAria} size="md" onClick={exercise.swap} style={{ marginLeft: 'auto', flex: 'none' }}>
-          <Swap color="var(--color-pink-deep)" size={18} />
+          <Swap color="var(--color-accent-deep)" size={18} />
         </IconButton>
       ) : null}
       {exercise?.showTick ? (

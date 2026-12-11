@@ -152,7 +152,7 @@ function Nothing({ v }: { v: PlannerVals }) {
     <div>
       <BackBar label={v.backLabel} onBack={v.goBack} />
       <EmptyState
-        icon={<Search color="var(--color-pink-deep)" size={30} />}
+        icon={<Search color="var(--color-accent-deep)" size={30} />}
         medallion="gem"
         titleAs="h1"
         title={n.title}

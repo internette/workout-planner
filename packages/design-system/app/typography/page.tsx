@@ -170,7 +170,7 @@ export default function TypographyPage() {
         {(Object.keys(textTones) as (keyof typeof textTones)[]).map((tone) => (
           <span
             key={tone}
-            style={tone === 'inverse' ? { background: 'var(--color-pink)', padding: '2px 10px', borderRadius: 'var(--radius-xs)' } : undefined}
+            style={tone === 'inverse' ? { background: 'var(--color-accent)', padding: '2px 10px', borderRadius: 'var(--radius-xs)' } : undefined}
           >
             <Text variant="strong" tone={tone}>
               {tone}

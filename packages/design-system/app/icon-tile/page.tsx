@@ -26,7 +26,7 @@ export default function IconTilePage() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
           <div style={row}>
             <IconTile>
-              <Dumbbell size={22} color="var(--color-pink)" />
+              <Dumbbell size={22} color="var(--color-accent)" />
             </IconTile>
             <div>
               <Text variant="micro" as="div" tone="slate">
@@ -39,7 +39,7 @@ export default function IconTilePage() {
           </div>
           <div style={row}>
             <IconTile size="sm">
-              <Bike size={20} color="var(--color-pink)" />
+              <Bike size={20} color="var(--color-accent)" />
             </IconTile>
             <div>
               <Text variant="heading" as="div" tone="ink">
@@ -62,10 +62,10 @@ export default function IconTilePage() {
       <Card>
         <div style={row}>
           <IconTile as="span" size="xs" variant="flat">
-            <Dumbbell size={19} color="var(--color-pink)" />
+            <Dumbbell size={19} color="var(--color-accent)" />
           </IconTile>
           <IconTile as="span" size="sm" variant="flat">
-            <Bike size={20} color="var(--color-pink)" />
+            <Bike size={20} color="var(--color-accent)" />
           </IconTile>
           <Text variant="body" tone="muted">
             xs and sm, flat
@@ -82,10 +82,10 @@ export default function IconTilePage() {
       <Card>
         <div style={row}>
           <IconTileButton aria-label="Choose workout icon">
-            <DumbbellSmall size={22} color="var(--color-pink)" />
+            <DumbbellSmall size={22} color="var(--color-accent)" />
           </IconTileButton>
           <IconTileButton size="sm" aria-label="Choose icon for Bench Press">
-            <Dumbbell size={19} color="var(--color-pink)" />
+            <Dumbbell size={19} color="var(--color-accent)" />
           </IconTileButton>
           <Text variant="body" tone="muted">
             Buttons open a picker in the app; here they do nothing.

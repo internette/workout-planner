@@ -89,9 +89,9 @@ const tile = (b: Trophy, wearing: boolean) => (
       borderRadius: 'var(--radius-md)',
       background: b.won ? b.tint : 'var(--color-mist)',
       boxShadow: wearing
-        ? '0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-pink)'
+        ? '0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-accent)'
         : b.fighting
-          ? 'inset 0 0 0 2px var(--color-pink)'
+          ? 'inset 0 0 0 2px var(--color-accent)'
           : undefined,
       display: 'flex',
       alignItems: 'center',

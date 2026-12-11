@@ -38,7 +38,7 @@ export function TodayCharmCard({ v }: { v: PlannerVals }) {
               marginTop: 'var(--space-3)',
               padding: 'var(--space-3)',
               borderRadius: 'var(--radius-md)',
-              border: '2px solid var(--color-pink)',
+              border: '2px solid var(--color-accent)',
               background: 'var(--color-surface)',
             }}
           >

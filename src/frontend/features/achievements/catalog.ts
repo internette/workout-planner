@@ -165,5 +165,5 @@ export const ACHIEVEMENTS: Achievement[] = FAMILIES.flatMap((family) =>
 );
 
 /** The six brand colors, low tiers to high, ending on gold. */
-const TIER_COLORS = ['pink', 'periwinkle', 'teal', 'peach', 'slate', 'gold'];
+const TIER_COLORS = ['accent', 'periwinkle', 'teal', 'peach', 'slate', 'gold'];
 export const tierColor = (a: Achievement) => TIER_COLORS[Math.min(TIER_COLORS.length - 1, Math.floor((a.tier / a.family.ladder.length) * TIER_COLORS.length))];

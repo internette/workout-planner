@@ -64,7 +64,7 @@ export const textTones = {
   ink: 'var(--color-ink)',
   slate: 'var(--color-slate)',
   muted: 'var(--color-muted)',
-  accent: 'var(--color-pink-deep)',
+  accent: 'var(--color-accent-deep)',
   danger: 'var(--color-danger)',
   inverse: 'var(--color-surface)',
 } as const;

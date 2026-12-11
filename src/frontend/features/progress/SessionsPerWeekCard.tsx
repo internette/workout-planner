@@ -44,14 +44,14 @@ export function SessionsPerWeekCard({ v }: { v: PlannerVals }) {
             }}
             title={b?.tip}
           >
-            <span style={{ fontFamily: 'var(--font-heading)', fontSize: 'var(--text-sm)', fontWeight: 'var(--font-weight-bold)', color: b?.on ? 'var(--color-pink-deep)' : 'var(--color-muted)' }}>{b?.count}</span>
+            <span style={{ fontFamily: 'var(--font-heading)', fontSize: 'var(--text-sm)', fontWeight: 'var(--font-weight-bold)', color: b?.on ? 'var(--color-accent-deep)' : 'var(--color-muted)' }}>{b?.count}</span>
             <div
               style={{
                 width: '100%',
                 height: b?.height + 'px',
                 borderRadius: 'var(--radius-xs)',
                 transition: 'background .2s',
-                background: b?.on ? 'linear-gradient(180deg,var(--color-pink) 0%,var(--color-periwinkle) 100%)' : 'color-mix(in srgb, var(--color-pink) var(--alpha-3), transparent)',
+                background: b?.on ? 'linear-gradient(180deg,var(--color-accent) 0%,var(--color-periwinkle) 100%)' : 'color-mix(in srgb, var(--color-accent) var(--alpha-3), transparent)',
               }}
             ></div>
             <span
@@ -62,7 +62,7 @@ export function SessionsPerWeekCard({ v }: { v: PlannerVals }) {
                 height: '2.4em',
                 fontSize: 'var(--text-sm)',
                 fontWeight: b?.on ? 'var(--font-weight-bold)' : 'var(--font-weight-medium)',
-                color: b?.on ? 'var(--color-pink-deep)' : 'var(--color-muted)',
+                color: b?.on ? 'var(--color-accent-deep)' : 'var(--color-muted)',
               }}
             >
               {b?.week}

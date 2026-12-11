@@ -7,7 +7,7 @@
   font-family: var(--font-heading);
   font-size: var(--text-xl);
   font-weight: var(--font-weight-bold);
-  color: var(--color-pink-deep);
+  color: var(--color-accent-deep);
   pointer-events: none;
   animation: hitRise 1.1s ease-out forwards;
 }

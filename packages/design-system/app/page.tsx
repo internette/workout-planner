@@ -110,7 +110,7 @@ export default function DesignSystemPage() {
               Use the tokens
             </Text>
             <Text variant="body" tone="muted" as="p" style={{ margin: '6px 0 0' }}>
-              Colors and type are CSS variables on <code>:root</code>, such as <code>var(--color-pink)</code> and{' '}
+              Colors and type are CSS variables on <code>:root</code>, such as <code>var(--color-accent)</code> and{' '}
               <code>var(--text-base)</code>. Avoid raw hex values and pixel sizes.
             </Text>
           </Card>

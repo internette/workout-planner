@@ -30,7 +30,7 @@ export function WeekdayToggles({ label, days, onToggle }: WeekdayTogglesProps) {
               width: '100%',
               aspectRatio: '1',
               borderRadius: 'var(--radius-full)',
-              background: on ? 'var(--color-pink)' : 'var(--color-canvas)',
+              background: on ? 'var(--color-accent)' : 'var(--color-canvas)',
               color: on ? 'var(--color-surface)' : 'var(--color-muted)',
               textAlign: 'center',
               fontSize: 'var(--text-base)',

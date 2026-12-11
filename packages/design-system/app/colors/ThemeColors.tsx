@@ -8,10 +8,10 @@ import { Swatch } from './Swatch';
 
 // The roles a color theme fills, and the variable each is written as.
 const ROLES: { role: string; token: ColorName; use: string }[] = [
-  { role: 'accent', token: 'pink', use: 'Actions, selection, marks, bars and ticks; the Happy mood, the first rank tiers, the gem' },
+  { role: 'accent', token: 'accent', use: 'Actions, selection, marks, bars and ticks; the Happy mood, the first rank tiers, the gem' },
   { role: 'accentHover', token: 'accentHover', use: 'Primary action, hovered' },
-  { role: 'accentDeep', token: 'pinkDeep', use: 'Accent text on white and on the tint' },
-  { role: 'accentTint', token: 'pinkTint', use: 'Selected and active backgrounds, the first rank tiers’ badge' },
+  { role: 'accentDeep', token: 'accentDeep', use: 'Accent text on white and on the tint' },
+  { role: 'accentTint', token: 'accentTint', use: 'Selected and active backgrounds, the first rank tiers’ badge' },
   { role: 'onStrong', token: 'surface', use: 'Text and icons on the accent (and on ink and danger)' },
 ];
 
@@ -23,7 +23,7 @@ function Halves({ accent, token }: { accent: Accent; token: ColorName }) {
     return token === 'surface' ? (
       <div
         style={{
-          flex: 1, display: 'grid', placeItems: 'center', background: p.pink, color: p.surface,
+          flex: 1, display: 'grid', placeItems: 'center', background: p.accent, color: p.surface,
           fontSize: 'var(--text-base)', fontWeight: 'var(--font-weight-bold)',
         }}
       >

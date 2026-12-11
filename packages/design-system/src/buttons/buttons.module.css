@@ -31,22 +31,22 @@
 .fullWidth { display: flex; width: 100%; }
 
 /* ---- Button types. Each has a filled look and, with .ghost, a text-only look. */
-.primary { background: var(--color-pink); color: var(--color-surface); }
+.primary { background: var(--color-accent); color: var(--color-surface); }
 /* Keyboard focus looks the same as hover: a button's focus styles are its hover styles. The ring is the global one. */
 .primary:hover:not(:disabled):not([aria-disabled='true']),
 .primary:focus-visible:not(:disabled):not([aria-disabled='true']) { background: var(--color-accent-hover); }
-.primary.ghost { background: none; color: var(--color-pink); }
+.primary.ghost { background: none; color: var(--color-accent); }
 .primary.ghost:hover:not(:disabled):not([aria-disabled='true']),
-.primary.ghost:focus-visible:not(:disabled):not([aria-disabled='true']) { background: var(--color-pink-tint); }
+.primary.ghost:focus-visible:not(:disabled):not([aria-disabled='true']) { background: var(--color-accent-tint); }
 
 .glow { box-shadow: var(--glow-primary); }
 
-.secondary { background: var(--color-pink-tint); color: var(--color-pink-deep); }
+.secondary { background: var(--color-accent-tint); color: var(--color-accent-deep); }
 .secondary:hover:not(:disabled):not([aria-disabled='true']),
 .secondary:focus-visible:not(:disabled):not([aria-disabled='true']) { filter: brightness(0.97); }
 .secondary.ghost { background: none; }
 .secondary.ghost:hover:not(:disabled):not([aria-disabled='true']),
-.secondary.ghost:focus-visible:not(:disabled):not([aria-disabled='true']) { background: var(--color-pink-tint); filter: none; }
+.secondary.ghost:focus-visible:not(:disabled):not([aria-disabled='true']) { background: var(--color-accent-tint); filter: none; }
 
 .neutral { background: var(--color-canvas); color: var(--color-slate); }
 .neutral:hover:not(:disabled):not([aria-disabled='true']),
@@ -63,19 +63,19 @@
 .danger.ghost:focus-visible:not(:disabled):not([aria-disabled='true']) { background: var(--hover-danger-ghost); }
 
 .dashed {
-  border: 1px dashed color-mix(in srgb, var(--color-pink) var(--alpha-5), transparent);
+  border: 1px dashed color-mix(in srgb, var(--color-accent) var(--alpha-5), transparent);
   background: var(--color-accent-wash);
-  color: var(--color-pink-deep);
+  color: var(--color-accent-deep);
 }
 .dashed:hover:not(:disabled):not([aria-disabled='true']),
-.dashed:focus-visible:not(:disabled):not([aria-disabled='true']) { background: var(--color-pink-tint); }
+.dashed:focus-visible:not(:disabled):not([aria-disabled='true']) { background: var(--color-accent-tint); }
 
 /* ---- Link: just the text, underlined on hover and keyboard focus. After the sizes, so it drops their padding and
    height but keeps their text size. */
 .link { min-height: 0; padding: 0; border-radius: var(--radius-xs); text-decoration: none; text-underline-offset: 3px; }
 .link:hover:not(:disabled):not([aria-disabled='true']),
 .link:focus-visible:not(:disabled):not([aria-disabled='true']) { text-decoration: underline; }
-.link-primary, .link-secondary { color: var(--color-pink-deep); }
+.link-primary, .link-secondary { color: var(--color-accent-deep); }
 .link-neutral { color: var(--color-muted); font-weight: var(--font-weight-medium); }
 .link-danger { color: var(--color-danger); }
 
@@ -93,7 +93,7 @@
 .circle { border-radius: var(--radius-full); }
 
 .icon:hover:not(:disabled):not([aria-disabled='true']),
-.icon:focus-visible:not(:disabled):not([aria-disabled='true']) { background: var(--hover-icon); }
+.icon:focus-visible:not(:disabled):not([aria-disabled='true']) { background: var(--hover-neutral); }
 
 /* ---- Pressable: a button drawn as its contents (a row, a name, a pill), with a wash laid over it on hover. The wash
    is a layer above the button's own background, so an inline background doesn't hide it; it sits under the
@@ -118,6 +118,6 @@
   transition: opacity var(--dur-state) var(--ease-standard);
 }
 .wash-neutral::before { background: var(--hover-neutral); }
-.wash-accent::before { background: var(--color-pink-tint); }
+.wash-accent::before { background: var(--color-accent-tint); }
 .pressable:hover:not(:disabled)::before,
 .pressable:focus-visible:not(:disabled)::before { opacity: 1; }

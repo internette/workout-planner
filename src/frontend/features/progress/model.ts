@@ -214,7 +214,7 @@ export function progressVals(ctx: Ctx) {
       .map((t, i) => [
         t,
         [
-          'var(--color-pink)',
+          'var(--color-accent)',
           'var(--color-periwinkle)',
           'var(--color-teal)',
           'var(--color-slate)',

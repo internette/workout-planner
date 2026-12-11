@@ -52,9 +52,9 @@ export function MonthPicker({ v }: { v: PlannerVals }) {
                   textAlign: 'center',
                   // The month shown is filled; the one with today in it is ringed, so it can be found from anywhere.
                   ...(m?.current
-                    ? { background: 'var(--color-pink)', color: 'var(--color-surface)', fontWeight: 'var(--font-weight-bold)' }
+                    ? { background: 'var(--color-accent)', color: 'var(--color-surface)', fontWeight: 'var(--font-weight-bold)' }
                     : m?.now
-                      ? { boxShadow: 'var(--ring-accent)', color: 'var(--color-pink-deep)', fontWeight: 'var(--font-weight-bold)' }
+                      ? { boxShadow: 'var(--ring-accent)', color: 'var(--color-accent-deep)', fontWeight: 'var(--font-weight-bold)' }
                       : { color: 'var(--color-ink)', fontWeight: 'var(--font-weight-medium)' }),
                 }}
               >
@@ -101,7 +101,7 @@ export function MonthPicker({ v }: { v: PlannerVals }) {
           <span style={{ display: 'flex', flex: 'none', transform: 'translateY(-9px)' }}>
             <Sparkle
               size={11}
-              color={vars.pink}
+              color={vars.accent}
               glow={4}
               glowBlur={3}
               style={{ animation: 'twinkle 3.4s ease-in-out 0s infinite' }}
@@ -128,7 +128,7 @@ export function MonthPicker({ v }: { v: PlannerVals }) {
           <span style={{ display: 'flex', flex: 'none', transform: 'translateY(7px)' }}>
             <Sparkle
               size={6}
-              color={vars.pink}
+              color={vars.accent}
               glow={4}
               glowBlur={3}
               style={{ animation: 'twinkle 6s ease-in-out .9s infinite' }}
@@ -155,7 +155,7 @@ export function MonthPicker({ v }: { v: PlannerVals }) {
           <span style={{ display: 'flex', flex: 'none', transform: 'translateY(-2px)' }}>
             <Sparkle
               size={6}
-              color={vars.pink}
+              color={vars.accent}
               glow={4}
               glowBlur={3}
               style={{ animation: 'twinkle 6.6s ease-in-out 1.7s infinite' }}

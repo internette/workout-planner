@@ -46,7 +46,7 @@
   animation: ribbonIn 1.5s cubic-bezier(0.55, 0, 0.3, 1) both;
 }
 .r1 {
-  background: conic-gradient(from 0deg, transparent 0 55%, var(--color-pink) 72%, transparent 88%);
+  background: conic-gradient(from 0deg, transparent 0 55%, var(--color-accent) 72%, transparent 88%);
   animation-delay: 0.15s;
 }
 .r2 {
@@ -84,7 +84,7 @@
   position: absolute;
   inset: -70px;
   border-radius: 50%;
-  background: radial-gradient(circle, color-mix(in srgb, white var(--alpha-5), transparent) 0%, color-mix(in srgb, var(--color-pink) var(--alpha-4), transparent) 30%, transparent 65%);
+  background: radial-gradient(circle, color-mix(in srgb, white var(--alpha-5), transparent) 0%, color-mix(in srgb, var(--color-accent) var(--alpha-4), transparent) 30%, transparent 65%);
   opacity: 0;
   animation: haloPulse 2.4s ease-in-out 1.6s infinite both;
 }

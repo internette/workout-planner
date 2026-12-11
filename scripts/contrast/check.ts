@@ -8,27 +8,27 @@ type Pair = [fg: ColorName, bg: ColorName, min: number, what: string];
 const TEXT = 4.5;
 const UI = 3;
 const PAIRS: Pair[] = [
-  ...(['ink', 'slate', 'muted', 'pinkDeep', 'danger'] as ColorName[]).flatMap((c): Pair[] => [
+  ...(['ink', 'slate', 'muted', 'accentDeep', 'danger'] as ColorName[]).flatMap((c): Pair[] => [
     [c, 'surface', TEXT, 'text on a card'],
     [c, 'canvas', TEXT, 'text on the page'],
   ]),
   ['muted', 'mist', TEXT, 'muted text on a quiet chip or track'],
-  ['pinkDeep', 'pinkTint', TEXT, 'pink text on the pink tint'],
-  ['surface', 'pink', TEXT, 'a primary button’s label'],
+  ['accentDeep', 'accentTint', TEXT, 'accent text on the accent tint'],
+  ['surface', 'accent', TEXT, 'a primary button’s label'],
   ['surface', 'accentHover', TEXT, 'a primary button’s label, hovered'],
   ['surface', 'ink', TEXT, 'text on a dark button'],
   ['surface', 'danger', TEXT, 'a delete button’s label'],
   ['slate', 'mist', TEXT, 'a grey badge'],
   ['slate', 'slateTint', TEXT, 'the slate rank badge'],
-  ['slate', 'pinkTint', TEXT, 'text on the gem tint, at its strongest'],
+  ['slate', 'accentTint', TEXT, 'text on the gem tint, at its strongest'],
   ['periwinkleDeep', 'periwinkleTint', TEXT, 'the periwinkle rank badge'],
   ['tealDeep', 'tealTint', TEXT, 'the teal rank badge'],
   ['peachDeep', 'peachTint', TEXT, 'the peach rank badge'],
   ['goldDeep', 'goldTint', TEXT, 'the gold rank badge'],
   ['outline', 'surface', UI, 'an unticked box on a card'],
   ['outline', 'canvas', UI, 'an unticked box on the page'],
-  ['pink', 'surface', UI, 'a tick, bar or mark on a card'],
-  ['pink', 'canvas', UI, 'a tick, bar or mark on the page'],
+  ['accent', 'surface', UI, 'a tick, bar or mark on a card'],
+  ['accent', 'canvas', UI, 'a tick, bar or mark on the page'],
   ['tealDeep', 'surface', UI, 'a planned day’s ring on a card'],
   ['tealDeep', 'canvas', UI, 'a planned day’s ring on the page'],
   ...(['tealDeep', 'periwinkleDeep', 'goldDeep'] as ColorName[]).map((c): Pair => [c, 'surface', UI, 'a Find, charm or filled pouch star’s outline on a card']),
