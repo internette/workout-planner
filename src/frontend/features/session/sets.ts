@@ -33,6 +33,37 @@ export const timeIn = (e: Pick<Exercise, 'sets'>) => (isTimed(e.sets) ? Number(s
 /** The next set to do: the first exercise not ticked off, and which of its sets. */
 export type NextSet = { e: Exercise; set: number; of: number; line: string };
 
+// The exercise just done carries on until its sets are done, then one already started, before the first still to
+// do in the list.
+// A side's pair (Left and Right of one exercise) is done one side at a time: all of one side's sets, then straight
+// on to the other side's, so it runs Left 1, Left 2, Left 3, Right 1, Right 2, Right 3. Left first when neither is
+// started.
+export const nextIn = (list: Exercise[], done: string[], sets: Record<string, number>, after?: string): NextSet | null => {
+  const left = list.filter((x) => done.indexOf(x.name) === -1);
+  const afterPair = after ? pairName(after) : null;
+  const first =
+    left.find((x) => x.name === after) ||
+    left.find((x) => x.name === afterPair) ||
+    left.find((x) => (sets[x.name] || 0) > 0) ||
+    left[0];
+  const pair = first ? pairName(first.name) : null;
+  const e = first
+    ? left
+        .filter((x) => x.name === first.name || x.name === pair)
+        .sort((p, q) => (sets[q.name] || 0) - (sets[p.name] || 0) || (splitSide(p.name).side === 'Left' ? -1 : 1))[0]
+    : undefined;
+  if (!e) return null;
+  const of = setsIn(e);
+  const set = Math.min(of, (sets[e.name] || 0) + 1);
+  const time = timeIn(e);
+  return {
+    e,
+    set,
+    of,
+    line: [of > 1 ? 'Set ' + set + ' of ' + of : '', time ? time + ' sec' : '', exLine({ weight: e.weight, band: e.band })].filter(Boolean).join(' · '),
+  };
+};
+
 export function setsFor(ctx: Ctx) {
   const { logic, st, instList, actualMinutes, isDoneEntry } = ctx;
   const entry = (id: string) => logic.model.entries.find((x) => x.av.id === id) || null;
@@ -86,36 +117,6 @@ export function setsFor(ctx: Ctx) {
     return d && d.id === id && d.set != null ? (d as typeof d & { set: number }) : null;
   };
   const draftStr = (n: number | null) => (n == null ? '' : String(n));
-  // The exercise just done carries on until its sets are done, then one already started, before the first still to
-  // do in the list.
-  // A side's pair (Left and Right of one exercise) is done one side at a time: all of one side's sets, then straight
-  // on to the other side's, so it runs Left 1, Left 2, Left 3, Right 1, Right 2, Right 3. Left first when neither is
-  // started.
-  const nextIn = (list: Exercise[], done: string[], sets: Record<string, number>, after?: string): NextSet | null => {
-    const left = list.filter((x) => done.indexOf(x.name) === -1);
-    const afterPair = after ? pairName(after) : null;
-    const first =
-      left.find((x) => x.name === after) ||
-      left.find((x) => x.name === afterPair) ||
-      left.find((x) => (sets[x.name] || 0) > 0) ||
-      left[0];
-    const pair = first ? pairName(first.name) : null;
-    const e = first
-      ? left
-          .filter((x) => x.name === first.name || x.name === pair)
-          .sort((p, q) => (sets[q.name] || 0) - (sets[p.name] || 0) || (splitSide(p.name).side === 'Left' ? -1 : 1))[0]
-      : undefined;
-    if (!e) return null;
-    const of = setsIn(e);
-    const set = Math.min(of, (sets[e.name] || 0) + 1);
-    const time = timeIn(e);
-    return {
-      e,
-      set,
-      of,
-      line: [of > 1 ? 'Set ' + set + ' of ' + of : '', time ? time + ' sec' : '', exLine({ weight: e.weight, band: e.band })].filter(Boolean).join(' · '),
-    };
-  };
   const nextSet = (id: string, after?: string): NextSet | null => {
     const at = entry(id);
     if (!at || at.av.ride) return null;
