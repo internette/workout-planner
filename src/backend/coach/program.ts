@@ -153,7 +153,7 @@ export function programPrompt(p: ProgramAsk): string {
     ...(p.answers.fromTraining
       ? [
           '## What their training shows',
-          `Counted in the app from every workout they've done:\n${p.answers.fromTraining}\nRecommend the program that fits this: start from where they are (their latest logged weights, heavier where they've gone up), change what's stuck or often skipped, give more to what's least worked, keep exercises they do often when they still fit, and go lighter if it has felt harder lately. Say in the summary what you built on.`,
+          `Counted in the app from every workout they've done:\n${p.answers.fromTraining}\nRecommend the program that fits this: start from where they are (their latest logged weights, heavier where they've gone up), change what's stuck or often skipped, give more to what's least worked, keep exercises they do often when they still fit, and go lighter if it has felt harder lately. You may swap a free-weight exercise for a machine one, or a machine one for free weights, for the same movement when that suits them better, but only with equipment in their answers (what they have now, which can differ from what they used). Say in the summary what you built on.`,
         ]
       : []),
     ...(p.change

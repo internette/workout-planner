@@ -33,6 +33,7 @@ describe('programPrompt', () => {
     expect(text).toContain('## What their training shows');
     expect(text).toContain('Stuck: Shoulder Press at 15 lb for 5 weeks.');
     expect(text).toContain("change what's stuck or often skipped");
+    expect(text).toContain('swap a free-weight exercise for a machine one, or a machine one for free weights');
   });
 
   it('keeps the training lines to their limit', () => {
