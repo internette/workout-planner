@@ -9,6 +9,7 @@ import { t } from '@/frontend/features/planner/viewHelpers';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { BossGlyph } from '@/frontend/features/boss/BossGlyph';
 import { useWornCrest } from '@/frontend/features/boss/loot';
+import { RANKS } from '@/frontend/shared/constants';
 
 /** Profile: the avatar and name, the rank and the XP to the next one. */
 export function ProfileHeaderCard({ v }: { v: PlannerVals }) {
@@ -136,8 +137,8 @@ export function ProfileHeaderCard({ v }: { v: PlannerVals }) {
         ) : null}
         <Pressable
           onClick={v.openRanks}
-          title="See all 20 ranks"
-          aria-label={v.rankName + ' — see all 20 ranks'}
+          title={'See all ' + RANKS.length + ' ranks'}
+          aria-label={v.rankName + ' — see all ' + RANKS.length + ' ranks'}
           aria-haspopup="dialog"
           style={{
             display: 'inline-flex',
