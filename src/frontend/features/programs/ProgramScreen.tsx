@@ -2,14 +2,14 @@
 import { WeekdayToggles } from '@moonshot/design-system/weekday-toggles';
 import { Button, Pressable } from '@moonshot/design-system/buttons';
 import { Card } from '@moonshot/design-system/card';
+import { ListRow } from '@moonshot/design-system/list-row';
 import { Chip, ChipGroup } from '@moonshot/design-system/chip';
 import { Dialog } from '@moonshot/design-system/dialog';
-import { IconTile } from '@moonshot/design-system/icon-tile';
 import { ChoiceCard, ChoiceGroup } from '@moonshot/design-system/choice-card';
 import { SegmentedControl } from '@moonshot/design-system/segmented-control';
 import { TextField, Label } from '@moonshot/design-system/text-field';
 import { Text } from '@moonshot/design-system/typography';
-import { Calendar, ChevronDown, ChevronRight, Copy, Pencil, Repeat } from '@moonshot/design-system/icons';
+import { Calendar, ChevronDown, Copy, Pencil, Repeat } from '@moonshot/design-system/icons';
 import { BackBar } from '@/frontend/components/BackBar';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { ProgressBar } from '@moonshot/design-system/progress-bar';
@@ -277,24 +277,7 @@ export function ProgramScreen({ v }: { v: PlannerVals }) {
                         {b.workouts
                           .filter((w) => !wk || wk.ids.includes(w.key))
                           .map((w) => (
-                            <Pressable
-                              key={w.key}
-                              onClick={w.open}
-                              style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', minHeight: '52px', padding: 'var(--space-1) 0'}}
-                            >
-                              <IconTile as="span" size="xs" variant="flat">
-                                {w.svg}
-                              </IconTile>
-                              <span style={{ flex: 1, minWidth: 0 }}>
-                                <Text variant="body" weight="semibold" as="span" style={{ display: 'block' }}>
-                                  {w.name}
-                                </Text>
-                                <Text variant="body" tone="muted" as="span" style={{ display: 'block' }}>
-                                  {w.days} · {w.meta}
-                                </Text>
-                              </span>
-                              <ChevronRight color="var(--color-muted)" size={14} />
-                            </Pressable>
+                            <ListRow key={w.key} variant="plain" icon={w.svg} title={w.name} meta={w.days + ' · ' + w.meta} onClick={w.open} />
                           ))}
                       </Fragment>
                     ))}

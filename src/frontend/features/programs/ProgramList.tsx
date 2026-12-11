@@ -1,36 +1,17 @@
 // The Spellbook's Programs tab: the programs running, then the person's own, then built-in ones.
 import { Button } from '@moonshot/design-system/buttons';
 import { Card } from '@moonshot/design-system/card';
-import { IconTile } from '@moonshot/design-system/icon-tile';
+import { ListRow } from '@moonshot/design-system/list-row';
 import { SectionLabel, Text } from '@moonshot/design-system/typography';
-import { ChevronRight, Gem } from '@moonshot/design-system/icons';
+import { Gem } from '@moonshot/design-system/icons';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { ProgressBar } from '@moonshot/design-system/progress-bar';
 
 function Row({ name, eyebrow, meta, icon, open, children }: { name: string; eyebrow?: string; meta?: string; icon?: React.ReactNode; open: () => void; children?: React.ReactNode }) {
   return (
-    <Card as="button" interactive pad="sm" onClick={open} style={{ display: 'block', width: '100%', textAlign: 'left' }}>
-      <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
-        {icon ? <IconTile as="span" size="sm" variant="flat">{icon}</IconTile> : null}
-        <span style={{ flex: 1, minWidth: 0 }}>
-          {eyebrow ? (
-            <Text variant="micro" tone="accent" as="span" style={{ display: 'block' }}>
-              {eyebrow}
-            </Text>
-          ) : null}
-          <Text variant="subheading" tone="ink" as="span" style={{ display: 'block' }}>
-            {name}
-          </Text>
-          {meta ? (
-            <Text variant="body" tone="muted" as="span" style={{ display: 'block', marginTop: 'var(--space-1)' }}>
-              {meta}
-            </Text>
-          ) : null}
-        </span>
-        <ChevronRight color="var(--color-muted)" size={16} />
-      </span>
+    <ListRow icon={icon} eyebrow={eyebrow} title={name} meta={meta} onClick={open}>
       {children}
-    </Card>
+    </ListRow>
   );
 }
 

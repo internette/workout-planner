@@ -1,13 +1,13 @@
 // A program run's page: the program as it was when it ran, read-only, with how it went. It can be added to the
 // person's programs again (a copy to change and start) or shared behind a link.
+import { ListRow } from '@moonshot/design-system/list-row';
 import { SegmentedBar } from '@moonshot/design-system/segmented-bar';
-import { Button, Pressable } from '@moonshot/design-system/buttons';
+import { Button } from '@moonshot/design-system/buttons';
 import { Card } from '@moonshot/design-system/card';
 import { Chip, ChipGroup } from '@moonshot/design-system/chip';
-import { IconTile } from '@moonshot/design-system/icon-tile';
 import { Text } from '@moonshot/design-system/typography';
 import { WeekStrip } from '@moonshot/design-system/week-strip';
-import { Calendar, Check, ChevronDown, Repeat } from '@moonshot/design-system/icons';
+import { Calendar, Check, Repeat } from '@moonshot/design-system/icons';
 import { BackBar } from '@/frontend/components/BackBar';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { ShareProgramDialog } from './ShareProgramDialog';
@@ -86,24 +86,7 @@ export function ProgramRunScreen({ v }: { v: PlannerVals }) {
             <div style={{ display: 'flex', flexDirection: 'column', marginTop: 'var(--space-2)' }}>
               {b.workouts.map((w) => (
                 <div key={w.key}>
-                  <Pressable
-                    aria-expanded={w.open}
-                    onClick={w.toggle}
-                    style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', width: '100%', minHeight: '52px', padding: 'var(--space-1) 0'}}
-                  >
-                    <IconTile as="span" size="xs" variant="flat">
-                      {w.svg}
-                    </IconTile>
-                    <span style={{ flex: 1, minWidth: 0 }}>
-                      <Text variant="body" weight="semibold" as="span" style={{ display: 'block' }}>
-                        {w.name}
-                      </Text>
-                      <Text variant="body" tone="muted" as="span" style={{ display: 'block' }}>
-                        {w.meta}
-                      </Text>
-                    </span>
-                    <ChevronDown color="var(--color-muted)" size={16} style={{ flex: 'none', transform: w.open ? 'rotate(180deg)' : undefined }} />
-                  </Pressable>
+                  <ListRow variant="plain" icon={w.svg} title={w.name} meta={w.meta} expanded={w.open} onClick={w.toggle} />
                   {w.open ? (
                     <div style={{ margin: 'var(--space-1) 0 var(--space-3) 50px', display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
                       {w.lines.map((line, i) => (

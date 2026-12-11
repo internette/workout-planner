@@ -8,7 +8,7 @@ import { Button } from '@moonshot/design-system/buttons';
 import { Dialog } from '@moonshot/design-system/dialog';
 import { Calendar, Gem, GemPip, Sliders, Sparkle, SparkleField } from '@moonshot/design-system/icons';
 import { IconTile } from '@moonshot/design-system/icon-tile';
-import { LinkRow } from '@/frontend/components/LinkRow';
+import { ListRow } from '@moonshot/design-system/list-row';
 import { Text } from '@moonshot/design-system/typography';
 
 type Stop = { find: () => Element | null; eyebrow: string; title: string; body: string };
@@ -120,22 +120,22 @@ export function Tour({ step, name, onStep, onEnd, onCustomize, fresh, onPlan }: 
             </Text>
           </div>
           <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', marginTop: 'var(--space-5)' }}>
-            <LinkRow
+            <ListRow
               leading={<IconTile as="span" size="sm"><Sliders color="var(--color-accent-deep)" size={18} /></IconTile>}
               title="Customize your experience"
-              detail="Your name, color, what you train and when."
+              meta="Your name, color, what you train and when."
               onClick={onCustomize}
             />
-            <LinkRow
+            <ListRow
               leading={<IconTile as="span" size="sm"><Sparkle color="var(--color-accent-deep)" size={18} /></IconTile>}
               title="Take the tour"
-              detail="Seven stops, about a minute."
+              meta="Seven stops, about a minute."
               onClick={() => go(0, 1)}
             />
-            <LinkRow
+            <ListRow
               leading={<IconTile as="span" size="sm"><Calendar color="var(--color-accent-deep)" size={18} /></IconTile>}
               title="Go straight to the app"
-              detail="Start on the defaults."
+              meta="Start on the defaults."
               onClick={onEnd}
             />
           </div>

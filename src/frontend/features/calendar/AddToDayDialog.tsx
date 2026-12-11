@@ -1,7 +1,7 @@
 import { Button } from '@moonshot/design-system/buttons';
 import { Dialog } from '@moonshot/design-system/dialog';
 import { Plus } from '@moonshot/design-system/icons';
-import { LinkRow } from '@/frontend/components/LinkRow';
+import { ListRow } from '@moonshot/design-system/list-row';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 
 /** Adding a workout to a day: one already saved, or a new one. */
@@ -19,7 +19,7 @@ export function AddToDayDialog({ v }: { v: PlannerVals }) {
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', marginTop: 'var(--space-4)' }}>
         {(v.addToDialog?.options ?? []).map((o, i) => (
-          <LinkRow key={i} title={o?.name} detail={o?.meta} disabled={o?.disabled} onClick={o?.pick} />
+          <ListRow key={i} title={o?.name} meta={o?.meta} disabled={o?.disabled} onClick={o?.pick} />
         ))}
         <Button variant="dashed" size="md" fullWidth onClick={v.addToDialog?.pickNew}>
           <Plus color="var(--color-accent-deep)" size={16} />

@@ -1,0 +1,18 @@
+/* A row of a list: an icon, a title with a muted line, and a chevron or plus at the end. One look in a card of its own
+ * or plain inside a shared card. */
+.row { display: flex; align-items: center; gap: var(--space-3); width: 100%; text-align: left; }
+/* A plain row: no card of its own, at least 52px tall (a 44px tap target with room around it). */
+button.plain { display: block; width: 100%; text-align: left; min-height: 52px; padding: var(--space-1) 0; }
+/* A card row is a block, so anything under the row (a progress bar) sits below it. */
+button.card { display: block; width: 100%; text-align: left; }
+.disabled { opacity: var(--alpha-5); }
+.text { flex: 1; min-width: 0; }
+.line { display: block; }
+.meta { display: block; margin-top: var(--space-1); }
+.tag { display: block; margin-top: var(--space-1); }
+.end { flex: none; display: flex; }
+/* A row with its own button at the end (a round add): the row and the button sit side by side. */
+.withAction { display: flex; align-items: center; gap: var(--space-2); }
+.withAction > :first-child { flex: 1; min-width: 0; }
+.below { display: block; margin-top: var(--space-3); }
+.turned { transform: rotate(180deg); }

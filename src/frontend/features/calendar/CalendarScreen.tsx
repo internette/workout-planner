@@ -9,7 +9,7 @@ import { SegmentedControl } from '@moonshot/design-system/segmented-control';
 import { Button, Pressable } from '@moonshot/design-system/buttons';
 import { Check, ChevronLeft, ChevronRight, Gem, Moon, Plus, Sparkle, SparkleField } from '@moonshot/design-system/icons';
 import { vars } from '@moonshot/design-system/colors';
-import { LinkRow } from '@/frontend/components/LinkRow';
+import { ListRow } from '@moonshot/design-system/list-row';
 import { StatusDot } from '@moonshot/design-system/status-dot';
 import { STATUS_NAMES } from '@/frontend/components/statusNames';
 import { StepButton } from '@/frontend/components/StepButton';
@@ -19,7 +19,7 @@ import { MonthPicker } from '@/frontend/features/calendar/MonthPicker';
 import { QuestCard } from '@/frontend/features/calendar/QuestCard';
 import { RestartDialog } from '@/frontend/features/calendar/RestartDialog';
 import { WeekRow } from '@/frontend/features/calendar/WeekRow';
-import { kindOf } from '@/frontend/components/KindTag';
+import { KindTag, kindOf } from '@/frontend/components/KindTag';
 import { BossCard } from '@/frontend/features/boss/BossCard';
 import { TodayCharmCard } from '@/frontend/features/moonwalk/TodayCharmCard';
 
@@ -412,7 +412,7 @@ export function CalendarScreen({ v }: { v: PlannerVals }) {
                 </Text>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', marginTop: 'var(--space-3)' }}>
                   {(v.todayCards ?? []).map((c, i) => (
-                    <LinkRow key={i} title={c?.name} detail={c?.meta} kind={kindOf(c)} onClick={c?.open} label={c?.aria} />
+                    <ListRow key={i} title={c?.name} meta={c?.meta} eyebrow={<KindTag kind={kindOf(c)} />} onClick={c?.open} aria-label={c?.aria} />
                   ))}
                 </div>
               </div>

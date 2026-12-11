@@ -1,3 +1,4 @@
+import { ListRow } from '@moonshot/design-system/list-row';
 import { FormActions } from '@moonshot/design-system/form-actions';
 import { SearchBar } from '@moonshot/design-system/text-field';
 import { Button, IconButton, Pressable } from '@moonshot/design-system/buttons';
@@ -92,30 +93,27 @@ export function AddExercisePanel({ v }: { v: PlannerVals }) {
                 <SectionLabel list label={g.label} note={String(g.items.length)} />
                 <div style={{ borderRadius: 'var(--radius-md)', background: 'var(--color-canvas)', padding: '0 var(--space-1) 0 var(--space-3)' }}>
                   {g.items.map((l, i) => (
-                    <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', borderTop: i ? '1px solid var(--color-line)' : 'none' }}>
-                      <Pressable
-                        onClick={l?.open ?? undefined}
-                        disabled={!l?.open}
-                        aria-label={'View details for ' + l?.name}
-                        style={{ flex: '1', minWidth: '0', minHeight: '52px', padding: 'var(--space-2) 0', cursor: l?.open ? 'pointer' : 'default'}}
-                      >
-                        <Text variant="strong" weight="semibold" tone="ink" style={{ display: 'block' }}>
-                          {l?.name}
-                        </Text>
-                        <Text variant="body" tone="muted" style={{ display: 'block' }}>
-                          {l?.detail}
-                        </Text>
-                      </Pressable>
-                      <Pressable
-                        onClick={l?.add}
-                        aria-label={l?.addAria}
-                        style={{ flex: 'none', width: '44px', height: '44px', display: 'grid', placeItems: 'center', borderRadius: 'var(--radius-full)' }}
-                      >
-                        <span style={{ width: '32px', height: '32px', display: 'grid', placeItems: 'center', borderRadius: 'var(--radius-full)', background: 'var(--color-accent-tint)' }}>
-                          <Plus color="var(--color-accent-deep)" strokeWidth={2.6} size={16} />
-                        </span>
-                      </Pressable>
-                    </div>
+                    <ListRow
+                      key={i}
+                      variant="plain"
+                      title={l?.name}
+                      meta={l?.detail}
+                      onClick={l?.open ?? undefined}
+                      disabled={!l?.open}
+                      aria-label={'View details for ' + l?.name}
+                      style={{ borderTop: i ? '1px solid var(--color-line)' : 'none' }}
+                      action={
+                        <Pressable
+                          onClick={l?.add}
+                          aria-label={l?.addAria}
+                          style={{ flex: 'none', width: '44px', height: '44px', display: 'grid', placeItems: 'center', borderRadius: 'var(--radius-full)' }}
+                        >
+                          <span style={{ width: '32px', height: '32px', display: 'grid', placeItems: 'center', borderRadius: 'var(--radius-full)', background: 'var(--color-accent-tint)' }}>
+                            <Plus color="var(--color-accent-deep)" strokeWidth={2.6} size={16} />
+                          </span>
+                        </Pressable>
+                      }
+                    />
                   ))}
                 </div>
               </div>
