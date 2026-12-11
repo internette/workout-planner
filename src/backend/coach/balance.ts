@@ -4,7 +4,7 @@ import { MUSCLES_BY_AREA, areaOfMuscle } from '@/shared/muscles';
 import { BALANCE_WEEKS, CLIMBING_MUSCLES, countBalance, exercisesFor, perWeek, type BalanceSession } from '@/shared/muscleBalance';
 
 // Muscle balance for the coach, written out for Claude: sets per muscle over the last four weeks (counted as the
-// Coach page counts them, in shared/muscleBalance.ts), which muscles are low, and the exercises in Moonshot that work
+// Progress counts them, in shared/muscleBalance.ts), which muscles are low, and the exercises in Moonshot that work
 // each low one, so the coach can suggest adding one to an upcoming workout. On a calendar with climbing, the coach is
 // told not to add back, biceps or grip work on climbing days.
 

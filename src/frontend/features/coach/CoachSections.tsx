@@ -1,18 +1,18 @@
 'use client';
-// The Coach page, from the check-in card on Progress: this week's whole check-in, then the numbers behind it (sets
-// per muscle, the main lifts, how hard each week felt) and earlier check-ins. The numbers are counted in the app
+// The coach's numbers on Progress, under the check-in card: the main lifts, sets per muscle, how hard each week felt,
+// and (at the bottom of the page) earlier check-ins. They were the Coach page until it folded into Progress. The numbers are counted in the app
 // (coach/model.ts), so they need no coach request. Tapping a muscle shows what worked it, and for a low one offers an
 // exercise to add to the next workout that fits, with Undo, the same way the coach's own adds are saved. Under Effort,
 // Take a lighter week makes a week easier any time (see LighterWeekSheet).
 import { useEffect, useState } from 'react';
 import { Button } from '@moonshot/design-system/buttons';
-import { BackBar, PageHeader } from '@moonshot/design-system/page-header';
 import { Callout } from '@moonshot/design-system/callout';
 import { Card } from '@moonshot/design-system/card';
 import { Dialog } from '@moonshot/design-system/dialog';
 import { ChevronRight } from '@moonshot/design-system/icons';
 import { SectionLabel, Text } from '@moonshot/design-system/typography';
-import { CoachCard, readApplied, readHidden } from '@/frontend/features/progress/CoachCard';
+import { readApplied, readHidden } from '@/frontend/features/progress/CoachCard';
+import { vendorOn } from '@/shared/vendors';
 import { isoOf } from '@/frontend/shared/helpers';
 import * as db from '@/frontend/data/plannerData';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
@@ -533,21 +533,20 @@ function Past() {
   );
 }
 
-export function CoachScreen({ v }: { v: PlannerVals }) {
+/** Progress, under the check-in: Lifts (how far you've come), Muscles (what you're missing), Effort. */
+export function CoachNumbers({ v }: { v: PlannerVals }) {
   const c = v.coach;
+  if (!c) return null;
   return (
-    <div>
-      <BackBar label={v.backLabel} onBack={v.goBack} />
-      <PageHeader level="inner" title="Coach" intro="Your weekly check-in, and the last four weeks it reads." />
-      <CoachCard v={v} full style={{ marginTop: 'var(--space-5)' }} />
-      {c ? (
-        <>
-          <Muscles c={c} v={v} />
-          <Lifts c={c} />
-          <Effort c={c} v={v} />
-        </>
-      ) : null}
-      <Past />
-    </div>
+    <>
+      <Lifts c={c} />
+      <Muscles c={c} v={v} />
+      <Effort c={c} v={v} />
+    </>
   );
+}
+
+/** Progress, at the bottom: earlier weeks' check-ins, while the coach is on. */
+export function PastCheckIns() {
+  return vendorOn('coach') ? <Past /> : null;
 }

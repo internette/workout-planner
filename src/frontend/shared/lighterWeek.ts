@@ -1,5 +1,5 @@
 // Lighter weeks on this device: the ones taken lately, kept so the workout page can say "Lighter week" under the date
-// without a request. The Coach page and the check-in card refresh it from the database (db.lighterWeeks) and update it
+// without a request. Progress and the check-in card refresh it from the database (db.lighterWeeks) and update it
 // when one is taken or undone; a change tells every screen showing it ('moonshot:lighter').
 
 import type { LighterMark } from '@/frontend/data/plannerData';
