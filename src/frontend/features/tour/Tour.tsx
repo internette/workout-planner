@@ -6,7 +6,8 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { Button } from '@moonshot/design-system/buttons';
 import { Dialog } from '@moonshot/design-system/dialog';
-import { Calendar, Gem, GemPip, Sliders, Sparkle, SparkleField } from '@moonshot/design-system/icons';
+import { Calendar, Gem, Sliders, Sparkle, SparkleField } from '@moonshot/design-system/icons';
+import { StepGems } from '@moonshot/design-system/status-dot';
 import { IconTile } from '@moonshot/design-system/icon-tile';
 import { ListRow } from '@moonshot/design-system/list-row';
 import { Text } from '@moonshot/design-system/typography';
@@ -237,11 +238,7 @@ export function Tour({ step, name, onStep, onEnd, onCustomize, fresh, onPlan }: 
             <Text variant="micro" tone="accent">
               {stop!.eyebrow}
             </Text>
-            <span role="img" aria-label={'Stop ' + step + ' of ' + total} style={{ display: 'flex', gap: 'var(--space-1)' }}>
-              {STOPS.map((_, i) => (
-                <GemPip key={i} fill={i < step ? 'var(--gradient-gem)' : 'var(--color-line)'} />
-              ))}
-            </span>
+            <StepGems step={step} steps={STOPS.length} label={'Stop ' + step + ' of ' + total} />
           </div>
           <Text variant="subheading" as="h2" id="tour-stop" style={{ margin: 'var(--space-2) 0 0' }}>
             {stop!.title}

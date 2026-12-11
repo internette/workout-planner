@@ -241,11 +241,12 @@ export const sections: Section[] = [
     slug: 'status-dot',
     title: 'Status dot',
     category: 'components',
-    description: 'Where a day or a session stands, as a small mark, and pips for steps done.',
+    description: 'Where a day or a session stands, as a small mark, with pips for sets done and step gems for where you are in a wizard.',
     anchors: [
       { id: 'statuses', title: 'Statuses' },
       { id: 'selected', title: 'Selected' },
       { id: 'pips', title: 'Pips' },
+      { id: 'step-gems', title: 'Step gems' },
       { id: 'accessibility', title: 'Accessibility' },
     ],
   },

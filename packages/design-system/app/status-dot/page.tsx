@@ -1,5 +1,5 @@
 import { Card } from '../../src/card';
-import { Pips, StatusDot, type DayStatus } from '../../src/status-dot';
+import { Pips, StatusDot, StepGems, type DayStatus } from '../../src/status-dot';
 import { Text } from '../../src/typography';
 import { DocPage, h2, note } from '../docs';
 
@@ -20,7 +20,7 @@ export default function StatusDotPage() {
   return (
     <DocPage title="Status dot">
       <p style={{ ...note, marginTop: 8 }}>
-        Where a day or a session stands, as a small mark. Import <code>StatusDot</code> and <code>Pips</code> from{' '}
+        Where a day or a session stands, as a small mark. Import <code>StatusDot</code>, <code>Pips</code> and <code>StepGems</code> from{' '}
         <code>@moonshot/design-system/status-dot</code>. Each status has a shape of its own, not only a color: done is a
         filled dot, planned a ring, missed a hollow diamond, partly done a half-filled dot, shielded a small solid shield, and a
         rest day a short dash.
@@ -74,9 +74,23 @@ export default function StatusDotPage() {
         <Pips pips={[true, true, false]} />
       </Card>
 
+      <h2 id="step-gems" style={h2}>Step gems</h2>
+      <p style={note}>
+        <code>StepGems</code> shows where someone is in a run of steps: one gem per step, lit in the gem gradient up to the
+        one on screen and grey after. Customize your experience, the tour and the program wizard use it beside Back.
+        Give it a <code>label</code> such as &ldquo;Step 3 of 6&rdquo;; it&apos;s read out as that.
+      </p>
+      <Card>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <StepGems step={1} steps={6} label="Step 1 of 6" />
+          <StepGems step={3} steps={6} label="Step 3 of 6" />
+          <StepGems step={6} steps={6} label="Step 6 of 6" />
+        </div>
+      </Card>
+
       <h2 id="accessibility" style={h2}>Accessibility</h2>
       <p style={note}>
-        Both are hidden from screen readers. Say the status in words beside the mark, or in the name of the control it
+        Step gems are read out as their label. The status dot and pips are hidden from screen readers. Say the status in words beside the mark, or in the name of the control it
         sits in (&ldquo;Monday, completed&rdquo;).
       </p>
     </DocPage>

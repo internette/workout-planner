@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import { GemPip } from '../icons/GemPip';
 
 /** Where something stands: a day, a session. */
 /** `shielded` is a missed day a streak shield covered: it keeps the streak without adding to it. */
@@ -69,6 +70,26 @@ export function Pips({ pips }: { pips: boolean[] }) {
             boxShadow: on ? 'none' : 'var(--ring-outline)',
           }}
         />
+      ))}
+    </span>
+  );
+}
+
+export interface StepGemsProps {
+  /** Steps reached so far, counting the one on screen: 3 of 6 lights three gems. */
+  step: number;
+  steps: number;
+  /** Where they are, for screen readers: "Step 3 of 6", "Stop 2 of 7". */
+  label: string;
+}
+
+/** Where someone is in a run of steps (a wizard, a tour): one gem per step, lit in the gem gradient once reached and
+ * grey after. Read out as its `label`. */
+export function StepGems({ step, steps, label }: StepGemsProps) {
+  return (
+    <span role="img" aria-label={label} style={{ display: 'flex', gap: 'var(--space-1)', flex: 'none' }}>
+      {Array.from({ length: steps }, (_, i) => (
+        <GemPip key={i} fill={i < step ? 'var(--gradient-gem)' : 'var(--color-line)'} />
       ))}
     </span>
   );

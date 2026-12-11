@@ -11,6 +11,7 @@ import { Dialog } from '@moonshot/design-system/dialog';
 import { Chip, ChipGroup, ChoiceChips } from '@moonshot/design-system/chip';
 import { IconChoiceGroup } from '@moonshot/design-system/icon-choice-group';
 import { Bike, Check, ChevronLeft, Dumbbell, Gem, GemPip, LotusFlower, Lunge, Runner, Sparkle, SparkleField } from '@moonshot/design-system/icons';
+import { StepGems } from '@moonshot/design-system/status-dot';
 import { IconTile } from '@moonshot/design-system/icon-tile';
 import { ChoiceCard, ChoiceGroup } from '@moonshot/design-system/choice-card';
 import { TextField } from '@moonshot/design-system/text-field';
@@ -86,11 +87,7 @@ export function Setup({ s }: { s: S | null }) {
           ) : (
             <span style={{ width: 64 }} />
           )}
-          <span role="img" aria-label={'Step ' + (s.step + 1) + ' of ' + s.steps} style={{ display: 'flex', gap: 'var(--space-1)' }}>
-            {Array.from({ length: s.steps }, (_, i) => (
-              <GemPip key={i} fill={i <= s.step ? 'var(--gradient-gem)' : 'var(--color-line)'} />
-            ))}
-          </span>
+          <StepGems step={s.step + 1} steps={s.steps} label={'Step ' + (s.step + 1) + ' of ' + s.steps} />
           <Button tone="neutral" variant="ghost" size="sm" onClick={s.useDefaults} disabled={s.busy} style={{ marginRight: -10 }}>
             Use defaults
           </Button>
