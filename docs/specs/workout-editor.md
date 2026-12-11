@@ -1,0 +1,97 @@
+# Workout editor
+
+_Last checked against the code: 2026-12-11 (main after PR #336)._
+
+## What it's for
+
+Building a new workout, or changing one: its type, name, exercises and their sets, the days it goes on, and how far a change reaches (this session only, the saved workout, or the rest of a program).
+
+## Where you find it
+
+- **Add workout** on the Calendar, then **New workout**; or **New** in the Spellbook.
+- **Edit** on a workout's page (a session on the calendar), on a saved workout in the Spellbook, or on a program's workout from its program page. All use the same editor.
+
+## How it works
+
+### Starting a workout
+
+1. A new workout starts with **What kind of workout?**: **Lifting**, **Cycling**, **Run/Walk**, **Stretching** or **Yoga**. The type sets the default icon (unless one was picked by hand).
+2. A lift can later become a stretch or yoga and back, and a ride a run or walk and back, from the type chip beside its length. A lift can't become a ride (a ride has a plan instead of exercises).
+3. A **warm-up** is a switch of its own, on any kind.
+4. From a calendar day, **Or one from your Spellbook** lists saved and built-in workouts to put on that day instead of building one. A built-in one is saved to the person's own workouts first. One already on that day says so before adding a second.
+5. A new workout needs a name, and a lift at least one exercise, before Save works. Pressing Save while it can't says what's missing.
+6. **Names are unique** among saved workouts (ignoring case). Creating for the calendar under a taken name offers the saved workout of that name instead.
+
+### Exercises and sets
+
+7. Each exercise is one line until opened. Opened: sets and reps (or a time for a timed set), weight or band level, rest, target areas and muscles, equipment, and icon.
+8. Every exercise needs at least one set of at least one rep.
+9. **Weight − / +** beside the weight, on the closed row and in the opened exercise: 5 lb on free weights, 10 lb on machines and cables. Not on bodyweight, bands or timed sets. The number is the only sign of a change: no "Up 5 lb" tags.
+10. Opened, an exercise shows the sets logged for it last time, to raise the plan from.
+11. **Timed sets:** reps or a time per set ("3 × 45 sec").
+12. **Each side:** an exercise done on each side is two rows, Left and Right. They keep the same sets, weight and rest while **Same for both sides** is on; switching it back on copies this side to the other. Each side is guessed from the name until switched by hand.
+13. Exercises can be dragged into a new order by the handle, or moved with the arrow keys.
+14. A workout's target areas are whatever its exercises target, combined (not picked by hand).
+15. A lift's length follows its exercises: about ten minutes each, at least twenty; more or fewer sets move it too (about 40 seconds of work per set plus rest). A length set by hand keeps its difference. Warm-ups, stretches and yoga get a fresh estimate.
+16. Taking an exercise out shows **Undo** under the list.
+
+### Add exercise
+
+17. **Add exercise** has three tabs: **From Spellbook**, **Create new**, **From a photo** (only where the coach is switched on).
+18. **From Spellbook** starts narrowed to the workout's target areas ("Showing exercises for Chest, Arms and Shoulders", with a way to show everything), is searchable, and stays open so several can be added in a row. A search with no match offers to create it under that name. **Browse the full Spellbook** opens the real Spellbook and comes back with the exercise added.
+19. **Create new** starts at 3 × 10 with 60 sec rest and no weight. Its name must be new among the person's exercises, the built-ins, and this workout.
+20. **From a photo:** take or choose a photo of a machine, rack, bench or weights. The coach names the equipment and lists exercises for it, **In your Spellbook** first, then **New to you**. Tick several and add them in one go; new ones are saved to the Spellbook (3 × 10, 60 sec rest). Picking the equipment from the list instead needs no photo, no coach and works offline. The photo is shrunk on the phone, sent once and not kept. It counts against the coach's daily limit only once the equipment is recognised.
+
+### Days
+
+21. Creating: the date, the weekdays it goes on, and **Repeat weekly** for 4, 8 or 12 weeks. Days gone by and days that already have the workout are left out. A day gone by is logged as done unless switched off.
+22. Creating can also be **saved only** (Spellbook, no calendar). From the Spellbook it's only saved; it goes on the calendar when the person chooses.
+23. A weekly series' chip opens a panel saying when it repeats, with **End series** (asks first). A program's session repeats as the program does, so it can't also be a weekly series.
+24. **Copy to other days** (a session being edited only): a switch, then a week strip with a dot for each workout already on each day. Pick any days but the session's own, past days too; the copies are saved with the edit, start not done, and aren't part of a program.
+
+### Saving: how far a change goes
+
+25. **A session on the calendar:** its date, the ride logged and repeating belong to that session and save without asking. A change to the workout itself (name, icon, notes, ride plan, exercises) asks: **Only this session** (the default; the session gets its own copy) or **This session and the saved workout** (sessions still ahead follow).
+26. **A program's session:** asks **Only this session** or **This session and the rest of the plan**. Weights go to every later workout in the plan with the same exercise; other changes go to the workout's later sessions.
+27. **A saved workout (Spellbook):** asks **Update this workout** (with "Also update upcoming sessions" when there are any) or **Save as a new workout** (the name typed if new, else "… (copy)").
+28. Past and completed sessions never change.
+29. **Cancel** is the same as Back: it asks **Keep your changes?** (or **Keep this workout?** for a new one) with **Save changes** or **Discard changes** if anything would be lost. Closing that question without choosing means stay. Deleting a session is its own button, apart from Cancel.
+
+## Words on screen
+
+| Where | Words |
+|-------|-------|
+| Type picker | "What kind of workout?", "Lifting", "Cycling", "Run/Walk", "Stretching", "Yoga" |
+| Add exercise tabs | "From Spellbook", "Create new", "From a photo" |
+| Photo results | "In your Spellbook", "New to you", "Take a photo of the equipment" |
+| Save questions | "Only this session", "This session and the saved workout", "This session and the rest of the plan", "Update this workout", "Save as a new workout" |
+| Days | "Repeat weekly", "Weeks to repeat for", "Copy to other days", "End series", "End this weekly series?" |
+| Sides | "Same for both sides" |
+
+## Decisions and why
+
+- **2026-10-15, PR #224:** adding and removing exercises keeps sides and saved rows straight.
+- **2026-10-24, PR #234:** Run/Walk as a workout type.
+- **2026-10-26, PR #242:** timed sets as sets with a time.
+- **2026-10-26, PR #243:** weight − / + only in Edit, never during a workout; no "Up 5 lb" tags.
+- **2026-11-10, PR #260:** Copy to other days, only in the session editor (option A). PR #261 allowed past days.
+- **2026-12-07, PR #291:** a program session's save dialog offers "the rest of the plan" for weights (option A).
+- **2026-12-11, PRs #331–#333:** From a photo as a third tab in Add exercise (option B).
+
+## Not doing
+
+- Weight-change tags anywhere ("Up 5 lb").
+- A weight stepper on the live workout card or program page.
+- Changing a program's start week from Edit (dropped 2026-11-11).
+
+## Not yet checked
+
+- From a photo hasn't been tried on a phone or with the real coach.
+
+## For developers
+
+- Screens: `src/frontend/features/editor/` (EditorScreen, TypePickerScreen, TypeChoiceCards, EditorHeader, EditorExerciseItem, AddExercisePanel, PhotoAdd, CopyToDays, SavedChoices, RidePlanFields, LeaveEditorDialog); values in `editor/model.ts`; selected workout in `session/derive.ts`.
+- Weight steps: `shared/weightSteps.ts`, `components/WeightStepper.tsx`. Sides: `shared/sides.ts`; compare by `splitSide(name).base`; adds and removes through `putIn` / `takeOut`.
+- Saving: `data/planner/workoutTemplate.ts`; plan weights `planWeights.ts`; copies `copySession` in `data/planner/sessions.ts`. Repeat weeks `REPEAT_WEEKS` in `shared/schedule.ts`.
+- Photo: `shared/photo.ts` (shrink), `shared/usePhotoScan.ts`, `POST /api/coach/scan`.
+- Kinds, holds, equipment and muscles each depend on their migration's ready flag.

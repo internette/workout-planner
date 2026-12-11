@@ -8,10 +8,10 @@ Read the spec for an area before changing it, and update the spec in the same PR
 | # | Area | Spec |
 |---|------|------|
 | 1 | Getting in: landing page, sign-in, staying signed in, first-time setup, tour, installing | _to write_ |
-| 2 | Calendar: day, week and month, quest card, add to a day, copy to other days, Do it today, "I did it" | _to write_ |
-| 3 | Workout editor: types, exercises, sets, timed holds, one side at a time, repeat weekly, weight − / +, save choices, Add exercise | _to write_ |
+| 2 | Calendar: day, week and month, quest card, add to a day, copy to other days, Do it today, "I did it" | [calendar.md](calendar.md) |
+| 3 | Workout editor: types, exercises, sets, timed holds, one side at a time, repeat weekly, weight − / +, save choices, Add exercise | [workout-editor.md](workout-editor.md) |
 | 4 | Live workout: the clock, sets and rest, timed sets, logging, Save set, Swap, new bests, Finish | [live-workout.md](live-workout.md) |
-| 5 | Spellbook: workouts, exercises, filters, History, Add to calendar | _to write_ |
+| 5 | Spellbook: workouts, exercises, filters, History, Add to calendar | [spellbook.md](spellbook.md) |
 | 6 | Programs: built-in, your programs, two at once, week-by-week, sharing, PDF | _to write_ |
 | 7 | Chronicle: diary entries, mood and effort | _to write_ |
 | 8 | Progress: streak and streak shields, this week, personal bests, all time | _to write_ |
