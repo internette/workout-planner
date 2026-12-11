@@ -4,12 +4,13 @@
 /** One planned day, as the streak sees it. */
 export type StreakDay = { complete: boolean; covered: boolean; today: boolean };
 
-/** The streak running now: the complete days back from today, with today itself left out while it's still going. */
+/** The streak running now: the complete days back from today. Today counts once it's cleared; while it's still
+ * open it neither adds nor breaks. */
 export function currentStreak(days: StreakDay[]): number {
   let streak = 0;
   for (let i = days.length - 1; i >= 0; i--) {
     const d = days[i];
-    if (d.today || d.covered) continue;
+    if (d.covered || (d.today && !d.complete)) continue;
     if (d.complete) streak++;
     else break;
   }
