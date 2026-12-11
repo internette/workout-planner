@@ -14,6 +14,6 @@ export { deleteLibraryExercise, createLibraryExercise, updateLibraryExercise } f
 export { latestPlanDraft, discardPlanDraft, addPlanDraft } from './planner/drafts';
 export { estimateMinutes } from './planner/convert';
 export { programSnapshot, copiesSnapshot, entryCopy, weekBlock, myShare, shareProgram, stopSharing, copySharedProgram, type MyShare, type ShareTarget } from './planner/share';
-export { createProgram, createProgramFrom, copyBuiltinProgram, builtinCopy, updateProgram, updateBlock, addBlock, deleteBlock, addWorkoutToDay, removeWorkoutFromDay, setBlockByWeek, setBlockWeeks, moveProgramDays, startProgram, moveRun, endRun, deleteProgram, programFromCalendar, type WorkoutCopy, type RunKeep } from './planner/programs';
+export { createProgram, createProgramFrom, createProgramFromDraft, copyBuiltinProgram, builtinCopy, updateProgram, updateBlock, addBlock, deleteBlock, addWorkoutToDay, removeWorkoutFromDay, setBlockByWeek, setBlockWeeks, moveProgramDays, startProgram, moveRun, endRun, deleteProgram, programFromCalendar, type WorkoutCopy, type RunKeep } from './planner/programs';
 export { saveProfile } from './planner/profile';
 export { savePouch, saveGlimmer, craftCharm, applyCharm, unapplyCharm, pickRecipe, applyMakingCharm, saveBossLoot } from './planner/moonwalk';

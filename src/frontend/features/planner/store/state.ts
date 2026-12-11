@@ -244,6 +244,9 @@ export interface PlannerState {
   programStart?: { date: string; block: number; days?: number[] | null; both?: boolean } | null;
   // Adding a program from Your programs: the picker, and what's typed in its search.
   programAdd?: { q: string } | null;
+  // New program: first "How do you want to build it?", then (with the coach) the program wizard. `from` is where it was
+  // opened, so building it yourself goes back there.
+  programBuild?: { from: 'arsenal' | 'programRuns'; step: 'choose' | 'wizard' } | null;
   // Moving a running program to start on another day: which run, and the day picked.
   programMove?: { runId: string; date: string } | null;
   // Moving the session on screen to another day: the day picked so far.

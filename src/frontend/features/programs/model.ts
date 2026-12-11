@@ -10,6 +10,8 @@ import { kitChip, kitOfAll } from '@/frontend/shared/equipment';
 import * as db from '@/frontend/data/plannerData';
 import type { BuiltinProgram, Exercise, Program, ProgramRun } from '@/frontend/data/plannerData';
 import { splitSide } from '@/frontend/shared/sides';
+import { vendorOn } from '@/shared/vendors';
+import type { ProgramDraft } from '@/shared/programDraft';
 import type { Ctx } from '../planner/store/types';
 
 export const BUILTIN = 'builtin:';
@@ -193,12 +195,40 @@ export function programVals(ctx: Ctx) {
     noMatchNote: 'No programs match “' + (st.arsenalQ || '').trim() + '”.',
   };
   const programCount = (q ? own.filter(hit).length + builtins.filter(hit).length + ' of ' : '') + plural(own.length + builtins.length, 'program');
-  const newProgram = () =>
+  // Building it yourself: an empty program in its editor, then back to where New program was pressed.
+  const buildYourself = (from: 'arsenal' | 'programRuns') =>
     logic.saveOnce('program', () => db.createProgram('My program'), (id: string) => ({
+      programAdd: null,
+      programBuild: null,
       screen: 'programEdit',
       programId: id,
-      hist: (st.hist || []).concat([{ screen: 'arsenal' }]),
+      hist: (st.hist || []).concat([{ screen: from }]),
     }));
+  // New program asks how to build it first, when the coach is on (docs/specs/coach.md, "Where you find it").
+  const askHow = (from: 'arsenal' | 'programRuns') => () =>
+    vendorOn('coach') ? logic.s({ programAdd: null, programBuild: { from, step: 'choose' } }) : buildYourself(from);
+  const newProgram = askHow('arsenal');
+  const buildSt = st.programBuild || null;
+  const programBuild = {
+    choosing: buildSt?.step === 'choose',
+    wizard: buildSt?.step === 'wizard',
+    withCoach: () => buildSt && logic.s({ programBuild: { ...buildSt, step: 'wizard' } }),
+    yourself: () => buildSt && buildYourself(buildSt.from),
+    close: () => logic.s({ programBuild: null }),
+    busy: logic.busy('program'),
+    // Days, length and equipment start from Customize your experience.
+    profile: model.profile ?? null,
+    /** Keeps a draft as an ordinary program, then opens it (with the Start sheet, for Start program). */
+    keep: (draft: ProgramDraft, start: boolean) =>
+      logic.saveOnce('program', () => db.createProgramFromDraft(draft), (id: string) => ({
+        programBuild: null,
+        screen: 'program',
+        programId: id,
+        programStart: start ? { date: isoOf(nextSunday(today)), block: 0 } : null,
+        hist: (st.hist || []).concat([{ screen: buildSt?.from || 'arsenal' }]),
+        ...noticePatch('“' + draft.name + '” is in your programs.', 'program'),
+      })),
+  };
 
   // ---- Adding a program, from Your programs: every one not running, with its days and how they sit with what's running.
   const addSt = st.programAdd || null;
@@ -242,13 +272,7 @@ export function programVals(ctx: Ctx) {
             .filter((g) => g.items.length),
           noMatch: aq ? 'No programs match “' + addSt.q.trim() + '”.' : 'Every program you have is running.',
           // Making a new one: its editor, then back to Your programs.
-          newProgram: () =>
-            logic.saveOnce('program', () => db.createProgram('My program'), (id: string) => ({
-              programAdd: null,
-              screen: 'programEdit',
-              programId: id,
-              hist: (st.hist || []).concat([{ screen: 'programRuns' }]),
-            })),
+          newProgram: askHow('programRuns'),
           busy: logic.busy('program'),
           cancel: () => logic.s({ programAdd: null }),
         }
@@ -738,6 +762,7 @@ export function programVals(ctx: Ctx) {
     programList,
     programCount,
     newProgram,
+    programBuild,
     isProgram: st.screen === 'program',
     program,
     programStart,

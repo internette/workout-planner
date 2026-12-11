@@ -7,6 +7,9 @@ import type { SharedProgram } from '@/frontend/shared/sharedProgram';
 import { freeName, nameKey, rideCols } from './convert';
 import { ok, insertExercises, isAhead, untouchedIds, SESSION_COLS } from './db';
 import { deletePlanEntries } from './sessions';
+import { createLibraryExercise } from './exercises';
+import { draftBlocks, draftNewExercises } from '@/frontend/shared/programFromDraft';
+import type { ProgramDraft } from '@/shared/programDraft';
 
 /** A workout as a program holds it: everything but where it came from. */
 export interface WorkoutCopy {
@@ -86,6 +89,15 @@ export async function createProgramFrom(
     for (const x of b.workouts) if (x.days.length) await addProgramWorkout(row.id, x.days, x.workout, b.byWeek ? x.week ?? null : null);
   }
   return p.id as string;
+}
+
+/**
+ * A program the coach wrote, kept (docs/specs/coach.md rule 32): its new exercises saved to the Spellbook first, then
+ * the program itself, as an ordinary one. Returns the program's id.
+ */
+export async function createProgramFromDraft(draft: ProgramDraft) {
+  for (const e of draftNewExercises(draft)) await createLibraryExercise(e);
+  return createProgramFrom(draft.name, draft.summary, draftBlocks(draft));
 }
 
 /** A workout from the built-in catalog, as a copy. */
