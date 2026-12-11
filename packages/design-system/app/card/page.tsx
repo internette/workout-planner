@@ -39,7 +39,7 @@ export default function CardPage() {
   return (
     <DocPage title="Card">
       <p style={{ ...note, marginTop: 8 }}>
-        A white surface that sits above the page. Import it from <code>@moonshot/design-system/card</code>. It takes layout
+        A surface that sits above the page: white by default, or a quiet fill. Import it from <code>@moonshot/design-system/card</code>. It takes layout
         props (<code>style</code>, <code>role</code>, <code>onClick</code>, and so on) like a normal element.
       </p>
 
@@ -70,6 +70,29 @@ export default function CardPage() {
         <Card elevation="overlay">
           <div style={title}>overlay</div>
           <p style={body}>Deeper shadow, 24px corners.</p>
+        </Card>
+      </div>
+
+      <h2 id="variants" style={h2}>Variants</h2>
+      <p style={note}>
+        <code>variant</code> changes the fill. <code>inset</code> is a quiet box in the page color, for a summary inside a
+        sheet or another card. <code>tint</code> is the accent tint, for a card that invites an action.{' '}
+        <code>gem</code> is the soft gem gradient, for a moment worth marking, once per screen. All three are flat.
+      </p>
+      <div style={grid}>
+        <Card pad="xs">
+          <Card variant="inset" pad="sm">
+            <div style={title}>inset</div>
+            <p style={body}>Starts Monday, 4 workouts a week.</p>
+          </Card>
+        </Card>
+        <Card variant="tint" pad="sm">
+          <div style={title}>tint</div>
+          <p style={body}>Scan a program from a photo.</p>
+        </Card>
+        <Card variant="gem" pad="sm">
+          <div style={title}>gem</div>
+          <p style={body}>Your plan is ready.</p>
         </Card>
       </div>
 
