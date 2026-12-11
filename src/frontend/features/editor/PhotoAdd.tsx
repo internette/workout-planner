@@ -3,7 +3,7 @@
 // exercises it's good for, Spellbook ones first, then new ones. Tick several and add them in one go. Picking the
 // equipment from the list does the same from the Spellbook alone: no photo, no coach request, and it works offline.
 // The photo is shrunk on the phone, sent once and not kept.
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Button } from '@moonshot/design-system/buttons';
 import { Callout } from '@moonshot/design-system/callout';
 import { Checkbox } from '@moonshot/design-system/checkbox';
@@ -12,7 +12,7 @@ import { PhotoPicker } from '@moonshot/design-system/photo-picker';
 import { SectionLabel, Text } from '@moonshot/design-system/typography';
 import { EQUIPMENT } from '@/frontend/shared/constants';
 import { exLine, plural } from '@/frontend/shared/helpers';
-import { shrinkPhoto } from '@/frontend/shared/photo';
+import { usePhotoScan } from '@/frontend/shared/usePhotoScan';
 import { musclesOf } from '@/shared/muscles';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 
@@ -23,46 +23,15 @@ type Result = { equipment: string[]; what: string; exercises: Found[]; fromPhoto
 const FIRST = ['Cable machine', 'Dumbbells', 'Barbell', 'Leg press', 'Bench', 'Kettlebell'];
 const ALL = 'All';
 
-/** What each answer from the server means for the person, in plain words. */
-const trouble: Record<string, string> = {
-  unclear: 'Couldn’t tell what this is. Try a closer photo, or pick it from the list.',
-  limit: 'That’s all your coach requests for today. Pick the equipment from the list instead, or try a photo tomorrow.',
-  off: 'Reading photos is off for your account. Pick the equipment from the list instead.',
-  not_configured: 'The coach isn’t set up, so photos can’t be read. Pick the equipment from the list instead.',
-  not_ready: 'The coach isn’t set up yet, so photos can’t be read. Pick the equipment from the list instead.',
-  refused: 'The coach couldn’t help with this photo. Try another, or pick it from the list.',
-  busy: 'The coach is busy right now. Try again in a minute.',
-  bad_photo: 'Couldn’t send that photo. Try another one.',
-  signed_out: 'You’ve been signed out. Sign in again to read a photo.',
-};
-const FAILED = 'Couldn’t reach the coach. Check your connection and try again.';
-
 export function PhotoAdd({ v }: { v: PlannerVals }) {
   const p = v.photoAdd;
-  const [photo, setPhoto] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
-  const [problem, setProblem] = useState('');
-  const [left, setLeft] = useState<number | null>(null);
   const [picking, setPicking] = useState(false);
   const [more, setMore] = useState(false);
   const [ticked, setTicked] = useState<string[]>([]);
   const [area, setArea] = useState<string>(ALL);
-  const [online, setOnline] = useState(true);
-
-  useEffect(() => {
-    const update = () => setOnline(navigator.onLine);
-    update();
-    window.addEventListener('online', update);
-    window.addEventListener('offline', update);
-    return () => {
-      window.removeEventListener('online', update);
-      window.removeEventListener('offline', update);
-    };
-  }, []);
-  useEffect(() => () => {
-    if (photo) URL.revokeObjectURL(photo);
-  }, [photo]);
+  const scanner = usePhotoScan((scan) => show({ ...scan, fromPhoto: true }), 'pick it from the list');
+  const { photo, busy, problem, setProblem, left, online } = scanner;
 
   // Results start on the workout's first area, when anything found trains it.
   const startArea = (list: Found[]) => p.areas.find((a) => list.some((x) => x.areas.includes(a))) ?? ALL;
@@ -73,28 +42,9 @@ export function PhotoAdd({ v }: { v: PlannerVals }) {
     setPicking(false);
   };
 
-  const read = async (file: File) => {
-    setPhoto(URL.createObjectURL(file));
+  const read = (file: File) => {
     setResult(null);
-    setProblem('');
-    setBusy(true);
-    try {
-      const shrunk = await shrinkPhoto(file).catch(() => null);
-      if (!shrunk) return setProblem('Couldn’t open that photo. Try another one.');
-      const res = await fetch('/api/coach/scan', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ photo: shrunk.data, type: shrunk.type, area: p.areas[0] ?? null }),
-      });
-      const body = await res.json().catch(() => null);
-      if (typeof body?.left === 'number') setLeft(body.left);
-      if (body?.state === 'ok' && body.scan) return show({ ...body.scan, fromPhoto: true });
-      setProblem(trouble[body?.state] ?? FAILED);
-    } catch {
-      setProblem(FAILED);
-    } finally {
-      setBusy(false);
-    }
+    scanner.read(file, p.areas[0] ?? null);
   };
 
   // Picking equipment by hand: the Spellbook exercises that use it.
@@ -109,9 +59,8 @@ export function PhotoAdd({ v }: { v: PlannerVals }) {
   };
 
   const remove = () => {
-    setPhoto(null);
+    scanner.reset();
     setResult(null);
-    setProblem('');
   };
 
   // Ones added since leave the list (they're in the workout now).

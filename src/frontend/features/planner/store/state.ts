@@ -300,7 +300,14 @@ export interface PlannerState {
   } | null;
   /** The sheet for swapping an exercise of today's session for another: which session and exercise, the search, and
    * the one picked. */
-  swapSheet?: { id: string; name: string; q: string; pick: string | null } | null;
+  // `scan`: what a photo of another machine showed ("Scan another machine"); its exercises replace the suggestions.
+  swapSheet?: {
+    id: string;
+    name: string;
+    q: string;
+    pick: string | null;
+    scan?: { equipment: string[]; exercises: { name: string; known: boolean; areas: string[]; muscles: string[]; equipment: string[] }[] } | null;
+  } | null;
   /** Exercises done on each side whose two sides are set separately ("Same for both sides" off), by list key | name. */
   sideSplit?: Record<string, boolean> | null;
   // The new-exercise form (shared with the Spellbook's; see shared/exerciseDraft.ts)
