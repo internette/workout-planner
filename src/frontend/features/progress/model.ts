@@ -1,3 +1,4 @@
+import { weekRow } from '@/frontend/features/progress/weekRow';
 import { DOW3, DOWFULL, MON3, MONTHS, RANKS } from '@/frontend/shared/constants';
 import { bossName, bossRank } from '../boss/bosses';
 import { displayName } from '@/shared/auth';
@@ -163,6 +164,14 @@ export function progressVals(ctx: Ctx) {
           ? { used: false, lead: 'Shield ready.', rest: ' Miss one day this week and your streak holds.' }
           : { used: true, lead: 'Shield used', rest: ' on ' + DOWFULL[new Date(shieldUsedOn * 864e5).getUTCDay()] + '. A new one comes Sunday.' }
         : null,
+    // The row at the top of today's Calendar: the streak, or "Your week in review" on Saturday and Sunday.
+    calendarWeekRow: weekRow({
+      weekday: todayDate.getDay(),
+      streak,
+      shieldUsedOn: streak > 0 && shieldUsedOn != null ? new Date(shieldUsedOn * 864e5).getUTCDay() : null,
+      thisWeek: { done: weekBuckets[thisWeekIx]?.done ?? 0, planned: weekBuckets[thisWeekIx]?.planned ?? 0 },
+      lastWeek: { done: weekBuckets[thisWeekIx - 1]?.done ?? 0, planned: weekBuckets[thisWeekIx - 1]?.planned ?? 0 },
+    }),
     // Up to seven, and it says how many when there are fewer.
     ticksLabel: (() => {
       let n = 0;
