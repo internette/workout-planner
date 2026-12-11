@@ -90,6 +90,19 @@ export function swapFor(ctx: Ctx) {
         .slice(0, FOUND);
     const areas = first.areas || [];
     const kit = Array.isArray(first.equipment) ? first.equipment : [];
+    const mineFirst = musclesOf(first);
+    // A photo of another machine: what the coach found for it, the ones closest to this exercise's muscles first. A
+    // Spellbook one comes as it is there; a new one with this exercise's icon and nothing to say it was lifted before.
+    if (sheet.scan) {
+      const byKey = new Map(all.map((e) => [key(e.name), e]));
+      const close = (muscles: string[]) => (mineFirst.length ? muscles.filter((m) => mineFirst.includes(m)).length : 0);
+      return sheet.scan.exercises
+        .filter((x) => !inSession.has(key(x.name)))
+        .map((x): Exercise => byKey.get(key(x.name)) || { name: x.name, sets: first.sets, weight: '—', rest: first.rest, i: first.i, areas: x.areas, ...(first.equipment !== undefined ? { equipment: x.equipment } : {}), ...(first.muscles !== undefined ? { muscles: x.muscles } : {}) })
+        .map((e, i) => ({ e, s: close(musclesOf(e)), i }))
+        .sort((a, b) => b.s - a.s || a.i - b.i)
+        .map((x) => x.e);
+    }
     // The same muscles when it has any (its own, else guessed from its name): the more of them shared, and the fewer
     // others, the closer. Without any, the same areas, as before muscles.
     const mine = musclesOf(first);
@@ -189,7 +202,12 @@ export function swapVals(ctx: Ctx) {
     swapQuery: sheet ? sheet.q : '',
     setSwapQuery: (e: { target: { value: string } }) => sheet && logic.s({ swapSheet: { ...sheet, q: e.target.value, pick: null } }),
     clearSwapQuery: () => sheet && logic.s({ swapSheet: { ...sheet, q: '', pick: null } }),
-    swapListLabel: searching ? 'Matches' : 'Suggested',
+    swapListLabel: searching ? 'Matches' : sheet?.scan ? 'For the ' + words(sheet.scan.equipment).toLowerCase() : 'Suggested',
+    // "Scan another machine": a photo of a free machine, and the coach's exercises for it in place of the suggestions.
+    swapScanned: sheet?.scan ? words(sheet.scan.equipment) : '',
+    swapArea: s.first?.areas?.[0] ?? null,
+    setSwapScan: (scan: { equipment: string[]; exercises: { name: string; known: boolean; areas: string[]; muscles: string[]; equipment: string[] }[] } | null) =>
+      sheet && logic.s({ swapSheet: { ...sheet, scan, q: '', pick: null } }),
     swapChoices: s.choices.map((e) => {
       const top = (() => {
         const h = historyFor(logic.model.entries, ctx.st.setLog, e.name, isoOf(new Date()))[0];
@@ -200,7 +218,9 @@ export function swapVals(ctx: Ctx) {
     swapPick: s.pick ? s.pick.name : '',
     setSwapPick: (name: string) => sheet && logic.s({ swapSheet: { ...sheet, pick: name } }),
     swapEmpty: !s.choices.length
-      ? searching
+      ? sheet?.scan && !searching
+        ? 'Nothing for that machine fits today’s workout. Try another photo, or search the Spellbook.'
+        : searching
         ? 'No exercises match “' + sheet!.q.trim() + '”.'
         : 'Nothing else in your Spellbook works ' + (words(muscles) || areaWords || 'the same areas') + '. Search for any exercise.'
       : '',
