@@ -9,7 +9,7 @@ import { Text } from '@moonshot/design-system/typography';
 import { StatRow } from '@moonshot/design-system/stat';
 import { t } from '@/frontend/features/planner/viewHelpers';
 import { SessionTags } from '@/frontend/components/SessionTags';
-import { StatusDot } from '@/frontend/components/StatusDot';
+import { StatusDot } from '@moonshot/design-system/status-dot';
 
 /** A session on the Day view: its exercises or ride, progress, and what to do next. Only one on the day is open at a
  * time; the others are folded to a row, which opens it. */

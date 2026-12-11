@@ -1,4 +1,5 @@
-import { STATUS_NAMES, type DayStatus } from '@/frontend/components/StatusDot';
+import type { DayStatus } from '@moonshot/design-system/status-dot';
+import { STATUS_NAMES } from '@/frontend/components/statusNames';
 import { DOW1, DOW3, DOWFULL, MON3, MONTHS } from '@/frontend/shared/constants';
 import { isoMonthDay, mod12, monDay, monthPatch, noticePatch, plural, shortDay, longDay } from '@/frontend/shared/helpers';
 import * as db from '@/frontend/data/plannerData';

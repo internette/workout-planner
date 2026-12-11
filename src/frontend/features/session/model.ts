@@ -19,7 +19,7 @@ import { leaveRunningWorkout, pausedClock } from './leave';
 import { clockPatch } from './clock';
 import { dropTrack, openPouch } from '../moonwalk/model';
 import { milesText } from '../moonwalk/track';
-import type { DayStatus } from '@/frontend/components/StatusDot';
+import type { DayStatus } from '@moonshot/design-system/status-dot';
 
 // The day card and the workout detail screen (today's quest, exercise preview, completion).
 export function workoutVals(ctx: Ctx) {

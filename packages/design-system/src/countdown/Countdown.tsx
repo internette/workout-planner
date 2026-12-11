@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Text } from '@moonshot/design-system/typography';
+import { Text } from '../typography';
 import styles from './countdown.module.css';
 
 export interface CountdownProps {
@@ -11,7 +11,8 @@ export interface CountdownProps {
   total: string;
   /** Seconds left, so its last three can pulse. */
   secLeft: number;
-  /** Pink for a timed set (working), periwinkle for a rest. */
+  /** The ring's color: work (the accent) for something under way, such as a timed set; rest (periwinkle) for a
+   * break. */
   tone: 'work' | 'rest';
   /** Beside the ring: what this is ("Now" or "Up next"), a name and a line under it. */
   eyebrow: ReactNode;

@@ -1,13 +1,14 @@
 'use client';
 
 import { useState } from 'react';
-import { Checkbox, Tick } from '../../src/checkbox';
+import { Checkbox, Tick, TickButton } from '../../src/checkbox';
 import { DocPage, h2, note } from '../docs';
 
 const panel: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 18, padding: 22, background: 'var(--color-surface)', borderRadius: 'var(--radius-lg)', boxShadow: 'var(--elevation-raised)', maxWidth: 460 };
 
 export default function CheckboxPage() {
   const [tick, setTick] = useState(true);
+  const [done, setDone] = useState(false);
   const [remember, setRemember] = useState(false);
   const [follow, setFollow] = useState(true);
 
@@ -53,11 +54,13 @@ export default function CheckboxPage() {
       <h2 id="tick" style={h2}>The tick on its own</h2>
       <p style={note}>
         <code>Tick</code> is the box itself, drawn only: sm (20px) is the Checkbox&apos;s, md (24px) sits at the end of
-        a ChoiceCard with <code>multiple</code>, and lg (34px) makes a tick button of its own, such as ticking an exercise off in a session (give
-        the button <code>aria-pressed</code>).
+        a ChoiceCard with <code>multiple</code>, and lg (34px) is <code>TickButton</code>&apos;s: the tick as a button of its own, such as ticking an exercise off in a session. Give it the <code>label</code> a screen reader says; it says whether it&apos;s on with <code>aria-pressed</code>.
       </p>
       <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
         <Tick on={false} /> <Tick on /> <Tick on={false} size="md" /> <Tick on size="md" /> <Tick on={false} size="lg" /> <Tick on size="lg" />
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginTop: 12, width: 120 }}>
+        <TickButton on={done} onToggle={() => setDone(!done)} label="Mark Bench Press done" />
       </div>
 
       <h2 id="behaviour" style={h2}>Behaviour</h2>

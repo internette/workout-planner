@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
-import { vars, type AlphaStep } from '@moonshot/design-system/colors';
-import { Sparkle } from '@moonshot/design-system/icons';
+import { vars, type AlphaStep } from '../colors';
+import { Sparkle } from './Sparkle';
 
 // Three sparkles in the brand's periwinkle, teal and peach, each twinkling at its own pace so they never pulse
 // together. Where they sit: two near the top corners, one low on the left.
@@ -11,8 +11,8 @@ const TRIO: { at: CSSProperties; size: number; color: string; glow: AlphaStep; s
 ];
 
 /** The sparkles behind a moment worth marking: a week sealed, a workout saved. Put it in a `position: relative`
- * container with `overflow: hidden`. Decorative only. */
-export function Twinkles() {
+ * container with `overflow: hidden`. Decorative only; still under reduced motion (base.css). */
+export function SparkleField() {
   return (
     <>
       {TRIO.map((t) => (

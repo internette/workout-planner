@@ -10,8 +10,8 @@ import { Text } from '@moonshot/design-system/typography';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { SessionProgress } from '@/frontend/components/SessionProgress';
 import { ExerciseName } from '@/frontend/components/ExerciseName';
-import { SetPips } from '@/frontend/components/SetPips';
-import { Countdown } from '@/frontend/components/Countdown';
+import { Pips } from '@moonshot/design-system/status-dot';
+import { Countdown } from '@moonshot/design-system/countdown';
 import { endCue } from '@/frontend/features/live/cue';
 import styles from './hold.module.css';
 import logStyles from './setlog.module.css';
@@ -129,7 +129,7 @@ function NextSet({ now }: { now: NonNullable<PlannerVals['setNow']> }) {
         ) : null}
       </span>
       <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--space-2)', marginTop: 'var(--space-1)' }}>
-        <SetPips pips={now.pips} />
+        <Pips pips={now.pips} />
         <Text variant="body" tone="slate" style={{ fontVariantNumeric: 'tabular-nums' }}>
           {now.label}
           {log && !log.editing ? ' ·' : ''}

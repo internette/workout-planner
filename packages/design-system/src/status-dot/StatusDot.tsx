@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 
-/** Where a day or a session stands. */
+/** Where something stands: a day, a session. */
 export type DayStatus = 'done' | 'partly' | 'missed' | 'planned' | 'rest';
 
 export interface StatusDotProps {
@@ -18,6 +18,9 @@ const SIZES = {
   md: { dot: 8, partly: 8, missed: 9, rest: [14, 2] },
 };
 
+/** Where a day or a session stands, as a small mark: done is a filled dot, planned a ring, missed a hollow diamond,
+ * partly done a half-filled dot, and a rest day a short dash. Hidden from screen readers: say the status in words
+ * beside it or in the control's name. */
 export function StatusDot({ status, size = 'sm', selected = false }: StatusDotProps) {
   const s = SIZES[size];
   const ink = selected ? 'var(--color-surface)' : 'var(--color-slate)';
@@ -40,12 +43,23 @@ export function StatusDot({ status, size = 'sm', selected = false }: StatusDotPr
   return <span aria-hidden="true" style={{ flex: 'none', display: 'block', ...style }} />;
 }
 
-/** The key under the calendar: each status with its name, short enough for all five on a phone's line. (A day's own
- * name says it in full: "completed", "partly done, 1 of 2 exercises done".) */
-export const STATUS_NAMES: [DayStatus, string][] = [
-  ['planned', 'Planned'],
-  ['done', 'Done'],
-  ['partly', 'Partly'],
-  ['missed', 'Missed'],
-  ['rest', 'Rest'],
-];
+/** One dot per step, filled once done: the sets of an exercise. Hidden from screen readers: the words beside it say
+ * the same. */
+export function Pips({ pips }: { pips: boolean[] }) {
+  return (
+    <span aria-hidden="true" style={{ display: 'flex', gap: 'var(--space-1)', flex: 'none' }}>
+      {pips.map((on, i) => (
+        <span
+          key={i}
+          style={{
+            width: '8px',
+            height: '8px',
+            borderRadius: 'var(--radius-full)',
+            background: on ? 'var(--color-accent)' : 'none',
+            boxShadow: on ? 'none' : 'var(--ring-outline)',
+          }}
+        />
+      ))}
+    </span>
+  );
+}

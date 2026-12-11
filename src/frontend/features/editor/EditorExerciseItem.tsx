@@ -3,11 +3,10 @@ import { type ReactNode } from 'react';
 import { Button, Pressable } from '@moonshot/design-system/buttons';
 import { Chip } from '@moonshot/design-system/chip';
 import { Card } from '@moonshot/design-system/card';
-import { Checkbox } from '@moonshot/design-system/checkbox';
+import { Checkbox, TickButton } from '@moonshot/design-system/checkbox';
 import { Close } from '@moonshot/design-system/icons';
 import { Text } from '@moonshot/design-system/typography';
 import { AreaChoice } from '@/frontend/components/AreaChoice';
-import { DoneTick } from '@/frontend/components/DoneTick';
 import { SetsFields } from '@/frontend/components/SetsFields';
 import { WeightStepper } from '@/frontend/components/WeightStepper';
 import { IconPicker } from '@/frontend/components/IconPicker';
@@ -58,7 +57,7 @@ export function EditorExerciseItem({ exercise, handle }: { exercise: any; handle
           </span>
         ) : null}
         {exercise?.showTick ? (
-          <DoneTick done={!!exercise?.isDone} onToggle={exercise?.toggleDone} label={exercise?.doneAria ?? ''} />
+          <TickButton on={!!exercise?.isDone} onToggle={exercise?.toggleDone} label={exercise?.doneAria ?? ''} />
         ) : null}
       </div>
       {/* On a phone the name keeps the whole first line, and its sets and the stepper go on a second, lined up with

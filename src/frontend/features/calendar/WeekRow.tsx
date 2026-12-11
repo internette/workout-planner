@@ -3,7 +3,7 @@ import { Card } from '@moonshot/design-system/card';
 import { Text } from '@moonshot/design-system/typography';
 import { Button } from '@moonshot/design-system/buttons';
 import { Plus } from '@moonshot/design-system/icons';
-import { StatusDot } from '@/frontend/components/StatusDot';
+import { StatusDot } from '@moonshot/design-system/status-dot';
 import { SessionTags } from '@/frontend/components/SessionTags';
 
 /** A day in the Week view: its session, or a rest day. */

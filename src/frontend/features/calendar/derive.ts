@@ -4,7 +4,7 @@ import { longDay, mod12, monthPatch, newWorkoutPatch } from '@/frontend/shared/h
 import { iconSvg, typeIcon } from '@/frontend/shared/icons';
 import { programPlace } from '@/frontend/shared/programs';
 import type { EntriesCtx } from '../planner/store/types';
-import type { DayStatus } from '@/frontend/components/StatusDot';
+import type { DayStatus } from '@moonshot/design-system/status-dot';
 import type { Entry } from '@/frontend/data/plannerData';
 
 // The selected month, week and day, plus the week list and month grid.

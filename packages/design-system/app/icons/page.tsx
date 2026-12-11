@@ -1,5 +1,5 @@
 import * as glyphs from '../../src/icons/glyphs';
-import { Gem, MoodFace, RatingStar, Sparkle, SparkleTrail } from '../../src/icons';
+import { Gem, GemPip, MoodFace, RatingStar, Sparkle, SparkleField, SparkleTrail } from '../../src/icons';
 import { Mark } from '../../src/brand/Mark';
 import { colors } from '../../src/colors';
 import { DocPage } from '../docs';
@@ -70,6 +70,18 @@ export default function IconsPage() {
         </Tile>
         <Tile name="Sparkle trail">
           <SparkleTrail />
+        </Tile>
+        <Tile name="Gem pip">
+          <span style={{ display: 'flex', gap: 6 }}>
+            <GemPip fill="var(--gradient-gem)" />
+            <GemPip fill="var(--color-teal)" />
+            <GemPip fill="var(--color-periwinkle)" faded />
+          </span>
+        </Tile>
+        <Tile name="Sparkle field">
+          <span style={{ position: 'relative', display: 'block', width: 120, height: 90, overflow: 'hidden' }}>
+            <SparkleField />
+          </span>
         </Tile>
         <Tile name="Mark, animated">
           <Mark size={32} animate />

@@ -1,8 +1,8 @@
 import { Card } from '@moonshot/design-system/card';
+import { GemPip } from '@moonshot/design-system/icons';
 import { ProgressBar } from '@moonshot/design-system/progress-bar';
 import { SectionLabel, Text } from '@moonshot/design-system/typography';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
-import { RankGem } from '@/frontend/components/RankGem';
 
 /** Profile: quests cleared, all time. */
 export function QuestsClearedCard({ v }: { v: PlannerVals }) {
@@ -24,7 +24,7 @@ export function QuestsClearedCard({ v }: { v: PlannerVals }) {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)', marginTop: 'var(--space-4)' }}>
         {(v.questStats ?? []).map((q, i) => (
           <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', padding: 'var(--space-2) 0', borderBottom: q?.last ? undefined : '1px solid var(--color-line)' }}>
-            <RankGem fill={q?.color} />
+            <GemPip fill={q?.color} />
             <Text variant="strong" tone="ink" style={{ flex: '1', minWidth: '0' }}>
               {q?.name}
             </Text>

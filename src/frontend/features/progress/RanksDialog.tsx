@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
+import { GemPip } from '@moonshot/design-system/icons';
 import { Dialog } from '@moonshot/design-system/dialog';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
-import { RankGem } from '@/frontend/components/RankGem';
 
 /** The rank ladder, opened from the rank badge. */
 export function RanksDialog({ v }: { v: PlannerVals }) {
@@ -34,7 +34,7 @@ export function RanksDialog({ v }: { v: PlannerVals }) {
               ...(r?.cur ? r.pill : r?.reached ? { background: 'var(--color-canvas)', color: 'var(--color-slate)' } : { background: 'none', color: 'var(--color-muted)' }),
             }}
           >
-            <RankGem fill={r?.gemFill} faded={!!r?.gemFaded} />
+            <GemPip fill={r?.gemFill} faded={!!r?.gemFaded} />
             <span style={{ flex: 1, minWidth: 0, fontSize: 'var(--text-base)', fontWeight: r?.cur ? 'var(--font-weight-bold)' : 'var(--font-weight-medium)' }}>{r?.label}</span>
             {/* Full strength: faded to 80% it fell under 4.5:1 on both the white and the pink rows. */}
             <span style={{ flex: 'none', fontFamily: 'var(--font-heading)', fontSize: 'var(--text-sm)', fontWeight: 'var(--font-weight-semibold)' }}>{r?.req}</span>

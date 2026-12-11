@@ -7,7 +7,7 @@ import { MOOD_COLORS, MOODS } from '@moonshot/design-system/icons';
 import { iconSvg } from '@/frontend/shared/icons';
 import { splitSide } from '@/frontend/shared/sides';
 import { exerciseIdByName as exerciseIdOf } from '@/frontend/features/spellbook/exerciseId';
-import type { DayStatus } from '@/frontend/components/StatusDot';
+import type { DayStatus } from '@moonshot/design-system/status-dot';
 
 // Progress and profile: streaks, weekly chart, records, XP and the rank ladder.
 export function progressVals(ctx: Ctx) {
