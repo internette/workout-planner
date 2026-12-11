@@ -81,7 +81,7 @@ export function StartDialog({ v }: { v: PlannerVals }) {
             </ChoiceGroup>
           </div>
         ) : null}
-        <Card pad="sm" style={{ background: 'var(--color-canvas)', boxShadow: 'none' }}>
+        <Card pad="sm" variant="inset">
           <Text variant="body" weight="semibold" as="p" style={{ margin: 0 }}>
             {s.summary}
           </Text>
@@ -128,7 +128,7 @@ function MoveDialog({ v }: { v: PlannerVals }) {
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)', marginTop: 'var(--space-4)' }}>
         <TextField label="Starts" type="date" value={m.date} onChange={m.setDate} />
-        <Card pad="sm" style={{ background: 'var(--color-canvas)', boxShadow: 'none' }}>
+        <Card pad="sm" variant="inset">
           <Text variant="body" weight="semibold" as="p" style={{ margin: 0 }}>
             {m.summary}
           </Text>

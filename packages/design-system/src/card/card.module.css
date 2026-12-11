@@ -9,6 +9,11 @@
 .raised { border-radius: var(--radius-lg); box-shadow: var(--elevation-raised); }
 .overlay { border-radius: var(--radius-xl); box-shadow: var(--elevation-overlay); }
 
+/* Fills other than white. Flat: they sit in or on something rather than above it. */
+.inset { background: var(--color-canvas); box-shadow: none; }
+.tint { background: var(--color-accent-tint); box-shadow: none; }
+.gem { background: var(--gradient-gem-tint); box-shadow: none; }
+
 .pad-xs { padding: var(--space-4); }
 .pad-sm { padding: var(--space-5); }
 .pad-md { padding: var(--space-6); }

@@ -195,7 +195,7 @@ export function Setup({ s }: { s: S | null }) {
         <WeekdayToggles label="Training days" days={s.days} onToggle={s.toggleDay} />
         <Label>About how long</Label>
         <ChoiceChips label="About how long" surface="page" options={s.minuteOptions} value={s.minutes} onChange={s.setMinutes} />
-        <Card pad="sm" style={{ marginTop: 'var(--space-6)', background: 'var(--gradient-gem-tint)', boxShadow: 'none' }}>
+        <Card pad="sm" variant="gem" style={{ marginTop: 'var(--space-6)' }}>
           <Text variant="body" tone="slate" as="p" style={{ margin: 0 }}>
             {s.rhythm}
           </Text>

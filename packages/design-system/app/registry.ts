@@ -175,10 +175,11 @@ export const sections: Section[] = [
     slug: 'card',
     title: 'Card',
     category: 'components',
-    description: 'White surfaces, raised or floating, with steps of padding.',
+    description: 'Surfaces, raised or floating, white or in a quiet fill, with steps of padding.',
     anchors: [
       { id: 'padding', title: 'Padding' },
       { id: 'elevation', title: 'Elevation' },
+      { id: 'variants', title: 'Variants' },
       { id: 'clickable', title: 'Clickable' },
       { id: 'as-a-list', title: 'As a list' },
       { id: 'as-a-section', title: 'As a section' },
