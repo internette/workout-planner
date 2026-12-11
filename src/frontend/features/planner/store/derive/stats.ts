@@ -7,6 +7,7 @@ import { bossStage } from '@/frontend/features/boss/derive';
 import { achievementStage } from '@/frontend/features/achievements/derive';
 import { coveredDays, usesByDay } from '@/frontend/features/moonwalk/effects';
 import { heaviest, planSet } from '@/frontend/features/session/setLog';
+import { currentStreak, longestStreak } from '@/frontend/features/streak/count';
 
 // Streaks, weekly buckets, XP and rank, records and quest counts, derived from every entry.
 /** One session in a week of the Progress chart. */
@@ -86,22 +87,9 @@ export function statsStage(ctx: CalendarCtx) {
   const todayN = Math.round(Date.UTC(Y, TODAY_M, TODAY_D) / 864e5);
   const weekStartN = todayN - todayDate.getDay();
   const shieldUsedOn = [...shieldedDays].find((n) => n >= weekStartN && n < todayN) ?? null;
-  let streak = 0;
-  for (let i = streakDays.length - 1; i >= 0; i--) {
-    const { k, at } = streakDays[i];
-    if (at === TK || isCovered(k)) continue;
-    if (dayComplete[k]) streak++;
-    else break;
-  }
-  let longest = 0,
-    run = 0;
-  streakDays.forEach(({ k }) => {
-    if (isCovered(k)) return;
-    if (dayComplete[k]) {
-      run++;
-      longest = Math.max(longest, run);
-    } else run = 0;
-  });
+  const counted = streakDays.map(({ k, at }) => ({ complete: !!dayComplete[k], covered: isCovered(k), today: at === TK }));
+  const streak = currentStreak(counted);
+  const longest = longestStreak(counted);
   // "This week" is one thing everywhere: the Sunday-to-Saturday week today is in. The chart shows the last few of
   // those real weeks, this one last.
   const WEEKS = 8;
