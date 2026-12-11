@@ -10,7 +10,7 @@ export function SaveErrorBanner({ v }: { v: PlannerVals }) {
       tone="danger"
       role="alert"
       action={
-        <Button type="danger" ghost size="xs" onClick={v.dismissError}>
+        <Button tone="danger" variant="ghost" size="xs" onClick={v.dismissError}>
           Dismiss
         </Button>
       }

@@ -111,11 +111,11 @@ export function SessionScreen({ v }: { v: PlannerVals }) {
                   </Text>
                   <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 'var(--space-2)' }}>
                     {v.makeProgram ? (
-                      <Button type="secondary" size="sm" onClick={v.makeProgram} style={{ whiteSpace: 'nowrap' }}>
+                      <Button tone="secondary" size="sm" onClick={v.makeProgram} style={{ whiteSpace: 'nowrap' }}>
                         Make this a program
                       </Button>
                     ) : null}
-                    <Button type="danger" size="sm" onClick={v.endSeries}>
+                    <Button tone="danger" size="sm" onClick={v.endSeries}>
                       End series
                     </Button>
                   </div>
@@ -147,7 +147,7 @@ export function SessionScreen({ v }: { v: PlannerVals }) {
       <FinishDialog v={v} />
       <SwapSheet v={v} />
       <BackBar label={v.backLabel} onBack={v.backToDay}>
-        <Button type="secondary" size="sm" onClick={v.goEdit} style={{ whiteSpace: 'nowrap' }}>
+        <Button tone="secondary" size="sm" onClick={v.goEdit} style={{ whiteSpace: 'nowrap' }}>
           <Pencil color="var(--color-accent-deep)" size={16} />
           Edit
         </Button>
@@ -187,15 +187,15 @@ export function SessionScreen({ v }: { v: PlannerVals }) {
           {v.isMissed ? (
             // Done after all, just not logged: "I did it" logs it as planned. Doing it today instead is the other choice.
             <div style={{ flex: '1 1 100%', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-              <Button type="primary" size="lg" fullWidth onClick={v.didIt}>
+              <Button tone="primary" size="lg" fullWidth onClick={v.didIt}>
                 I did it
               </Button>
-              <Button type="secondary" size="md" fullWidth onClick={v.doItToday}>
+              <Button tone="secondary" size="md" fullWidth onClick={v.doItToday}>
                 Do it today instead
               </Button>
             </div>
           ) : (
-            <Button type="primary" size="md" onClick={v.doItToday}>
+            <Button tone="primary" size="md" onClick={v.doItToday}>
               Do it today
             </Button>
           )}
@@ -214,10 +214,10 @@ export function SessionScreen({ v }: { v: PlannerVals }) {
           title={v.moveDay.title}
           actions={
             <>
-              <Button type="neutral" ghost size="md" onClick={v.moveDay.cancel}>
+              <Button tone="neutral" variant="ghost" size="md" onClick={v.moveDay.cancel}>
                 Cancel
               </Button>
-              <Button type="primary" size="md" onClick={v.moveDay.save} disabled={!v.moveDay.canSave}>
+              <Button tone="primary" size="md" onClick={v.moveDay.save} disabled={!v.moveDay.canSave}>
                 Move it
               </Button>
             </>
@@ -239,7 +239,7 @@ export function SessionScreen({ v }: { v: PlannerVals }) {
           tone="success"
           action={
             <span style={{ display: 'flex', gap: 'var(--space-1)' }}>
-              <Button type="secondary" ghost size="sm" onClick={v.undoTick}>
+              <Button tone="secondary" variant="ghost" size="sm" onClick={v.undoTick}>
                 Undo
               </Button>
               <IconButton label="Dismiss" size="md" onClick={v.dismissTickUndo}>
@@ -265,7 +265,7 @@ export function SessionScreen({ v }: { v: PlannerVals }) {
       {/* Edit is in the top bar; down here, only writing about it. */}
       {!v.isFuture && v.showCta && !v.writeInCard ? (
         <FormActions>
-          <Button type="primary" size="lg" onClick={v.goDiary}>
+          <Button tone="primary" size="lg" onClick={v.goDiary}>
             {v.ctaLabel}
           </Button>
         </FormActions>

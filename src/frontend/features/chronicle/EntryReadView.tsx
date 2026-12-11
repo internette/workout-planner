@@ -27,7 +27,7 @@ export function EntryReadView({ v }: { v: PlannerVals }) {
         <Text variant="title" as="h1" style={{ margin: '0' }}>
           {v.eName}
         </Text>
-        <Button type="secondary" ghost size="xs" onClick={v.goDetail} style={{ alignSelf: 'center' }}>
+        <Button tone="secondary" variant="ghost" size="xs" onClick={v.goDetail} style={{ alignSelf: 'center' }}>
           View workout
           <ChevronRight color="var(--color-accent-deep)" strokeWidth={2.2} size={15} />
         </Button>

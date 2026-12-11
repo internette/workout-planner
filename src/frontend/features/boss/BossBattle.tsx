@@ -69,7 +69,7 @@ function BossPanel({ v, show, onClose }: { v: PlannerVals; show: 'appear' | 'won
             </div>
           </div>
           <div className={styles.action}>
-            <Button type="primary" size="lg" glow fullWidth onClick={onClose}>
+            <Button tone="primary" size="lg" glow fullWidth onClick={onClose}>
               Begin the battle
             </Button>
           </div>
@@ -123,7 +123,7 @@ function BossPanel({ v, show, onClose }: { v: PlannerVals; show: 'appear' | 'won
           ) : null}
           <p className={styles.sub}>{w.next}</p>
           <div className={styles.action}>
-            <Button type="primary" size="lg" glow fullWidth onClick={onClose}>
+            <Button tone="primary" size="lg" glow fullWidth onClick={onClose}>
               Continue
             </Button>
           </div>

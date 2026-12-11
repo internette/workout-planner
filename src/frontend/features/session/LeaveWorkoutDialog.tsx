@@ -22,10 +22,10 @@ export function LeaveWorkoutDialog({ v }: { v: PlannerVals }) {
       description="The timer can keep counting while you're elsewhere, or wait for you. Either way, pick up from the day card."
       actions={
         <>
-          <Button type="neutral" ghost size="md" onClick={answer('pause', v.confirmPause)}>
+          <Button tone="neutral" variant="ghost" size="md" onClick={answer('pause', v.confirmPause)}>
             Pause timer
           </Button>
-          <Button type="primary" size="md" onClick={answer('run', v.leaveRunning)}>
+          <Button tone="primary" size="md" onClick={answer('run', v.leaveRunning)}>
             Keep it running
           </Button>
         </>

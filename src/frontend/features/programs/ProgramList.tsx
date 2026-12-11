@@ -55,10 +55,10 @@ export function ProgramList({ v }: { v: PlannerVals }) {
             {v.scanCard.body}
           </Text>
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--space-2)', marginTop: 'var(--space-4)' }}>
-            <Button type="primary" size="md" onClick={v.scanCard.go}>
+            <Button tone="primary" size="md" onClick={v.scanCard.go}>
               Turn into a program
             </Button>
-            <Button type="neutral" ghost size="md" onClick={v.scanCard.notNow}>
+            <Button tone="neutral" variant="ghost" size="md" onClick={v.scanCard.notNow}>
               Not now
             </Button>
           </div>

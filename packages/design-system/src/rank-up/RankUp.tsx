@@ -99,7 +99,7 @@ function RankUpPanel({ name, step, next, gem, onClose }: RankUpProps) {
           {step} · On to {next}.
         </p>
         <div className={styles.action}>
-          <Button type="primary" size="lg" glow onClick={onClose}>
+          <Button tone="primary" size="lg" glow onClick={onClose}>
             Continue
           </Button>
         </div>

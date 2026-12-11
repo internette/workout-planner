@@ -21,7 +21,7 @@ export function WeekRow({ row }: { row: any }) {
             {row?.days > 1 ? 'Rest days' : 'Rest day'}
           </Text>
           {row?.add ? (
-            <Button type="secondary" ghost size="sm" onClick={row.add} aria-label={row.addAria} style={{ flex: 'none', marginRight: 'calc(-1 * var(--space-3))' }}>
+            <Button tone="secondary" variant="ghost" size="sm" onClick={row.add} aria-label={row.addAria} style={{ flex: 'none', marginRight: 'calc(-1 * var(--space-3))' }}>
               <Plus color="var(--color-accent-deep)" size={15} />
               Add
             </Button>

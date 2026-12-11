@@ -15,11 +15,11 @@ export function PouchDialog({ v }: { v: PlannerVals | null }) {
       description={v.pouchNote}
       actions={
         <>
-          <Button type="neutral" ghost size="md" onClick={v.closePouch}>
+          <Button tone="neutral" variant="ghost" size="md" onClick={v.closePouch}>
             Done
           </Button>
           {v.pouchFinds.length ? (
-            <Button type="primary" size="md" onClick={v.pouchToStarbook}>
+            <Button tone="primary" size="md" onClick={v.pouchToStarbook}>
               See in Starbook
             </Button>
           ) : null}

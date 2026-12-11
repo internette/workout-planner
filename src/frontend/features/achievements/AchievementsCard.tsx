@@ -54,7 +54,7 @@ export function AchievementsCard({ v }: { v: PlannerVals }) {
             Finish a workout to start earning them.
           </Text>
         )}
-        <Button type="secondary" size="md" onClick={v.goAchievements}>
+        <Button tone="secondary" size="md" onClick={v.goAchievements}>
           See all
         </Button>
       </div>

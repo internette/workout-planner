@@ -19,7 +19,7 @@ export function NotInSpellbook({ v }: { v: PlannerVals }) {
           ? 'This workout has been deleted, or the link is to someone else’s Spellbook.'
           : 'This exercise has been deleted, or the link is to someone else’s Spellbook.'}
       </Text>
-      <Button type="primary" size="md" onClick={v.goArsenal} style={{ marginTop: 'var(--space-5)' }}>
+      <Button tone="primary" size="md" onClick={v.goArsenal} style={{ marginTop: 'var(--space-5)' }}>
         Go to your Spellbook
       </Button>
     </div>

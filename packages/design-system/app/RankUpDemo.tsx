@@ -42,7 +42,7 @@ export function RankUpDemo() {
           <ChevronRight color="var(--color-muted)" size={16} />
         </IconButton>
       </div>
-      <Button type="primary" size="md" fullWidth onClick={() => setOpen(true)} style={{ marginTop: 10 }}>
+      <Button tone="primary" size="md" fullWidth onClick={() => setOpen(true)} style={{ marginTop: 10 }}>
         Play
       </Button>
       <RankUp open={open} name={rank.name} step={rank.step} next={rank.next} gem={rank.gem} onClose={() => setOpen(false)} />

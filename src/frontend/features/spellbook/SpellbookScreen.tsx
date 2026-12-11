@@ -24,7 +24,7 @@ export function SpellbookScreen({ v }: { v: PlannerVals }) {
         intro={v.arsenalIntro}
         action={
           <Button
-            type="primary"
+            tone="primary"
             size="sm"
             onClick={v.showArsenalPrograms ? v.newProgram : v.showArsenalWorkouts ? v.goNewWorkoutFromArsenal : v.openArsenalAdd}
             aria-label={v.arsenalNewName}
@@ -59,7 +59,7 @@ export function SpellbookScreen({ v }: { v: PlannerVals }) {
             <Text variant="body" tone="ink" style={{ flex: '1 1 200px', minWidth: '0' }}>
               Adding to <strong>{v.arsenalPickTitle}</strong>
             </Text>
-            <Button type="secondary" size="sm" onClick={v.backToPickedWorkout}>
+            <Button tone="secondary" size="sm" onClick={v.backToPickedWorkout}>
               <ChevronLeft color="var(--color-accent-deep)" strokeWidth={2.2} size={14} />
               Back to workout
             </Button>

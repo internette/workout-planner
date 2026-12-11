@@ -71,7 +71,7 @@ export function MonthPicker({ v }: { v: PlannerVals }) {
               borderTop: '1px solid var(--color-line)',
             }}
           >
-            <Button type="secondary" ghost size="sm" onClick={v.goToday}>
+            <Button tone="secondary" variant="ghost" size="sm" onClick={v.goToday}>
               Go to today
             </Button>
           </div>

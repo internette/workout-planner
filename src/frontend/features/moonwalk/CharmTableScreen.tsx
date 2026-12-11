@@ -47,7 +47,7 @@ export function CharmTableScreen({ v }: { v: PlannerVals }) {
                     {c.what} · {c.cost}
                   </Text>
                 </span>
-                <Button type="secondary" size="sm" onClick={c.pick}>
+                <Button tone="secondary" size="sm" onClick={c.pick}>
                   Pick
                 </Button>
               </li>
@@ -91,7 +91,7 @@ export function CharmTableScreen({ v }: { v: PlannerVals }) {
                   ) : null}
                 </span>
                 {c.known ? (
-                  <Button type={c.canCraft ? 'primary' : 'secondary'} size="sm" onClick={c.craft}
+                  <Button tone={c.canCraft ? 'primary' : 'secondary'} size="sm" onClick={c.craft}
                     aria-disabled={!c.canCraft || c.busy || undefined}
                     aria-label={'Craft ' + c.name}
                     aria-describedby={'craft-' + c.key}

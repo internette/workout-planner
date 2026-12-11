@@ -22,7 +22,7 @@ export function SignedOutDialog({ open, onClose, unsaved }: { open: boolean; onC
         (unsaved ? ' Changes you haven’t saved on this screen will be lost, so copy anything you need first.' : '')
       }
       actions={
-        <Button type="neutral" ghost size="md" onClick={onClose}>
+        <Button tone="neutral" variant="ghost" size="md" onClick={onClose}>
           Not now
         </Button>
       }

@@ -99,7 +99,7 @@ function Found({ v }: { v: PlannerVals }) {
           </Card>
         ) : null}
       </div>
-      <Button type="primary" size="lg" fullWidth onClick={s.next} disabled={!s.canNext} style={{ marginTop: 'var(--space-5)' }}>
+      <Button tone="primary" size="lg" fullWidth onClick={s.next} disabled={!s.canNext} style={{ marginTop: 'var(--space-5)' }}>
         Next
       </Button>
     </div>
@@ -139,7 +139,7 @@ function Naming({ v }: { v: PlannerVals }) {
           End the weekly series
         </Checkbox>
       </div>
-      <Button type="primary" size="lg" fullWidth onClick={n.make} disabled={!n.canMake || n.busy} style={{ marginTop: 'var(--space-6)' }}>
+      <Button tone="primary" size="lg" fullWidth onClick={n.make} disabled={!n.canMake || n.busy} style={{ marginTop: 'var(--space-6)' }}>
         {n.busy ? 'Making it…' : 'Make program'}
       </Button>
     </div>
@@ -158,7 +158,7 @@ function Nothing({ v }: { v: PlannerVals }) {
         title={n.title}
         description={n.body}
         actions={
-          <Button type="secondary" size="md" onClick={n.saveWeek}>
+          <Button tone="secondary" size="md" onClick={n.saveWeek}>
             Save a week as a program
           </Button>
         }

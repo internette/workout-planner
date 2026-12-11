@@ -13,10 +13,10 @@ export function ConfirmDialog({ v }: { v: PlannerVals }) {
       description={v.confirmBody}
       actions={
         <>
-          <Button type="neutral" ghost size="md" onClick={v.confirmCancel}>
+          <Button tone="neutral" variant="ghost" size="md" onClick={v.confirmCancel}>
             {v.confirmCancelLabel}
           </Button>
-          <Button type={v.confirmSafe ? 'primary' : 'danger'} size="md" onClick={v.confirmRun}>
+          <Button tone={v.confirmSafe ? 'primary' : 'danger'} size="md" onClick={v.confirmRun}>
             {v.confirmLabel}
           </Button>
         </>

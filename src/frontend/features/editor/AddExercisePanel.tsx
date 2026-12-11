@@ -58,12 +58,12 @@ export function AddExercisePanel({ v }: { v: PlannerVals }) {
                   <Text variant="body" tone="muted">
                     {v.libraryFilterNote}
                   </Text>
-                  <Button type="secondary" ghost size="xs" onClick={v.libraryShowAll}>
+                  <Button tone="secondary" variant="ghost" size="xs" onClick={v.libraryShowAll}>
                     Show all
                   </Button>
                 </>
               ) : (
-                <Button type="secondary" ghost size="xs" onClick={v.libraryNarrow}>
+                <Button tone="secondary" variant="ghost" size="xs" onClick={v.libraryNarrow}>
                   {v.libraryNarrowLabel}
                 </Button>
               )}
@@ -126,7 +126,7 @@ export function AddExercisePanel({ v }: { v: PlannerVals }) {
             </Text>
           ) : null}
           {v.createFromSearch ? (
-            <Button type="secondary" size="md" onClick={v.createFromSearch.go} style={{ alignSelf: 'flex-start', marginTop: 'var(--space-1)' }}>
+            <Button tone="secondary" size="md" onClick={v.createFromSearch.go} style={{ alignSelf: 'flex-start', marginTop: 'var(--space-1)' }}>
               <Plus color="var(--color-accent-deep)" strokeWidth={2.4} size={16} />
               {v.createFromSearch.label}
             </Button>
@@ -137,8 +137,8 @@ export function AddExercisePanel({ v }: { v: PlannerVals }) {
             </Text>
           ) : null}
           <Button
-            type="secondary"
-            ghost
+            tone="secondary"
+            variant="ghost"
             size="sm"
             onClick={v.browseArsenal}
             style={{ marginTop: 'var(--space-1)' }}
@@ -189,12 +189,12 @@ export function AddExercisePanel({ v }: { v: PlannerVals }) {
             {v.draftHint}
           </Text>
         ) : null}
-        <Button type="neutral" ghost size="lg" onClick={v.closeAdd}>
+        <Button tone="neutral" variant="ghost" size="lg" onClick={v.closeAdd}>
           Close
         </Button>
         {v.addNew ? (
           <Button
-            type="primary"
+            tone="primary"
             size="lg"
             disabled={v.commitDisabled}
             onClick={v.commitNew}

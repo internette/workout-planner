@@ -31,7 +31,7 @@ export function InstallSetting() {
               : 'Install it to open it like an app: full screen, no browser bar, one tap away.'}
           </Text>
         </div>
-        <Button type="secondary" size="sm" onClick={() => void openInstallDialog()}>
+        <Button tone="secondary" size="sm" onClick={() => void openInstallDialog()}>
           {removed ? 'Add it back' : 'Install'}
         </Button>
       </div>

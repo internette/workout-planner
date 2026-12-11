@@ -123,7 +123,7 @@ export function SummonPlan({ onAdd, adding }: { onAdd: (draft: PlanDraft) => Pro
               {waiting.title} · {countLabel(waiting.plan.workouts.length)}
             </Text>
           </div>
-          <Button type="primary" size="sm" onClick={() => setDraft(waiting)}>
+          <Button tone="primary" size="sm" onClick={() => setDraft(waiting)}>
             Look it over
           </Button>
         </Card>
@@ -146,13 +146,13 @@ export function SummonPlan({ onAdd, adding }: { onAdd: (draft: PlanDraft) => Pro
           }
           actions={
             <>
-              <Button type="neutral" ghost size="sm" onClick={() => discard(draft)}>
+              <Button tone="neutral" variant="ghost" size="sm" onClick={() => discard(draft)}>
                 Let it fade
               </Button>
-              <Button type="secondary" size="sm" onClick={() => askForChanges(draft)}>
+              <Button tone="secondary" size="sm" onClick={() => askForChanges(draft)}>
                 Ask {ASSISTANTS[changeWith(draft)].name} for changes
               </Button>
-              <Button type="primary" size="sm" onClick={() => add(draft)} aria-disabled={adding || undefined}>
+              <Button tone="primary" size="sm" onClick={() => add(draft)} aria-disabled={adding || undefined}>
                 Add {countLabel(draft.plan.workouts.length)}
               </Button>
             </>

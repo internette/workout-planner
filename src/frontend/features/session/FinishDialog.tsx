@@ -25,14 +25,14 @@ export function FinishDialog({ v }: { v: PlannerVals }) {
       actions={
         <>
           {v.canUnfinish ? (
-            <Button type="neutral" ghost size="md" onClick={v.unfinish} style={{ marginRight: 'auto' }}>
+            <Button tone="neutral" variant="ghost" size="md" onClick={v.unfinish} style={{ marginRight: 'auto' }}>
               Mark not done
             </Button>
           ) : null}
-          <Button type="neutral" ghost size="md" onClick={v.cancelFinish}>
+          <Button tone="neutral" variant="ghost" size="md" onClick={v.cancelFinish}>
             {v.finishCancelLabel}
           </Button>
-          <Button type="primary" size={sheet ? 'lg' : 'md'} onClick={v.saveFinish} disabled={!v.canSaveFinish}>
+          <Button tone="primary" size={sheet ? 'lg' : 'md'} onClick={v.saveFinish} disabled={!v.canSaveFinish}>
             {v.finishSaveLabel}
           </Button>
         </>
@@ -108,7 +108,7 @@ export function FinishDialog({ v }: { v: PlannerVals }) {
           <Text variant="body" tone="slate">
             {v.finishTimeLine}
           </Text>
-          <Button type="secondary" ghost size="sm" onClick={v.openFinishTime} aria-label={'Change the time. ' + v.finishTimeLine} style={{ marginRight: 'calc(-1 * var(--space-3))' }}>
+          <Button tone="secondary" variant="ghost" size="sm" onClick={v.openFinishTime} aria-label={'Change the time. ' + v.finishTimeLine} style={{ marginRight: 'calc(-1 * var(--space-3))' }}>
             Change
           </Button>
         </div>

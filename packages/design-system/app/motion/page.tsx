@@ -19,9 +19,9 @@ export default function MotionPage() {
         reduced motion (see <code>planner.css</code>).
       </p>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-4)', marginTop: 16 }}>
-        <Button type="neutral" ghost size="md">Neutral ghost</Button>
-        <Button type="danger" ghost size="md">Danger ghost</Button>
-        <Button type="primary" size="md">Primary</Button>
+        <Button tone="neutral" variant="ghost" size="md">Neutral ghost</Button>
+        <Button tone="danger" variant="ghost" size="md">Danger ghost</Button>
+        <Button tone="primary" size="md">Primary</Button>
       </div>
 
       <h2 id="durations" style={h2}>Durations</h2>

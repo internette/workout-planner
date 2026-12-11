@@ -12,10 +12,10 @@ export function RestartDialog({ v }: { v: PlannerVals }) {
       description={v.restartPromptBody}
       actions={
         <>
-          <Button type="neutral" ghost size="md" onClick={v.cancelRestart}>
+          <Button tone="neutral" variant="ghost" size="md" onClick={v.cancelRestart}>
             Keep going
           </Button>
-          <Button type="danger" size="md" onClick={v.confirmRestart}>
+          <Button tone="danger" size="md" onClick={v.confirmRestart}>
             Start over
           </Button>
         </>

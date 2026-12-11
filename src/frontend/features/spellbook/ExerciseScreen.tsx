@@ -17,17 +17,17 @@ export function ExerciseScreen({ v }: { v: PlannerVals }) {
     <div>
       <BackBar label={v.backLabel} onBack={v.goBack}>
         {v.exercise.builtin ? (
-          <Button type="secondary" size="sm" onClick={v.exercise.copy} style={{ whiteSpace: 'nowrap' }}>
+          <Button tone="secondary" size="sm" onClick={v.exercise.copy} style={{ whiteSpace: 'nowrap' }}>
             <Copy color="var(--color-accent-deep)" size={16} />
             Copy
           </Button>
         ) : (
-          <Button type="secondary" size="sm" onClick={v.exercise.edit} style={{ whiteSpace: 'nowrap' }}>
+          <Button tone="secondary" size="sm" onClick={v.exercise.edit} style={{ whiteSpace: 'nowrap' }}>
             <Pencil color="var(--color-accent-deep)" size={16} />
             Edit
           </Button>
         )}
-        <Button type="primary" size="sm" onClick={v.exercise.add} style={{ whiteSpace: 'nowrap' }}>
+        <Button tone="primary" size="sm" onClick={v.exercise.add} style={{ whiteSpace: 'nowrap' }}>
           <Plus color="var(--color-surface)" size={16} />
           Add
         </Button>
@@ -163,7 +163,7 @@ function HistoryCard({ h }: { h: History }) {
         ))}
       </div>
       {h.more ? (
-        <Button type="secondary" ghost size="sm" onClick={h.more.toggle} style={{ marginLeft: 'calc(-1 * var(--space-3))' }}>
+        <Button tone="secondary" variant="ghost" size="sm" onClick={h.more.toggle} style={{ marginLeft: 'calc(-1 * var(--space-3))' }}>
           {h.more.label}
         </Button>
       ) : null}

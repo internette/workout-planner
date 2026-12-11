@@ -63,10 +63,10 @@ export function ProgramRunScreen({ v }: { v: PlannerVals }) {
         <BlockBar blocks={p.bar} />
       </div>
       <div style={{ display: 'flex', gap: 'var(--space-2)', marginTop: 'var(--space-5)' }}>
-        <Button type="primary" size="lg" onClick={p.add} disabled={p.adding} style={{ flex: '1 1 0', minWidth: 0, whiteSpace: 'nowrap' }}>
+        <Button tone="primary" size="lg" onClick={p.add} disabled={p.adding} style={{ flex: '1 1 0', minWidth: 0, whiteSpace: 'nowrap' }}>
           {p.adding ? 'Adding…' : 'Add to my programs'}
         </Button>
-        <Button type="secondary" size="lg" onClick={p.share} style={{ flex: 'none' }}>
+        <Button tone="secondary" size="lg" onClick={p.share} style={{ flex: 'none' }}>
           Share
         </Button>
       </div>

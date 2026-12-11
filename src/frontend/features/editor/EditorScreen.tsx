@@ -56,7 +56,7 @@ export function EditorScreen({ v }: { v: PlannerVals }) {
         ) : null}
       </ChipGroup>
       {v.canUseSaved ? (
-        <Button type="secondary" size="md" onClick={v.useSaved} style={{ marginTop: 'var(--space-3)' }}>
+        <Button tone="secondary" size="md" onClick={v.useSaved} style={{ marginTop: 'var(--space-3)' }}>
           {v.useSavedLabel}
         </Button>
       ) : null}
@@ -193,7 +193,7 @@ export function EditorScreen({ v }: { v: PlannerVals }) {
           tone="success"
           action={
             <span style={{ display: 'flex', gap: 'var(--space-1)' }}>
-              <Button type="secondary" ghost size="sm" onClick={v.undoRemove}>
+              <Button tone="secondary" variant="ghost" size="sm" onClick={v.undoRemove}>
                 Undo
               </Button>
               <IconButton label="Dismiss" size="md" onClick={v.dismissUndo}>
@@ -208,7 +208,7 @@ export function EditorScreen({ v }: { v: PlannerVals }) {
       ) : null}
       {v.isLift ? (
         <Button
-          type="dashed"
+          variant="dashed"
           size="lg"
           fullWidth
           onClick={v.openAdd}
@@ -241,17 +241,17 @@ export function EditorScreen({ v }: { v: PlannerVals }) {
           </Text>
         ) : null}
         {/* Cancel and save side by side; Delete apart, under them, so it isn't next to the button you mean. */}
-        <Button type="neutral" ghost size="lg" onClick={v.footerSecondary} style={{ flex: 'none' }}>
+        <Button tone="neutral" variant="ghost" size="lg" onClick={v.footerSecondary} style={{ flex: 'none' }}>
           Cancel
         </Button>
-        <Button type="primary" size="lg" onClick={v.saveWorkout}
+        <Button tone="primary" size="lg" onClick={v.saveWorkout}
           aria-disabled={!!v.saveBlocked || undefined}
           aria-describedby={v.saveHint ? 'workout-save-hint' : undefined}
           style={{ flex: '1 1 auto' }}>
           {v.eSaveLabel}
         </Button>
         {v.canDeleteSession ? (
-          <Button type="danger" ghost size="md" onClick={v.deleteSession} style={{ flex: '1 1 100%', marginTop: 'var(--space-4)' }}>
+          <Button tone="danger" variant="ghost" size="md" onClick={v.deleteSession} style={{ flex: '1 1 100%', marginTop: 'var(--space-4)' }}>
             Delete this session
           </Button>
         ) : null}

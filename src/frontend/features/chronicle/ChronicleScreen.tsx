@@ -35,7 +35,7 @@ export function ChronicleScreen({ v }: { v: PlannerVals }) {
         title="Chronicle"
         count={v.diaryCount}
         action={
-          <Button type="primary" size="sm" onClick={v.openNewEntry}>
+          <Button tone="primary" size="sm" onClick={v.openNewEntry}>
             New entry
           </Button>
         }
@@ -50,7 +50,7 @@ export function ChronicleScreen({ v }: { v: PlannerVals }) {
           title="Your story starts here"
           description="After a session, write how it went: how it felt, how hard it was, what to remember. Your moods gather on your Profile."
           actions={
-            <Button type="primary" size="lg" glow onClick={v.openNewEntry}>
+            <Button tone="primary" size="lg" glow onClick={v.openNewEntry}>
               Write your first entry
             </Button>
           }

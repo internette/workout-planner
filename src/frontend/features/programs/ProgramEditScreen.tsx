@@ -77,7 +77,7 @@ export function ProgramEditScreen({ v }: { v: PlannerVals }) {
   return (
     <div>
       <BackBar label={v.backLabel} onBack={e.done}>
-        <Button type="primary" size="sm" onClick={e.done}>
+        <Button tone="primary" size="sm" onClick={e.done}>
           Done
         </Button>
       </BackBar>
@@ -164,7 +164,7 @@ export function ProgramEditScreen({ v }: { v: PlannerVals }) {
                     ) : null}
                   </div>
                 ))}
-                <Button type="dashed" size="md" onClick={b.addEveryWeek} style={{ width: '100%' }}>
+                <Button variant="dashed" size="md" onClick={b.addEveryWeek} style={{ width: '100%' }}>
                   <Plus color="var(--color-accent-deep)" size={14} />
                   Add a workout to every week
                 </Button>
@@ -197,7 +197,7 @@ export function ProgramEditScreen({ v }: { v: PlannerVals }) {
                           </IconButton>
                         </div>
                       ))}
-                      <Button type="dashed" size="sm" onClick={d.add} aria-label={d.addLabel}>
+                      <Button variant="dashed" size="sm" onClick={d.add} aria-label={d.addLabel}>
                         <Plus color="var(--color-accent-deep)" size={14} />
                         {d.workouts.length ? 'Add another' : 'Add workout'}
                       </Button>
@@ -207,12 +207,12 @@ export function ProgramEditScreen({ v }: { v: PlannerVals }) {
               </div>
             )}
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)', marginTop: 'var(--space-4)' }}>
-              <Button type="secondary" ghost size="sm" onClick={b.copyNext}>
+              <Button tone="secondary" variant="ghost" size="sm" onClick={b.copyNext}>
                 <Copy color="var(--color-accent-deep)" size={14} />
                 Copy as next block
               </Button>
               {b.remove ? (
-                <Button type="danger" ghost size="sm" onClick={b.remove} style={{ marginLeft: 'auto' }}>
+                <Button tone="danger" variant="ghost" size="sm" onClick={b.remove} style={{ marginLeft: 'auto' }}>
                   <Trash color="var(--color-danger)" size={14} />
                   Delete block
                 </Button>
@@ -221,12 +221,12 @@ export function ProgramEditScreen({ v }: { v: PlannerVals }) {
           </Card>
         ))}
       </div>
-      <Button type="dashed" size="md" onClick={e.addEmpty} style={{ width: '100%', marginTop: 'var(--space-4)' }}>
+      <Button variant="dashed" size="md" onClick={e.addEmpty} style={{ width: '100%', marginTop: 'var(--space-4)' }}>
         <Plus color="var(--color-accent-deep)" size={16} />
         Empty block
       </Button>
       <div style={{ marginTop: 'var(--space-7)' }}>
-        <Button type="danger" ghost size="sm" onClick={e.remove}>
+        <Button tone="danger" variant="ghost" size="sm" onClick={e.remove}>
           <Trash color="var(--color-danger)" size={14} />
           Delete program
         </Button>

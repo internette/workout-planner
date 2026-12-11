@@ -49,7 +49,7 @@ export function CharmsCard({ v }: { v: PlannerVals }) {
         <Text variant="body" tone="muted" style={{ flex: '1 1 200px' }}>
           {v.mcHeld.length ? 'One a day, from the day view.' : 'No charms yet. Recipes turn up in pouches, glimmers and boss wins.'}
         </Text>
-        <Button type="secondary" size="md" onClick={v.goCharms}>
+        <Button tone="secondary" size="md" onClick={v.goCharms}>
           Open Charm Table
         </Button>
       </div>

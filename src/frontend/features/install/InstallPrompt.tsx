@@ -57,10 +57,10 @@ function Sheet({ words, onInstall, onNotNow }: Pick<InstallPromptProps, 'onInsta
   return (
     <Dialog open variant="sheet" closeButton={false} icon={<Mark size={36} />} title={words.title} description={words.body} onClose={() => onNotNow(dontAsk)}>
       <div className={styles.actions}>
-        <Button type="primary" size="lg" fullWidth onClick={() => onInstall(dontAsk)}>
+        <Button tone="primary" size="lg" fullWidth onClick={() => onInstall(dontAsk)}>
           {words.action}
         </Button>
-        <Button type="neutral" ghost size="md" fullWidth onClick={() => onNotNow(dontAsk)}>
+        <Button tone="neutral" variant="ghost" size="md" fullWidth onClick={() => onNotNow(dontAsk)}>
           Not now
         </Button>
       </div>

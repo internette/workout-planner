@@ -22,7 +22,7 @@ export function AchievementUnlock({ rows, onClose, onSeeAll }: { rows: Row[] | n
       title={list.length === 1 ? 'Achievement unlocked' : list.length.toLocaleString('en-US') + ' achievements unlocked'}
       actions={
         <>
-          <Button type="secondary" onClick={onSeeAll}>
+          <Button tone="secondary" onClick={onSeeAll}>
             See all
           </Button>
           <Button onClick={onClose}>Nice</Button>

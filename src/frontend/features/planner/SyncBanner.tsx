@@ -9,7 +9,7 @@ export function SyncBanner({ v }: { v: PlannerVals }) {
     <Callout
       tone="success"
       action={
-        <Button type="secondary" size="xs" onClick={v.resync}>
+        <Button tone="secondary" size="xs" onClick={v.resync}>
           {v.syncAction}
         </Button>
       }

@@ -28,10 +28,10 @@ export function SettingsScreen({ v }: { v: PlannerVals }) {
           Your name, color, what you train and when, and a program to begin with. Or a minute around the app.
         </Text>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)', marginTop: 'var(--space-3)' }}>
-          <Button type="secondary" size="md" onClick={v.startSetup}>
+          <Button tone="secondary" size="md" onClick={v.startSetup}>
             Customize your experience
           </Button>
-          <Button type="secondary" size="md" onClick={v.startTour}>
+          <Button tone="secondary" size="md" onClick={v.startTour}>
             Take the tour
           </Button>
         </div>

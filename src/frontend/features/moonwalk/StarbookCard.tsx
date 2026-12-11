@@ -43,7 +43,7 @@ export function StarbookCard({ v }: { v: PlannerVals }) {
         <Text variant="body" tone="muted" style={{ flex: '1 1 200px' }}>
           {v.sbLatest.length ? 'Run, walk or ride with Moonwalk on to find more.' : 'Turn on Moonwalk on a Run/Walk or Cycling session to find your first.'}
         </Text>
-        <Button type="secondary" size="md" onClick={v.goStarbook}>
+        <Button tone="secondary" size="md" onClick={v.goStarbook}>
           Open Starbook
         </Button>
       </div>

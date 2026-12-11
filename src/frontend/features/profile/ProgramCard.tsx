@@ -40,10 +40,10 @@ export function ProgramCard({ v }: { v: PlannerVals }) {
           {p.lastLine}
         </Text>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)', marginTop: 'var(--space-4)' }}>
-          <Button type="secondary" size="md" onClick={p.runAgain} disabled={p.busy}>
+          <Button tone="secondary" size="md" onClick={p.runAgain} disabled={p.busy}>
             Run it again
           </Button>
-          <Button type="neutral" ghost size="md" onClick={p.find}>
+          <Button tone="neutral" variant="ghost" size="md" onClick={p.find}>
             Find a program
           </Button>
         </div>

@@ -2,44 +2,43 @@ import { forwardRef, type ButtonHTMLAttributes } from 'react';
 import styles from './buttons.module.css';
 import { cx } from '../utils/cx';
 
-export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'type'> {
+export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   /**
-   * What the button is for, and so how it is colored.
-   * primary: the main action. secondary: an alternative beside a primary. neutral: quiet actions such as
-   * cancel and back. danger: destructive. dashed: "add something".
+   * What the button is for, and so its color. primary: the main action. secondary: an alternative beside a primary.
+   * neutral: quiet actions such as cancel and back. danger: destructive. Ignored for the dashed variant.
    */
-  type?: 'primary' | 'secondary' | 'neutral' | 'danger' | 'dashed';
-  /** Drops the fill and keeps just the colored text, for low-emphasis actions. Ignored for dashed. */
-  ghost?: boolean;
-  /** Just text, with no padding, underlined on hover and keyboard focus: for an action inside a sentence, or a quiet
-   * one like "+ 2 more". Its tap area is still 44px. The color comes from `type`: primary and secondary take the deep
-   * accent, neutral the muted grey (in a lighter weight), danger red. Ignored for dashed. */
-  link?: boolean;
+  tone?: 'primary' | 'secondary' | 'neutral' | 'danger';
+  /**
+   * How it is drawn. solid (the default): filled. ghost: no fill, just the colored text, for low-emphasis actions.
+   * link: just text, with no padding, underlined on hover and keyboard focus, for an action inside a sentence or a
+   * quiet one like "+ 2 more" (its tap area is still 44px; primary and secondary take the deep accent, neutral the
+   * muted grey in a lighter weight, danger red). dashed: a dashed outline, for "add something".
+   */
+  variant?: 'solid' | 'ghost' | 'link' | 'dashed';
   /** sm and md are 44px tall (md with larger text), for cards, dialogs and bars; lg is 52px, for a screen's main
    * action; xs is a small text link such as Back (its tap area is still 44px with the `hit` class). */
   size?: 'xs' | 'sm' | 'md' | 'lg';
   fullWidth?: boolean;
-  /** A pink glow under a primary button, for the one call to action on an empty screen. */
+  /** A glow in the accent under a primary button, for the one call to action on an empty screen. */
   glow?: boolean;
-  /** The native <button type>. `type` above is the design type, so this carries the HTML one. */
-  htmlType?: 'button' | 'submit' | 'reset';
+  /** The native button type: button (the default), submit or reset. */
+  type?: 'button' | 'submit' | 'reset';
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { type = 'primary', ghost, link, size = 'md', fullWidth, glow, htmlType = 'button', className, ...rest },
+  { tone = 'primary', variant = 'solid', size = 'md', fullWidth, glow, type = 'button', className, ...rest },
   ref,
 ) {
-  const isLink = link && type !== 'dashed';
   return (
     <button
       ref={ref}
-      type={htmlType}
+      type={type}
       className={cx(
         styles.base,
         styles[size],
-        isLink ? styles['link-' + type] : styles[type],
-        isLink && styles.link,
-        !isLink && ghost && type !== 'dashed' && styles.ghost,
+        variant === 'dashed' ? styles.dashed : variant === 'link' ? styles['link-' + tone] : styles[tone],
+        variant === 'link' && styles.link,
+        variant === 'ghost' && styles.ghost,
         fullWidth && styles.fullWidth,
         glow && styles.glow,
         className,

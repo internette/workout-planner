@@ -81,7 +81,7 @@ export function Setup({ s }: { s: S | null }) {
       <>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 }}>
           {s.back ? (
-            <Button type="neutral" ghost size="sm" onClick={s.back} style={{ marginLeft: -10 }}>
+            <Button tone="neutral" variant="ghost" size="sm" onClick={s.back} style={{ marginLeft: -10 }}>
               <ChevronLeft color="var(--color-muted)" size={16} />
               Back
             </Button>
@@ -93,14 +93,14 @@ export function Setup({ s }: { s: S | null }) {
               <RankGem key={i} fill={i <= s.step ? 'var(--gradient-gem)' : 'var(--color-line)'} />
             ))}
           </span>
-          <Button type="neutral" ghost size="sm" onClick={s.useDefaults} disabled={s.busy} style={{ marginRight: -10 }}>
+          <Button tone="neutral" variant="ghost" size="sm" onClick={s.useDefaults} disabled={s.busy} style={{ marginRight: -10 }}>
             Use defaults
           </Button>
         </div>
         <div style={{ flex: 1, marginTop: 'var(--space-5)' }}>{body}</div>
       </>,
       foot ?? (
-        <Button type="primary" size="lg" fullWidth glow onClick={s.next} disabled={!canNext} style={{ marginTop: 'var(--space-6)' }}>
+        <Button tone="primary" size="lg" fullWidth glow onClick={s.next} disabled={!canNext} style={{ marginTop: 'var(--space-6)' }}>
           Next
         </Button>
       ),
@@ -245,16 +245,16 @@ export function Setup({ s }: { s: S | null }) {
       ),
       true,
       <div style={{ marginTop: 'var(--space-6)' }}>
-        <Button type="primary" size="lg" fullWidth glow onClick={g ? s.startProgram : s.planOne} disabled={s.busy}>
+        <Button tone="primary" size="lg" fullWidth glow onClick={g ? s.startProgram : s.planOne} disabled={s.busy}>
           {g ? 'Start this arc' : 'Plan your first workout'}
         </Button>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'var(--space-1)', marginTop: 'var(--space-2)' }}>
           {g ? (
-            <Button type="secondary" link size="sm" onClick={s.planOne} disabled={s.busy} style={{ minHeight: 44 }}>
+            <Button tone="secondary" variant="link" size="sm" onClick={s.planOne} disabled={s.busy} style={{ minHeight: 44 }}>
               Plan one workout instead
             </Button>
           ) : null}
-          <Button type="neutral" link size="sm" onClick={s.later} disabled={s.busy} style={{ minHeight: 44 }}>
+          <Button tone="neutral" variant="link" size="sm" onClick={s.later} disabled={s.busy} style={{ minHeight: 44 }}>
             I’ll look around first
           </Button>
         </div>
@@ -297,10 +297,10 @@ export function Setup({ s }: { s: S | null }) {
       ) : null}
     </div>,
     <>
-      <Button type="primary" size="lg" fullWidth glow onClick={s.takeTour} style={{ marginTop: 'var(--space-6)' }}>
+      <Button tone="primary" size="lg" fullWidth glow onClick={s.takeTour} style={{ marginTop: 'var(--space-6)' }}>
         Take the tour
       </Button>
-      <Button type="neutral" link size="sm" onClick={s.toCalendar} style={{ display: 'flex', margin: 'var(--space-2) auto 0', minHeight: 44 }}>
+      <Button tone="neutral" variant="link" size="sm" onClick={s.toCalendar} style={{ display: 'flex', margin: 'var(--space-2) auto 0', minHeight: 44 }}>
         Go to my calendar
       </Button>
     </>,

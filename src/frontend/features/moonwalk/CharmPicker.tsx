@@ -18,11 +18,11 @@ export function CharmPicker({ v }: { v: PlannerVals | null }) {
       description={v.cpNow ? 'This one works as soon as you use it, so it can’t be changed after.' : 'You can change it until it starts working.'}
       actions={
         <>
-          <Button type="neutral" ghost size="md" onClick={v.cpClose}>
+          <Button tone="neutral" variant="ghost" size="md" onClick={v.cpClose}>
             Cancel
           </Button>
           <Button
-            type="primary"
+            tone="primary"
             size="md"
             onClick={v.cpUse}
             aria-disabled={!v.cpCanUse || v.tcBusy || undefined}

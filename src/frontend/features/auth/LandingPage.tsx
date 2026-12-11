@@ -89,7 +89,7 @@ function AuthCard({ cardRef, configured, returned, deleted, returnTo }: { cardRe
           <Text variant="body" tone="muted" as="span" style={{ lineHeight: 'inherit' }}>
             {signingUp ? 'Already sworn in?' : 'First time here?'}
           </Text>
-          <Button type="primary" link size="sm" className={styles.toggleLink} onClick={() => setMode(signingUp ? 'signin' : 'signup')}>
+          <Button tone="primary" variant="link" size="sm" className={styles.toggleLink} onClick={() => setMode(signingUp ? 'signin' : 'signup')}>
             {signingUp ? 'Step back through' : 'Begin your ritual'}
           </Button>
         </div>
@@ -264,7 +264,7 @@ export function LandingPage({ configured, returned, deleted, returnTo }: { confi
               Sign in, plan a session, and that day has a quest on it.
             </Text>
             <div className={styles.closingCta}>
-              <Button type="primary" size="lg" glow onClick={toCard}>
+              <Button tone="primary" size="lg" glow onClick={toCard}>
                 Step through
                 <ChevronRight color="var(--color-surface)" strokeWidth={2.4} size={17} />
               </Button>

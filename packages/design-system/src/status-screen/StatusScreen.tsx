@@ -57,7 +57,7 @@ export function StatusScreen({ kind, title, note, detail, onRetry, onSignOut, in
 
         {kind === 'slow' && onRetry ? (
           <div className={styles.actions}>
-            <Button type="neutral" ghost size="md" onClick={onRetry}>
+            <Button tone="neutral" variant="ghost" size="md" onClick={onRetry}>
               Try again
             </Button>
           </div>
@@ -67,12 +67,12 @@ export function StatusScreen({ kind, title, note, detail, onRetry, onSignOut, in
           <>
             <div className={styles.actions}>
               {onRetry ? (
-                <Button type="primary" size="md" onClick={onRetry}>
+                <Button tone="primary" size="md" onClick={onRetry}>
                   Try again
                 </Button>
               ) : null}
               {onSignOut ? (
-                <Button type="neutral" ghost size="md" onClick={onSignOut}>
+                <Button tone="neutral" variant="ghost" size="md" onClick={onSignOut}>
                   Sign out
                 </Button>
               ) : null}

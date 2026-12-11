@@ -46,7 +46,7 @@ export default function CalloutPage() {
         >
           Plan added to your calendar.
         </Callout>
-        <Callout tone="danger" role="alert" action={<Button type="danger" ghost size="sm">Try again</Button>}>
+        <Callout tone="danger" role="alert" action={<Button tone="danger" variant="ghost" size="sm">Try again</Button>}>
           Couldn&apos;t reach the server.
         </Callout>
       </div>

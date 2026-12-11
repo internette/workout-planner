@@ -5,7 +5,7 @@ import { Button } from '@moonshot/design-system/buttons';
 export function DeleteSection({ label, onClick }: { label: string; onClick: () => void }) {
   return (
     <div style={{ marginTop: 'var(--space-7)', paddingTop: 'var(--space-4)', borderTop: '1px solid var(--color-line)' }}>
-      <Button type="danger" ghost size="md" onClick={onClick}>
+      <Button tone="danger" variant="ghost" size="md" onClick={onClick}>
         {label}
       </Button>
     </div>
