@@ -13,7 +13,11 @@ Moonshot is a workout planner with a magical-girl theme, built as a Next.js 14 P
 
 ## Feature specs
 
-- `docs/specs/` has one spec per area of the app, saying how it works today (index in `docs/specs/README.md`). Read the area's spec before changing it, and update it in the same PR when the change alters what it says.
+- `docs/specs/` has one spec per area of the app, saying how it works today (index in `docs/specs/README.md`).
+- **Always build against the spec.** Read the area's spec before changing anything there, and make the code do what the spec says.
+- **Spec first.** If a change needs the app to work differently from its spec, update the spec first, then change the code to match. Both go in the same PR, the spec change first.
+- **Every new feature gets a spec.** Add it to the area it belongs to, or start a new spec from `docs/specs/_template.md` and list it in the index. A mockup's picked option goes into the spec before building.
+- If the code and a spec disagree and you weren't asked to change that behavior, don't guess: say so in the PR or ask.
 - `docs/specs/removed.md` lists what was taken out or turned down. Don't bring those back.
 
 ## Database changes

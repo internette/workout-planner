@@ -37,6 +37,8 @@ Every spec uses the sections in [_template.md](_template.md), in that order:
 
 ## Keeping them true
 
-- A PR that changes how an area behaves updates its spec in the same PR.
+- Build against the spec: the code does what the spec says.
+- Spec first: when something needs to work differently, change the spec first, then the code, in the same PR.
+- Every new feature gets a spec, in its area's file or a new one from the template, listed above.
 - Write for a person: plain words, no code names outside "For developers".
 - If the code and a spec disagree, the code is what people have; fix whichever one is wrong and say so in the PR.
