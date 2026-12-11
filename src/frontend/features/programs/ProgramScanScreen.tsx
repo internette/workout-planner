@@ -6,7 +6,7 @@ import { Card } from '@moonshot/design-system/card';
 import { Checkbox } from '@moonshot/design-system/checkbox';
 import { EmptyState } from '@moonshot/design-system/empty-state';
 import { IconTile } from '@moonshot/design-system/icon-tile';
-import { CheckCard, CheckGroup, OptionCard } from '@moonshot/design-system/option-card';
+import { ChoiceCard, ChoiceGroup } from '@moonshot/design-system/choice-card';
 import { TextField } from '@moonshot/design-system/text-field';
 import { SectionLabel, Text } from '@moonshot/design-system/typography';
 import { WeekStrip } from '@moonshot/design-system/week-strip';
@@ -52,9 +52,9 @@ function Found({ v }: { v: PlannerVals }) {
             {b.workouts.length ? (
               <div style={{ marginTop: 'var(--space-3)' }}>
                 {/* Each workout it found, ticked in or out. */}
-                <CheckGroup label={'Workouts in ' + b.title}>
+                <ChoiceGroup multiple label={'Workouts in ' + b.title}>
                   {b.workouts.map((r: Row) => (
-                    <CheckCard
+                    <ChoiceCard multiple
                       key={r.key}
                       checked={r.on}
                       onChange={r.toggle}
@@ -63,7 +63,7 @@ function Found({ v }: { v: PlannerVals }) {
                       description={r.meta}
                     />
                   ))}
-                </CheckGroup>
+                </ChoiceGroup>
               </div>
             ) : null}
           </Card>
@@ -76,9 +76,9 @@ function Found({ v }: { v: PlannerVals }) {
                   Left out
                 </Text>
                 <div style={{ marginTop: 'var(--space-2)' }}>
-                  <CheckGroup label="Left out">
+                  <ChoiceGroup multiple label="Left out">
                     {s.leftOut.map((r: Row) => (
-                      <CheckCard
+                      <ChoiceCard multiple
                         key={r.key}
                         checked={r.on}
                         onChange={r.toggle}
@@ -87,7 +87,7 @@ function Found({ v }: { v: PlannerVals }) {
                         description={r.meta}
                       />
                     ))}
-                  </CheckGroup>
+                  </ChoiceGroup>
                 </div>
               </>
             ) : null}
@@ -126,8 +126,8 @@ function Naming({ v }: { v: PlannerVals }) {
       </div>
       <SectionLabel label="The sessions on your calendar" style={{ marginTop: 'var(--space-6)' }} />
       <div role="radiogroup" aria-label="The sessions on your calendar" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', marginTop: 'var(--space-2)', maxWidth: 'var(--layout-form-max)' }}>
-        <OptionCard name="scan-sessions" value="keep" checked={n.keep} onChange={n.setKeep} title="Keep them, as this program" description={n.keepNote} />
-        <OptionCard name="scan-sessions" value="fresh" checked={!n.keep} onChange={n.setKeep} title="Start it fresh instead" description={n.freshNote} />
+        <ChoiceCard name="scan-sessions" value="keep" checked={n.keep} onChange={n.setKeep} title="Keep them, as this program" description={n.keepNote} />
+        <ChoiceCard name="scan-sessions" value="fresh" checked={!n.keep} onChange={n.setKeep} title="Start it fresh instead" description={n.freshNote} />
       </div>
       {!n.keep ? (
         <div style={{ marginTop: 'var(--space-4)', maxWidth: 'var(--layout-form-max)' }}>

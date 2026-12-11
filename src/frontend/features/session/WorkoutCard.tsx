@@ -3,7 +3,7 @@ import { Button, Pressable } from '@moonshot/design-system/buttons';
 import { Callout } from '@moonshot/design-system/callout';
 import { Card } from '@moonshot/design-system/card';
 import { Dialog } from '@moonshot/design-system/dialog';
-import { OptionCard, OptionGroup } from '@moonshot/design-system/option-card';
+import { ChoiceCard, ChoiceGroup } from '@moonshot/design-system/choice-card';
 import { Check, ChevronRight, Pencil, Repeat, Sparkle, Swap } from '@moonshot/design-system/icons';
 import { Stepper } from '@moonshot/design-system/stepper';
 import { Text } from '@moonshot/design-system/typography';
@@ -245,9 +245,9 @@ function SaveSetDialog({ ask }: { ask: SaveAsk }) {
       }
     >
       <div style={{ marginTop: 'var(--space-4)' }}>
-        <OptionGroup label="How far the change goes">
+        <ChoiceGroup label="How far the change goes">
           {ask.options.map((o) => (
-            <OptionCard
+            <ChoiceCard
               key={o.value}
               name="saveSetChoice"
               value={o.value}
@@ -257,7 +257,7 @@ function SaveSetDialog({ ask }: { ask: SaveAsk }) {
               description={o.description}
             />
           ))}
-        </OptionGroup>
+        </ChoiceGroup>
       </div>
     </Dialog>
   );

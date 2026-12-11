@@ -1,4 +1,5 @@
-/* Selectable cards for a single choice. Each is a native radio, so the browser handles keyboard and grouping. */
+/* ChoiceCard: selectable cards. Each is a native radio (one answer) or checkbox (multiple), so the browser handles
+   keyboard and grouping. */
 
 .group { display: flex; flex-direction: column; gap: var(--space-2); }
 
@@ -39,9 +40,13 @@
 .text { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
 .title, .description { margin: 0; text-wrap: pretty; }
 
-/* A CheckCard: the same card, laid out as a row with its tick at the end. The real checkbox covers the whole card. */
+/* multiple: the same card, laid out as a row with its tick at the end. With nothing extra, the real checkbox covers
+   the whole card; with extra controls, only the head (stack). */
 .check { position: relative; display: flex; align-items: center; gap: var(--space-3); }
 .check .text { flex: 1; }
+.check.stack { display: block; }
+.check .head { align-items: center; }
+.check .extra { margin-left: 0; }
 .icon { flex: none; display: flex; }
 /* On the page itself: white with a hairline, so it doesn't vanish into the page color. */
 .onPage { background: var(--color-surface); box-shadow: var(--elevation-hairline); }

@@ -1,7 +1,7 @@
 import { Button } from '@moonshot/design-system/buttons';
 import { Chip } from '@moonshot/design-system/chip';
 import { Dialog } from '@moonshot/design-system/dialog';
-import { OptionCard, OptionGroup } from '@moonshot/design-system/option-card';
+import { ChoiceCard, ChoiceGroup } from '@moonshot/design-system/choice-card';
 import { Text } from '@moonshot/design-system/typography';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 
@@ -35,9 +35,9 @@ export function CharmPicker({ v }: { v: PlannerVals | null }) {
     >
       {v.cpList.length ? (
         <div style={{ marginTop: 'var(--space-4)' }}>
-          <OptionGroup label="Charms you hold">
+          <ChoiceGroup label="Charms you hold">
             {v.cpList.map((c) => (
-              <OptionCard
+              <ChoiceCard
                 key={c.key}
                 name="charm"
                 value={c.key}
@@ -67,9 +67,9 @@ export function CharmPicker({ v }: { v: PlannerVals | null }) {
                     </div>
                   </div>
                 ) : null}
-              </OptionCard>
+              </ChoiceCard>
             ))}
-          </OptionGroup>
+          </ChoiceGroup>
         </div>
       ) : null}
       {v.cpList.length > 0 && v.cpWhy ? (

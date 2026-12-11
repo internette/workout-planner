@@ -4,7 +4,7 @@ import { Card } from '@moonshot/design-system/card';
 import { Chip, ChipGroup } from '@moonshot/design-system/chip';
 import { Dialog } from '@moonshot/design-system/dialog';
 import { IconTile } from '@moonshot/design-system/icon-tile';
-import { OptionCard, OptionGroup } from '@moonshot/design-system/option-card';
+import { ChoiceCard, ChoiceGroup } from '@moonshot/design-system/choice-card';
 import { SegmentedControl } from '@moonshot/design-system/segmented-control';
 import { TextField } from '@moonshot/design-system/text-field';
 import { Text } from '@moonshot/design-system/typography';
@@ -66,8 +66,8 @@ export function StartDialog({ v }: { v: PlannerVals }) {
             <Text variant="body" weight="semibold" as="p" style={{ margin: '0 0 var(--space-2)' }}>
               {s.clash.title}
             </Text>
-            <OptionGroup label={s.clash.title}>
-              <OptionCard name="startDays" value="move" checked={s.clash.value === 'move'} onChange={s.clash.set} title={s.clash.moveTitle} description={s.clash.moveNote}>
+            <ChoiceGroup label={s.clash.title}>
+              <ChoiceCard name="startDays" value="move" checked={s.clash.value === 'move'} onChange={s.clash.set} title={s.clash.moveTitle} description={s.clash.moveNote}>
                 <div style={{ marginTop: 'var(--space-2)' }}>
                   <WeekdayToggles label="Its days" days={s.clash.days} onToggle={s.clash.toggleDay} />
                   {s.clash.daysNote ? (
@@ -76,9 +76,9 @@ export function StartDialog({ v }: { v: PlannerVals }) {
                     </Text>
                   ) : null}
                 </div>
-              </OptionCard>
-              <OptionCard name="startDays" value="both" checked={s.clash.value === 'both'} onChange={s.clash.set} title={s.clash.bothTitle} description={s.clash.bothNote} />
-            </OptionGroup>
+              </ChoiceCard>
+              <ChoiceCard name="startDays" value="both" checked={s.clash.value === 'both'} onChange={s.clash.set} title={s.clash.bothTitle} description={s.clash.bothNote} />
+            </ChoiceGroup>
           </div>
         ) : null}
         <Card pad="sm" style={{ background: 'var(--color-canvas)', boxShadow: 'none' }}>

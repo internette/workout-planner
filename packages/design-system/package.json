@@ -32,7 +32,7 @@
     "./icons": "./src/icons/index.ts",
     "./interaction": "./src/interaction/index.ts",
     "./motion": "./src/motion/index.ts",
-    "./option-card": "./src/option-card/index.ts",
+    "./choice-card": "./src/choice-card/index.ts",
     "./popover": "./src/popover/index.ts",
     "./progress-bar": "./src/progress-bar/index.ts",
     "./radii": "./src/radii/index.ts",

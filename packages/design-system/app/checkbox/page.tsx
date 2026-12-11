@@ -30,7 +30,7 @@ export default function CheckboxPage() {
       <p style={note}>
         Pass <code>switch</code> for a setting that takes effect, rather than a field that is submitted. It looks the
         same, but a screen reader announces it as &quot;on&quot; or &quot;off&quot;. Inside an{' '}
-        <code>OptionCard</code> it needs no heading of its own, because its position under the selected option says
+        <code>ChoiceCard</code> it needs no heading of its own, because its position under the selected option says
         what it belongs to.
       </p>
       <div style={panel}>
@@ -53,7 +53,7 @@ export default function CheckboxPage() {
       <h2 id="tick" style={h2}>The tick on its own</h2>
       <p style={note}>
         <code>Tick</code> is the box itself, drawn only: sm (20px) is the Checkbox&apos;s, md (24px) sits at the end of
-        a CheckCard, and lg (34px) makes a tick button of its own, such as ticking an exercise off in a session (give
+        a ChoiceCard with <code>multiple</code>, and lg (34px) makes a tick button of its own, such as ticking an exercise off in a session (give
         the button <code>aria-pressed</code>).
       </p>
       <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
