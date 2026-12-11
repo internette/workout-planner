@@ -1,0 +1,19 @@
+/* Taking or choosing a photo: a dashed panel in the accent tint before, the photo with its actions after. */
+.empty { padding: var(--space-6) var(--space-5); border: 2px dashed var(--color-accent-half); border-radius: var(--radius-xl); background: var(--color-accent-tint); text-align: center; }
+.medallion { width: 56px; height: 56px; margin: 0 auto; border-radius: var(--radius-full); background: var(--color-surface); box-shadow: var(--elevation-raised); display: flex; align-items: center; justify-content: center; }
+.title { margin: var(--space-4) 0 0; }
+.description { margin: var(--space-2) auto 0; max-width: 320px; text-wrap: pretty; }
+.actions { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-5); }
+.note { margin: var(--space-3) 0 0; }
+
+.filled { display: flex; gap: var(--space-4); align-items: center; }
+.photo { flex: none; object-fit: cover; border-radius: var(--radius-lg); background: var(--color-canvas); box-shadow: inset 0 0 0 1px var(--color-line); }
+.sm .photo { width: 64px; height: 64px; }
+.md .photo { width: 96px; height: 96px; }
+.lg .photo { width: 100%; height: auto; max-height: 280px; }
+.lg.filled { flex-direction: column; align-items: stretch; }
+.side { flex: 1; min-width: 0; }
+.row { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
+
+/* The file inputs do the work, but people press the buttons. */
+.input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
