@@ -278,7 +278,7 @@ export interface PlannerState {
   pickFocus?: number | null;
   // Adding exercises to it
   addOpen?: boolean;
-  addMode?: 'lib' | 'new';
+  addMode?: 'lib' | 'new' | 'photo';
   pickQ?: string;
   pickAll?: boolean;
   pickAreas?: string[] | null;
