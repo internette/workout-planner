@@ -4,7 +4,7 @@ import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { Text } from '@moonshot/design-system/typography';
 import { Button } from '@moonshot/design-system/buttons';
 import { Check, SparkleField } from '@moonshot/design-system/icons';
-import { LinkRow } from '@/frontend/components/LinkRow';
+import { ListRow } from '@moonshot/design-system/list-row';
 
 export function SavedScreen({ v }: { v: PlannerVals }) {
   return (
@@ -74,15 +74,15 @@ export function SavedScreen({ v }: { v: PlannerVals }) {
         }}
       >
         {v.savedFinish ? (
-          <LinkRow title={v.savedWriteTitle} detail={v.savedWriteMeta} onClick={v.savedWrite} />
+          <ListRow title={v.savedWriteTitle} meta={v.savedWriteMeta} onClick={v.savedWrite} />
         ) : (
           <>
-            <LinkRow title="Read this entry" detail="Change it any time" onClick={v.readSavedEntry} />
-            <LinkRow title="Read your Chronicle" detail={v.savedCount} onClick={v.goDiaryList} />
+            <ListRow title="Read this entry" meta="Change it any time" onClick={v.readSavedEntry} />
+            <ListRow title="Read your Chronicle" meta={v.savedCount} onClick={v.goDiaryList} />
           </>
         )}
-        <LinkRow title={v.savedNextTitle} detail={v.savedNextMeta} onClick={v.goNextUp} />
-        <LinkRow title="See your progress" detail="Streak, week and month totals" onClick={v.goSummary} />
+        <ListRow title={v.savedNextTitle} meta={v.savedNextMeta} onClick={v.goNextUp} />
+        <ListRow title="See your progress" meta="Streak, week and month totals" onClick={v.goSummary} />
       </div>
       <Button tone="neutral" variant="ghost" size="md" onClick={v.backToCalendar} style={{ marginTop: 'var(--space-5)' }}>
         Back to calendar

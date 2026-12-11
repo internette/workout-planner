@@ -2,10 +2,10 @@
 // by week, each of its weeks' workouts). Every change saves as it's
 // made. A day's workouts are picked from the Spellbook and copied into the program; tapping one opens it in the
 // workout editor, where changes stay in this program.
+import { ListRow } from '@moonshot/design-system/list-row';
 import { Button, IconButton, Pressable } from '@moonshot/design-system/buttons';
 import { Card } from '@moonshot/design-system/card';
 import { Dialog } from '@moonshot/design-system/dialog';
-import { IconTile } from '@moonshot/design-system/icon-tile';
 import { SegmentedControl } from '@moonshot/design-system/segmented-control';
 import { TextField, Label, SearchBar } from '@moonshot/design-system/text-field';
 import { SectionLabel, Text } from '@moonshot/design-system/typography';
@@ -38,24 +38,7 @@ function PickerDialog({ v }: { v: PlannerVals }) {
             <SectionLabel list label={g.label} />
             <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
               {g.items.map((w) => (
-                <Pressable
-                  key={w.key}
-                  onClick={w.pick}
-                  style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', minHeight: '52px', padding: 'var(--space-1) 0'}}
-                >
-                  <IconTile as="span" size="xs" variant="flat">
-                    {w.svg}
-                  </IconTile>
-                  <span style={{ flex: 1, minWidth: 0 }}>
-                    <Text variant="body" weight="semibold" as="span" style={{ display: 'block' }}>
-                      {w.name}
-                    </Text>
-                    <Text variant="body" tone="muted" as="span" style={{ display: 'block' }}>
-                      {w.meta}
-                    </Text>
-                  </span>
-                  <Plus color="var(--color-accent-deep)" size={16} />
-                </Pressable>
+                <ListRow key={w.key} variant="plain" icon={w.svg} title={w.name} meta={w.meta} end="add" onClick={w.pick} />
               ))}
             </div>
           </div>

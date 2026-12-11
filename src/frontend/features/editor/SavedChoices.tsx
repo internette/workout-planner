@@ -1,10 +1,9 @@
-import { IconTile } from '@moonshot/design-system/icon-tile';
 import { Card } from '@moonshot/design-system/card';
 import { Checkbox } from '@moonshot/design-system/checkbox';
 import { SectionLabel, Text } from '@moonshot/design-system/typography';
-import { LinkRow } from '@/frontend/components/LinkRow';
+import { ListRow } from '@moonshot/design-system/list-row';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
-import { kindOf } from '@/frontend/components/KindTag';
+import { KindTag, kindOf } from '@/frontend/components/KindTag';
 
 /** Picking a workout already in the Spellbook instead of making a new one. */
 export function SavedChoices({ v }: { v: PlannerVals }) {
@@ -30,7 +29,7 @@ export function SavedChoices({ v }: { v: PlannerVals }) {
             ) : null}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
               {(g?.items ?? []).map((w, i) => (
-                <LinkRow key={i} leading={<IconTile as="span" size="xs" variant="flat">{w?.svg}</IconTile>} title={w?.name} detail={w?.meta} kind={kindOf(w)} action="add" onClick={w?.pick} />
+                <ListRow key={i} icon={w?.svg} title={w?.name} meta={w?.meta} eyebrow={<KindTag kind={kindOf(w)} />} end="add" onClick={w?.pick} />
               ))}
             </div>
           </div>

@@ -282,6 +282,17 @@ export const sections: Section[] = [
     ],
   },
   {
+    slug: 'list-row',
+    title: 'List row',
+    category: 'components',
+    description: 'A row you press to open or add something: an icon, a title with a muted line, and a chevron.',
+    anchors: [
+      { id: 'card-rows', title: 'Card rows' },
+      { id: 'plain-rows', title: 'Plain rows' },
+      { id: 'extras', title: 'Extras' },
+    ],
+  },
+  {
     slug: 'stat',
     title: 'Stat',
     category: 'components',

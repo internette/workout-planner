@@ -32,6 +32,7 @@
     "./form-actions": "./src/form-actions/index.ts",
     "./icons": "./src/icons/index.ts",
     "./interaction": "./src/interaction/index.ts",
+    "./list-row": "./src/list-row/index.ts",
     "./motion": "./src/motion/index.ts",
     "./choice-card": "./src/choice-card/index.ts",
     "./popover": "./src/popover/index.ts",

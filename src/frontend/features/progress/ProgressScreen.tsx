@@ -7,7 +7,7 @@ import { AllTimeCard } from '@/frontend/features/progress/AllTimeCard';
 import { CountCard } from '@/frontend/features/progress/CountCard';
 import { StreakBanner } from '@/frontend/features/progress/StreakBanner';
 import { ThisWeekCard } from '@/frontend/features/progress/ThisWeekCard';
-import { LinkRow } from '@/frontend/components/LinkRow';
+import { ListRow } from '@moonshot/design-system/list-row';
 import { CoachCard } from '@/frontend/features/progress/CoachCard';
 import { PersonalBestsCard } from '@/frontend/features/progress/PersonalBestsCard';
 import { SessionsPerWeekCard } from '@/frontend/features/progress/SessionsPerWeekCard';
@@ -26,7 +26,7 @@ export function ProgressScreen({ v }: { v: PlannerVals }) {
       <AllTimeCard v={v} />
       {/* The game (quests, bosses, achievements) lives on Profile; one row goes there. */}
       <div style={{ marginTop: 'var(--space-4)' }}>
-        <LinkRow title="Quests, bosses and achievements" detail="On your Profile" onClick={v.goProfile} />
+        <ListRow title="Quests, bosses and achievements" meta="On your Profile" onClick={v.goProfile} />
       </div>
       <PersonalBestsCard v={v} style={{ marginTop: 'var(--space-4)' }} />
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-3)', marginTop: 'var(--space-4)' }}>

@@ -3,13 +3,12 @@
 // (or a first one started) from here: picked from a sheet, then started in the program's Start sheet.
 import { SearchBar } from '@moonshot/design-system/text-field';
 import { Chip } from '@moonshot/design-system/chip';
-import { Card } from '@moonshot/design-system/card';
+import { ListRow } from '@moonshot/design-system/list-row';
 import { Dialog } from '@moonshot/design-system/dialog';
-import { IconTile } from '@moonshot/design-system/icon-tile';
 import { ProgressBar } from '@moonshot/design-system/progress-bar';
 import { SectionLabel, Text } from '@moonshot/design-system/typography';
-import { Button, Pressable } from '@moonshot/design-system/buttons';
-import { ChevronRight, Plus } from '@moonshot/design-system/icons';
+import { Button } from '@moonshot/design-system/buttons';
+import { Plus } from '@moonshot/design-system/icons';
 import { BackBar } from '@/frontend/components/BackBar';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { StartDialog } from './ProgramScreen';
@@ -18,31 +17,14 @@ type Row = NonNullable<PlannerVals['programRuns']>['done'][number];
 
 function RunRow({ r }: { r: Row }) {
   return (
-    <Card as="button" interactive pad="sm" onClick={r.open} style={{ display: 'block', width: '100%', textAlign: 'left' }}>
-      <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
-        <IconTile as="span" size="sm" variant="flat">
-          {r.svg}
-        </IconTile>
-        <span style={{ flex: 1, minWidth: 0 }}>
-          <Text variant="micro" tone={r.statusTone} as="span" style={{ display: 'block' }}>
-            {r.status}
-          </Text>
-          <Text variant="subheading" as="span" style={{ display: 'block' }}>
-            {r.name}
-          </Text>
-          <Text variant="body" tone="muted" as="span" style={{ display: 'block' }}>
-            {r.dates}
-          </Text>
-        </span>
-        <ChevronRight color="var(--color-muted)" size={16} />
-      </span>
-      <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginTop: 'var(--space-3)' }}>
+    <ListRow icon={r.svg} eyebrow={r.status} eyebrowTone={r.statusTone} title={r.name} meta={r.dates} onClick={r.open}>
+      <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
         <ProgressBar value={r.pct} track="tint" style={{ flex: 1 }} />
         <Text variant="body" tone="muted" style={{ flex: 'none' }}>
           {r.done} of {r.total}
         </Text>
       </span>
-    </Card>
+    </ListRow>
   );
 }
 
@@ -76,30 +58,15 @@ function AddDialog({ v }: { v: PlannerVals }) {
             <SectionLabel list label={g.label} />
             <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
               {g.items.map((r) => (
-                <Pressable
+                <ListRow
                   key={r.key}
+                  variant="plain"
+                  icon={r.svg}
+                  title={r.name}
+                  meta={r.meta + (r.days ? ' · ' + r.days : '')}
+                  tag={r.tag ? <Chip tone={r.tag.tone} size="2xs">{r.tag.label}</Chip> : null}
                   onClick={r.pick}
-                  style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', minHeight: '52px', padding: 'var(--space-1) 0' }}
-                >
-                  <IconTile as="span" size="xs" variant="flat">
-                    {r.svg}
-                  </IconTile>
-                  <span style={{ flex: 1, minWidth: 0 }}>
-                    <Text variant="body" weight="semibold" as="span" style={{ display: 'block' }}>
-                      {r.name}
-                    </Text>
-                    <Text variant="body" tone="muted" as="span" style={{ display: 'block' }}>
-                      {r.meta}
-                      {r.days ? ' · ' + r.days : ''}
-                    </Text>
-                    {r.tag ? (
-                      <Chip tone={r.tag.tone} size="2xs" style={{ marginTop: 'var(--space-1)' }}>
-                        {r.tag.label}
-                      </Chip>
-                    ) : null}
-                  </span>
-                  <ChevronRight color="var(--color-muted)" size={14} />
-                </Pressable>
+                />
               ))}
             </div>
           </div>
