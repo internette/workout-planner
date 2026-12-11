@@ -46,6 +46,7 @@ import {
 import { draftExercises, draftShape } from '@/frontend/shared/programFromDraft';
 import { isoOf } from '@/frontend/shared/helpers';
 import { usePhotoScan } from '@/frontend/shared/usePhotoScan';
+import { answersFromStory, fromYourTraining, storyLines, type TrainingStory } from '@/frontend/shared/trainingStory';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 
 type B = PlannerVals['programBuild'];
@@ -55,6 +56,7 @@ type Reply = { state: string; left?: number; waiting?: Waiting | null; lastAnswe
 const STEPS = 6;
 const DAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const LETTER = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+const MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const GOAL_TEXT: Record<Goal, [string, string]> = {
   strength: ['Get stronger', 'Heavier weights, fewer reps'],
   muscle: ['Build muscle', 'More sets, moderate weight'],
@@ -140,7 +142,9 @@ export function ProgramBuild({ v }: { v: PlannerVals }) {
 
 function Wizard({ b }: { b: B }) {
   const top = useRef<HTMLDivElement>(null);
-  const [phase, setPhase] = useState<'loading' | 'questions' | 'writing' | 'look'>('loading');
+  const [phase, setPhase] = useState<'loading' | 'start' | 'story' | 'questions' | 'writing' | 'look'>('loading');
+  // From my training (rules 36 to 40): the start choice, then the training, equipment and the summary only.
+  const [fromTraining, setFromTraining] = useState(true);
   const [step, setStep] = useState(1);
   const [a, setA] = useState<ProgramAnswers>(() => startingAnswers(null, b.profile));
   const [left, setLeft] = useState<number | null>(null);
@@ -159,6 +163,7 @@ function Wizard({ b }: { b: B }) {
     setPhotoAdded(found.length ? 'Added ' + found.join(' and ') + '.' : 'Nothing new to add from that photo.');
   }, 'pick it from the list');
 
+  const hasTraining = !!b.training;
   useEffect(() => {
     let live = true;
     fetch('/api/coach/program', { cache: 'no-store' })
@@ -172,14 +177,14 @@ function Wizard({ b }: { b: B }) {
           setPhase('look');
         } else {
           if (r.state !== 'ok') setProblem(PROBLEMS[r.state] ?? '');
-          setPhase('questions');
+          setPhase(hasTraining ? 'start' : 'questions');
         }
       })
-      .catch(() => live && setPhase('questions'));
+      .catch(() => live && setPhase(hasTraining ? 'start' : 'questions'));
     return () => {
       live = false;
     };
-  }, [b.profile]);
+  }, [b.profile, hasTraining]);
 
   // Each step and screen starts at its top, with its heading read out.
   useEffect(() => {
@@ -188,6 +193,19 @@ function Wizard({ b }: { b: B }) {
   }, [step, phase]);
 
   const set = (patch: Partial<ProgramAnswers>) => setA((old) => ({ ...old, ...patch }));
+  const training = phase !== 'start' && fromTraining && !!b.training;
+  const begin = () => {
+    if (fromTraining && b.training) return setPhase('story');
+    setA((old) => ({ ...old, fromTraining: '' }));
+    setStep(1);
+    setPhase('questions');
+  };
+  // After the training: always ask what's there now (rule 38), starting from what they've used.
+  const toEquipment = (story: TrainingStory) => {
+    setA((old) => answersFromStory(story, old, b.profile?.equipment ?? []));
+    setStep(3);
+    setPhase('questions');
+  };
   const toggle = <T,>(list: T[], x: T) => (list.includes(x) ? list.filter((y) => y !== x) : [...list, x]);
 
   // Writing from the answers, or changing the waiting draft; a change that fails goes back to the look-over.
@@ -268,9 +286,70 @@ function Wizard({ b }: { b: B }) {
     return page(
       <StatusScreen inline kind="loading" title={waiting ? 'The coach is changing your program' : 'The coach is writing your program'} note="This can take a minute. Keep this open." />,
     );
+  if (phase === 'start')
+    return page(
+      <>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', minHeight: 44 }}>{closeButton}</div>
+        {heading('How should the coach start?')}
+        {lead('Pick one. You can change any answer after.')}
+        <ChoiceGroup label="How should the coach start?">
+          <ChoiceCard
+            name="start"
+            value="training"
+            surface="page"
+            checked={fromTraining}
+            onChange={() => setFromTraining(true)}
+            title="From my training"
+            description={b.training ? 'The coach looks at all ' + b.training.done + ' workouts you’ve done' + (b.training.since ? ' since ' + MONTH[+b.training.since.slice(5, 7) - 1] : '') + ' and recommends a program.' : undefined}
+          />
+          <ChoiceCard name="start" value="fresh" surface="page" checked={!fromTraining} onChange={() => setFromTraining(false)} title="Start fresh" description="Answer six questions." />
+        </ChoiceGroup>
+        {problem ? (
+          <Callout tone="warning" role="alert" style={{ marginTop: 'var(--space-5)' }}>
+            {problem}
+          </Callout>
+        ) : null}
+      </>,
+      <Button tone="primary" size="lg" fullWidth glow onClick={begin} style={{ marginTop: 'var(--space-6)' }}>
+        Next
+      </Button>,
+    );
+  if (phase === 'story' && b.training) {
+    const story = b.training;
+    return page(
+      <>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 }}>
+          <Button tone="neutral" variant="ghost" size="sm" onClick={() => setPhase('start')} style={{ marginLeft: -10 }}>
+            <ChevronLeft color="var(--color-muted)" size={16} />
+            Back
+          </Button>
+          {closeButton}
+        </div>
+        {heading('What your training shows')}
+        {lead('Counted in the app from every workout you’ve done. No coach request yet.')}
+        <Card style={{ marginTop: 'var(--space-5)' }}>
+          <dl style={{ margin: 0, display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+            {storyLines(story).map((l) => (
+              <div key={l.label}>
+                <Text variant="micro" tone="slate" as="dt">
+                  {l.label}
+                </Text>
+                <Text variant="body" as="dd" style={{ margin: 0 }}>
+                  {l.text}
+                </Text>
+              </div>
+            ))}
+          </dl>
+        </Card>
+      </>,
+      <Button tone="primary" size="lg" fullWidth glow onClick={() => toEquipment(story)} style={{ marginTop: 'var(--space-6)' }}>
+        Next
+      </Button>,
+    );
+  }
   if (phase === 'look' && waiting) return page(
     <>
-      <LookOver w={waiting} onBack={() => (setStep(6), setProblem(''), setPhase('questions'))} />
+      <LookOver w={waiting} training={waiting.answers.fromTraining ? b.training : null} onBack={() => (setStep(6), setProblem(''), setPhase('questions'))} />
       {problem ? (
         <Callout tone="warning" role="alert" style={{ marginTop: 'var(--space-5)' }}>
           {problem}
@@ -330,20 +409,30 @@ function Wizard({ b }: { b: B }) {
   const canNext = step === 1 ? a.goals.length > 0 : step === 2 ? a.days.length > 0 : step === 4 ? a.cross.every((c) => c.days.length > 0) : true;
   const head = (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 }}>
-      {step > 1 ? (
-        <Button tone="neutral" variant="ghost" size="sm" onClick={() => setStep(step - 1)} style={{ marginLeft: -10 }}>
+      {training || step > 1 || b.training ? (
+        <Button
+          tone="neutral"
+          variant="ghost"
+          size="sm"
+          onClick={() => (training ? (step === 6 ? setStep(3) : setPhase('story')) : step > 1 ? setStep(step - 1) : setPhase('start'))}
+          style={{ marginLeft: -10 }}
+        >
           <ChevronLeft color="var(--color-muted)" size={16} />
           Back
         </Button>
       ) : (
         <span style={{ width: 64 }} />
       )}
-      <StepGems step={step} steps={STEPS} label={'Step ' + step + ' of ' + STEPS} />
+      {training ? (
+        <StepGems step={step === 6 ? 2 : 1} steps={2} label={'Step ' + (step === 6 ? 2 : 1) + ' of 2'} />
+      ) : (
+        <StepGems step={step} steps={STEPS} label={'Step ' + step + ' of ' + STEPS} />
+      )}
       {closeButton}
     </div>
   );
   const next = (
-    <Button tone="primary" size="lg" fullWidth glow onClick={() => setStep(step + 1)} disabled={!canNext} style={{ marginTop: 'var(--space-6)' }}>
+    <Button tone="primary" size="lg" fullWidth glow onClick={() => setStep(training ? 6 : step + 1)} disabled={!canNext} style={{ marginTop: 'var(--space-6)' }}>
       Next
     </Button>
   );
@@ -555,8 +644,8 @@ function Wizard({ b }: { b: B }) {
     ),
     6: (
       <>
-        {heading('Ready to write it?')}
-        {lead('Check your answers. Tap one to change it.')}
+        {heading(training ? 'Ready to recommend one?' : 'Ready to write it?')}
+        {lead(training ? 'Filled in from your training. Tap one to change it.' : 'Check your answers. Tap one to change it.')}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', marginTop: 'var(--space-5)' }}>
           {summaryRows(a).map(([title, text, at]) => (
             <ListRow key={title} eyebrow={title} title={text} onClick={() => setStep(at)} />
@@ -584,7 +673,7 @@ function Wizard({ b }: { b: B }) {
     ) : (
       <div style={{ marginTop: 'var(--space-6)' }}>
         <Button tone="primary" size="lg" fullWidth glow onClick={() => write()} disabled={left === 0}>
-          Write my program
+          {training ? 'Recommend my program' : 'Write my program'}
         </Button>
         <Text variant="body" tone="muted" as="p" style={{ margin: 'var(--space-2) 0 0', textAlign: 'center' }}>
           {left1(left)}
@@ -624,7 +713,7 @@ function dayIcon(ws: DraftWorkout[]) {
 }
 
 /** The look-over (rule 31): the draft, by block, each workout opening to its exercises. */
-function LookOver({ w, onBack }: { w: Waiting; onBack: () => void }) {
+function LookOver({ w, training, onBack }: { w: Waiting; training: TrainingStory | null; onBack: () => void }) {
   const d = w.draft;
   const shape = draftShape(d);
   const byName = new Map(d.workouts.map((x) => [x.name, x]));
@@ -656,6 +745,7 @@ function LookOver({ w, onBack }: { w: Waiting; onBack: () => void }) {
           </Text>
         </Card>
       ) : null}
+      {training ? <FromYourTraining d={d} story={training} /> : null}
       {d.blocks.map((blk, bi) => {
         const startWeek = d.blocks.slice(0, bi).reduce((s, x) => s + x.weeks, 1);
         const endWeek = startWeek + blk.weeks - 1;
@@ -741,5 +831,33 @@ function LookOver({ w, onBack }: { w: Waiting; onBack: () => void }) {
         );
       })}
     </>
+  );
+}
+
+/** The look-over's "From your training" (rule 40). */
+function FromYourTraining({ d, story }: { d: ProgramDraft; story: TrainingStory }) {
+  const f = fromYourTraining(d, story);
+  const rows = [
+    f.heavier.length ? 'Starts where you are: ' + f.heavier.map((x) => x.name + ' ' + x.to + ' lb').join(', ') : '',
+    f.newOnes.length ? 'New to you: ' + f.newOnes.join(', ') : '',
+    f.leftOut.length ? 'Left out, as you often skipped it: ' + f.leftOut.join(', ') : '',
+    f.kept ? 'Kept ' + f.kept + (f.kept === 1 ? ' exercise you do often' : ' exercises you do often') : '',
+  ].filter(Boolean);
+  if (!rows.length) return null;
+  return (
+    <Card pad="sm" style={{ marginTop: 'var(--space-3)' }}>
+      <Text variant="micro" tone="slate" as="h2" style={{ margin: 0 }}>
+        From your training
+      </Text>
+      <ul style={{ margin: 'var(--space-2) 0 0', paddingLeft: 'var(--space-5)', display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+        {rows.map((r) => (
+          <li key={r}>
+            <Text variant="body" as="span">
+              {r}
+            </Text>
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }

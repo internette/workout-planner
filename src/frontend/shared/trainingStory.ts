@@ -1,7 +1,8 @@
 // "From my training" (docs/specs/coach.md, rules 36 to 40): what every workout done says, counted in the app from what's
 // already loaded, so it's free and works offline. The lines are shown on "What your training shows" and sent to the
 // coach with the answers. Pure: pass in the sessions; `sessionsFrom` builds them from the loaded planner data.
-import { TARGET_AREAS } from '@/shared/equipmentList';
+import { EQUIPMENT, TARGET_AREAS } from '@/shared/equipmentList';
+import { MINUTES, cleanAnswers, type CrossTraining, type ProgramAnswers, type ProgramDraft } from '@/shared/programDraft';
 import type { Model, SetLog } from '@/frontend/data/planner/types';
 
 export type SessionKind = 'lift' | 'climb' | 'stretch' | 'yoga' | 'run' | 'ride' | 'warmup';
@@ -42,6 +43,16 @@ export interface TrainingStory {
   effort: 'steady' | 'harder' | 'easier' | null;
   /** Equipment their exercises needed. */
   equipment: string[];
+  /** The latest heaviest logged set of each weighted exercise, in pounds. */
+  latest: Record<string, number>;
+  /** Exercises done in three or more workouts. */
+  often: string[];
+  /** The usual days of climbing, running and cycling, as for `usualDays`. */
+  crossDays: Partial<Record<'climb' | 'run' | 'ride', number[]>>;
+  /** Over the last eight weeks: warm-ups done, stretches on a day with another workout, and stretch days of their own. */
+  warmups: number;
+  stretchAfter: number;
+  stretchOwn: number;
 }
 
 /** Workouts done before "From my training" is offered. */
@@ -86,9 +97,17 @@ export function trainingStory(sessions: Session[], today: string): TrainingStory
   const recent = lately(56);
   const firstRecent = recent.length ? dayNo(recent[0].iso) : t;
   const weeksSpan = Math.max(1, Math.min(8, Math.ceil((t - firstRecent + 1) / 7)));
-  const weeksOn = Array.from({ length: 7 }, () => new Set<number>());
-  recent.forEach((s) => weeksOn[weekday(s.iso)].add(Math.floor((t - dayNo(s.iso)) / 7)));
-  const usualDays = weeksOn.flatMap((w, d) => (w.size >= Math.max(2, (weeksSpan * 2) / 5) ? [d] : []));
+  const daysOf = (list: Session[]) => {
+    const weeksOn = Array.from({ length: 7 }, () => new Set<number>());
+    list.forEach((s) => weeksOn[weekday(s.iso)].add(Math.floor((t - dayNo(s.iso)) / 7)));
+    return weeksOn.flatMap((w, d) => (w.size >= Math.max(2, (weeksSpan * 2) / 5) ? [d] : []));
+  };
+  const usualDays = daysOf(recent);
+  const crossDays: TrainingStory['crossDays'] = {};
+  (['climb', 'run', 'ride'] as const).forEach((k) => {
+    const ds = daysOf(recent.filter((s) => s.kind === k));
+    if (ds.length) crossDays[k] = ds;
+  });
 
   const mins = counted.filter((s) => s.kind !== 'stretch' && s.minutes).map((s) => s.minutes as number);
   const missed = past.filter((s) => !s.done && s.iso < today && s.kind !== 'warmup' && s.kind !== 'stretch');
@@ -161,6 +180,11 @@ export function trainingStory(sessions: Session[], today: string): TrainingStory
     effort = diff >= 0.75 ? 'harder' : diff <= -0.75 ? 'easier' : 'steady';
   }
 
+  const latest: Record<string, number> = {};
+  tops.forEach((list, name) => (latest[name] = list[list.length - 1].w));
+  const doneCount = new Map<string, number>();
+  done.forEach((s) => new Set(s.did.map(baseName)).forEach((n) => doneCount.set(n, (doneCount.get(n) || 0) + 1)));
+  const last8 = done.filter((s) => t - dayNo(s.iso) < 56);
   const minutes = median(mins);
   return {
     done: counted.length,
@@ -176,6 +200,12 @@ export function trainingStory(sessions: Session[], today: string): TrainingStory
     leastWorked,
     effort,
     equipment: Array.from(new Set(done.flatMap((s) => s.equipment))).sort(),
+    latest,
+    often: Array.from(doneCount).filter(([, n]) => n >= 3).map(([name]) => name).sort(),
+    crossDays,
+    warmups: last8.filter((s) => s.kind === 'warmup').length,
+    stretchAfter: last8.filter((s) => s.kind === 'stretch' && mainOn.has(s.iso)).length,
+    stretchOwn: last8.filter((s) => s.kind === 'stretch' && !mainOn.has(s.iso)).length,
   };
 }
 
@@ -257,4 +287,52 @@ export function sessionsFrom(model: Pick<Model, 'entries' | 'EXV' | 'done' | 'ri
       effort: diary?.rpe ? diary.rpe : null,
     };
   });
+}
+
+const CROSS_OF = { climb: 'climbing', run: 'running', ride: 'cycling' } as const;
+
+/**
+ * Ready to recommend one? (rule 38): the answers filled in from the training. Training days are the usual days that
+ * aren't climbing, running or cycling days; those become cross training on their own days. The rest comes from `base`
+ * (their last answers, or the defaults). `kit` is what Customize your experience says they have.
+ */
+export function answersFromStory(st: TrainingStory, base: ProgramAnswers, kit: string[] = []): ProgramAnswers {
+  const crossDays = new Set(Object.values(st.crossDays).flat());
+  const days = st.usualDays.filter((d) => !crossDays.has(d));
+  const minutes = st.minutes == null ? base.minutes : MINUTES.reduce((a, b) => (Math.abs(b - st.minutes!) < Math.abs(a - st.minutes!) ? b : a));
+  const cross: CrossTraining[] = (Object.entries(st.crossDays) as [keyof typeof CROSS_OF, number[]][]).map(([k, ds]) => {
+    const had = base.cross.find((c) => c.what === CROSS_OF[k]);
+    return { what: CROSS_OF[k], days: ds, hard: had?.hard ?? false, onCalendar: had?.onCalendar ?? false };
+  });
+  const stretching = st.stretchOwn >= 3 ? 'own_days' : st.stretchAfter >= 3 ? 'after' : base.stretching;
+  return cleanAnswers({
+    ...base,
+    days: days.length ? days : base.days,
+    minutes,
+    equipment: EQUIPMENT.filter((x) => st.equipment.includes(x) || kit.includes(x)),
+    cross: [...cross, ...base.cross.filter((c) => !cross.some((x) => x.what === c.what))],
+    warmup: st.warmups >= 3 ? true : base.warmup,
+    stretching,
+    fromTraining: storyText(st),
+  });
+}
+
+/**
+ * The look-over's "From your training" (rule 40): up to three exercises that start heavier than their latest logged
+ * weight, the ones new to them, the often-skipped ones left out, and how many they do often that were kept.
+ */
+export function fromYourTraining(draft: ProgramDraft, st: TrainingStory) {
+  const all = draft.workouts.flatMap((w) => w.exercises);
+  const names = new Set(all.map((e) => e.name));
+  const heavier: { name: string; to: number }[] = [];
+  all.forEach((e) => {
+    const was = st.latest[e.name];
+    if (e.weight_lb != null && was != null && e.weight_lb > was && !heavier.some((h) => h.name === e.name)) heavier.push({ name: e.name, to: e.weight_lb });
+  });
+  return {
+    heavier: heavier.slice(0, 3),
+    newOnes: Array.from(new Set(all.filter((e) => e.new).map((e) => e.name))),
+    leftOut: st.skipped.map((x) => x.name).filter((n) => !names.has(n)),
+    kept: st.often.filter((n) => names.has(n)).length,
+  };
 }

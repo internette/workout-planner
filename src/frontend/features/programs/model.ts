@@ -12,6 +12,7 @@ import type { BuiltinProgram, Exercise, Program, ProgramRun } from '@/frontend/d
 import { splitSide } from '@/frontend/shared/sides';
 import { vendorOn } from '@/shared/vendors';
 import type { ProgramDraft } from '@/shared/programDraft';
+import { STORY_MIN, sessionsFrom, trainingStory } from '@/frontend/shared/trainingStory';
 import type { Ctx } from '../planner/store/types';
 
 export const BUILTIN = 'builtin:';
@@ -218,6 +219,12 @@ export function programVals(ctx: Ctx) {
     busy: logic.busy('program'),
     // Days, length and equipment start from Customize your experience.
     profile: model.profile ?? null,
+    // From my training (docs/specs/coach.md rules 36 to 40): what every workout done says, once there are a few.
+    training: (() => {
+      if (buildSt?.step !== 'wizard') return null;
+      const story = trainingStory(sessionsFrom(model), todayIso);
+      return story.done >= STORY_MIN ? story : null;
+    })(),
     /** Keeps a draft as an ordinary program, then opens it (with the Start sheet, for Start program). */
     keep: (draft: ProgramDraft, start: boolean) =>
       logic.saveOnce('program', () => db.createProgramFromDraft(draft), (id: string) => ({

@@ -1,4 +1,5 @@
-import { STORY_MIN, sessionsFrom, storyLines, storyText, trainingStory, type Session } from './trainingStory';
+import { STORY_MIN, answersFromStory, fromYourTraining, sessionsFrom, storyLines, storyText, trainingStory, type Session } from './trainingStory';
+import { cleanAnswers } from '@/shared/programDraft';
 
 // docs/specs/coach.md, "Recommended from your training", rule 37.
 const TODAY = '2026-12-11'; // a Friday
@@ -158,5 +159,60 @@ describe('sessionsFrom', () => {
     expect(lift).toMatchObject({ kind: 'lift', done: true, minutes: 45, exercises: ['Lunge', 'Squat'], equipment: ['Dumbbells'], top: { Lunge: 25 }, effort: 4 });
     expect(lift.did.sort()).toEqual(['Lunge', 'Squat']);
     expect(run).toMatchObject({ kind: 'run', minutes: 65, effort: null });
+  });
+});
+
+describe('answersFromStory (rule 38)', () => {
+  // Lifting Mondays and Wednesdays, climbing Tuesdays, for four weeks; warm-ups before lifting, a stretch after.
+  const weeks = [0, 7, 14, 21];
+  const sessions = weeks.flatMap((w) => [
+    s(ago(w + 4), { kind: 'warmup' }),
+    s(ago(w + 4), { minutes: 50, equipment: ['Dumbbells'] }),
+    s(ago(w + 4), { kind: 'stretch' }),
+    s(ago(w + 2), { minutes: 40 }),
+    s(ago(w + 3), { kind: 'climb', name: 'Climbing', minutes: 90 }),
+  ]);
+  const st = trainingStory(sessions, TODAY);
+
+  it('fills days, length, equipment, cross training, warm-ups and stretching from the training', () => {
+    const base = cleanAnswers({ days: [0, 6], minutes: 75, warmup: false, stretching: 'none', cross: [{ what: 'climbing', days: [5], hard: true, onCalendar: true }] });
+    const a = answersFromStory(st, base, ['Bench']);
+    expect(a.days).toEqual([1, 3]);
+    expect(a.minutes).toBe(45);
+    expect(a.equipment).toEqual(['Dumbbells', 'Bench'].filter((x) => a.equipment.includes(x)));
+    expect(a.equipment).toContain('Dumbbells');
+    expect(a.equipment).toContain('Bench');
+    expect(a.cross).toEqual([{ what: 'climbing', days: [2], hard: true, onCalendar: true }]);
+    expect(a.warmup).toBe(true);
+    expect(a.stretching).toBe('after');
+    expect(a.fromTraining).toContain('Done: ');
+  });
+
+  it('keeps the base answers where the training says nothing', () => {
+    const empty = trainingStory([], TODAY);
+    const base = cleanAnswers({ days: [2, 4], minutes: 30, warmup: false, stretching: 'none' });
+    const a = answersFromStory(empty, base);
+    expect(a.days).toEqual([2, 4]);
+    expect(a.minutes).toBe(30);
+    expect(a.warmup).toBe(false);
+    expect(a.stretching).toBe('none');
+  });
+});
+
+describe('fromYourTraining (rule 40)', () => {
+  const st = trainingStory(
+    [1, 3, 5].map((n) =>
+      s(ago(n * 7), {
+        exercises: ['Lat Pulldown', 'Squat', 'Cable Hip Abduction'],
+        did: ['Lat Pulldown', 'Squat'],
+        top: { 'Lat Pulldown': 50 + (5 - n) * 5 },
+      }),
+    ),
+    TODAY,
+  );
+  const ex = (name: string, weight_lb: number | null, isNew = false) => ({ name, sets: 3, reps: 10, hold_seconds: null, weight_lb, rest_seconds: 60, each_side: false, new: isNew, equipment: [], areas: [] });
+  it('says what starts heavier, what is new, what was left out and how many were kept', () => {
+    const draft = { name: 'P', summary: '', blocks: [], workouts: [{ name: 'A', kind: 'lift' as const, warmup: false, stretch: false, yoga: false, cross: false, minutes: 45, notes: '', exercises: [ex('Lat Pulldown', 75), ex('Squat', null), ex('Landmine Press', 20, true)] }] };
+    expect(fromYourTraining(draft, st)).toEqual({ heavier: [{ name: 'Lat Pulldown', to: 75 }], newOnes: ['Landmine Press'], leftOut: ['Cable Hip Abduction'], kept: 2 });
   });
 });
