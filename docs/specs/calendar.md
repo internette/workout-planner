@@ -38,7 +38,7 @@ Seeing and arranging what's planned: today's workouts and quest, the week ahead,
 14. One row per workout; a day with several shows its date once. Rest days gone by, back to back, share one line ("THU 15 – SAT 17"). Today and days ahead keep their own line, each with **Add**.
 15. A row from a program shows the program and where in it. A key under the heading names the status dots.
 16. **Save as program** turns the week into a new program (one block of 4 weeks with these workouts on their days, named "Week of …") and opens it to edit.
-17. With every workout of the week done: **Week sealed**, "All N sessions done. Every quest this week is cleared."
+17. With every workout of the week done: **Week sealed**, "All N sessions done. Every quest this week is cleared.", and **See your week**, which opens Progress.
 18. An empty week: "Nothing planned this week yet".
 
 ### Month view
