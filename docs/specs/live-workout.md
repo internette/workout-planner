@@ -1,0 +1,145 @@
+# Live workout
+
+_Last checked against the code: 2026-12-11 (main after PR #334)._
+
+## What it's for
+
+Doing a workout on its own page, set by set: the clock runs, each set is logged as it's done, rests and timed sets count down, and Finish records the workout with a short recap and how it felt.
+
+## Where you find it
+
+- **Start** on a workout's card in the Day view, or on the workout's own page.
+- **Continue / Resume** on the Day view card, or the slim bar at the top of other screens while a workout is going.
+- A day gone by: the workout opens to tick off or fill in, but isn't timed (see "Workouts on other days").
+
+## How it works
+
+### The clock
+
+1. **Start** starts the clock and opens the workout. It never clears anything already ticked.
+2. The clock keeps counting by the wall clock, so it carries on if the phone locks or you go to another screen.
+3. Pausing the clock also pauses a rest or timed set where it stands; resuming carries them on from there.
+4. **Start over** (beside the clock) clears ticks, sets, what they were logged as, and any Finish, and starts the clock from zero. It asks first when there's something to lose (something ticked, or a minute or more on the clock). It only shows today, once there's something to start over, before the workout has a Chronicle entry, and **not while the clock is running** (pause first), so it can't be tapped by mistake.
+5. Leaving the page while the clock runs (tab bar, Back arrow, browser Back) asks **Leave your workout?** with **Pause timer** or **Keep it running**, and a **Don't ask again** tick box. The answer can be changed in Settings → During a workout.
+6. While a workout is going, every other screen shows a slim bar ("In progress" or "Paused") that goes back to it. It isn't shown on the workout's own page, its day in the Day view, or its own Edit.
+7. The screen stays on from Start until Finish, paused or not, unless turned off in Settings (Low Power Mode can overrule it; iPhone home-screen apps before iOS 18.4 can't keep it on).
+
+### The set card
+
+8. While the workout is going, its card sits right under the date line; the program link, chips and needs line move below the exercises.
+9. The card shows the set up next: the exercise, **"Set 2 of 3"**, and what it will be logged as ("40 lb × 8"). Tapping that opens weight and reps, each with − and + and a box to type in. Steps are 5 lb, or 10 lb on a machine or cable; never below nothing.
+10. **Done set** is always the card's full-width button under the set, so it never moves. A timed set has **Start set** instead. Paused, **Resume** takes its place.
+11. Before the clock is started, Done set or Start set starts it too, so a workout opened without Start still logs its sets.
+12. **"Last time, Nov 28: 45 × 8, 45 × 8, 40 × 6"** shows the sets from the latest earlier session of that exercise. Tapping it opens the exercise's History; the live bar brings you back.
+13. A weight far off the plan (more than double, or under half) is flagged as a likely typo before Done set, which still works if it's right.
+
+### Which set comes next
+
+14. The exercise just done carries on until its sets are done, then one already started, then the first not done in the list.
+15. **One side at a time:** an exercise done on each side runs Left 1, Left 2, Left 3, then Right 1, Right 2, Right 3. Left goes first when neither is started. There's no rest when switching sides (that side rested meanwhile).
+16. The last set of an exercise ticks it off, the same as its tick.
+17. Under way, exercises still to do come first in the list and done ones drop to the bottom.
+
+### Rest
+
+18. After a set, that exercise's rest counts down (unless nothing is left), with **Up next** showing the next set.
+19. **+30 sec** adds time; **Done set** under the rest ends it early.
+20. When a rest runs out, the card glows for 3 seconds and says **"Rest's over"**, and a soft two-note chime plays.
+21. While resting, the set just done shows what it was logged as, with **Change** to fix a slip before the next set. If it's a new best, it says so there instead (see New bests).
+
+### Timed sets (planks, dead hangs)
+
+22. A timed set is stored like "3 × 45 sec". **Start set** gives a 5-second **Get ready** count, then the set's time counts down on a ring.
+23. During Get ready there's a quiet way out: the set isn't started and nothing is counted.
+24. The last three seconds pulse and tick softly. At 0:00 the set is done, as if Done set was tapped, with **"Time's up, set done"** and a clearer three-note chime.
+25. **+30 sec** and **Done set** work the same as for a rest.
+26. Timed sets aren't logged with a weight or reps.
+
+### Logging and changing sets
+
+27. Each Done set logs what that set was: as changed on the card, else where it started. A set starts from the last one done in this session, else from the plan, so a lighter first set carries on.
+28. **Save set** on a changed next set asks how far the change goes: **Only this set**, or **This set and the rest of its sets**. The last set of an exercise doesn't ask. A set saved off the plan shows what the plan was.
+29. Ticking a whole exercise logs the sets still to do as they'd go, and shows a note with **Undo**. Unticking clears its sets and their log, also with Undo.
+30. A set already done can be reopened to change its weight or reps.
+
+### Swap an exercise
+
+31. Today's lift, any exercise not done yet: **Swap** on the set card or the exercise's row opens a sheet of exercises for the same muscles (else the same areas), ones needing other equipment first, plus **Search the Spellbook**.
+32. **Scan another machine** takes a photo of a free machine and lists the coach's exercises for it, closest muscles first. It needs a connection.
+33. The swap is for this session only: the saved workout, the program and other sessions stay as they are. Sets already done stay on the old exercise, which is cut to those sets and ticked; the new one takes the sets left ("Takes the 2 sets left."), at the weight last lifted on it. Both sides swap as a pair. It works offline and saves when the connection is back.
+
+### New bests
+
+34. A set is a new best when it beats every earlier session of that exercise: **heavier** than ever, **more reps** at that weight or heavier, or, without a weight, more reps than ever without one. The first time doing an exercise is never a best. Each side counts on its own.
+35. One moment per exercise per workout: a later, bigger set takes it over. It shows in the rest after the set, and as "· ✦ New best" on the exercise's line.
+
+### Finish
+
+36. **Finish workout** stops the clock and opens the Finish sheet: a recap (Time, Sets or Exercises, Lifted in lb), each new best by name, the time as one line ("Took 45 min") with **Change**, and **How did it feel?** (mood) and **How hard did it feel?** (Easy, Steady, Solid, Hard, All out).
+37. Picking a mood or an effort (either is enough) writes the Chronicle entry with the same Save. A workout already written about isn't asked again.
+38. Exercises left unticked stay that way, and the sheet says so. **Keep going** closes it and the clock carries on as it was.
+39. A finished lift that still has unticked exercises can be marked not done from "Took 45 min" (**Mark this workout not done?**): the time is cleared, the ticks stay.
+40. Finishing works offline: it waits on the phone and saves when the connection is back. If the save fails, the clock stays so you can finish again.
+41. A Run/Walk or Cycling workout tracked by Moonwalk opens its pouch after Finish. Rides and runs fill in distance, time and climb from the clock or plan.
+
+### Workouts on other days
+
+42. A workout on a day still ahead can't be done early (it would count for that day). It can be moved to today instead, asking first if it's already on today.
+43. A day gone by isn't timed. Its exercises open to fill in what the sets were (**Log sets**), then save all at once.
+44. A missed workout (day gone by, nothing done) offers **I did it**: every set is logged as planned and the Finish sheet opens with the planned length. Cancel takes the sets back off. Or it can be done today instead.
+
+## Words on screen
+
+| Where | Words |
+|-------|-------|
+| Set card | "Set 2 of 3", "Done set", "Start set", "Resume", "Save set" |
+| Rest | "Rest", "Rest · Paused", "Up next", "+30 sec", "Rest's over" |
+| Timed set | "Get ready", "Set 2 of 3 · Paused", "Time's up, set done" |
+| Save set question | "Only this set", "This set and the rest of its sets" |
+| Last time | "Last time, Nov 28: 45 × 8, 45 × 8, 40 × 6" |
+| New best | "New best", "was 45 lb", "2 new bests" |
+| Swap sheet | "Swap it", "Search the Spellbook", "Scan another machine", "Takes its 3 × 10." |
+| Leaving | "Leave your workout?", "Pause timer", "Keep it running", "Don't ask again" |
+| Finish | "Finish workout", "Took 35 min", "How did it feel?", "How hard did it feel?", "Keep going", "Save" |
+| Live bar | "In progress", "Paused" |
+
+Don't invent new verbs for the same actions (for example "Start hold" or "Done early").
+
+## Decisions and why
+
+- **2026-10-26, PR #242:** timed holds stored as sets ("3 × 45 sec"), using the same set words as lifts.
+- **2026-11-11, PR #262:** the workout notification was removed because its every-second updates buzzed the smart watch. See [removed.md](removed.md).
+- **2026-11-21, PR #277:** timed-set countdown, option B: 5-second Get ready, big ring, last three seconds pulse and tick.
+- **2026-11-24, PR #279:** a louder end-of-set chime for timed sets that plays over music without pausing or lowering it.
+- **2026-11-24:** per-set logging (design A2), with migration 20261123000000_set_log.sql.
+- **2026-12-01, PR #283:** the set chip is bold "40 lb × 8" with the app's pencil icon, not a dashed "tap to edit" chip.
+- **2026-12-03, PR #286:** "Last time" on the set card (option A).
+- **2026-12-04, PR #287:** Done set is always there, full width, under the set.
+- **2026-12-07, PR #288:** Finish sheet with a recap.
+- **2026-12-07, PR #290:** pausing the clock pauses rest and timed sets.
+- **2026-12-08, PRs #292–#293:** ticking logs sets with Undo; the live card sits under the date; full-width timed buttons; Log sets on past days.
+- **2026-12-10, PR #309:** one side at a time (all Left, then all Right), replacing alternating sides.
+- **2026-12-10, PRs #305–#306:** Swap mid-workout (option B: set card and every not-done row), same-muscle suggestions.
+- **2026-12-10, PR #311:** new bests shown in the rest after the set (option A).
+- **2026-12-10, PR #312:** Save set with "Only this set" or "the rest of its sets" (option B).
+- **2026-12-11, PR #334:** "Scan another machine" in the swap sheet.
+
+## Not doing
+
+- A workout notification or lock-screen timer (buzzed the watch).
+- Any sound that pauses or lowers music.
+- Reordering exercises mid-workout (dropped 2026-11-24: the app already has a way to move exercises).
+- "Up 5 lb" tags or other weight-change tags on the live screen.
+
+## Not yet checked
+
+- The whole flow was phone-tested on 2026-12-10 (through PR #313). PR #334 (Scan another machine) hasn't been tried on a phone or with the real coach.
+- On iPhone, the silent switch mutes the chime; playing through it would mean pausing music, which is ruled out.
+
+## For developers
+
+- Screens: `src/frontend/features/session/` (SessionScreen, WorkoutCard, SessionExerciseRow, FinishDialog, SwapSheet, LeaveWorkoutDialog, RideSessionCard).
+- Rules: `session/sets.ts` (next set, rest, timed sets, `GET_READY = 5`, sides order, Undo), `session/setLog.ts` (logging, Last time, typo check, History), `session/bests.ts`, `session/swap.ts` and `data/planner/swap.ts`, `session/clock.ts` (clock pauses rest and holds), `session/leave.ts`, `session/model.ts` (Finish, recap, I did it, move to today).
+- Clock, sound, screen: `features/live/` (`useWorkoutClock`, `cue.ts` chime and ticks under the "ambient" audio session, `useWakeLock`, `settings.ts`).
+- Data: ticks in `plan_entries.done_exercises` (by name); sets in `plan_entries.set_log` (`setLogReady` flag); hold seconds in `hold_seconds` (`holdReady`). Sides are two rows, "Name · Left" / "Name · Right"; compare by `splitSide(name).base`.
+- Kept in the browser: the clock and sets done (with the planner state), `moonshot.live.awake`, `moonshot.live.chime`, `moonshot.live.leave`.
