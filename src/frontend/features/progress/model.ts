@@ -1,8 +1,12 @@
 import { weekRow } from '@/frontend/features/progress/weekRow';
+import { newBestsIn, repeatDates, weekReview, xpIn } from '@/frontend/features/progress/weekReview';
+import { ACHIEVEMENTS } from '@/frontend/features/achievements/catalog';
+import * as db from '@/frontend/data/plannerData';
+import { vendorOn } from '@/shared/vendors';
 import { DOW3, DOWFULL, MON3, MONTHS, RANKS } from '@/frontend/shared/constants';
 import { bossName, bossRank } from '../boss/bosses';
 import { displayName } from '@/shared/auth';
-import { plural, questSeed, dayAbbr, isoOf } from '@/frontend/shared/helpers';
+import { plural, questSeed, dayAbbr, isoOf, noticePatch } from '@/frontend/shared/helpers';
 import type { Ctx } from '../planner/store/types';
 import { MOOD_COLORS, MOODS } from '@moonshot/design-system/icons';
 import { iconSvg } from '@/frontend/shared/icons';
@@ -86,6 +90,47 @@ export function progressVals(ctx: Ctx) {
       ? xpLeft.toLocaleString('en-US') + ' more to reach ' + nextRankName + '.'
       : 'The top rank.';
   const statusOf = (x) => (x.done ? 'Done' : ctx.sessionStatus(relM(x.date), x.date.getDate(), x.av));
+  // How far to the next rank, on Progress and Profile, and under the week in review's XP.
+  const rankProgress =
+      xpTotal === 0
+        ? 'Clear your first exercise to start toward ' + nextRankName + '.'
+        : bossHold && rankPct >= 100
+          ? 'Beat ' + bossHold + ' to reach ' + nextRankName
+          : rankPct === 0
+          ? 'New rank: ' + RANKS[derivedRank].name + '. On to ' + nextRankName + '.'
+          : rankPct + '% to ' + nextRankName;
+  // The week in review (docs/specs/progress.md): this week on Saturday, last week on Sunday.
+  const dayOfDate = (dt: Date) => Math.round(Date.UTC(dt.getFullYear(), dt.getMonth(), dt.getDate()) / 864e5);
+  const isoOfDay = (n: number) => new Date(n * 864e5).toISOString().slice(0, 10);
+  const weekday = todayDate.getDay();
+  const reviewIx = weekday === 6 ? thisWeekIx : weekday === 0 ? thisWeekIx - 1 : -1;
+  const reviewWeek = weekBuckets[reviewIx];
+  const review = (() => {
+    if (!reviewWeek) return null;
+    const start = dayOfDate(reviewWeek.start);
+    const end = dayOfDate(reviewWeek.end);
+    const within = (day: number | null) => day != null && day >= start && day <= end;
+    return weekReview({
+      label: reviewIx === thisWeekIx ? 'Your week' : 'Last week',
+      range: weekRange(reviewWeek),
+      done: reviewWeek.done,
+      planned: reviewWeek.planned,
+      bests: newBestsIn(ctx.liftDays ?? [], start, end),
+      xp: xpIn(ctx.xpLog ?? [], start, end),
+      rankLine: rankProgress,
+      achievements: (ctx.achievements?.unlocks ?? []).filter((u) => within(u.day)).map((u) => ACHIEVEMENTS[u.ix]?.name).filter(Boolean),
+      bosses: (ctx.bossWins ?? []).filter((w) => within(w.day)).map((w) => bossName(w.k)),
+      endsToday: reviewIx === thisWeekIx,
+    });
+  })();
+  // Planning a week: nothing planned from today to Saturday. Repeat last week copies its sessions seven days on.
+  const todayDay = dayOfDate(todayDate);
+  const thisWeek = weekBuckets[thisWeekIx];
+  const aheadThisWeek = (thisWeek?.sessions ?? []).filter((x) => dayOfDate(x.date) >= todayDay).length;
+  const repeats = repeatDates(
+    (weekBuckets[thisWeekIx - 1]?.sessions ?? []).map((x) => ({ day: dayOfDate(x.date), id: x.av.id as string })),
+    todayDay,
+  );
   return {
     // Empty states: say what will show up, instead of "0 of 0" or a bare heading.
     wkEmpty: weekAll.length === 0,
@@ -139,14 +184,7 @@ export function progressVals(ctx: Ctx) {
     rankPill: RANKS[derivedRank].pill,
     rankGemColor: RANKS[derivedRank].gem,
     rankBarPct: rankPct,
-    rankProgress:
-      xpTotal === 0
-        ? 'Clear your first exercise to start toward ' + nextRankName + '.'
-        : bossHold && rankPct >= 100
-          ? 'Beat ' + bossHold + ' to reach ' + nextRankName
-          : rankPct === 0
-          ? 'New rank: ' + RANKS[derivedRank].name + '. On to ' + nextRankName + '.'
-          : rankPct + '% to ' + nextRankName,
+    rankProgress,
     streakCount: streak,
     // "3 day streak", like the calendar's streak pill, whatever the number.
     streakUnit: 'day',
@@ -164,6 +202,23 @@ export function progressVals(ctx: Ctx) {
           ? { used: false, lead: 'Shield ready.', rest: ' Miss one day this week and your streak holds.' }
           : { used: true, lead: 'Shield used', rest: ' on ' + DOWFULL[new Date(shieldUsedOn * 864e5).getUTCDay()] + '. A new one comes Sunday.' }
         : null,
+    weekReview: review,
+    // On Sunday the review is last week's, so This week still follows it; on Saturday the review takes its place.
+    showThisWeek: !review || reviewIx !== thisWeekIx,
+    planWeek: aheadThisWeek === 0,
+    repeatCount: repeats.length,
+    repeatWeek: () =>
+      logic
+        .saveOnce(
+          'repeat-week',
+          () => Promise.all(repeats.map((r) => db.copySession(r.id, [isoOfDay(r.to)]))),
+          noticePatch(plural(repeats.length, 'session') + (repeats.length === 1 ? ' is' : ' are') + ' on this week.', 'day'),
+        )
+        ?.then((ok) => ok && logic.openDay(TODAY_M, TODAY_D, 'Week')),
+    repeatingWeek: logic.busy('repeat-week'),
+    pickProgram: () => logic.nav({ screen: 'arsenal', arsenalView: 'programs', monthOpen: false }),
+    coachOn: vendorOn('coach'),
+    buildWithCoach: () => logic.s({ programBuild: { from: 'arsenal', step: 'wizard' } }),
     // The row at the top of today's Calendar: the streak, or "Your week in review" on Saturday and Sunday.
     calendarWeekRow: weekRow({
       weekday: todayDate.getDay(),

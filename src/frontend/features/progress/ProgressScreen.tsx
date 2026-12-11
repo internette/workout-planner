@@ -1,4 +1,4 @@
-// Progress: your training. The streak, this week, sessions per week, all time, personal bests and counts, with a
+// Progress: your training. The streak, the week in review (Saturday and Sunday), this week, sessions per week, all time, personal bests and counts, with a
 // row to Profile, where the game is.
 // Moved out of PlannerView as it was; it reads the `v` object built in Planner.tsx.
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
@@ -6,6 +6,8 @@ import { AllTimeCard } from '@/frontend/features/progress/AllTimeCard';
 import { CountCard } from '@/frontend/features/progress/CountCard';
 import { StreakBanner } from '@/frontend/features/progress/StreakBanner';
 import { ThisWeekCard } from '@/frontend/features/progress/ThisWeekCard';
+import { PlanWeekCard } from '@/frontend/features/progress/PlanWeekCard';
+import { WeekReviewCard } from '@/frontend/features/progress/WeekReviewCard';
 import { ListRow } from '@moonshot/design-system/list-row';
 import { PageHeader } from '@moonshot/design-system/page-header';
 import { CoachCard } from '@/frontend/features/progress/CoachCard';
@@ -17,9 +19,14 @@ export function ProgressScreen({ v }: { v: PlannerVals }) {
     <div>
       <PageHeader title="Progress" intro={v.summarySub} />
       <StreakBanner v={v} />
-      <div style={{ display: 'flex', marginTop: 'var(--space-7)' }}>
-        <ThisWeekCard v={v} />
-      </div>
+      {/* Saturday: this week in review, in This week's place. Sunday: last week in review, then This week. */}
+      <WeekReviewCard v={v} />
+      {v.showThisWeek ? (
+        <div style={{ display: 'flex', marginTop: v.weekReview ? 'var(--space-4)' : 'var(--space-7)' }}>
+          {/* Nothing planned from today on: ways to plan the week instead. */}
+          {v.planWeek ? <PlanWeekCard v={v} /> : <ThisWeekCard v={v} />}
+        </div>
+      ) : null}
       {/* The weekly coach check-in: hidden when the coach is off or not set up. */}
       <CoachCard v={v} style={{ marginTop: 'var(--space-4)' }} onBreakdown={v.goCoach} />
       <SessionsPerWeekCard v={v} />

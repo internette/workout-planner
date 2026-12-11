@@ -13,7 +13,7 @@ How training is going: the streak and its weekly shield, this week, the last eig
 
 ## How it works
 
-The page runs top to bottom: streak, This week, the coach's Weekly check-in, Sessions per week, All time, a row to "Quests, bosses and achievements" (on the Profile), Personal bests, then Chronicle and this month's counts.
+The page runs top to bottom: streak, the week in review (Saturday and Sunday), This week, the coach's Weekly check-in, Sessions per week, All time, a row to "Quests, bosses and achievements" (on the Profile), Personal bests, then Chronicle and this month's counts.
 
 ### Streak
 
@@ -36,19 +36,35 @@ The page runs top to bottom: streak, This week, the coach's Weekly check-in, Ses
 11. **Other days**, or a Saturday or Sunday with no sessions in the week it would sum up: "18 day streak", with "Shield ready this week" or "Shield used on Tuesday" under it. With no streak, there's no row.
 12. On Saturday and Sunday with no streak, the line under it says "Clear a full day to start a streak."
 
+### Week in review
+
+13. On **Saturday**, under the streak, **Your week** sums up this week (its range as the label): "6 of 7 sessions done", and a tile for each kind of win the week had: **new bests** ("2 new bests", naming the biggest with what it beat: "Lat Pulldown 60 lb, was 55 lb"), **XP** ("+340 XP", with how far to the next rank), **achievements** ("3 achievements", naming the first) and a **boss beaten** (by name). A week with none of those says "Every session counts. A new week starts tomorrow."
+14. On **Sunday** the same card sums up **Last week** instead, saying "Every session counts." when it had no wins.
+15. A new best here is a lift whose heaviest weight in a session that week beats its heaviest in every earlier session. The first time doing an exercise is never a best. One per exercise, its heaviest of the week. Rides, runs and timed holds aren't counted.
+16. The card shows only for a week that had something planned. On Saturday it takes This week's place; on Sunday This week follows it.
+
+### Planning a week
+
+17. When nothing is planned from today to Saturday, the This week card says **"Nothing planned this week yet"** with:
+    - **Repeat last week (4 sessions)**: each of last week's sessions copied seven days on, for the days from today on. They're one-off sessions, not part of a program. Then "4 sessions are on this week." and the Calendar's Week view opens. Hidden when none of last week's days fall from today on.
+    - **Pick a program**: Your programs.
+    - **Build one with the coach**: the program wizard, when the coach is on.
+    - **Add a workout**.
+18. **Week sealed** on the Calendar's Week view has **See your week**, which opens Progress. Only for the week today is in, since that's the week Progress is about.
+
 ### This week and the chart
 
-13. "This week" is always the Sunday-to-Saturday week today is in. The card says done, partly done and missed (days gone by) and to go (today on), with a matching bar.
-14. **Sessions per week** charts the last eight weeks, this one last ("Now"), each bar labeled with its Sunday. Picking a week lists its sessions. With no entries yet, it says what will show up instead of empty bars.
+19. "This week" is always the Sunday-to-Saturday week today is in. The card says done, partly done and missed (days gone by) and to go (today on), with a matching bar.
+20. **Sessions per week** charts the last eight weeks, this one last ("Now"), each bar labeled with its Sunday. Picking a week lists its sessions. With no entries yet, it says what will show up instead of empty bars.
 
 ### All time and personal bests
 
-15. **All time** (up to today): **Sessions** done, **Longest streak** in days, and **Average** a week.
-16. **Personal bests**: the four heaviest lifts, then **Longest ride** and **Longest run/walk** in miles. A lift opens its exercise page with History. Empty: "Tick off an exercise with a weight, or finish a ride, and your bests show up here."
+21. **All time** (up to today): **Sessions** done, **Longest streak** in days, and **Average** a week.
+22. **Personal bests**: the four heaviest lifts, then **Longest ride** and **Longest run/walk** in miles. A lift opens its exercise page with History. Empty: "Tick off an exercise with a weight, or finish a ride, and your bests show up here."
 
 ### Rank
 
-17. Progress and Profile share the rank and XP (see the Ranks and rewards spec), including "N% to Novice guardian" or "Beat Hollow Moon to reach …" when a boss holds the next rank back.
+23. Progress and Profile share the rank and XP (see the Ranks and rewards spec), including "N% to Novice guardian" or "Beat Hollow Moon to reach …" when a boss holds the next rank back.
 
 ## Words on screen
 
@@ -56,6 +72,8 @@ The page runs top to bottom: streak, This week, the coach's Weekly check-in, Ses
 |-------|-------|
 | Streak | "3 day streak", "Today is cleared.", "Rest day — the streak holds.", "Last 7 training days" |
 | Shield | "Shield ready.", "Shield used on Tuesday. A new one comes Sunday." |
+| Week in review | "Your week", "Last week", "6 of 7 sessions done", "2 new bests", "was 55 lb", "+340 XP", "3 achievements", "Boss beaten", "Every session counts. A new week starts tomorrow." |
+| Planning a week | "Nothing planned this week yet", "Repeat last week (4 sessions)", "Pick a program", "Build one with the coach", "Add a workout", "4 sessions are on this week.", "See your week" |
 | Calendar row | "Your week in review", "5 of 6 sessions done", "Last week: 5 of 6 sessions done", "18 day streak", "Shield ready this week", "Shield used on Tuesday" |
 | Cards | "This week", "Weekly check-in", "Sessions per week", "All time", "Personal bests", "Quests, bosses and achievements" |
 | All time | "Sessions", "Longest streak", "Average" |
@@ -65,6 +83,7 @@ The page runs top to bottom: streak, This week, the coach's Weekly check-in, Ses
 - **2026-12-08, PR #293:** personal bests open the exercise's page; quests moved to the Profile (option 7A).
 - **2026-12-08, PR #296:** the coach's weekly check-in card on Progress (option B).
 - **2026-12-11, Progress review:** Progress was rarely opened: nothing led to it, and it had no moment in the week. Option B of the mockup was picked: Progress becomes a weekly review that changes with the week (the week in review on Saturday and Sunday, planning a new week, then the coach's breakdowns and goals). Built in steps; the first is the Calendar row, which is a single row rather than a separate streak strip, since the Day view's week already shows each day's dot.
+- **2026-12-11, step 2:** the week in review and planning a week. "See your week" went on Week sealed but not on the Finish sheet, which is a form that saves the workout: a link there would leave before saving. Repeat last week stands in for the mockup's "Start the next block", since a finished program has no next block to start.
 - **2026-12-11, PRs #329–#330:** streak shields, option A: one free shield a week, used automatically, no migration (over earning them with perfect weeks, or asking "Use shield").
 
 ## Not doing
@@ -75,9 +94,11 @@ The page runs top to bottom: streak, This week, the coach's Weekly check-in, Ses
 
 - Streak shields haven't been tried on a phone.
 - The Calendar row hasn't been tried on a phone.
+- The week in review and planning a week haven't been tried on a phone.
 
 ## For developers
 
 - Screens: `src/frontend/features/progress/` (ProgressScreen, StreakBanner, ThisWeekCard, CoachCard, SessionsPerWeekCard, AllTimeCard, PersonalBestsCard, CountCard, RanksDialog); values in `progress/model.ts`.
+- Week in review and its new bests: `progress/weekReview.ts` (tested); cards `WeekReviewCard`, `PlanWeekCard`.
 - The Calendar row's words: `progress/weekRow.ts` (tested), shown by `calendar/CalendarScreen.tsx`.
 - Streak and weekly buckets: `planner/store/derive/stats.ts`. Shields: `features/streak/shields.ts`.
