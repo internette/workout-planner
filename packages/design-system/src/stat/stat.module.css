@@ -1,0 +1,5 @@
+/* A labelled figure: the gap between the label and the value grows with the size; a note sits close under it. */
+.value { margin-top: var(--space-1); }
+.xl .value { margin-top: var(--space-2); }
+.withUnit { display: flex; align-items: baseline; gap: var(--space-1); }
+.note { margin-top: var(--space-1); }

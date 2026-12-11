@@ -1,11 +1,13 @@
 import type { CSSProperties, ElementType, ReactNode } from 'react';
 import { Text } from '../typography';
+import styles from './empty-state.module.css';
 
+// The title's text style for each size. The medallion's size and the spacing are in empty-state.module.css.
 const sizes = {
   // A whole screen with nothing on it yet: the first visit, a rest day.
-  lg: { medallion: 78, title: 'title', gap: 'var(--space-5)', maxWidth: 340 },
+  lg: { title: 'title' },
   // A section with nothing in it, inside a screen that has other things: an empty week.
-  md: { medallion: 66, title: 'heading', gap: 'var(--space-5)', maxWidth: 340 },
+  md: { title: 'heading' },
 } as const;
 
 export interface EmptyStateProps {
@@ -44,56 +46,24 @@ export function EmptyState({
   className,
 }: EmptyStateProps) {
   const s = sizes[size];
-  const box: CSSProperties = panel
-    ? { position: 'relative', padding: 'var(--space-7) var(--space-6) var(--space-7)', borderRadius: 'var(--radius-xl)', background: 'var(--gradient-gem-tint)', textAlign: 'center', overflow: 'hidden' }
-    : { position: 'relative', padding: '0 var(--space-5) calc(2 * var(--space-7))', textAlign: 'center' };
+  const box = [panel ? styles.panel : styles.open, styles[size], className].filter(Boolean).join(' ');
   return (
-    <div className={className} style={{ ...box, ...style }}>
+    <div className={box} style={style}>
       {decoration ? <span aria-hidden="true">{decoration}</span> : null}
-      <div
-        style={{
-          position: 'relative',
-          width: s.medallion + 'px',
-          height: s.medallion + 'px',
-          margin: '0 auto',
-          borderRadius: 'var(--radius-full)',
-          background: medallion === 'gem' ? 'var(--gradient-gem-tint)' : 'var(--color-surface)',
-          boxShadow: 'var(--elevation-raised)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        {icon}
-      </div>
-      <Text variant={s.title} as={titleAs} style={{ margin: s.gap + ' 0 0' }}>
+      <div className={medallion === 'gem' ? `${styles.medallion} ${styles.gem}` : styles.medallion}>{icon}</div>
+      <Text variant={s.title} as={titleAs} className={styles.title}>
         {title}
       </Text>
       {description ? (
         size === 'lg' ? (
-          <p
-            style={{
-              margin: 'var(--space-3) auto 0',
-              maxWidth: s.maxWidth + 'px',
-              fontSize: 'var(--text-lg)',
-              fontWeight: 'var(--font-weight-medium)',
-              color: 'var(--color-muted)',
-              textWrap: 'pretty',
-            }}
-          >
-            {description}
-          </p>
+          <p className={`${styles.description} ${styles.lead}`}>{description}</p>
         ) : (
-          <Text variant="body" as="p" tone="slate" style={{ margin: 'var(--space-3) auto 0', maxWidth: s.maxWidth + 'px', textWrap: 'pretty' }}>
+          <Text variant="body" as="p" tone="slate" className={styles.description}>
             {description}
           </Text>
         )
       ) : null}
-      {actions ? (
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'var(--space-2)', marginTop: 'var(--space-6)' }}>
-          {actions}
-        </div>
-      ) : null}
+      {actions ? <div className={styles.actions}>{actions}</div> : null}
     </div>
   );
 }
