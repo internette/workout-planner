@@ -1,6 +1,7 @@
 // The workout editor: building a new workout, or changing a session or a saved one.
 // Moved out of PlannerView as it was; it reads the `v` object built in Planner.tsx.
 import { FormActions } from '@moonshot/design-system/form-actions';
+import { BackBar } from '@moonshot/design-system/page-header';
 import { WeekdayToggles } from '@moonshot/design-system/weekday-toggles';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { t } from '@/frontend/features/planner/viewHelpers';
@@ -15,7 +16,6 @@ import { Button, IconButton } from '@moonshot/design-system/buttons';
 import { Callout } from '@moonshot/design-system/callout';
 import { ChevronDown, Clock, Close, Plus, Repeat } from '@moonshot/design-system/icons';
 import { WorkoutIcon } from '@/frontend/shared/icons';
-import { BackBar } from '@/frontend/components/BackBar';
 import { RepeatWeekly } from '@/frontend/components/RepeatWeekly';
 import { SessionProgress } from '@/frontend/components/SessionProgress';
 import { AddExercisePanel } from '@/frontend/features/editor/AddExercisePanel';

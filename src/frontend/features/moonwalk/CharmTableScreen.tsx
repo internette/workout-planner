@@ -1,10 +1,10 @@
 // The Charm Table, from Profile: what's in the satchel, and every recipe found so far, to craft from it. Recipes not
 // found yet stay as "???", Hidden ones show their pages, and Legendary ones are picked after finishing a set.
 import { Button } from '@moonshot/design-system/buttons';
+import { BackBar, PageHeader } from '@moonshot/design-system/page-header';
 import { Card } from '@moonshot/design-system/card';
 import { ProgressBar } from '@moonshot/design-system/progress-bar';
 import { SectionLabel, Text } from '@moonshot/design-system/typography';
-import { BackBar } from '@/frontend/components/BackBar';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { CharmGlyph } from './CharmGlyph';
 
@@ -12,12 +12,7 @@ export function CharmTableScreen({ v }: { v: PlannerVals }) {
   return (
     <div>
       <BackBar label={v.backLabel} onBack={v.goBack} />
-      <Text variant="title" as="h1" style={{ margin: 'var(--space-5) 0 0' }}>
-        Charm Table
-      </Text>
-      <Text variant="body" tone="muted" as="p" style={{ margin: 'var(--space-1) 0 0' }}>
-        Craft one-time charms from the Finds in your satchel. Crafting never takes a page out of your Starbook. {v.ctToday}
-      </Text>
+      <PageHeader level="inner" title="Charm Table" intro={<>Craft one-time charms from the Finds in your satchel. Crafting never takes a page out of your Starbook. {v.ctToday}</>} />
       <Card style={{ marginTop: 'var(--space-4)' }}>
         <SectionLabel as="h2" label="Satchel" />
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2) var(--space-4)', marginTop: 'var(--space-2)' }}>

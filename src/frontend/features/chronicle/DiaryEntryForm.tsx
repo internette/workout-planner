@@ -12,7 +12,7 @@ export function DiaryEntryForm({ v }: { v: PlannerVals }) {
   return (
     <>
       {/* Centred on a phone; beside the sidebar it sits in the page's column, like a saved entry. */}
-      <div style={{ marginTop: 'var(--space-7)', textAlign: v.entryLeft ? 'left' : 'center' }}>
+      <div style={{ marginTop: 'var(--space-5)', textAlign: v.entryLeft ? 'left' : 'center' }}>
         {v.writeEyebrow ? (
           <Text variant="micro" as="div" tone="slate" style={{ marginBottom: 'var(--space-2)' }}>
             {v.writeEyebrow}

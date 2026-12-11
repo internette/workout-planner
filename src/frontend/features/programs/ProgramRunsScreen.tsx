@@ -2,6 +2,7 @@
 // A running one opens its program; one that's done, its own page with the program as it ran. Another program is added
 // (or a first one started) from here: picked from a sheet, then started in the program's Start sheet.
 import { SearchBar } from '@moonshot/design-system/text-field';
+import { BackBar, PageHeader } from '@moonshot/design-system/page-header';
 import { Chip } from '@moonshot/design-system/chip';
 import { ListRow } from '@moonshot/design-system/list-row';
 import { Dialog } from '@moonshot/design-system/dialog';
@@ -9,7 +10,6 @@ import { ProgressBar } from '@moonshot/design-system/progress-bar';
 import { SectionLabel, Text } from '@moonshot/design-system/typography';
 import { Button } from '@moonshot/design-system/buttons';
 import { Plus } from '@moonshot/design-system/icons';
-import { BackBar } from '@/frontend/components/BackBar';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { StartDialog } from './ProgramScreen';
 
@@ -86,9 +86,7 @@ export function ProgramRunsScreen({ v }: { v: PlannerVals }) {
   return (
     <div>
       <BackBar label={v.backLabel} onBack={v.goBack} />
-      <Text variant="title" as="h1" style={{ margin: 'var(--space-5) 0 0' }}>
-        Your programs
-      </Text>
+      <PageHeader level="inner" title="Your programs" />
       {l.empty ? (
         <>
           <Text variant="body" tone="muted" as="p" style={{ margin: 'var(--space-2) 0 0' }}>

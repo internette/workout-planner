@@ -3,6 +3,7 @@
 // made. A day's workouts are picked from the Spellbook and copied into the program; tapping one opens it in the
 // workout editor, where changes stay in this program.
 import { ListRow } from '@moonshot/design-system/list-row';
+import { BackBar } from '@moonshot/design-system/page-header';
 import { Button, IconButton, Pressable } from '@moonshot/design-system/buttons';
 import { Card } from '@moonshot/design-system/card';
 import { Dialog } from '@moonshot/design-system/dialog';
@@ -10,7 +11,6 @@ import { SegmentedControl } from '@moonshot/design-system/segmented-control';
 import { TextField, Label, SearchBar } from '@moonshot/design-system/text-field';
 import { SectionLabel, Text } from '@moonshot/design-system/typography';
 import { Close, Copy, Pencil, Plus, Trash } from '@moonshot/design-system/icons';
-import { BackBar } from '@/frontend/components/BackBar';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 
 function PickerDialog({ v }: { v: PlannerVals }) {

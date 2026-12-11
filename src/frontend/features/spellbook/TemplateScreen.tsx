@@ -1,6 +1,7 @@
 // One saved workout: its exercises or ride plan, notes, and putting it on the calendar.
 // Moved out of PlannerView as it was; it reads the `v` object built in Planner.tsx.
 import { DeleteSection } from '@moonshot/design-system/form-actions';
+import { BackBar, PageHeader } from '@moonshot/design-system/page-header';
 import { IconTile } from '@moonshot/design-system/icon-tile';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { Card } from '@moonshot/design-system/card';
@@ -8,12 +9,10 @@ import { Text } from '@moonshot/design-system/typography';
 import { Chip, ChipGroup } from '@moonshot/design-system/chip';
 import { Button } from '@moonshot/design-system/buttons';
 import { Calendar, Check, Clock, Copy, Pencil } from '@moonshot/design-system/icons';
-import { BackBar } from '@/frontend/components/BackBar';
 import { Callout } from '@moonshot/design-system/callout';
 import { StatRow } from '@moonshot/design-system/stat';
 import { NeedsLine } from '@/frontend/components/NeedsLine';
 import { NotesCard } from '@/frontend/components/NotesCard';
-import { PageTitle } from '@/frontend/components/PageTitle';
 import { ExerciseName } from '@/frontend/components/ExerciseName';
 import { ScheduleDialog } from '@/frontend/features/spellbook/ScheduleDialog';
 
@@ -43,7 +42,7 @@ export function TemplateScreen({ v }: { v: PlannerVals }) {
           </Button>
         )}
       </BackBar>
-      <PageTitle icon={v.template.svg} eyebrow={v.template.eyebrow} title={v.template.name} />
+      <PageHeader level="inner" icon={v.template.svg} eyebrow={v.template.eyebrow} title={v.template.name} />
       <ChipGroup style={{ marginTop: 'var(--space-5)' }}>
         <Chip icon={<Clock color="var(--color-muted)" size={15} />}>{v.template.time}</Chip>
         {(v.template.areas ?? []).map((a, i) => (

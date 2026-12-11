@@ -3,8 +3,7 @@
 // the current type is chosen, and the Spellbook's workouts aren't offered.
 // Moved out of PlannerView as it was; it reads the `v` object built in Planner.tsx.
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
-import { Text } from '@moonshot/design-system/typography';
-import { BackBar } from '@/frontend/components/BackBar';
+import { BackBar, PageHeader } from '@moonshot/design-system/page-header';
 import { SavedChoices } from '@/frontend/features/editor/SavedChoices';
 import { TypeChoiceCards } from '@/frontend/features/editor/TypeChoiceCards';
 
@@ -12,14 +11,7 @@ export function TypePickerScreen({ v }: { v: PlannerVals }) {
   return (
     <div style={{ maxWidth: 'var(--layout-form-max)' }}>
       {v.retyping ? <BackBar label="Back" onBack={v.closeRetype} /> : <BackBar label={v.backLabel} onBack={v.backToDay} />}
-      <div style={{ marginTop: 'var(--space-5)' }}>
-        <Text variant="micro" as="div" tone="slate">
-          {v.retyping ? v.eEyebrow : 'New workout'}
-        </Text>
-        <Text variant="title" as="h1" style={{ margin: 'var(--space-1) 0 0' }}>
-          What kind of workout?
-        </Text>
-      </div>
+      <PageHeader level="inner" eyebrow={v.retyping ? v.eEyebrow : 'New workout'} title="What kind of workout?" />
       <TypeChoiceCards v={v} />
       {v.hasSavedChoices && !v.retyping ? <SavedChoices v={v} /> : null}
     </div>

@@ -1,4 +1,5 @@
 import { DeleteSection } from '@moonshot/design-system/form-actions';
+import { PageHeader } from '@moonshot/design-system/page-header';
 import { Button } from '@moonshot/design-system/buttons';
 import { Card } from '@moonshot/design-system/card';
 import { ChevronRight } from '@moonshot/design-system/icons';
@@ -11,27 +12,18 @@ import { NotesCard } from '@/frontend/components/NotesCard';
 /** Reading a Chronicle entry. */
 export function EntryReadView({ v }: { v: PlannerVals }) {
   return (
-    <div style={{ marginTop: 'var(--space-7)' }}>
-      <Text variant="micro" as="div" tone="muted">
-        {v.longDate}
-      </Text>
-      <div
-        style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          alignItems: 'baseline',
-          gap: 'var(--space-2)',
-          marginTop: 'var(--space-2)',
-        }}
-      >
-        <Text variant="title" as="h1" style={{ margin: '0' }}>
-          {v.eName}
-        </Text>
-        <Button tone="secondary" variant="ghost" size="xs" onClick={v.goDetail} style={{ alignSelf: 'center' }}>
-          View workout
-          <ChevronRight color="var(--color-accent-deep)" strokeWidth={2.2} size={15} />
-        </Button>
-      </div>
+    <div>
+      <PageHeader
+        level="inner"
+        eyebrow={v.longDate}
+        title={v.eName}
+        action={
+          <Button tone="secondary" variant="ghost" size="xs" onClick={v.goDetail}>
+            View workout
+            <ChevronRight color="var(--color-accent-deep)" strokeWidth={2.2} size={15} />
+          </Button>
+        }
+      />
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-3)', marginTop: 'var(--space-6)' }}>
         <Card
           pad="sm"

@@ -1,6 +1,7 @@
 // Turning the calendar's weekly repeats into a program: what the scan found, then naming it. Or, with nothing
 // repeating, why not.
 import { Button } from '@moonshot/design-system/buttons';
+import { BackBar, PageHeader } from '@moonshot/design-system/page-header';
 import { SegmentedBar } from '@moonshot/design-system/segmented-bar';
 import { Card } from '@moonshot/design-system/card';
 import { Checkbox } from '@moonshot/design-system/checkbox';
@@ -11,7 +12,6 @@ import { TextField } from '@moonshot/design-system/text-field';
 import { SectionLabel, Text } from '@moonshot/design-system/typography';
 import { WeekStrip } from '@moonshot/design-system/week-strip';
 import { Search } from '@moonshot/design-system/icons';
-import { BackBar } from '@/frontend/components/BackBar';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 
 type Row = { key: string; name: string; meta: string; svg: React.ReactNode; on: boolean; toggle: () => void };
@@ -21,17 +21,7 @@ function Found({ v }: { v: PlannerVals }) {
   return (
     <div>
       <BackBar label={v.backLabel} onBack={v.goBack} />
-      <div style={{ marginTop: 'var(--space-5)' }}>
-        <Text variant="micro" tone="slate" as="div">
-          From your calendar
-        </Text>
-        <Text variant="title" as="h1" style={{ margin: 'var(--space-1) 0 0' }}>
-          {s.title}
-        </Text>
-        <Text variant="body" tone="muted" as="p" style={{ margin: 'var(--space-1) 0 0' }}>
-          {s.meta}
-        </Text>
-      </div>
+      <PageHeader level="inner" eyebrow="From your calendar" title={s.title} intro={s.meta} />
       {s.bar.length ? (
         <div style={{ marginTop: 'var(--space-4)' }}>
           <SegmentedBar segments={s.bar} unit={{ one: 'week', other: 'weeks' }} />
@@ -111,9 +101,7 @@ function Naming({ v }: { v: PlannerVals }) {
   return (
     <div>
       <BackBar label="What it found" onBack={n.back} />
-      <Text variant="title" as="h1" style={{ margin: 'var(--space-5) 0 0' }}>
-        Make it a program
-      </Text>
+      <PageHeader level="inner" title="Make it a program" />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)', marginTop: 'var(--space-4)', maxWidth: 'var(--layout-form-max)' }}>
         <TextField label="Program name" value={n.name} onChange={n.setName} maxLength={80} />
         {n.blocks.length ? (

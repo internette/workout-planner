@@ -34,6 +34,7 @@
     "./interaction": "./src/interaction/index.ts",
     "./list-row": "./src/list-row/index.ts",
     "./motion": "./src/motion/index.ts",
+    "./page-header": "./src/page-header/index.ts",
     "./choice-card": "./src/choice-card/index.ts",
     "./popover": "./src/popover/index.ts",
     "./progress-bar": "./src/progress-bar/index.ts",

@@ -2,12 +2,12 @@
 // row to Profile, where the game is.
 // Moved out of PlannerView as it was; it reads the `v` object built in Planner.tsx.
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
-import { PageHeader } from '@/frontend/components/PageHeader';
 import { AllTimeCard } from '@/frontend/features/progress/AllTimeCard';
 import { CountCard } from '@/frontend/features/progress/CountCard';
 import { StreakBanner } from '@/frontend/features/progress/StreakBanner';
 import { ThisWeekCard } from '@/frontend/features/progress/ThisWeekCard';
 import { ListRow } from '@moonshot/design-system/list-row';
+import { PageHeader } from '@moonshot/design-system/page-header';
 import { CoachCard } from '@/frontend/features/progress/CoachCard';
 import { PersonalBestsCard } from '@/frontend/features/progress/PersonalBestsCard';
 import { SessionsPerWeekCard } from '@/frontend/features/progress/SessionsPerWeekCard';

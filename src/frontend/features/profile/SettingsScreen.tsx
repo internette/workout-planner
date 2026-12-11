@@ -1,8 +1,6 @@
 // Settings: a page of Profile's, at /profile/settings. How the app looks on this device, what shows during a workout,
 // installing it, downloading your data, and the account, with deleting it last.
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
-import { BackBar } from '@/frontend/components/BackBar';
-import { PageHeader } from '@/frontend/components/PageHeader';
 import { AccountCard } from '@/frontend/features/profile/AccountCard';
 import { AppearanceSetting } from '@/frontend/features/profile/AppearanceSetting';
 import { DeleteAccount } from '@/frontend/features/profile/DeleteAccount';
@@ -11,13 +9,14 @@ import { LiveSetting } from '@/frontend/features/profile/LiveSetting';
 import { SettingsCard } from '@/frontend/features/profile/SettingsCard';
 import { YourDataSetting } from '@/frontend/features/profile/YourDataSetting';
 import { Button } from '@moonshot/design-system/buttons';
+import { BackBar, PageHeader } from '@moonshot/design-system/page-header';
 import { Text } from '@moonshot/design-system/typography';
 
 export function SettingsScreen({ v }: { v: PlannerVals }) {
   return (
     <div>
       <BackBar label={v.backLabel} onBack={v.goBack} />
-      <PageHeader title="Settings" style={{ marginTop: 'var(--space-2)' }} />
+      <PageHeader level="inner" title="Settings" />
       <SettingsCard title="Appearance" note="on this device">
         <AppearanceSetting won={v.bossWonKs ?? []} />
       </SettingsCard>
