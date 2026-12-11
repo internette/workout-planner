@@ -80,7 +80,7 @@ export default function OptionCardPage() {
             description="Past sessions keep the old version."
           >
             <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }}>
-              <input type="checkbox" checked={also} onChange={() => setAlso((a) => !a)} style={{ width: 18, height: 18, margin: 0, accentColor: 'var(--color-pink)' }} />
+              <input type="checkbox" checked={also} onChange={() => setAlso((a) => !a)} style={{ width: 18, height: 18, margin: 0, accentColor: 'var(--color-accent)' }} />
               Also update 2 upcoming sessions
             </label>
           </OptionCard>
@@ -104,9 +104,9 @@ export default function OptionCardPage() {
       </p>
       <div style={panel}>
         <CheckGroup label="What you train">
-          <CheckCard checked={trains.includes('lift')} onChange={toggle('lift')} icon={<IconTile as="span" size="xs" variant="flat"><Dumbbell color="var(--color-pink)" size={18} /></IconTile>} title="Lifting" description="Sets, reps and weight." />
-          <CheckCard checked={trains.includes('ride')} onChange={toggle('ride')} icon={<IconTile as="span" size="xs" variant="flat"><Bike color="var(--color-pink)" size={18} /></IconTile>} title="Cycling" description="Distance, time and effort." />
-          <CheckCard checked={trains.includes('stretch')} onChange={toggle('stretch')} icon={<IconTile as="span" size="xs" variant="flat"><Lunge color="var(--color-pink)" size={18} /></IconTile>} title="Stretching" description="Warm-ups and mobility." />
+          <CheckCard checked={trains.includes('lift')} onChange={toggle('lift')} icon={<IconTile as="span" size="xs" variant="flat"><Dumbbell color="var(--color-accent)" size={18} /></IconTile>} title="Lifting" description="Sets, reps and weight." />
+          <CheckCard checked={trains.includes('ride')} onChange={toggle('ride')} icon={<IconTile as="span" size="xs" variant="flat"><Bike color="var(--color-accent)" size={18} /></IconTile>} title="Cycling" description="Distance, time and effort." />
+          <CheckCard checked={trains.includes('stretch')} onChange={toggle('stretch')} icon={<IconTile as="span" size="xs" variant="flat"><Lunge color="var(--color-accent)" size={18} /></IconTile>} title="Stretching" description="Warm-ups and mobility." />
         </CheckGroup>
       </div>
 

@@ -50,7 +50,7 @@ export default function ReorderableListPage() {
               <div style={{ display: 'flex', alignItems: 'center', gap: 13 }}>
                 {handle}
                 <IconTile size="sm">
-                  <r.icon color="var(--color-pink)" />
+                  <r.icon color="var(--color-accent)" />
                 </IconTile>
                 <div style={{ minWidth: 0 }}>
                   <Text variant="subheading" as="div">

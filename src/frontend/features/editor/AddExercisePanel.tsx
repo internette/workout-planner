@@ -33,8 +33,8 @@ export function AddExercisePanel({ v }: { v: PlannerVals }) {
           status line, so not a live region here too.) */}
       {v.addNote ? (
         <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginTop: 'var(--space-3)' }}>
-          <Check color="var(--color-pink-deep)" strokeWidth={2.4} size={16} />
-          <Text variant="body" weight="medium" style={{ color: 'var(--color-pink-deep)' }}>
+          <Check color="var(--color-accent-deep)" strokeWidth={2.4} size={16} />
+          <Text variant="body" weight="medium" style={{ color: 'var(--color-accent-deep)' }}>
             {v.addNote}
           </Text>
         </div>
@@ -111,8 +111,8 @@ export function AddExercisePanel({ v }: { v: PlannerVals }) {
                         aria-label={l?.addAria}
                         style={{ flex: 'none', width: '44px', height: '44px', display: 'grid', placeItems: 'center', borderRadius: 'var(--radius-full)' }}
                       >
-                        <span style={{ width: '32px', height: '32px', display: 'grid', placeItems: 'center', borderRadius: 'var(--radius-full)', background: 'var(--color-pink-tint)' }}>
-                          <Plus color="var(--color-pink-deep)" strokeWidth={2.6} size={16} />
+                        <span style={{ width: '32px', height: '32px', display: 'grid', placeItems: 'center', borderRadius: 'var(--radius-full)', background: 'var(--color-accent-tint)' }}>
+                          <Plus color="var(--color-accent-deep)" strokeWidth={2.6} size={16} />
                         </span>
                       </Pressable>
                     </div>
@@ -127,7 +127,7 @@ export function AddExercisePanel({ v }: { v: PlannerVals }) {
           ) : null}
           {v.createFromSearch ? (
             <Button type="secondary" size="md" onClick={v.createFromSearch.go} style={{ alignSelf: 'flex-start', marginTop: 'var(--space-1)' }}>
-              <Plus color="var(--color-pink-deep)" strokeWidth={2.4} size={16} />
+              <Plus color="var(--color-accent-deep)" strokeWidth={2.4} size={16} />
               {v.createFromSearch.label}
             </Button>
           ) : null}
@@ -144,7 +144,7 @@ export function AddExercisePanel({ v }: { v: PlannerVals }) {
             style={{ marginTop: 'var(--space-1)' }}
           >
             Browse the full Spellbook
-            <ChevronRight color="var(--color-pink-deep)" strokeWidth={2.2} size={14} />
+            <ChevronRight color="var(--color-accent-deep)" strokeWidth={2.2} size={14} />
           </Button>
         </div>
       ) : null}

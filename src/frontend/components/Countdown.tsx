@@ -37,7 +37,7 @@ export function Countdown({ pct, label, total, secLeft, tone, eyebrow, name, lin
             cy="98"
             r={R}
             fill="none"
-            stroke={tone === 'work' ? 'var(--color-pink)' : 'var(--color-periwinkle)'}
+            stroke={tone === 'work' ? 'var(--color-accent)' : 'var(--color-periwinkle)'}
             strokeWidth="14"
             strokeLinecap="round"
             strokeDasharray={C}

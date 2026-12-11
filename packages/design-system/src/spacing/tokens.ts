@@ -27,8 +27,6 @@ export const breakpoints = {
   mobile: 720,
   /** Below this the top rail replaces the sidebar. */
   rail: 1020,
-  /** Below this the profile's stat grid goes from 4 columns to 2. */
-  stats: 820,
 } as const;
 
 export const spacingVariables: Record<string, string> = {

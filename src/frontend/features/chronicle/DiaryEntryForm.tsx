@@ -69,7 +69,7 @@ export function DiaryEntryForm({ v }: { v: PlannerVals }) {
                 marginLeft: 'var(--space-2)',
                 fontSize: 'var(--text-lg)',
                 fontWeight: 'var(--font-weight-semibold)',
-                color: 'var(--color-pink-deep)',
+                color: 'var(--color-accent-deep)',
               }}
             >
               {v.rpeLabel}

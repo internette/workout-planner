@@ -168,7 +168,7 @@ export function LandingPage({ configured, returned, deleted, returnTo }: { confi
             {STEPS.map(({ icon: Icon, title, body }) => (
               <Card key={title} pad="lg" className={styles.step} style={{ padding: 'var(--space-6)' }}>
                 <span className={styles.stepIcon}>
-                  <Icon size={21} color="var(--color-pink)" />
+                  <Icon size={21} color="var(--color-accent)" />
                 </span>
                 <Text variant="subheading" as="h3" className={styles.stepTitle}>
                   {title}

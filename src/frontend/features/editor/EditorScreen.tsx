@@ -217,7 +217,7 @@ export function EditorScreen({ v }: { v: PlannerVals }) {
           data-add-exercise
           style={{ marginTop: 'var(--space-4)' }}
         >
-          <Plus color="var(--color-pink)" size={19} />
+          <Plus color="var(--color-accent)" size={19} />
           Add exercise
         </Button>
       ) : null}

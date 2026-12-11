@@ -10,7 +10,7 @@ import { DocPage, h2, note } from '../docs';
 const stack: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 14 };
 const labelRow: React.CSSProperties = { display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 12 };
 const moods = [
-  { name: 'Happy', color: 'var(--color-pink)', pct: 50 },
+  { name: 'Happy', color: 'var(--color-accent)', pct: 50 },
   { name: 'Neutral', color: 'var(--color-slate)', pct: 25 },
   { name: 'Sad', color: 'var(--color-periwinkle)', pct: 17 },
   { name: 'Mad', color: 'var(--color-danger)', pct: 8 },

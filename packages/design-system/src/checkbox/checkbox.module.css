@@ -29,7 +29,7 @@
 .box-sm { width: 20px; height: 20px; margin-top: 1px; }
 .box-md { width: 24px; height: 24px; }
 .box-lg { width: 34px; height: 34px; border-radius: var(--radius-sm); }
-.box.on { background: var(--color-pink); box-shadow: none; }
+.box.on { background: var(--color-accent); box-shadow: none; }
 .wrap:has(.input:focus-visible) .box { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 
 .label {

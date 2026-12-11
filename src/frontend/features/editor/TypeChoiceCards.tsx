@@ -70,7 +70,7 @@ function TypeChoiceCard({
             height: '24px',
             flex: 'none',
             borderRadius: 'var(--radius-full)',
-            background: 'var(--color-pink)',
+            background: 'var(--color-accent)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -102,8 +102,8 @@ export function TypeChoiceCards({ v }: { v: PlannerVals }) {
       }}
     >
       <TypeChoiceCard
-        icon={<Dumbbell color="var(--color-pink)" size={22} />}
-        tint="var(--color-pink-tint)"
+        icon={<Dumbbell color="var(--color-accent)" size={22} />}
+        tint="var(--color-accent-tint)"
         title="Lifting"
         note="Build a list of exercises with sets, reps and weight."
         {...card('lift')}

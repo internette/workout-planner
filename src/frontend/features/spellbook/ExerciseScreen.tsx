@@ -18,12 +18,12 @@ export function ExerciseScreen({ v }: { v: PlannerVals }) {
       <BackBar label={v.backLabel} onBack={v.goBack}>
         {v.exercise.builtin ? (
           <Button type="secondary" size="sm" onClick={v.exercise.copy} style={{ whiteSpace: 'nowrap' }}>
-            <Copy color="var(--color-pink-deep)" size={16} />
+            <Copy color="var(--color-accent-deep)" size={16} />
             Copy
           </Button>
         ) : (
           <Button type="secondary" size="sm" onClick={v.exercise.edit} style={{ whiteSpace: 'nowrap' }}>
-            <Pencil color="var(--color-pink-deep)" size={16} />
+            <Pencil color="var(--color-accent-deep)" size={16} />
             Edit
           </Button>
         )}
@@ -133,7 +133,7 @@ function HistoryCard({ h }: { h: History }) {
           <polyline
             points={pts.map((p, i) => x(i) + ',' + y(p)).join(' ')}
             fill="none"
-            stroke="var(--color-pink)"
+            stroke="var(--color-accent)"
             strokeWidth={2.5}
             strokeLinejoin="round"
             strokeLinecap="round"
@@ -154,7 +154,7 @@ function HistoryCard({ h }: { h: History }) {
             <Text variant="body" tone="ink" style={{ fontVariantNumeric: 'tabular-nums' }}>
               {r.line}
               {r.best ? (
-                <Text variant="body" weight="semibold" as="span" style={{ color: 'var(--color-pink-deep)' }}>
+                <Text variant="body" weight="semibold" as="span" style={{ color: 'var(--color-accent-deep)' }}>
                   {' · best'}
                 </Text>
               ) : null}

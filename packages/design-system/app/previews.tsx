@@ -54,7 +54,7 @@ export function Preview({ slug }: { slug: string }) {
               data-accent={a === 'pink' ? undefined : a}
               style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 34, height: 34, borderRadius: 'var(--radius-sm)', background: 'var(--color-canvas)', boxShadow: 'inset 0 0 0 1px var(--color-line)' }}
             >
-              <span style={{ width: 16, height: 16, borderRadius: 'var(--radius-full)', background: 'var(--color-pink)' }} />
+              <span style={{ width: 16, height: 16, borderRadius: 'var(--radius-full)', background: 'var(--color-accent)' }} />
             </span>
           ))}
         </>
@@ -74,7 +74,7 @@ export function Preview({ slug }: { slug: string }) {
       return (
         <>
           <Calendar size={24} color="var(--color-muted)" />
-          <Dumbbell size={24} color="var(--color-pink)" />
+          <Dumbbell size={24} color="var(--color-accent)" />
           <Bike size={24} color="var(--color-periwinkle)" />
           <Check size={24} color="var(--color-ink)" strokeWidth={2.4} />
           <Sparkle size={22} color={colors.teal} glow={5} />
@@ -140,7 +140,7 @@ export function Preview({ slug }: { slug: string }) {
           {(['xs', 'sm', 'md', 'lg', 'xl', 'full'] as const).map((name) => (
             <span
               key={name}
-              style={{ width: 32, height: 32, background: 'var(--color-pink-tint)', boxShadow: 'inset 0 0 0 2px var(--color-pink)', borderRadius: `var(--radius-${name})` }}
+              style={{ width: 32, height: 32, background: 'var(--color-accent-tint)', boxShadow: 'inset 0 0 0 2px var(--color-accent)', borderRadius: `var(--radius-${name})` }}
             />
           ))}
         </>
@@ -184,7 +184,7 @@ export function Preview({ slug }: { slug: string }) {
             days={['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((letter, i) => ({
               letter,
               label: letter,
-              icon: i % 2 ? (i === 3 ? <DumbbellUpright color="var(--color-pink)" size={14} /> : <Dumbbell color="var(--color-pink)" size={14} />) : undefined,
+              icon: i % 2 ? (i === 3 ? <DumbbellUpright color="var(--color-accent)" size={14} /> : <Dumbbell color="var(--color-accent)" size={14} />) : undefined,
             }))}
           />
         </div>
@@ -207,10 +207,10 @@ export function Preview({ slug }: { slug: string }) {
       return (
         <>
           <IconTile>
-            <Dumbbell size={22} color="var(--color-pink)" />
+            <Dumbbell size={22} color="var(--color-accent)" />
           </IconTile>
           <IconTile size="sm">
-            <Bike size={20} color="var(--color-pink)" />
+            <Bike size={20} color="var(--color-accent)" />
           </IconTile>
         </>
       );
@@ -230,7 +230,7 @@ export function Preview({ slug }: { slug: string }) {
     case 'callout':
       return (
         <div style={{ width: 210 }}>
-          <Callout tone="success" icon={<Check color="var(--color-pink-deep)" strokeWidth={2.4} size={14} />}>
+          <Callout tone="success" icon={<Check color="var(--color-accent-deep)" strokeWidth={2.4} size={14} />}>
             Plan added.
           </Callout>
         </div>
@@ -259,7 +259,7 @@ export function Preview({ slug }: { slug: string }) {
             ] as const).map(([name, Glyph]) => ({
               value: name,
               label: name,
-              icon: <Glyph color="var(--color-pink)" />,
+              icon: <Glyph color="var(--color-accent)" />,
             }))}
           />
         </div>

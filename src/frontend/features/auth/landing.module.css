@@ -55,7 +55,7 @@
 .sectionGap { padding-bottom: calc(2 * var(--space-7)); }
 .steps { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-4); }
 .step { flex: 1 1 260px; min-width: 0; }
-.stepIcon { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-md); background: var(--color-pink-tint); }
+.stepIcon { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-md); background: var(--color-accent-tint); }
 .stepTitle { margin: var(--space-4) 0 0; }
 .stepBody { margin: var(--space-2) 0 0; text-wrap: pretty; }
 

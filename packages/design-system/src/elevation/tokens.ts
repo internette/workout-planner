@@ -11,14 +11,14 @@ export const elevations = {
 /** Rings: a line drawn inside an edge (an inset shadow, so nothing moves). Write `box-shadow: var(--ring-outline)`. */
 export const rings = {
   outline: { value: 'inset 0 0 0 1.5px var(--color-outline)', use: 'An empty control you can still use: an unticked box, an unfilled pip' },
-  accent: { value: 'inset 0 0 0 2px var(--color-pink)', use: 'The selected one of a set of cards or tiles' },
-  accentSoft: { value: 'inset 0 0 0 1.5px color-mix(in srgb, var(--color-pink) var(--alpha-4), transparent)', use: 'Today on the calendar, when it isn’t the selected day' },
+  accent: { value: 'inset 0 0 0 2px var(--color-accent)', use: 'The selected one of a set of cards or tiles' },
+  accentSoft: { value: 'inset 0 0 0 1.5px color-mix(in srgb, var(--color-accent) var(--alpha-4), transparent)', use: 'Today on the calendar, when it isn’t the selected day' },
   danger: { value: 'inset 0 0 0 1.5px color-mix(in srgb, var(--color-danger) var(--alpha-4), transparent)', use: 'A card of destructive settings' },
 } as const;
 
 /** The accent's glow on a primary button. Reserved for one call to action on an otherwise empty surface. */
 export const glow = {
-  primary: { value: '0 8px 20px color-mix(in srgb, var(--color-pink) var(--alpha-4), transparent)', use: 'One primary call to action on an empty surface' },
+  primary: { value: '0 8px 20px color-mix(in srgb, var(--color-accent) var(--alpha-4), transparent)', use: 'One primary call to action on an empty surface' },
 } as const;
 
 export type ElevationName = keyof typeof elevations;

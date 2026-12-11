@@ -77,7 +77,7 @@ export default function DialogPage() {
         }
       >
         <label style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 16, cursor: 'pointer' }}>
-          <input type="checkbox" defaultChecked style={{ width: 18, height: 18, margin: 0, accentColor: 'var(--color-pink)' }} />
+          <input type="checkbox" defaultChecked style={{ width: 18, height: 18, margin: 0, accentColor: 'var(--color-accent)' }} />
           Update upcoming sessions
         </label>
       </Dialog>

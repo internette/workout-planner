@@ -44,7 +44,7 @@ export function ProgramList({ v }: { v: PlannerVals }) {
         </Text>
       ) : null}
       {v.scanCard ? (
-        <Card as="section" aria-labelledby="scan-card" style={{ background: 'var(--color-pink-tint)', boxShadow: 'none' }}>
+        <Card as="section" aria-labelledby="scan-card" style={{ background: 'var(--color-accent-tint)', boxShadow: 'none' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
             <Gem size={24} style={{ flex: 'none' }} />
             <Text id="scan-card" variant="subheading" as="h2" style={{ margin: 0 }}>

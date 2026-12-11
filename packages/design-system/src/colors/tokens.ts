@@ -1,5 +1,5 @@
 // The color palette. Every color the app uses is named here, grouped by role.
-// In styles, write the CSS variable (e.g. `var(--color-pink)`); use the hex value from `colors`
+// In styles, write the CSS variable (e.g. `var(--color-accent)`); use the hex value from `colors`
 // only where a real hex string is needed (computed alphas, values saved to the database).
 // Each hex is written once. What must stay white in every theme (the rank-up ceremony) writes CSS's own `white`.
 
@@ -9,25 +9,25 @@ export const colorGroups = {
   Text: {
     ink: { hex: '#232A45', use: 'Primary text and dark buttons' },
     slate: { hex: '#5C6684', use: 'Secondary text, completed states, and text on tinted cards and grey badges (4.5:1 or more on every tint)' },
-    muted: { hex: '#6E6881', use: 'Tertiary text, inactive controls (4.5:1 or more on canvas, mist and the pink tint)' },
+    muted: { hex: '#6E6881', use: 'Tertiary text, inactive controls (4.5:1 or more on canvas, mist and the accent tint)' },
   },
   'Lines and controls': {
     outline: { hex: '#8A859A', use: 'Empty controls you can still use (unticked boxes, unrated stars), a sheet’s handle, a rest day’s dash: 3:1 or more on canvas and white' },
   },
   Surfaces: {
     canvas: { hex: '#FBF1F3', use: 'Page background, input fills' },
-    surface: { hex: '#FFFFFF', use: 'Cards, dialogs, inputs and trays: anything raised off the page, and the rims around what sits on them. Also text and icons on a strong fill: pink, ink, danger and the gem gradient' },
+    surface: { hex: '#FFFFFF', use: 'Cards, dialogs, inputs and trays: anything raised off the page, and the rims around what sits on them. Also text and icons on a strong fill: the accent, ink, danger and the gem gradient' },
     mist: { hex: '#F4EFF1', use: 'Quiet chips and tracks' },
     slateTint: { hex: '#EDEFF6', use: 'Rank badge, slate tier' },
   },
-  // The theme's color: pink by default, and teal, periwinkle, slate or coral in the other color themes (Profile →
-  // Settings → Color), so everything in pink follows the theme: buttons, selection, ticks, the Happy mood, the first
+  // The theme's color, named accent: pink by default, and teal, periwinkle, slate, coral, gold or peach in the other color themes (Profile →
+  // Settings → Color), so everything drawn in the accent follows the theme: buttons, selection, ticks, the Happy mood, the first
   // rank tiers, the gem. Text and icons on it are surface, as on any strong fill.
   'Theme color': {
-    pink: { hex: '#D63479', use: 'Actions, selection, marks, bars and ticks; the Happy mood, the first rank tiers, the gem. White text on it is 4.5:1' },
+    accent: { hex: '#D63479', use: 'Actions, selection, marks, bars and ticks; the Happy mood, the first rank tiers, the gem. White text on it is 4.5:1' },
     accentHover: { hex: '#C7286C', use: 'Primary action, hovered' },
-    pinkDeep: { hex: '#B22461', use: 'Pink text on white and on the pink tint (5.4:1 on pink tint, 6.3:1 on white)' },
-    pinkTint: { hex: '#FCE8F1', use: 'Selected and active backgrounds, the pink rank badge' },
+    accentDeep: { hex: '#B22461', use: 'Pink text on white and on the pink tint (5.4:1 on pink tint, 6.3:1 on white)' },
+    accentTint: { hex: '#FCE8F1', use: 'Selected and active backgrounds, the first rank tiers’ badge' },
   },
   // Colors that stay themselves whatever the theme: periwinkle and teal for the planned and upcoming marks and the
   // later rank tiers, and the sparkles; peach and gold for the sparkles and the rank tiers after teal.
@@ -94,11 +94,11 @@ export const vars = Object.fromEntries(entries.map(([name]) => [name, `var(${css
 /** Composites built from the three accents. Written as CSS variables like the colors, e.g. `var(--gradient-gem)`. */
 export const gradients = {
   gem: {
-    value: 'linear-gradient(135deg, var(--color-pink) 0%, var(--color-periwinkle) 50%, var(--color-teal) 100%)',
+    value: 'linear-gradient(135deg, var(--color-accent) 0%, var(--color-periwinkle) 50%, var(--color-teal) 100%)',
     use: 'The crystal: progress fills, the avatar and the top ranks',
   },
   'gem-tint': {
-    value: 'linear-gradient(135deg, color-mix(in srgb, var(--color-pink) var(--alpha-2), transparent) 0%, color-mix(in srgb, var(--color-periwinkle) var(--alpha-2), transparent) 50%, color-mix(in srgb, var(--color-teal) var(--alpha-2), transparent) 100%)',
+    value: 'linear-gradient(135deg, color-mix(in srgb, var(--color-accent) var(--alpha-2), transparent) 0%, color-mix(in srgb, var(--color-periwinkle) var(--alpha-2), transparent) 50%, color-mix(in srgb, var(--color-teal) var(--alpha-2), transparent) 100%)',
     use: 'A ceremonial panel: the quest and streak banners. Use it once per screen',
   },
 } as const;
@@ -125,14 +125,13 @@ export const translucent = (color: ColorName | 'white' | 'black', step: AlphaSte
  * of the ladder, written with color-mix so it follows the theme; the dark theme overrides the few that don't (tokens/dark). */
 export const translucents = {
   line: { value: translucent('ink', 1), use: 'Every divider line: between rows, around cards, under a popover’s header. One strength everywhere.' },
-  surfaceRest: { value: translucent('surface', 5), use: 'A quiet row on the page: rest days, a day gone by' },
-  surfaceBar: { value: translucent('surface', 7), use: 'The phone tab bar, over the page as it scrolls' },
-  accentWash: { value: translucent('pinkTint', 5), use: 'A see-through accent fill: the dashed "add" button' },
+  surfaceMuted: { value: translucent('surface', 5), use: 'A quiet row on the page: rest days, a day gone by' },
+  surfaceFrosted: { value: translucent('surface', 7), use: 'The phone tab bar, over the page as it scrolls' },
+  accentWash: { value: translucent('accentTint', 5), use: 'A see-through accent fill: the dashed "add" button' },
   shadow: { value: translucent('ink', 2), use: 'The shadow under something lifted off the page, such as a row being dragged' },
   scrim: { value: translucent('ink', 4), use: 'The dimmed page behind a dialog' },
-  dayRest: { value: translucent('ink', 1), use: 'A day with nothing on it in a week strip (WeekStrip), on a card or the page' },
-  blockFaint: { value: translucent('pink', 3), use: 'The first block of a program in a block bar (BlockBar); the last is the theme color itself' },
-  blockHalf: { value: translucent('pink', 5), use: 'A middle block of a program in a block bar (BlockBar), and the outline round every block, so the faintest still shows on the page' },
+  accentFaint: { value: translucent('accent', 3), use: 'The faintest segment of a bar split into segments (BlockBar); the last is the accent itself' },
+  accentHalf: { value: translucent('accent', 5), use: 'A middle segment (BlockBar), and the outline round every segment, so the faintest still shows on the page' },
 } as const;
 
 /** Every see-through color and gradient as a CSS custom property name and value. */

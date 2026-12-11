@@ -153,7 +153,7 @@ export function ProgramScreen({ v }: { v: PlannerVals }) {
     <div>
       <BackBar label={v.backLabel} onBack={v.goBack}>
         <Button type="secondary" size="sm" onClick={p.edit} disabled={p.busy} style={{ whiteSpace: 'nowrap' }}>
-          {p.builtin ? <Copy color="var(--color-pink-deep)" size={16} /> : <Pencil color="var(--color-pink-deep)" size={16} />}
+          {p.builtin ? <Copy color="var(--color-accent-deep)" size={16} /> : <Pencil color="var(--color-accent-deep)" size={16} />}
           {p.editLabel}
         </Button>
       </BackBar>

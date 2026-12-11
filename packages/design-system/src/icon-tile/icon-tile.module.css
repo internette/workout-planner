@@ -6,9 +6,9 @@
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  background: var(--color-pink-tint);
+  background: var(--color-accent-tint);
   border: 2px solid var(--color-surface);
-  box-shadow: 0 2px 6px color-mix(in srgb, var(--color-pink) var(--alpha-3), transparent), 0 0 0 1px color-mix(in srgb, var(--color-ink) var(--alpha-1), transparent);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--color-accent) var(--alpha-3), transparent), 0 0 0 1px color-mix(in srgb, var(--color-ink) var(--alpha-1), transparent);
 }
 /* xs at the start of a list row, sm beside a row's or card's title, md beside a page's title. */
 .xs { width: 34px; height: 34px; border-radius: var(--radius-sm); }

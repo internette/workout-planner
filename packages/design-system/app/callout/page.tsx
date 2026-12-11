@@ -22,7 +22,7 @@ export default function CalloutPage() {
         something to check before going on; <code>danger</code> for something that didn&apos;t. An <code>icon</code> goes before the message, drawn in the tone&apos;s color.
       </p>
       <div style={panel}>
-        <Callout tone="success" icon={<Check color="var(--color-pink-deep)" strokeWidth={2.4} size={16} />}>
+        <Callout tone="success" icon={<Check color="var(--color-accent-deep)" strokeWidth={2.4} size={16} />}>
           “Fall routine” begins: 18 sessions on your calendar from Oct 19.
         </Callout>
         <Callout tone="warning">400 lb is 10 times the plan&apos;s 40 lb. Check it&apos;s right before you tap Done set.</Callout>
@@ -37,7 +37,7 @@ export default function CalloutPage() {
       <div style={panel}>
         <Callout
           tone="success"
-          icon={<Check color="var(--color-pink-deep)" strokeWidth={2.4} size={16} />}
+          icon={<Check color="var(--color-accent-deep)" strokeWidth={2.4} size={16} />}
           action={
             <IconButton label="Dismiss" size="md">
               <Close color="var(--color-muted)" strokeWidth={2.2} size={14} />

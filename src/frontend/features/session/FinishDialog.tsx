@@ -41,7 +41,7 @@ export function FinishDialog({ v }: { v: PlannerVals }) {
       {sheet && v.finishStats?.length ? <StatRow stats={v.finishStats} style={{ marginTop: 'var(--space-4)' }} /> : null}
       {sheet && v.finishBest ? (
         <Callout tone="success" icon={<Sparkle size={14} />} style={{ marginTop: 'var(--space-4)', alignItems: 'flex-start' }}>
-          <Text variant="strong" weight="semibold" as="p" style={{ margin: 0, color: 'var(--color-pink-deep)' }}>
+          <Text variant="strong" weight="semibold" as="p" style={{ margin: 0, color: 'var(--color-accent-deep)' }}>
             {v.finishBest}
           </Text>
           <ul style={{ listStyle: 'none', margin: 'var(--space-1) 0 0', padding: 0 }}>
@@ -131,7 +131,7 @@ export function FinishDialog({ v }: { v: PlannerVals }) {
               style={{ marginLeft: 'calc(-1 * var(--space-1))' }}
             />
             {v.finishRpeLabel ? (
-              <Text variant="strong" weight="semibold" style={{ marginLeft: 'var(--space-2)', color: 'var(--color-pink-deep)' }}>
+              <Text variant="strong" weight="semibold" style={{ marginLeft: 'var(--space-2)', color: 'var(--color-accent-deep)' }}>
                 {v.finishRpeLabel}
               </Text>
             ) : null}

@@ -12,8 +12,8 @@ body {
 }
 * { box-sizing: border-box; }
 h1, h2, h3 { font-family: var(--font-heading); }
-a { color: var(--color-pink); }
-a:hover { color: var(--color-pink-deep); }
+a { color: var(--color-accent); }
+a:hover { color: var(--color-accent-deep); }
 /* Form controls take the page's type. A button that's a whole card or row reads like the rest of the page; the
    design system's own buttons, chips and segments set their single-line labels tight. */
 input, textarea, button { font-family: inherit; }

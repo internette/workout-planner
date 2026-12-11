@@ -114,7 +114,7 @@ export function SummonPlan({ onAdd, adding }: { onAdd: (draft: PlanDraft) => Pro
     <>
       {waiting && !draft ? (
         <Card pad="sm" style={{ marginTop: 'var(--space-4)', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--space-2) var(--space-3)', background: 'var(--gradient-gem-tint)' }}>
-          <Sparkle size={16} color={vars.pink} glow={5} />
+          <Sparkle size={16} color={vars.accent} glow={5} />
           <div style={{ flex: '1 1 180px', minWidth: 0 }}>
             <Text variant="subheading" as="div" tone="ink">
               {senderName(waiting.source)} sent you a new arc
@@ -202,7 +202,7 @@ function Weeks({ workouts }: { workouts: PlanWorkout[] }) {
           {wk.list.map((w, j) => (
             <div key={w.date + w.name + j} style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', padding: 'var(--space-2) 0', borderTop: j ? '1px solid var(--color-line)' : 'none' }}>
               <IconTile size="sm">
-                <WorkoutIcon name={w.kind === 'run' ? 'run' : w.kind === 'ride' ? 'bike' : w.stretch ? 'lunge' : w.yoga ? 'flower' : 'h'} color="var(--color-pink)" />
+                <WorkoutIcon name={w.kind === 'run' ? 'run' : w.kind === 'ride' ? 'bike' : w.stretch ? 'lunge' : w.yoga ? 'flower' : 'h'} color="var(--color-accent)" />
               </IconTile>
               <div style={{ minWidth: 0 }}>
                 <Text variant="subheading" as="div" tone="ink">

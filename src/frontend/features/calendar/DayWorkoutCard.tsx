@@ -42,7 +42,7 @@ export function DayWorkoutCard({ card, headingAs = 'h2' }: { card: any; headingA
               tone={card?.live && card.live !== 'paused' ? 'accent' : 'muted'}
               style={{ margin: 'var(--space-1) 0 0', display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}
             >
-              {card?.live ? <span aria-hidden="true" className={card.live === 'paused' ? undefined : 'live-dot'} style={{ width: '8px', height: '8px', flex: 'none', borderRadius: 'var(--radius-full)', background: card.live === 'paused' ? 'var(--color-muted)' : 'var(--color-pink)' }} /> : null}
+              {card?.live ? <span aria-hidden="true" className={card.live === 'paused' ? undefined : 'live-dot'} style={{ width: '8px', height: '8px', flex: 'none', borderRadius: 'var(--radius-full)', background: card.live === 'paused' ? 'var(--color-muted)' : 'var(--color-accent)' }} /> : null}
               {card?.openMeta || card?.meta}
             </Text>
           </div>
@@ -91,10 +91,10 @@ export function DayWorkoutCard({ card, headingAs = 'h2' }: { card: any; headingA
               >
                 {/* The icon sits by the name's line; the details go under the name, so they never break mid-figure. */}
                 <span aria-hidden="true" style={{ flex: 'none', width: '20px', height: '24px', display: 'grid', placeItems: 'center' }}>
-                  {x?.isH ? <Dumbbell color="var(--color-pink)" size={20} /> : null}
-                  {x?.isV ? <Dumbbell color="var(--color-pink)" size={17} style={{ transform: 'rotate(90deg)' }} /> : null}
-                  {x?.isD ? <DumbbellSmall color="var(--color-pink)" size={20} /> : null}
-                  {x?.otherIcon ? <WorkoutIcon name={x.otherIcon} color="var(--color-pink)" size={20} /> : null}
+                  {x?.isH ? <Dumbbell color="var(--color-accent)" size={20} /> : null}
+                  {x?.isV ? <Dumbbell color="var(--color-accent)" size={17} style={{ transform: 'rotate(90deg)' }} /> : null}
+                  {x?.isD ? <DumbbellSmall color="var(--color-accent)" size={20} /> : null}
+                  {x?.otherIcon ? <WorkoutIcon name={x.otherIcon} color="var(--color-accent)" size={20} /> : null}
                 </span>
                 <span style={{ flex: '1', minWidth: '0' }}>
                   <Text
@@ -108,7 +108,7 @@ export function DayWorkoutCard({ card, headingAs = 'h2' }: { card: any; headingA
                   <Text variant="body" tone="muted" style={{ display: 'block', marginTop: 'var(--space-1)' }}>
                     {x?.exDetail}
                     {x?.exBest ? (
-                      <span style={{ color: 'var(--color-pink-deep)', fontWeight: 'var(--font-weight-semibold)', whiteSpace: 'nowrap' }}>
+                      <span style={{ color: 'var(--color-accent-deep)', fontWeight: 'var(--font-weight-semibold)', whiteSpace: 'nowrap' }}>
                         {' · '}
                         <span aria-hidden="true">✦ </span>
                         {x?.exBest}

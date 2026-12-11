@@ -46,7 +46,7 @@ export function BossCard({ v, live = false }: { v: PlannerVals; live?: boolean }
           {b.daysLabel}
         </Text>
       </div>
-      <ProgressBar value={b.pct} track="tint" fill="var(--color-pink)" label="Boss HP" valueText={b.hpLabel} style={{ marginTop: 'var(--space-3)' }} />
+      <ProgressBar value={b.pct} track="tint" fill="var(--color-accent)" label="Boss HP" valueText={b.hpLabel} style={{ marginTop: 'var(--space-3)' }} />
       <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 'var(--space-1) var(--space-3)', marginTop: 'var(--space-2)' }}>
         <Text variant="strong" tone="ink" style={{ fontVariantNumeric: 'tabular-nums' }}>
           {b.hpLabel}

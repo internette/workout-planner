@@ -60,7 +60,7 @@ export function SpellbookScreen({ v }: { v: PlannerVals }) {
               Adding to <strong>{v.arsenalPickTitle}</strong>
             </Text>
             <Button type="secondary" size="sm" onClick={v.backToPickedWorkout}>
-              <ChevronLeft color="var(--color-pink-deep)" strokeWidth={2.2} size={14} />
+              <ChevronLeft color="var(--color-accent-deep)" strokeWidth={2.2} size={14} />
               Back to workout
             </Button>
           </Card>
@@ -102,7 +102,7 @@ export function SpellbookScreen({ v }: { v: PlannerVals }) {
           {v.arsenalAddOpen ? <NewExerciseCard v={v} /> : null}
           <Text variant="body" as="p" tone="muted" style={{ margin: 'var(--space-4) 0 0' }}>
             Tap an exercise to see it, or{' '}
-            <Plus color="var(--color-pink-deep)" strokeWidth={2.6} size={14} style={{ verticalAlign: '-2px' }} /> to add it to a workout.
+            <Plus color="var(--color-accent-deep)" strokeWidth={2.6} size={14} style={{ verticalAlign: '-2px' }} /> to add it to a workout.
           </Text>
           <div
             style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)', marginTop: 'var(--space-5)' }}

@@ -144,7 +144,7 @@ export function ProgramRunsScreen({ v }: { v: PlannerVals }) {
               ))}
               {/* Right under what's running: another one to run alongside it (or, with none running, one to start). */}
               <Button type="dashed" size="md" fullWidth onClick={v.programAdd.openPicker}>
-                <Plus color="var(--color-pink-deep)" size={14} />
+                <Plus color="var(--color-accent-deep)" size={14} />
                 {v.programAdd.label}
               </Button>
             </div>

@@ -5,7 +5,7 @@ import { NAV } from './nav';
 // The card the places sit in: down the side on a wide screen, a row across the top on a tablet.
 const SIDEBAR: Record<'tablet' | 'wide', CSSProperties> = {
   tablet: { flex: '1 1 100%', width: '100%', position: 'relative', background: 'var(--color-surface)', borderRadius: 'var(--radius-lg)', padding: 'var(--space-2)', boxShadow: 'var(--elevation-raised)' },
-  wide: { flex: '0 1 208px', minWidth: '180px', position: 'relative', background: 'var(--color-surface)', borderRadius: 'var(--radius-lg)', padding: 'var(--space-4) var(--space-3)', boxShadow: 'var(--elevation-raised)' },
+  wide: { flex: '0 1 var(--layout-sidebar-w)', minWidth: '180px', position: 'relative', background: 'var(--color-surface)', borderRadius: 'var(--radius-lg)', padding: 'var(--space-4) var(--space-3)', boxShadow: 'var(--elevation-raised)' },
 };
 
 // A place: lit in the accent tint where the person is.
@@ -20,8 +20,8 @@ const item = (on: boolean, tablet: boolean): CSSProperties => ({
   textAlign: 'left',
   textDecoration: 'none',
   cursor: 'pointer',
-  background: on ? 'var(--color-pink-tint)' : 'none',
-  color: on ? 'var(--color-pink-deep)' : 'var(--color-muted)',
+  background: on ? 'var(--color-accent-tint)' : 'none',
+  color: on ? 'var(--color-accent-deep)' : 'var(--color-muted)',
   fontWeight: on ? 'var(--font-weight-semibold)' : 'var(--font-weight-medium)',
 });
 
@@ -36,7 +36,7 @@ export function Sidebar({ v }: { v: PlannerVals }) {
           const { label, href, Icon } = NAV[n.id];
           return (
             <a key={n.id} href={href} onClick={v.navGo(n.go, n.id)} aria-current={n.current} style={item(n.on, tablet)}>
-              <Icon color={n.on ? 'var(--color-pink)' : 'var(--color-muted)'} size={18} />
+              <Icon color={n.on ? 'var(--color-accent)' : 'var(--color-muted)'} size={18} />
               {label}
             </a>
           );

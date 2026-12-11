@@ -46,7 +46,7 @@ export function QuestCard({ v }: { v: PlannerVals }) {
           <Check color="var(--color-surface)" strokeWidth={2.6} size={16} />
         ) : null}
         {v.questOpen ? (
-          <Sparkle size={16} color={vars.pink} />
+          <Sparkle size={16} color={vars.accent} />
         ) : null}
       </span>
       {/* Beside the icon at any width: on a narrow phone the text wraps rather than dropping under it. */}

@@ -34,7 +34,7 @@ const youEl = () => {
   const p = lightPalette();
   const el = document.createElement('div');
   el.setAttribute('aria-hidden', 'true');
-  el.style.cssText = `width:18px;height:18px;border-radius:999px;background:${p.pink};border:3px solid ${p.surface};box-shadow:0 0 0 10px color-mix(in srgb, ${p.pink} 18%, transparent)`;
+  el.style.cssText = `width:18px;height:18px;border-radius:999px;background:${p.accent};border:3px solid ${p.surface};box-shadow:0 0 0 10px color-mix(in srgb, ${p.accent} 18%, transparent)`;
   return el;
 };
 

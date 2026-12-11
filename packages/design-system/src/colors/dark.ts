@@ -18,10 +18,10 @@ export const darkColors: Partial<Record<ColorName, string>> = {
   mist: '#33263B',
   slateTint: '#2F2640',
   // Accent
-  pink: '#F06FA6',
+  accent: '#F06FA6',
   accentHover: '#F48AB6',
-  pinkDeep: '#F58BB8',
-  pinkTint: '#45223A',
+  accentDeep: '#F58BB8',
+  accentTint: '#45223A',
   // Brand
   periwinkle: '#95A6DC',
   periwinkleTint: '#2A2C45',

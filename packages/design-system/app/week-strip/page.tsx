@@ -7,7 +7,7 @@ export const metadata = { title: 'Week strip — Design system' };
 
 const NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const plan: (string | null)[] = [null, 'h', null, 'v', null, 'h', null];
-const icon = (name: string) => (name === 'v' ? <DumbbellUpright color="var(--color-pink)" size={16} /> : <Dumbbell color="var(--color-pink)" size={16} />);
+const icon = (name: string) => (name === 'v' ? <DumbbellUpright color="var(--color-accent)" size={16} /> : <Dumbbell color="var(--color-accent)" size={16} />);
 
 export default function WeekStripPage() {
   const days = plan.map((p, i) => ({ letter: NAMES[i][0], label: NAMES[i] + ': ' + (p ? 'a workout' : 'rest'), icon: p ? icon(p) : undefined }));
@@ -21,8 +21,8 @@ export default function WeekStripPage() {
 
       <h2 id="days" style={h2}>Days</h2>
       <p style={note}>
-        A day with something on it is <code>--color-pink-tint</code> with its icon (the first, when there are several); a
-        rest day is <code>--color-day-rest</code>, a faint tile that shows on a card and on the page. Seven tiles across at
+        A day with something on it is <code>--color-accent-tint</code> with its icon (the first, when there are several); a
+        rest day is <code>--color-line</code>, a faint tile that shows on a card and on the page. Seven tiles across at
         any width: each shrinks rather than wrapping. A program&apos;s page shows one per block.
       </p>
       <Card pad="md" style={{ maxWidth: 420 }}>
@@ -32,7 +32,7 @@ export default function WeekStripPage() {
       <h2 id="flagged" style={h2}>Two on a day</h2>
       <p style={note}>
         A day can hold more than one icon: they sit side by side. <code>flag</code> rings a day in{' '}
-        <code>--color-pink</code> to call it out, as the Start sheet does for a day two programs share. Say so in its{' '}
+        <code>--color-accent</code> to call it out, as the Start sheet does for a day two programs share. Say so in its{' '}
         <code>label</code> too (&ldquo;Tuesday: Lower Body Machines and Front Splits Workout&rdquo;), since the ring is only seen.
       </p>
       <Card pad="md" style={{ maxWidth: 420 }}>

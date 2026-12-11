@@ -20,7 +20,7 @@ export interface RankUpProps {
 }
 
 const SPARKS = [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330];
-const SPARK_COLORS = [vars.pink, vars.periwinkle, vars.teal, 'white'];
+const SPARK_COLORS = [vars.accent, vars.periwinkle, vars.teal, 'white'];
 // Small sparkles that keep twinkling around the gem once it has formed.
 const TWINKLES: { left: string; top: string; size: number; delay: string }[] = [
   { left: 'calc(50% - 110px)', top: 'calc(42% - 70px)', size: 14, delay: '1.9s' },

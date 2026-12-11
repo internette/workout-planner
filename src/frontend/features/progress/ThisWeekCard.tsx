@@ -5,9 +5,9 @@ import type { PlannerVals } from '@/frontend/features/planner/store/types';
 
 // The bar's parts: done solid, partly done striped, missed grey. What's still to go is the track.
 const SEGMENT = {
-  done: 'var(--color-pink)',
+  done: 'var(--color-accent)',
   partly:
-    'repeating-linear-gradient(135deg,color-mix(in srgb, var(--color-pink) var(--alpha-5), transparent) 0 3px,color-mix(in srgb, var(--color-pink) var(--alpha-3), transparent) 3px 6px)',
+    'repeating-linear-gradient(135deg,color-mix(in srgb, var(--color-accent) var(--alpha-5), transparent) 0 3px,color-mix(in srgb, var(--color-accent) var(--alpha-3), transparent) 3px 6px)',
   missed: 'color-mix(in srgb, var(--color-ink) var(--alpha-2), transparent)',
 };
 
@@ -42,7 +42,7 @@ export function ThisWeekCard({ v }: { v: PlannerVals }) {
               display: 'flex',
               height: '7px',
               borderRadius: 'var(--radius-full)',
-              background: 'var(--color-pink-tint)',
+              background: 'var(--color-accent-tint)',
               marginTop: 'var(--space-4)',
               overflow: 'hidden',
             }}

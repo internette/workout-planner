@@ -110,7 +110,7 @@ export function CalendarScreen({ v }: { v: PlannerVals }) {
                     minWidth: 0,
                     padding: 'var(--space-2) var(--space-1) var(--space-2)',
                     borderRadius: 'var(--radius-md)',
-                    background: d?.selected ? 'var(--color-pink)' : 'none',
+                    background: d?.selected ? 'var(--color-accent)' : 'none',
                     display: 'flex',
                     flexDirection: 'column',
                     alignItems: 'center',
@@ -122,7 +122,7 @@ export function CalendarScreen({ v }: { v: PlannerVals }) {
                   </span>
                   {/* A week across two months says the new one once, above its 1st. */}
                   {d?.showMon ? (
-                    <span style={{ position: 'absolute', left: 0, right: 0, top: '-14px', textAlign: 'center', fontSize: 'var(--text-sm)', fontWeight: 'var(--font-weight-bold)', letterSpacing: 'var(--tracking-loose)', color: 'var(--color-pink-deep)' }}>
+                    <span style={{ position: 'absolute', left: 0, right: 0, top: '-14px', textAlign: 'center', fontSize: 'var(--text-sm)', fontWeight: 'var(--font-weight-bold)', letterSpacing: 'var(--tracking-loose)', color: 'var(--color-accent-deep)' }}>
                       {d?.mon}
                     </span>
                   ) : null}
@@ -169,7 +169,7 @@ export function CalendarScreen({ v }: { v: PlannerVals }) {
               {g.program && g.open ? (
                 <Pressable onClick={g.open} aria-label={'Open ' + g.program} style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1)', width: '100%', minHeight: '44px', textAlign: 'left' }}>
                   <SectionLabel list label={g.program} note={g.place} as="span" style={{ flex: '1 1 auto', minWidth: 0 }} />
-                  <ChevronRight color="var(--color-pink-deep)" strokeWidth={2.2} size={16} />
+                  <ChevronRight color="var(--color-accent-deep)" strokeWidth={2.2} size={16} />
                 </Pressable>
               ) : g.program ? (
                 <SectionLabel list label={g.program} note={g.place} />
@@ -183,7 +183,7 @@ export function CalendarScreen({ v }: { v: PlannerVals }) {
           ))}
           <aside style={{ display: 'flex', marginTop: 'var(--space-4)' }}>
             <Button type="dashed" size="md" onClick={v.goNewWorkout} style={{ flex: '1' }}>
-              <Plus color="var(--color-pink-deep)" size={17} />
+              <Plus color="var(--color-accent-deep)" size={17} />
               Add workout
             </Button>
           </aside>

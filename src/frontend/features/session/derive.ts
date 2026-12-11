@@ -169,7 +169,7 @@ export function workoutStage(ctx: StatsCtx) {
   // The color picked for this workout's icon, if any; with none, it's drawn in the theme's accent, and the picker
   // shows pink (the first choice) as picked.
   const wColorSet = (st.iconColors || {})[listKey] || (srcAct && srcAct.iconColor) || undefined;
-  const wColor = wColorSet || colors.pink;
+  const wColor = wColorSet || colors.accent;
   // In the editor, ticks are part of the draft until Save (st.editDone); elsewhere, what's saved.
   const doneNames = (st.screen === 'edit' && st.editDone) || (st.done || {})[listKey] || [];
   const doneSet = {};

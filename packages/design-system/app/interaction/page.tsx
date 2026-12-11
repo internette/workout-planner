@@ -86,7 +86,7 @@ export default function InteractionPage() {
       </p>
       <div style={panel}>
         <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', width: 44, height: 44 }}>
-          <span aria-hidden style={{ position: 'absolute', inset: 0, border: '1.5px dashed var(--color-pink)', borderRadius: 'var(--radius-xs)' }} />
+          <span aria-hidden style={{ position: 'absolute', inset: 0, border: '1.5px dashed var(--color-accent)', borderRadius: 'var(--radius-xs)' }} />
           <span style={{ width: 24, height: 24, borderRadius: 'var(--radius-xs)', background: 'var(--color-surface)', boxShadow: 'inset 0 0 0 1px var(--color-outline)' }} />
         </div>
         <p style={{ ...note, margin: 0, maxWidth: 420 }}>

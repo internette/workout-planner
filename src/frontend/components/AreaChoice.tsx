@@ -17,7 +17,7 @@ export interface AreaChoiceProps {
 }
 
 // A muscle guessed from the name, before any is picked: outlined in the theme color, not filled.
-const guessed = { boxShadow: 'inset 0 0 0 1.5px var(--color-pink-deep)', color: 'var(--color-pink-deep)' } as const;
+const guessed = { boxShadow: 'inset 0 0 0 1.5px var(--color-accent-deep)', color: 'var(--color-accent-deep)' } as const;
 
 /** Picking an exercise's target areas: the label, then one chip per area to turn on or off. Under each area that's
  * on, its muscles (Arms: Biceps, Triceps, Forearms), so a swap can keep to the same ones. */
@@ -62,7 +62,7 @@ export function AreaChoice({ areas, muscles }: AreaChoiceProps) {
             </div>
           ))}
           {muscles.hint ? (
-            <Text variant="body" weight="medium" as="p" style={{ margin: 0, color: 'var(--color-pink-deep)' }}>
+            <Text variant="body" weight="medium" as="p" style={{ margin: 0, color: 'var(--color-accent-deep)' }}>
               {muscles.hint}
             </Text>
           ) : null}

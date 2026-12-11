@@ -18,7 +18,7 @@
   border: 0;
   padding: 0;
   border-radius: var(--radius-full);
-  background: var(--color-pink);
+  background: var(--color-accent);
   color: var(--color-surface);
   cursor: pointer;
 }
@@ -27,7 +27,7 @@
 /* The small buttons still take a 44px tap. */
 .sm .step::after { content: ''; position: absolute; inset: -4px; }
 .step:hover { background: var(--color-accent-hover); }
-.step:focus-visible { outline: 2px solid var(--color-pink-deep); outline-offset: 2px; }
+.step:focus-visible { outline: 2px solid var(--color-accent-deep); outline-offset: 2px; }
 
 .field {
   display: flex;
@@ -55,8 +55,8 @@
 .sm .input { width: 3ch; height: 32px; font-size: var(--text-lg); }
 .input:focus {
   outline: none;
-  border-bottom: 2px solid var(--color-pink);
-  background: var(--color-pink-tint);
+  border-bottom: 2px solid var(--color-accent);
+  background: var(--color-accent-tint);
 }
 .input::placeholder { color: var(--color-muted); }
 

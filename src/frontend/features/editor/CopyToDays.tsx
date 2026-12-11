@@ -54,11 +54,11 @@ export function CopyToDays({ copy }: { copy: Copy }) {
                   padding: 'var(--space-2) 0',
                   borderRadius: 'var(--radius-sm)',
                   boxSizing: 'border-box',
-                  background: d.on ? 'var(--color-pink)' : d.own ? 'var(--color-pink-tint)' : d.disabled ? 'var(--color-mist)' : 'var(--color-surface)',
+                  background: d.on ? 'var(--color-accent)' : d.own ? 'var(--color-accent-tint)' : d.disabled ? 'var(--color-mist)' : 'var(--color-surface)',
                   border: d.own
-                    ? '1.5px dashed var(--color-pink)'
-                    : '1px solid ' + (d.on ? 'var(--color-pink)' : d.disabled ? 'transparent' : 'var(--color-line)'),
-                  color: d.on ? 'var(--color-surface)' : d.own ? 'var(--color-pink-deep)' : d.disabled ? 'var(--color-muted)' : 'var(--color-ink)',
+                    ? '1.5px dashed var(--color-accent)'
+                    : '1px solid ' + (d.on ? 'var(--color-accent)' : d.disabled ? 'transparent' : 'var(--color-line)'),
+                  color: d.on ? 'var(--color-surface)' : d.own ? 'var(--color-accent-deep)' : d.disabled ? 'var(--color-muted)' : 'var(--color-ink)',
                   cursor: d.disabled ? 'default' : undefined,
                 }}
               >
@@ -76,7 +76,7 @@ export function CopyToDays({ copy }: { copy: Copy }) {
                         width: '6px',
                         height: '6px',
                         borderRadius: 'var(--radius-full)',
-                        background: d.on ? 'var(--color-surface)' : k === 'calm' ? 'var(--color-teal-deep)' : 'var(--color-pink)',
+                        background: d.on ? 'var(--color-surface)' : k === 'calm' ? 'var(--color-teal-deep)' : 'var(--color-accent)',
                       }}
                     />
                   ))}

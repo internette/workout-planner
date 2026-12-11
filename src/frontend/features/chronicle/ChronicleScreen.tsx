@@ -46,7 +46,7 @@ export function ChronicleScreen({ v }: { v: PlannerVals }) {
         <EmptyState
           style={{ marginTop: 'calc(2 * var(--space-6))' }}
           medallion="gem"
-          icon={<Quill color="var(--color-pink-deep)" size={34} />}
+          icon={<Quill color="var(--color-accent-deep)" size={34} />}
           title="Your story starts here"
           description="After a session, write how it went: how it felt, how hard it was, what to remember. Your moods gather on your Profile."
           actions={

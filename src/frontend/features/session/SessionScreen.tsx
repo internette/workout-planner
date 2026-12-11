@@ -41,7 +41,7 @@ function DayLineText({ day }: { day: { label: string; rel: string; lighter?: str
   return (
     <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '0 var(--space-2)', minWidth: 0 }}>
       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)', alignSelf: 'center' }}>
-        <Calendar color="var(--color-pink-deep)" size={16} />
+        <Calendar color="var(--color-accent-deep)" size={16} />
         <Text variant="subheading" as="span" style={{ whiteSpace: 'nowrap' }}>
           {day.label}
         </Text>
@@ -73,7 +73,7 @@ export function SessionScreen({ v }: { v: PlannerVals }) {
             <Text variant="body" weight="semibold" tone="accent">
               {v.eProgram.label}
             </Text>
-            <ChevronRight color="var(--color-pink-deep)" size={15} />
+            <ChevronRight color="var(--color-accent-deep)" size={15} />
           </Pressable>
         ) : (
           <Text variant="body" weight="semibold" tone="muted" as="p" style={{ margin: 'var(--space-2) 0 0' }}>
@@ -148,7 +148,7 @@ export function SessionScreen({ v }: { v: PlannerVals }) {
       <SwapSheet v={v} />
       <BackBar label={v.backLabel} onBack={v.backToDay}>
         <Button type="secondary" size="sm" onClick={v.goEdit} style={{ whiteSpace: 'nowrap' }}>
-          <Pencil color="var(--color-pink-deep)" size={16} />
+          <Pencil color="var(--color-accent-deep)" size={16} />
           Edit
         </Button>
       </BackBar>
@@ -165,7 +165,7 @@ export function SessionScreen({ v }: { v: PlannerVals }) {
             <Text variant="body" weight="semibold" tone="accent">
               Move
             </Text>
-            <ChevronDown color="var(--color-pink-deep)" strokeWidth={2.2} size={14} />
+            <ChevronDown color="var(--color-accent-deep)" strokeWidth={2.2} size={14} />
           </span>
         </Pressable>
       ) : (

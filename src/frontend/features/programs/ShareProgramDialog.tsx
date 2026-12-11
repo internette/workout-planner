@@ -83,7 +83,7 @@ export function ShareProgramDialog({ s }: { s: Share }) {
   };
   const pdfButton = (
     <Button type="secondary" size="md" onClick={makePdf} disabled={pdfBusy || !program.workouts.length} style={{ flex: '1 1 140px', whiteSpace: 'nowrap' }}>
-      <Download color="var(--color-pink-deep)" size={16} />
+      <Download color="var(--color-accent-deep)" size={16} />
       {pdfBusy ? 'Making PDF…' : 'Save as PDF'}
     </Button>
   );
@@ -159,7 +159,7 @@ export function ShareProgramDialog({ s }: { s: Share }) {
       {mode === 'form' ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)', marginTop: 'var(--space-4)' }}>
           {stopped ? (
-            <Callout tone="success" icon={<Check color="var(--color-pink-deep)" strokeWidth={2.4} size={16} />}>
+            <Callout tone="success" icon={<Check color="var(--color-accent-deep)" strokeWidth={2.4} size={16} />}>
               Sharing stopped. That link doesn’t open anything now.
             </Callout>
           ) : null}
@@ -201,7 +201,7 @@ export function ShareProgramDialog({ s }: { s: Share }) {
       {mode === 'link' && share ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)', marginTop: 'var(--space-4)' }}>
           {justMade ? (
-            <Callout tone="success" icon={<Check color="var(--color-pink-deep)" strokeWidth={2.4} size={16} />}>
+            <Callout tone="success" icon={<Check color="var(--color-accent-deep)" strokeWidth={2.4} size={16} />}>
               Link ready. Anyone with it can see “{share.name}”.
             </Callout>
           ) : null}
@@ -213,7 +213,7 @@ export function ShareProgramDialog({ s }: { s: Share }) {
               </Button>
             ) : null}
             <Button type="secondary" size="md" onClick={copy} style={{ flex: '1 1 140px', whiteSpace: 'nowrap' }}>
-              {copied ? <Check color="var(--color-pink-deep)" strokeWidth={2.4} size={16} /> : <Copy color="var(--color-pink-deep)" size={16} />}
+              {copied ? <Check color="var(--color-accent-deep)" strokeWidth={2.4} size={16} /> : <Copy color="var(--color-accent-deep)" size={16} />}
               {copied ? 'Copied' : 'Copy link'}
             </Button>
             {pdfButton}

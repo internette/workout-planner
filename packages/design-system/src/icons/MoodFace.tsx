@@ -6,7 +6,7 @@ export type Mood = 'Happy' | 'Neutral' | 'Sad' | 'Mad';
  * pink in every theme. */
 export const MOODS: Mood[] = ['Happy', 'Neutral', 'Sad', 'Mad'];
 export const MOOD_COLORS: Record<Mood, string> = {
-  Happy: 'var(--color-pink)',
+  Happy: 'var(--color-accent)',
   Neutral: 'var(--color-slate)',
   Sad: 'var(--color-periwinkle)',
   Mad: 'var(--color-danger)',

@@ -23,7 +23,7 @@ const WORKOUT_ICONS = [
 ];
 const glyphOf = (value: string) => (WORKOUT_ICONS.find((i) => i.value === value) || WORKOUT_ICONS[0]).Glyph;
 const SWATCHES = [
-  { value: colors.pink, label: 'Pink' },
+  { value: colors.accent, label: 'Pink' },
   { value: colors.periwinkle, label: 'Periwinkle' },
   { value: colors.teal, label: 'Teal' },
   { value: colors.slate, label: 'Slate' },
@@ -33,7 +33,7 @@ const icons = (color?: string) =>
   WORKOUT_ICONS.map(({ value, label, Glyph }) => ({
     value,
     label: label + ' icon',
-    icon: <Glyph color={themed(color) || 'var(--color-pink)'} />,
+    icon: <Glyph color={themed(color) || 'var(--color-accent)'} />,
   }));
 const swatches = SWATCHES.map((s) => ({ ...s, color: themed(s.value) }));
 // The theme colors, as fixed colors: this setting picks the theme, so its swatches don't follow it.
@@ -134,9 +134,9 @@ export default function IconChoiceGroupPage() {
           value={icon === 'bike' ? undefined : icon}
           onChange={setIcon}
           options={[
-            { value: 'h', label: 'Dumbbell icon', icon: <Dumbbell color="var(--color-pink)" size={20} /> },
-            { value: 'v', label: 'Upright dumbbell icon', icon: <Dumbbell color="var(--color-pink)" size={20} style={{ transform: 'rotate(90deg)' }} /> },
-            { value: 'd', label: 'Small dumbbell icon', icon: <DumbbellSmall color="var(--color-pink)" /> },
+            { value: 'h', label: 'Dumbbell icon', icon: <Dumbbell color="var(--color-accent)" size={20} /> },
+            { value: 'v', label: 'Upright dumbbell icon', icon: <Dumbbell color="var(--color-accent)" size={20} style={{ transform: 'rotate(90deg)' }} /> },
+            { value: 'd', label: 'Small dumbbell icon', icon: <DumbbellSmall color="var(--color-accent)" /> },
           ]}
         />
       </Card>

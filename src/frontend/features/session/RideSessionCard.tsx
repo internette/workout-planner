@@ -27,7 +27,7 @@ export function RideSessionCard({ v }: { v: PlannerVals }) {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              ...(v.rideIsDone ? { background: 'var(--color-pink)' } : { border: '1.5px solid var(--color-outline)' }),
+              ...(v.rideIsDone ? { background: 'var(--color-accent)' } : { border: '1.5px solid var(--color-outline)' }),
             }}
           >
             <Check color={v.rideDoneStroke} strokeWidth={2.8} size={13} />

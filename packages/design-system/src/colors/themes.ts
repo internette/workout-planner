@@ -62,12 +62,12 @@ const DARK: Record<Exclude<Accent, 'pink'>, Dark> = {
 };
 
 
-// A theme's color takes pink's names: pink, its hover, its deep shade and its tint.
+// A theme's color fills the accent tokens: the accent, its hover, its deep shade and its tint.
 const accentVars = (t: Light) => ({
-  pink: t.accent,
+  accent: t.accent,
   accentHover: t.hover,
-  pinkDeep: t.deep,
-  pinkTint: t.tint,
+  accentDeep: t.deep,
+  accentTint: t.tint,
   canvas: t.canvas,
   mist: t.mist,
 });
@@ -96,7 +96,7 @@ const ACCENT_LABELS: Record<Accent, string> = { pink: 'Pink', teal: 'Teal', peri
 export const ACCENTS: { name: Accent; label: string; swatch: string }[] = (Object.keys(ACCENT_LABELS) as Accent[]).map((name) => ({
   name,
   label: ACCENT_LABELS[name],
-  swatch: paletteFor('light', name).pink,
+  swatch: paletteFor('light', name).accent,
 }));
 
 /** Each theme's page color, for the browser's own bars (<meta name="theme-color">). */

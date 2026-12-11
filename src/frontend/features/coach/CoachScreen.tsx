@@ -71,7 +71,7 @@ function MuscleRow({ m, onOpen }: { m: CoachMuscle; onOpen: () => void }) {
         font: 'inherit',
       }}
     >
-      <Text variant="body" weight={m.low ? 'semibold' : undefined} style={m.low ? { color: 'var(--color-pink-deep)' } : undefined}>
+      <Text variant="body" weight={m.low ? 'semibold' : undefined} style={m.low ? { color: 'var(--color-accent-deep)' } : undefined}>
         {m.name}
       </Text>
       <span
@@ -81,11 +81,11 @@ function MuscleRow({ m, onOpen }: { m: CoachMuscle; onOpen: () => void }) {
           height: '8px',
           borderRadius: 'var(--radius-full)',
           overflow: 'hidden',
-          background: m.low ? 'var(--color-pink-tint)' : 'var(--color-mist)',
-          boxShadow: m.low ? 'inset 0 0 0 1.5px var(--color-pink)' : undefined,
+          background: m.low ? 'var(--color-accent-tint)' : 'var(--color-mist)',
+          boxShadow: m.low ? 'inset 0 0 0 1.5px var(--color-accent)' : undefined,
         }}
       >
-        <span style={{ width: pct + '%', background: 'var(--color-pink)' }} />
+        <span style={{ width: pct + '%', background: 'var(--color-accent)' }} />
         {m.climbing ? <span style={{ width: Math.max(12, 40 - pct * 0.3) + '%', background: CLIMB }} /> : null}
       </span>
       <Text variant="strong" style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
@@ -210,11 +210,11 @@ function MuscleSheet({ m, v, onClose }: { m: CoachMuscle | null; v: PlannerVals;
                       padding: 'var(--space-2)',
                       marginTop: 'var(--space-1)',
                       borderRadius: 'var(--radius-md)',
-                      background: k === pick ? 'var(--color-pink-tint)' : undefined,
+                      background: k === pick ? 'var(--color-accent-tint)' : undefined,
                       cursor: 'pointer',
                     }}
                   >
-                    <input type="radio" name="coach-add" checked={k === pick} onChange={() => setPick(k)} style={{ accentColor: 'var(--color-pink)', width: '18px', height: '18px' }} />
+                    <input type="radio" name="coach-add" checked={k === pick} onChange={() => setPick(k)} style={{ accentColor: 'var(--color-accent)', width: '18px', height: '18px' }} />
                     <span style={{ minWidth: 0 }}>
                       <Text variant="strong" as="span" style={{ display: 'block' }}>
                         {x.name}
@@ -289,7 +289,7 @@ function Muscles({ c, v }: { c: Coach; v: PlannerVals }) {
           ))}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2) var(--space-4)', marginTop: 'var(--space-3)', alignItems: 'center' }}>
             <Text variant="small" tone="muted">
-              <span aria-hidden="true" style={{ display: 'inline-block', width: '14px', height: '8px', borderRadius: '3px', marginRight: '5px', boxShadow: 'inset 0 0 0 1.5px var(--color-pink)', background: 'var(--color-pink-tint)' }} />
+              <span aria-hidden="true" style={{ display: 'inline-block', width: '14px', height: '8px', borderRadius: '3px', marginRight: '5px', boxShadow: 'inset 0 0 0 1.5px var(--color-accent)', background: 'var(--color-accent-tint)' }} />
               Low: under 3 sets a week
             </Text>
             {c.climbs ? (
@@ -451,7 +451,7 @@ function Effort({ c, v }: { c: Coach; v: PlannerVals }) {
       <div aria-live="polite" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--space-2) var(--space-3)', marginTop: 'var(--space-3)' }}>
         {applied ? (
           <>
-            <Text variant="body" weight="semibold" style={{ color: 'var(--color-pink-deep)' }}>
+            <Text variant="body" weight="semibold" style={{ color: 'var(--color-accent-deep)' }}>
               Made {plural(applied.count, 'workout')} lighter
             </Text>
             <Button type="neutral" ghost size="sm" onClick={undo} disabled={undoing}>

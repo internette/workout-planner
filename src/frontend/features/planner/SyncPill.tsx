@@ -22,7 +22,7 @@ export function SyncPill({ v }: { v: PlannerVals }) {
   const dot = (
     <span
       aria-hidden="true"
-      style={{ width: 7, height: 7, borderRadius: '50%', marginRight: 'var(--space-1)', background: offline ? 'var(--color-periwinkle)' : 'var(--color-pink)' }}
+      style={{ width: 7, height: 7, borderRadius: '50%', marginRight: 'var(--space-1)', background: offline ? 'var(--color-periwinkle)' : 'var(--color-accent)' }}
     />
   );
   if (!offline)

@@ -45,7 +45,7 @@
   font-variant-numeric: tabular-nums;
 }
 .last .digits {
-  color: var(--color-pink-deep);
+  color: var(--color-accent-deep);
 }
 .last svg {
   animation: beat 1s ease-in-out infinite;

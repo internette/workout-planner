@@ -28,10 +28,10 @@ export async function programPdf(name: string, program: SharedProgram): Promise<
   const hex = (h: string, over = 1) => rgb(...([1, 3, 5].map((i) => 1 - (1 - parseInt(h.slice(i, i + 2), 16) / 255) * over) as [number, number, number]));
   const ink = hex(colors.ink);
   const muted = hex(colors.muted);
-  const pink = hex(colors.pinkDeep);
+  const pink = hex(colors.accentDeep);
   // The lines between rows: the app's line color, ink at the ladder's first rung.
   const rule = hex(colors.ink, parseFloat(alpha[1].value) / 100);
-  const tint = hex(colors.pinkTint);
+  const tint = hex(colors.accentTint);
   const mist = hex(colors.mist);
 
   const doc = await PDFDocument.create();
