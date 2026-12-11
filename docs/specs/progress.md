@@ -50,7 +50,7 @@ The page runs top to bottom: streak, the week in review (Saturday and Sunday), T
     - **Pick a program**: Your programs.
     - **Build one with the coach**: the program wizard, when the coach is on.
     - **Add a workout**.
-18. **Week sealed** on the Calendar's Week view has **See your week**, which opens Progress.
+18. **Week sealed** on the Calendar's Week view has **See your week**, which opens Progress. Only for the week today is in, since that's the week Progress is about.
 
 ### This week and the chart
 
