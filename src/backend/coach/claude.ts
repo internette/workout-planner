@@ -122,7 +122,7 @@ const isoOrNull = (s: unknown) => (typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$
 const numOrNull = (n: unknown, max: number) => (typeof n === 'number' && isFinite(n) && n > 0 && n <= max ? n : null);
 
 /** Keeps only what the app can use: known kinds, names that exist in the log, sensible numbers, at most four. */
-function tidy(raw: CheckIn, ctx: CoachContext): CheckIn {
+export function tidy(raw: CheckIn, ctx: CoachContext): CheckIn {
   const suggestions = (Array.isArray(raw.suggestions) ? raw.suggestions : [])
     .filter((s) => SUGGESTION_KINDS.includes(s?.kind))
     .map((s): Suggestion => {
