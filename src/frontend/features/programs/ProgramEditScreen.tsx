@@ -7,7 +7,7 @@ import { Card } from '@moonshot/design-system/card';
 import { Dialog } from '@moonshot/design-system/dialog';
 import { IconTile } from '@moonshot/design-system/icon-tile';
 import { SegmentedControl } from '@moonshot/design-system/segmented-control';
-import { TextField } from '@moonshot/design-system/text-field';
+import { TextField, Label } from '@moonshot/design-system/text-field';
 import { SectionLabel, Text } from '@moonshot/design-system/typography';
 import { Close, Copy, Pencil, Plus, Trash } from '@moonshot/design-system/icons';
 import { BackBar } from '@/frontend/components/BackBar';
@@ -24,9 +24,9 @@ function PickerDialog({ v }: { v: PlannerVals }) {
       </Text>
       {p.dayChoice ? (
         <div style={{ marginTop: 'var(--space-3)' }}>
-          <Text variant="micro" tone="slate" as="div" aria-hidden="true" style={{ marginBottom: 'var(--space-2)' }}>
+          <Label tone="slate" aria-hidden="true">
             On
-          </Text>
+          </Label>
           <SegmentedControl label="On" options={p.dayChoice.options} value={p.dayChoice.value} onChange={p.dayChoice.set} fullWidth equalWidth compact />
         </div>
       ) : null}

@@ -1,4 +1,4 @@
-import { Badge } from '@moonshot/design-system/badge';
+import { Chip } from '@moonshot/design-system/chip';
 import { Button } from '@moonshot/design-system/buttons';
 import { Popover } from '@moonshot/design-system/popover';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
@@ -28,10 +28,10 @@ export function SyncPill({ v }: { v: PlannerVals }) {
   if (!offline)
     return (
       <div style={row} role="status">
-        <Badge tone="soft">
+        <Chip size="xs" tone="soft">
           {dot}
           {pill.text}
-        </Badge>
+        </Chip>
       </div>
     );
   return (
@@ -82,10 +82,10 @@ export function SyncPill({ v }: { v: PlannerVals }) {
           onClick={() => v.setSyncPillOpen(!v.syncPillOpen)}
           style={{ background: 'none', border: 0, padding: 'var(--space-2) 0', minHeight: 44, cursor: 'pointer', font: 'inherit' }}
         >
-          <Badge tone="neutral">
+          <Chip size="xs" tone="neutral">
             {dot}
             {pill.text}
-          </Badge>
+          </Chip>
         </button>
       </Popover>
     </div>

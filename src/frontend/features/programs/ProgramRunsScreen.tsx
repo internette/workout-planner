@@ -1,7 +1,7 @@
 // Every program run, from the Profile: the one running, then the ones done (finished, or ended early), newest first.
 // A running one opens its program; one that's done, its own page with the program as it ran. Another program is added
 // (or a first one started) from here: picked from a sheet, then started in the program's Start sheet.
-import { Badge } from '@moonshot/design-system/badge';
+import { Chip } from '@moonshot/design-system/chip';
 import { Card } from '@moonshot/design-system/card';
 import { Dialog } from '@moonshot/design-system/dialog';
 import { IconTile } from '@moonshot/design-system/icon-tile';
@@ -93,9 +93,9 @@ function AddDialog({ v }: { v: PlannerVals }) {
                       {r.days ? ' · ' + r.days : ''}
                     </Text>
                     {r.tag ? (
-                      <Badge tone={r.tag.tone} size="sm" style={{ marginTop: 'var(--space-1)' }}>
+                      <Chip tone={r.tag.tone} size="2xs" style={{ marginTop: 'var(--space-1)' }}>
                         {r.tag.label}
-                      </Badge>
+                      </Chip>
                     ) : null}
                   </span>
                   <ChevronRight color="var(--color-muted)" size={14} />

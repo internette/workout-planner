@@ -1,6 +1,5 @@
 'use client';
 
-import { Badge } from '../src/badge';
 import { EmptyState } from '../src/empty-state';
 import { Button } from '../src/buttons';
 import { Callout } from '../src/callout';
@@ -212,13 +211,6 @@ export function Preview({ slug }: { slug: string }) {
           <IconTile size="sm">
             <Bike size={20} color="var(--color-accent)" />
           </IconTile>
-        </>
-      );
-    case 'badge':
-      return (
-        <>
-          <Badge tone="soft">Done</Badge>
-          <Badge tone="neutral">Partly done</Badge>
         </>
       );
     case 'empty-state':

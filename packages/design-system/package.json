@@ -12,7 +12,6 @@
     "*.css"
   ],
   "exports": {
-    "./badge": "./src/badge/index.ts",
     "./base.css": "./src/base.css",
     "./brand": "./src/brand/index.ts",
     "./buttons": "./src/buttons/index.ts",

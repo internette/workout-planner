@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { Chip, ChipGroup, ChoiceChips } from '../../src/chip';
 import { Calendar, Clock, Close, Repeat } from '../../src/icons';
 import { IconButton } from '../../src/buttons';
+import { Card } from '../../src/card';
+import { Text } from '../../src/typography';
 import { DocPage, h2, note } from '../docs';
 
 const row: React.CSSProperties = { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, padding: '18px 20px', background: 'var(--color-canvas)', borderRadius: 'var(--radius-lg)', boxShadow: 'inset 0 0 0 1px var(--color-line)' };
@@ -110,8 +112,45 @@ export default function ChipPage() {
         </ChipGroup>
       </div>
 
+      <h2 id="status" style={h2}>Status</h2>
+      <p style={note}>
+        What state something is in, like Done, Planned or Partly done: <code>size=&quot;xs&quot;</code> with a status
+        tone. It isn&apos;t pressable. The screen picks the tone for each status, since the same status reads
+        differently on white and on a tinted row: <code>accent</code> and <code>soft</code> for done,{' '}
+        <code>neutral</code> for in progress, partly done or missed, <code>quiet</code> for planned on a tinted surface.
+        On white, as in the Chronicle&apos;s session picker, done is soft; on Profile&apos;s tinted week rows, done is
+        accent and planned quiet.
+      </p>
+      <Card>
+        <div style={row}>
+          <Chip size="xs" tone="accent">Done</Chip>
+          <Chip size="xs" tone="soft">Done</Chip>
+          <Chip size="xs" tone="neutral">Partly done</Chip>
+          <Chip size="xs" tone="quiet" style={{ boxShadow: 'inset 0 0 0 1px var(--color-line)' }}>
+            Planned
+          </Chip>
+        </div>
+        <Text variant="body" as="p" tone="muted" style={{ margin: '12px 0 0' }}>
+          accent · soft · neutral · quiet (outlined here only so it shows on white)
+        </Text>
+      </Card>
+
+      <h2 id="count" style={h2}>Count</h2>
+      <p style={note}>
+        <code>size=&quot;2xs&quot;</code> is the smallest pill, at least round: a count on a button, such as how many
+        filters are on, or a short tag squeezed under a name. Hide a count from screen readers when the button&apos;s
+        name already says the number.
+      </p>
+      <div style={row}>
+        <Chip size="2xs" tone="accent">2</Chip>
+        <Chip size="2xs" tone="accent">12</Chip>
+        <Chip size="2xs" tone="neutral">Shares Mon</Chip>
+      </div>
+
       <h2 id="sizes" style={h2}>Sizes</h2>
       <div style={row}>
+        <Chip size="2xs">2xs</Chip>
+        <Chip size="xs">xs</Chip>
         <Chip>sm</Chip>
         <Chip size="md">md</Chip>
       </div>

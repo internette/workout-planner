@@ -3,7 +3,7 @@
 import { Pressable } from '@moonshot/design-system/buttons';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { Card } from '@moonshot/design-system/card';
-import { Badge } from '@moonshot/design-system/badge';
+import { Chip } from '@moonshot/design-system/chip';
 import { SectionLabel, Text } from '@moonshot/design-system/typography';
 import { BackBar } from '@/frontend/components/BackBar';
 import { PageHeader } from '@/frontend/components/PageHeader';
@@ -53,7 +53,7 @@ export function NewEntryScreen({ v }: { v: PlannerVals }) {
                       {u.meta}
                     </Text>
                   </span>
-                  <Badge tone={u.statusTone}>{u.status}</Badge>
+                  <Chip size="xs" tone={u.statusTone}>{u.status}</Chip>
                 </Pressable>
               ))}
             </Card>
