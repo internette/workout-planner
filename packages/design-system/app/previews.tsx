@@ -1,6 +1,7 @@
 'use client';
 
 import { EmptyState } from '../src/empty-state';
+import { PhotoPicker } from '../src/photo-picker';
 import { Button } from '../src/buttons';
 import { Callout } from '../src/callout';
 import { Card } from '../src/card';
@@ -217,6 +218,12 @@ export function Preview({ slug }: { slug: string }) {
       return (
         <div style={{ width: 210, transform: 'scale(.8)', transformOrigin: 'top center', marginBottom: -30 }}>
           <EmptyState size="md" panel icon={<Gem size={32} />} title="Still charging" />
+        </div>
+      );
+    case 'photo-picker':
+      return (
+        <div style={{ width: 210, transform: 'scale(.8)', transformOrigin: 'top center', marginBottom: -50 }}>
+          <PhotoPicker title="Take a photo" onPick={() => {}} />
         </div>
       );
     case 'callout':

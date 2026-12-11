@@ -335,6 +335,17 @@ export const sections: Section[] = [
     ],
   },
   {
+    slug: 'photo-picker',
+    title: 'Photo picker',
+    category: 'components',
+    description: 'Take a photo with the camera or choose one, then show it with a way to take another.',
+    anchors: [
+      { id: 'before', title: 'Before a photo' },
+      { id: 'after', title: 'With a photo' },
+      { id: 'behaviour', title: 'Behaviour' },
+    ],
+  },
+  {
     slug: 'callout',
     title: 'Callout',
     category: 'components',

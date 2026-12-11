@@ -36,6 +36,7 @@
     "./motion": "./src/motion/index.ts",
     "./page-header": "./src/page-header/index.ts",
     "./choice-card": "./src/choice-card/index.ts",
+    "./photo-picker": "./src/photo-picker/index.ts",
     "./popover": "./src/popover/index.ts",
     "./progress-bar": "./src/progress-bar/index.ts",
     "./radii": "./src/radii/index.ts",
