@@ -7,7 +7,7 @@ Read the spec for an area before changing it, and update the spec in the same PR
 
 | # | Area | Spec |
 |---|------|------|
-| 1 | Getting in: landing page, sign-in, staying signed in, first-time setup, tour, installing | _to write_ |
+| 1 | Getting in: landing page, sign-in, staying signed in, first-time setup, tour, installing | [getting-in.md](getting-in.md) |
 | 2 | Calendar: day, week and month, quest card, add to a day, copy to other days, Do it today, "I did it" | [calendar.md](calendar.md) |
 | 3 | Workout editor: types, exercises, sets, timed holds, one side at a time, repeat weekly, weight − / +, save choices, Add exercise | [workout-editor.md](workout-editor.md) |
 | 4 | Live workout: the clock, sets and rest, timed sets, logging, Save set, Swap, new bests, Finish | [live-workout.md](live-workout.md) |
@@ -18,8 +18,8 @@ Read the spec for an area before changing it, and update the spec in the same PR
 | 9 | Coach: weekly check-in, Make this change, Coach page, lighter weeks, equipment photo, daily limit | [coach.md](coach.md) |
 | 10 | Ranks and rewards: XP, ranks, rank-up, bosses, boss loot, achievements, quests | [ranks-and-rewards.md](ranks-and-rewards.md) |
 | 11 | Moonwalk: glimmers, pouch, Finds, Starbook, charms | [moonwalk.md](moonwalk.md) |
-| 12 | Profile and settings: appearance, workout settings, Your data, sign out, delete account | _to write_ |
-| 13 | Plans from Claude or ChatGPT: the connector and the plan card | _to write_ |
+| 12 | Profile and settings: appearance, workout settings, Your data, sign out, delete account | [profile-and-settings.md](profile-and-settings.md) |
+| 13 | Plans from Claude or ChatGPT: the connector and the plan card | [assistant-plans.md](assistant-plans.md) |
 | 14 | Removed: things not to bring back | [removed.md](removed.md) |
 
 ## How a spec is laid out

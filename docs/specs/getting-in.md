@@ -1,0 +1,73 @@
+# Getting in
+
+_Last checked against the code: 2026-12-11 (main after PR #338)._
+
+## What it's for
+
+Everything around reaching the app: the landing page and sign-in, staying signed in, the first-time welcome (customizing and the tour), installing it like an app, and working with no signal.
+
+## Where you find it
+
+- The landing page at `/welcome` for anyone signed out.
+- The welcome, tour and install prompt the first time a new account opens the app.
+- **Profile → Settings → Getting started** (Customize your experience, Take the tour) and **This device** (install) any time.
+- The **Offline** pill at the top of every screen when there's no signal.
+
+## How it works
+
+### Landing and sign-in
+
+1. The landing page explains the app (calendar, quests, ranks, the Chronicle) and offers **Google** and **Apple** sign-in (which ones are on is a server switch). "We only ever read your name and email." "Continuing accepts the terms and the privacy policy."
+2. Sign-in errors say plainly what happened: "Sign-in was cancelled. Try again when you are ready.", "Sign-in did not finish. Try again."
+3. Everything but the landing page, sign-in routes and shared program links needs sign-in.
+4. **Staying signed in:** the session lasts 30 days without use and a year at most. A passing problem refreshing sign-in doesn't sign anyone out; the page retries.
+5. If the sign-in really ends, a dialog says so and offers to sign back in; the plan and Chronicle stay where they were.
+
+### First time
+
+6. A new account gets a **welcome** once (per browser): **Customize your experience**, the **tour**, or neither.
+7. **Customize your experience** is five questions, one step at a time, each with **Use defaults**: who they are and their color (**Who answers the call?**), **What will you train?**, **What do you have to hand?**, **When does training fit?**, and **Here's where to begin** (a built-in program picked from the answers, **Start this arc**, or **Start with one workout**). Then a send-off showing the first quest. Gold and Peach colors are only offered once their boss is beaten. The answers are saved as the profile; leaving with the defaults puts the color back.
+8. **The tour:** seven stops lit up on the calendar and the nav, each explained in a bubble, then a send-off. Tapping what's lit up uses it and ends the tour. Escape leaves it. A stop whose thing isn't on screen is skipped.
+9. A brand-new calendar shows **Plan your first workout** and **Start a program** (see the Calendar spec).
+
+### Installing
+
+10. After the plan has loaded, an **Install Moonshot** sheet may offer to add the app to the home screen ("Open it like an app: full screen, no browser bar, one tap away."). **Not now** waits before asking again; **Don't ask me again** is final ("We won't ask again. You can add Moonshot back from Profile → Settings.").
+11. If the app was installed on this phone and then removed, it asks **Add Moonshot back?** once.
+12. Profile → Settings → **This device** always offers to install, whatever was answered.
+
+### No signal
+
+13. The app opens with no signal, showing the last plan saved on this device.
+14. Ticks, sets, Finish, "I did it", rides marked done and Chronicle entries wait on the phone and save when the connection is back. Last write wins.
+15. A pill at the top of every screen says **"Offline · 4 waiting"**, then **"Saved"** for a moment once everything is saved.
+16. Things that need the server (the coach, sharing, photos) say **"This needs a connection"**.
+
+## Words on screen
+
+| Where | Words |
+|-------|-------|
+| Landing | "Begin your ritual", "First time here?", "Already sworn in?", "Welcome back" |
+| Setup | "Customize your experience", "Use defaults", "Who answers the call?", "What will you train?", "What do you have to hand?", "When does training fit?", "Here's where to begin", "Start this arc", "Start with one workout" |
+| Install | "Install Moonshot", "Not now", "Add Moonshot back?", "Add it back" |
+| Offline | "Offline · 4 waiting", "Saved", "This needs a connection" |
+
+## Decisions and why
+
+- **2026-11-08, PR #255:** stay signed in 30 days idle, a year at most; a passing refresh failure isn't a sign-out. Auth0's refresh-token settings are in place.
+- **2026-12-10, PRs #303–#304:** offline support in the web app (no native app), with the header pill (option B).
+
+## Not doing
+
+- A native app wrapper for now (on hold; the web app stays either way).
+
+## Not yet checked
+
+- Phone-tested through PR #313 (2026-12-10), which covers offline.
+
+## For developers
+
+- Sign-in: `src/middleware.ts`, `src/backend/auth0/` (session lengths in `client.ts`), `/api/token`; providers in `vendors.config.ts` and `src/shared/auth.ts`. Landing: `features/auth/`.
+- Setup and tour: `features/setup/` (`suggest.ts` picks the program), `features/tour/` (seen flag in localStorage).
+- Install: `features/install/` (`installOffer.ts` keeps the answer in localStorage).
+- Offline: service worker, plan rows in IndexedDB, waiting queue in `planner/store` (`queueWaiting` / `flushWaiting`), `planner/SyncPill.tsx`.
