@@ -13,7 +13,7 @@ import { heaviest, planSet } from '@/frontend/features/session/setLog';
 type WeekSession = { date: Date; av: Entry; done: boolean };
 
 export function statsStage(ctx: CalendarCtx) {
-  const { logic, Y, TODAY_M, TODAY_D, listForDate, TK, relM, entriesAt, isDoneEntry, ENTRIES, st, EXV, distOf } = ctx;
+  const { logic, Y, TODAY_M, TODAY_D, listForDate, TK, relM, entriesAt, isDoneEntry, ENTRIES, st, EXV, distOf, shieldedDays } = ctx;
   const todayDate = new Date(Y, TODAY_M, TODAY_D);
   const todayWkStart = new Date(Y, TODAY_M, TODAY_D - todayDate.getDay());
   const weekAll: Entry[] = [];
@@ -73,15 +73,19 @@ export function statsStage(ctx: CalendarCtx) {
     })
     .filter((x) => x.at >= firstK)
     .sort((a, b) => a.at - b.at);
-  // Days a charm covers (a Streak Ward, Second Wind, Moon Shift or Bookmark Ribbon): missed, they neither add to the
-  // streak nor break it.
+  // Days a charm covers (a Streak Ward, Second Wind, Moon Shift or Bookmark Ribbon), and each week's streak shield:
+  // missed, they neither add to the streak nor break it.
   const dayNumOf = (k: string) => {
     const [m, d] = k.split('|').map(Number);
     return Math.round(Date.UTC(Y, m, d) / 864e5);
   };
   const finishedOn = new Set(Object.keys(plannedByDay).filter((k) => dayComplete[k]).map(dayNumOf));
   const covered = coveredDays(usesByDay(logic.model), (n) => finishedOn.has(n));
-  const isCovered = (k: string) => !dayComplete[k] && covered.has(dayNumOf(k));
+  const isCovered = (k: string) => !dayComplete[k] && (covered.has(dayNumOf(k)) || shieldedDays.has(dayNumOf(k)));
+  // This week's shield: the day it covered, or null while it's still ready.
+  const todayN = Math.round(Date.UTC(Y, TODAY_M, TODAY_D) / 864e5);
+  const weekStartN = todayN - todayDate.getDay();
+  const shieldUsedOn = [...shieldedDays].find((n) => n >= weekStartN && n < todayN) ?? null;
   let streak = 0;
   for (let i = streakDays.length - 1; i >= 0; i--) {
     const { k, at } = streakDays[i];
@@ -218,6 +222,7 @@ export function statsStage(ctx: CalendarCtx) {
     XP_STEPS,
     rankPct,
     streak,
+    shieldUsedOn,
     todayLogged,
     plannedByDay,
     todayKey,

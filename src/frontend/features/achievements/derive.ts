@@ -17,7 +17,7 @@ export function achievementStage(
   ctx: CalendarCtx,
   boss: { bossWins: BossWin[]; xpLog: { day: number; xp: number; rank: number }[] },
 ) {
-  const { logic, st, Y, TODAY_M, TODAY_D, instList, isDoneEntry, distOf, actualMinutes, ENTRIES, nameOf } = ctx;
+  const { logic, st, Y, TODAY_M, TODAY_D, instList, isDoneEntry, distOf, actualMinutes, ENTRIES, nameOf, shieldedDays } = ctx;
   const dayNum = (m: number, d: number) => Math.round(Date.UTC(Y, m, d) / 864e5);
   const dayOfIso = (iso: string) => Math.round(Date.parse(iso + 'T00:00:00Z') / 864e5);
   const today = dayNum(TODAY_M, TODAY_D);
@@ -142,12 +142,13 @@ export function achievementStage(
     }
     c.distinct = seen.size;
     if (x.entries.length) {
-      // A day with something planned: cleared when it's all done. Today, not done yet, doesn't break the streak.
+      // A day with something planned: cleared when it's all done. Today, not done yet, doesn't break the streak, and
+      // nor does the week's shielded day.
       if (doneToday === x.entries.length) {
         add('quests');
         streak++;
         max('streak', streak);
-      } else if (day !== today) streak = 0;
+      } else if (day !== today && !shieldedDays.has(day)) streak = 0;
       if (doneToday >= 2) add('doubles');
     }
     x.moods.forEach((m) => {

@@ -1,15 +1,16 @@
-import { Gem } from '@moonshot/design-system/icons';
+import { Gem, Shield } from '@moonshot/design-system/icons';
 import { Text } from '@moonshot/design-system/typography';
 import { t } from '@/frontend/features/planner/viewHelpers';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { StatusDot } from '@moonshot/design-system/status-dot';
 import { STATUS_NAMES } from '@/frontend/components/statusNames';
 
-/** Progress: the streak, with each recent training day and its status dot, as the calendar draws them. */
+/** Progress: the streak, with each recent training day and its status dot, as the calendar draws them, and this week's
+ * streak shield. */
 export function StreakBanner({ v }: { v: PlannerVals }) {
   const ticks = v.streakTicks ?? [];
   // The key names only the dots that are showing, in the order a day goes: done, partly, missed, then today's planned.
-  const order = ['done', 'partly', 'missed', 'planned'];
+  const order = ['done', 'partly', 'missed', 'shielded', 'planned'];
   const shown = STATUS_NAMES.filter(([status]) => ticks.some((x) => x.dot === status)).sort(
     (a, b) => order.indexOf(a[0]) - order.indexOf(b[0]),
   );
@@ -104,6 +105,35 @@ export function StreakBanner({ v }: { v: PlannerVals }) {
           </div>
         ) : null}
       </div>
+      {v.shieldLine ? (
+        <div
+          style={{
+            flex: '1 1 100%',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 'var(--space-3)',
+            padding: 'var(--space-3) var(--space-4)',
+            borderRadius: 'var(--radius-md)',
+            background: 'var(--color-surface)',
+            boxShadow: '0 0 0 1px var(--color-line)',
+          }}
+        >
+          {/* Solid while it's ready; an outline once this week's is used. */}
+          {v.shieldLine.used ? (
+            <Shield size={18} color="var(--color-outline)" />
+          ) : (
+            <span aria-hidden="true" style={{ display: 'flex', flex: 'none' }}>
+              <StatusDot status="shielded" size="md" />
+            </span>
+          )}
+          <Text variant="body" as="p" tone="slate" style={{ margin: 0 }}>
+            <Text variant="body" as="span" weight="semibold" tone="ink">
+              {v.shieldLine.lead}
+            </Text>
+            {v.shieldLine.rest}
+          </Text>
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { programPlace } from '@/frontend/shared/programs';
 import type { EntriesCtx } from '../planner/store/types';
 import type { DayStatus } from '@moonshot/design-system/status-dot';
 import type { Entry } from '@/frontend/data/plannerData';
+import { shieldsFromPlan } from '@/frontend/features/streak/shields';
 
 // The selected month, week and day, plus the week list and month grid.
 export function calendarStage(ctx: EntriesCtx) {
@@ -17,6 +18,10 @@ export function calendarStage(ctx: EntriesCtx) {
   const isCurMonth = mi === TODAY_M;
   const actFor = (d) => seedAt(mi, d);
   const listForDate = (d) => entriesAt(relM(d), d.getDate());
+  // The days a streak shield covers (one a week), by day number. A missed day that's shielded shows a shield, not a miss.
+  const dayN = (m: number, d: number) => Math.round(Date.UTC(Y, m, d) / 864e5);
+  const shieldedDays = shieldsFromPlan(logic.model, Y, dayN(TODAY_M, TODAY_D), isDoneEntry);
+  const shieldedOn = (m: number, d: number) => shieldedDays.has(dayN(m, d));
   // A day's marker sums up all of its workouts: done once every one is, missed once it is past and any one isn't.
   const allDone = (list) => list.length > 0 && list.every(isDoneEntry);
   const workoutsWord = (list) => (list.length > 1 ? list.length + ' workouts, ' : '');
@@ -49,6 +54,7 @@ export function calendarStage(ctx: EntriesCtx) {
   });
   const days = dayDefs.map(([letter, num, dot, same, cellMonth, done, miss, list, part]) => {
     const on = selDay === num && same;
+    const shield = miss && shieldedOn(cellMonth, num);
     return {
       letter,
       num,
@@ -61,10 +67,10 @@ export function calendarStage(ctx: EntriesCtx) {
       aria:
         longDay(new Date(Y, cellMonth, num)) +
         ' — ' +
-        (!dot ? 'rest day' : workoutsWord(list) + (done ? 'completed' : part ? 'partly done, ' + partText(list) : miss ? 'missed' : 'planned')),
+        (!dot ? 'rest day' : workoutsWord(list) + (done ? 'completed' : part ? 'partly done, ' + partText(list) : shield ? 'missed, shielded' : miss ? 'missed' : 'planned')),
       isToday: cellMonth === TODAY_M && num === TODAY_D ? ('date' as const) : false,
       inMonth: same,
-      dot: (!dot ? 'rest' : done ? 'done' : part ? 'partly' : miss ? 'missed' : 'planned') as DayStatus,
+      dot: (!dot ? 'rest' : done ? 'done' : part ? 'partly' : shield ? 'shielded' : miss ? 'missed' : 'planned') as DayStatus,
     };
   });
   const shownYOff = Math.floor(mi / 12);
@@ -203,6 +209,7 @@ export function calendarStage(ctx: EntriesCtx) {
     const sel = d === selDay;
     const part = !!a && a !== 'c' && a !== 't' && mi * 100 + d < TK && partly(list);
     const missed = !!a && a !== 'c' && a !== 't' && mi * 100 + d < TK && !part;
+    const shield = missed && shieldedOn(mi, d);
     monthCells.push({
       label: String(d),
       day: d,
@@ -228,15 +235,16 @@ export function calendarStage(ctx: EntriesCtx) {
         ? longDay(new Date(Y, mi, d)) +
           ' — ' +
           (a ? workoutsWord(list) : '') +
-          (a === 'c' ? 'completed' : part ? 'partly done, ' + partText(list) : missed ? 'missed' : a ? 'planned' : 'rest day') +
+          (a === 'c' ? 'completed' : part ? 'partly done, ' + partText(list) : shield ? 'missed, shielded' : missed ? 'missed' : a ? 'planned' : 'rest day') +
           (today ? ', today' : '')
         : '',
       isToday: today ? ('date' as const) : false,
-      dot: (part ? 'partly' : a === 'c' ? 'done' : missed ? 'missed' : a ? 'planned' : 'rest') as DayStatus,
+      dot: (part ? 'partly' : a === 'c' ? 'done' : shield ? 'shielded' : missed ? 'missed' : a ? 'planned' : 'rest') as DayStatus,
     });
   }
   return {
     listForDate,
+    shieldedDays,
     dayEntries: entriesAt(mi, selDay),
     mi,
     selDay,

@@ -62,7 +62,7 @@ export function spendFor(cost: Cost, satchel: FoundRow[], held: { id: string; ch
 }
 
 export function charmVals(ctx: Ctx) {
-  const { logic, st, Y, TODAY_M, TODAY_D, mi, selDay, bossFight, bossWins, plannedByDay, dayComplete, bossTodayPlan, instList, isDoneEntry } = ctx;
+  const { logic, st, Y, TODAY_M, TODAY_D, mi, selDay, bossFight, bossWins, plannedByDay, dayComplete, bossTodayPlan, instList, isDoneEntry, shieldedDays } = ctx;
   const model = logic.model;
   const ready = !!model && model.charmsReady && model.moonwalkReady;
   const dayNum = (m: number, d: number) => Math.round(Date.UTC(Y, m, d) / 864e5);
@@ -80,13 +80,15 @@ export function charmVals(ctx: Ctx) {
   // What can turn up recipes: the Finds picked up, the bosses beaten and the sets finished.
   const recipes = recipeState(found, rows, bossWins, model ? model.entries : []);
 
-  // Missed days, for the Streak Ward and Moon Shift: planned, not finished, and not already covered by a charm.
+  // Missed days, for the Streak Ward and Moon Shift: planned, not finished, and not already covered by a charm or by
+  // the week's free streak shield (which goes first, so a ward is only offered for a second miss in a week).
   const keyNum = (k: string) => {
     const [m, d] = k.split('|').map(Number);
     return dayNum(m, d);
   };
   const finishedOn = new Set(Object.keys(plannedByDay).filter((k) => dayComplete[k]).map(keyNum));
   const covered = coveredDays(uses, (n) => finishedOn.has(n));
+  shieldedDays.forEach((n) => covered.add(n));
   const missedDays = Object.keys(plannedByDay)
     .filter((k) => !dayComplete[k] && keyNum(k) < today && !covered.has(keyNum(k)))
     .map(keyNum);

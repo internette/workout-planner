@@ -20,6 +20,8 @@ export function progressVals(ctx: Ctx) {
     XP_STEPS,
     rankPct,
     streak,
+    shieldUsedOn,
+    shieldedDays,
     todayLogged,
     plannedByDay,
     todayKey,
@@ -154,6 +156,13 @@ export function progressVals(ctx: Ctx) {
           ? 'Today’s quest is still open. Clear it to reach ' + (streak + 1) + '.'
           : 'Rest day — the streak holds.'
         : 'Clear a full day to start one.',
+    // This week's streak shield, under the streak while there is one to keep: ready, or the day it covered.
+    shieldLine:
+      streak > 0
+        ? shieldUsedOn == null
+          ? { used: false, lead: 'Shield ready.', rest: ' Miss one day this week and your streak holds.' }
+          : { used: true, lead: 'Shield used', rest: ' on ' + DOWFULL[new Date(shieldUsedOn * 864e5).getUTCDay()] + '. A new one comes Sunday.' }
+        : null,
     // Up to seven, and it says how many when there are fewer.
     ticksLabel: (() => {
       let n = 0;
@@ -172,7 +181,8 @@ export function progressVals(ctx: Ctx) {
         if (!plannedByDay[k]) continue;
         const list = entriesAt(relM(dt), dt.getDate());
         const someDone = list.some((av) => ['Done', 'Partly done'].includes(ctx.sessionStatus(relM(dt), dt.getDate(), av)));
-        const dot: DayStatus = dayComplete[k] ? 'done' : back === 0 ? 'planned' : someDone ? 'partly' : 'missed';
+        const shielded = shieldedDays.has(Math.round(Date.UTC(dt.getFullYear(), dt.getMonth(), dt.getDate()) / 864e5));
+        const dot: DayStatus = dayComplete[k] ? 'done' : back === 0 ? 'planned' : someDone ? 'partly' : shielded ? 'shielded' : 'missed';
         out.unshift({
           day: dayAbbr(dt.getDay()),
           num: dt.getDate(),
@@ -180,7 +190,7 @@ export function progressVals(ctx: Ctx) {
           today: back === 0,
           aria:
             DOWFULL[dt.getDay()] + ' ' + dt.getDate() + ': ' +
-            (dot === 'done' ? 'done' : dot === 'partly' ? 'partly done' : dot === 'missed' ? 'missed' : 'today, still to do'),
+            (dot === 'done' ? 'done' : dot === 'partly' ? 'partly done' : dot === 'missed' ? 'missed' : dot === 'shielded' ? 'missed, shielded' : 'today, still to do'),
         });
       }
       return out;
