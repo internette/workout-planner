@@ -25,7 +25,7 @@
   transition: background-color var(--dur-state) var(--ease-standard), box-shadow var(--dur-state) var(--ease-standard);
 }
 /* Three sizes: in a Checkbox (with the 1px that lines it up with the first line of its label), at the end of a
-   CheckCard, and as a tick button of its own. */
+   ChoiceCard, and as a tick button of its own. */
 .box-sm { width: 20px; height: 20px; margin-top: 1px; }
 .box-md { width: 24px; height: 24px; }
 .box-lg { width: 34px; height: 34px; border-radius: var(--radius-sm); }

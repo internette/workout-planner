@@ -15,7 +15,7 @@ export default function RadioPage() {
       <p style={{ ...note, marginTop: 8 }}>
         One choice from a short list, stacked: a round button and a label on each line, drawn like a checkbox. Import{' '}
         <code>RadioGroup</code> from <code>@moonshot/design-system/radio</code>. Use it in settings and forms where the
-        options are a few words each. When each option needs a sentence to compare, use option cards; for two or three
+        options are a few words each. When each option needs a sentence to compare, use choice cards; for two or three
         words side by side, a segmented control.
       </p>
 

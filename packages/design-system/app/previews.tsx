@@ -11,7 +11,7 @@ import { colors } from '../src/colors';
 import { Bike, Calendar, Check, Dumbbell, DumbbellSmall, DumbbellUpright, Gem, Sparkle } from '../src/icons';
 import { IconChoiceGroup } from '../src/icon-choice-group';
 import { IconTile } from '../src/icon-tile';
-import { OptionCard, OptionGroup } from '../src/option-card';
+import { ChoiceCard, ChoiceGroup } from '../src/choice-card';
 import { RadioGroup } from '../src/radio';
 import { ProgressBar } from '../src/progress-bar';
 import { BlockBar } from '../src/block-bar';
@@ -286,13 +286,13 @@ export function Preview({ slug }: { slug: string }) {
           />
         </div>
       );
-    case 'option-card':
+    case 'choice-card':
       return (
         <div style={{ width: 210 }}>
-          <OptionGroup label="Example">
-            <OptionCard name="preview" value="a" checked onChange={noop} title="Update this workout" />
-            <OptionCard name="preview" value="b" checked={false} onChange={noop} title="Save as a new workout" />
-          </OptionGroup>
+          <ChoiceGroup label="Example">
+            <ChoiceCard name="preview" value="a" checked onChange={noop} title="Update this workout" />
+            <ChoiceCard name="preview" value="b" checked={false} onChange={noop} title="Save as a new workout" />
+          </ChoiceGroup>
         </div>
       );
     case 'radio':

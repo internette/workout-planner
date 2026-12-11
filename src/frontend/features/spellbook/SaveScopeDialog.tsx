@@ -1,7 +1,7 @@
 import { Button } from '@moonshot/design-system/buttons';
 import { Checkbox } from '@moonshot/design-system/checkbox';
 import { Dialog } from '@moonshot/design-system/dialog';
-import { OptionCard, OptionGroup } from '@moonshot/design-system/option-card';
+import { ChoiceCard, ChoiceGroup } from '@moonshot/design-system/choice-card';
 import { TextField } from '@moonshot/design-system/text-field';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 
@@ -26,9 +26,9 @@ export function SaveScopeDialog({ v }: { v: PlannerVals }) {
       }
     >
       <div style={{ marginTop: 'var(--space-4)' }}>
-        <OptionGroup label="How to save your changes">
+        <ChoiceGroup label="How to save your changes">
           {(v.tplConfirmOptions ?? []).map((o) => (
-            <OptionCard
+            <ChoiceCard
               key={o.value}
               name="tplConfirmChoice"
               value={o.value}
@@ -51,9 +51,9 @@ export function SaveScopeDialog({ v }: { v: PlannerVals }) {
                   error={v.tplConfirmNameError || ''}
                 />
               ) : null}
-            </OptionCard>
+            </ChoiceCard>
           ))}
-        </OptionGroup>
+        </ChoiceGroup>
       </div>
     </Dialog>
   );

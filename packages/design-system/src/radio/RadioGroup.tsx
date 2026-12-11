@@ -21,7 +21,7 @@ export interface RadioGroupProps<T extends string> {
 /**
  * One choice from a short list, stacked: a round button and a label on each line, as Checkbox draws a tick box. Native
  * radios underneath, so arrow keys move the choice and screen readers announce the group. For a choice that's a card
- * of its own, see OptionCard.
+ * of its own, see ChoiceCard.
  */
 export function RadioGroup<T extends string>({ label, options, value, onChange, disabled }: RadioGroupProps<T>) {
   const name = useId();

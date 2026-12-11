@@ -323,10 +323,10 @@ export const sections: Section[] = [
     ],
   },
   {
-    slug: 'option-card',
-    title: 'Option card',
+    slug: 'choice-card',
+    title: 'Choice card',
     category: 'components',
-    description: 'One answer to a question, with what it does.',
+    description: 'An answer to a question, with what it does: one of several, or several that each turn on and off.',
     anchors: [
       { id: 'single-choice', title: 'Single choice' },
       { id: 'states', title: 'States' },

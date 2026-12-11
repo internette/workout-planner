@@ -11,7 +11,7 @@ import { Chip, ChipGroup, ChoiceChips } from '@moonshot/design-system/chip';
 import { IconChoiceGroup } from '@moonshot/design-system/icon-choice-group';
 import { Bike, Check, ChevronLeft, Dumbbell, Gem, LotusFlower, Lunge, Runner, Sparkle } from '@moonshot/design-system/icons';
 import { IconTile } from '@moonshot/design-system/icon-tile';
-import { CheckCard, CheckGroup } from '@moonshot/design-system/option-card';
+import { ChoiceCard, ChoiceGroup } from '@moonshot/design-system/choice-card';
 import { TextField } from '@moonshot/design-system/text-field';
 import { Text } from '@moonshot/design-system/typography';
 import { WeekStrip } from '@moonshot/design-system/week-strip';
@@ -148,11 +148,11 @@ export function Setup({ s }: { s: S | null }) {
         <Eyebrow>Your magic</Eyebrow>
         {heading('What will you train?')}
         <Lead>Pick all that fit. You can do any of them later too.</Lead>
-        <CheckGroup label="What you train">
+        <ChoiceGroup multiple label="What you train">
           {s.trains.map((t) => {
             const Icon = TRAIN_ICON[t.value];
             return (
-              <CheckCard
+              <ChoiceCard multiple
                 key={t.value}
                 surface="page"
                 checked={t.on}
@@ -163,7 +163,7 @@ export function Setup({ s }: { s: S | null }) {
               />
             );
           })}
-        </CheckGroup>
+        </ChoiceGroup>
       </>,
       s.canTrainsNext,
     );
