@@ -10,6 +10,7 @@ const ALL: [DayStatus, string][] = [
   ['done', 'Done'],
   ['partly', 'Partly done'],
   ['missed', 'Missed'],
+  ['shielded', 'Shielded'],
   ['rest', 'Rest'],
 ];
 const row: React.CSSProperties = { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 18 };
@@ -21,7 +22,13 @@ export default function StatusDotPage() {
       <p style={{ ...note, marginTop: 8 }}>
         Where a day or a session stands, as a small mark. Import <code>StatusDot</code> and <code>Pips</code> from{' '}
         <code>@moonshot/design-system/status-dot</code>. Each status has a shape of its own, not only a color: done is a
-        filled dot, planned a ring, missed a hollow diamond, partly done a half-filled dot, and a rest day a short dash.
+        filled dot, planned a ring, missed a hollow diamond, partly done a half-filled dot, shielded a small solid shield, and a
+        rest day a short dash.
+      </p>
+      <p style={note}>
+        Shielded is a missed day that a streak shield covered: the streak holds, but the day doesn&apos;t add to it. It is
+        drawn in periwinkle deep, the shield&apos;s color, which is 3:1 or more on white, the page and every tint. The{' '}
+        <code>Shield</code> icon (Icons page) is the same shape at full size.
       </p>
 
       <h2 id="statuses" style={h2}>Statuses</h2>

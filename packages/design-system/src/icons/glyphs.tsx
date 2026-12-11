@@ -125,6 +125,8 @@ export const Gear = strokeIcon(
   </>,
 );
 export const Moon = strokeIcon('Moon', <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />);
+// A shield: a streak shield, which keeps a streak through one missed day.
+export const Shield = strokeIcon('Shield', <path d="M12 3l7.5 3v5.5c0 4.6-3.2 8-7.5 9.5-4.3-1.5-7.5-4.9-7.5-9.5V6z" />);
 
 // ---- navigation
 export const Calendar = strokeIcon(
