@@ -1,4 +1,6 @@
 import { weekRow } from '@/frontend/features/progress/weekRow';
+import { stuckWith } from '@/frontend/features/progress/stuckWith';
+import { longestHolds } from '@/frontend/features/progress/holds';
 import { newBestsIn, repeatDates, weekReview, xpIn } from '@/frontend/features/progress/weekReview';
 import { ACHIEVEMENTS } from '@/frontend/features/achievements/catalog';
 import * as db from '@/frontend/data/plannerData';
@@ -142,7 +144,7 @@ export function progressVals(ctx: Ctx) {
     questsNone: questDayCount === 0,
     questsHas: questDayCount > 0,
     moodEmpty: Object.keys(moodCounts).length === 0,
-    recordsEmpty: Object.keys(bestByEx).length === 0 && !longestRide && !longestRun,
+    recordsEmpty: Object.keys(bestByEx).length === 0 && !(ctx.holds ?? []).length && !longestRide && !longestRun,
     monthLabel: MONTHS[TODAY_M],
     rankName: RANKS[derivedRank].name,
     // For the rank-up transformation (Celebration, in @moonshot/design-system/celebration).
@@ -203,6 +205,11 @@ export function progressVals(ctx: Ctx) {
           : { used: true, lead: 'Shield used', rest: ' on ' + DOWFULL[new Date(shieldUsedOn * 864e5).getUTCDay()] + '. A new one comes Sunday.' }
         : null,
     weekReview: review,
+    // What you stuck with: "Dead Hang", "Since Nov 9 · 5 of 5 weeks".
+    stuckWith: stuckWith(ctx.doneSessions ?? [], dayOfDate(todayDate)).map((x) => {
+      const d = new Date(x.since * 864e5);
+      return { name: x.name, line: 'Since ' + MON3[d.getUTCMonth()] + ' ' + d.getUTCDate() + ' · ' + x.weeks + ' of ' + x.of + ' weeks' };
+    }),
     // On Sunday the review is last week's, so This week still follows it; on Saturday the review takes its place.
     showThisWeek: !review || reviewIx !== thisWeekIx,
     planWeek: aheadThisWeek === 0,
@@ -341,11 +348,12 @@ export function progressVals(ctx: Ctx) {
       .sort((a, b) => bestByEx[b] - bestByEx[a])
       .slice(0, 4)
       .map((n) => [n, bestByEx[n] + ' lb', ''])
+      .concat(longestHolds(ctx.holds ?? []).map((h) => [h.name, h.seconds + ' sec', '']))
       .concat(longestRide ? [['Longest ride', longestRide + ' mi', '']] : [])
       .concat(longestRun ? [['Longest run/walk', longestRun + ' mi', '']] : [])
       .map(([name, value, delta], ix, arr) => {
         // A lift opens its exercise page, with its History; a ride or run has no page.
-        const id = ix < Math.min(4, Object.keys(bestByEx).length) ? exerciseIdByName(name) : null;
+        const id = ix < Math.min(4, Object.keys(bestByEx).length) + longestHolds(ctx.holds ?? []).length ? exerciseIdByName(name) : null;
         return {
           name,
           value,

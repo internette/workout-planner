@@ -11,7 +11,8 @@ import { WeekReviewCard } from '@/frontend/features/progress/WeekReviewCard';
 import { ListRow } from '@moonshot/design-system/list-row';
 import { PageHeader } from '@moonshot/design-system/page-header';
 import { CoachCard } from '@/frontend/features/progress/CoachCard';
-import { CoachNumbers, PastCheckIns } from '@/frontend/features/coach/CoachSections';
+import { CoachBalance, CoachLifts, PastCheckIns } from '@/frontend/features/coach/CoachSections';
+import { StuckWithCard } from '@/frontend/features/progress/StuckWithCard';
 import { PersonalBestsCard } from '@/frontend/features/progress/PersonalBestsCard';
 import { SessionsPerWeekCard } from '@/frontend/features/progress/SessionsPerWeekCard';
 
@@ -30,8 +31,10 @@ export function ProgressScreen({ v }: { v: PlannerVals }) {
       ) : null}
       {/* The weekly coach check-in: hidden when the coach is off or not set up. */}
       <CoachCard v={v} style={{ marginTop: 'var(--space-4)' }} />
-      {/* The numbers behind the check-in, counted in the app: Lifts, Muscles, Effort (with Take a lighter week). */}
-      <CoachNumbers v={v} />
+      {/* The numbers behind the check-in, counted in the app: Lifts, then what stuck, Muscles and Effort. */}
+      <CoachLifts v={v} />
+      <StuckWithCard v={v} />
+      <CoachBalance v={v} />
       <SessionsPerWeekCard v={v} />
       <AllTimeCard v={v} />
       {/* The game (quests, bosses, achievements) lives on Profile; one row goes there. */}

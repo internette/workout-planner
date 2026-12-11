@@ -7,6 +7,7 @@ import { bossStage } from '@/frontend/features/boss/derive';
 import { achievementStage } from '@/frontend/features/achievements/derive';
 import { coveredDays, usesByDay } from '@/frontend/features/moonwalk/effects';
 import { heaviest, planSet } from '@/frontend/features/session/setLog';
+import { parseSets } from '@/frontend/data/planner/convert';
 import { currentStreak, longestStreak } from '@/frontend/features/streak/count';
 
 // Streaks, weekly buckets, XP and rank, records and quest counts, derived from every entry.
@@ -157,6 +158,23 @@ export function statsStage(ctx: CalendarCtx) {
     return bestByEx;
   };
   const bestByEx = bestsExcept();
+  // Finished sessions as their workout's name and the exercises done in them, for What you stuck with
+  // (progress/stuckWith.ts); and each timed exercise's hold in them, as planned, for the longest holds.
+  const doneSessions: { day: number; names: string[] }[] = [];
+  const holds: { name: string; seconds: number }[] = [];
+  pastDays.forEach((x) => {
+    if (!x.done) return;
+    const ticked = (st.done || {})[idOf(x.av)] || [];
+    const logged = (st.setLog || {})[idOf(x.av)] || {};
+    const names: string[] = [x.av.name];
+    (EXV[x.av.exKey] || []).forEach((e) => {
+      if (!ticked.includes(e.name) && !(logged[e.name] || []).length) return;
+      names.push(e.name);
+      const hold = isTimed(e.sets) ? parseSets(String(e.sets))?.hold : null;
+      if (hold) holds.push({ name: e.name, seconds: hold });
+    });
+    doneSessions.push({ day: Math.round(Date.UTC(Y, x.m, x.d) / 864e5), names });
+  });
   // Each lift's heaviest weight in each session up to today, on its day, for the week in review's new bests
   // (progress/weekReview.ts). Counted the same way as the bests above.
   const liftDays: { day: number; name: string; weight: number }[] = [];
@@ -250,6 +268,8 @@ export function statsStage(ctx: CalendarCtx) {
     setsExcept,
     liftDays,
     xpLog,
+    doneSessions,
+    holds,
     longestRide,
     longestRun,
     weekAll,
