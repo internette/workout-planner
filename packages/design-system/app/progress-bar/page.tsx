@@ -89,10 +89,10 @@ export default function ProgressBarPage() {
         </div>
         <ProgressBar value={(done / total) * 100} track="tint" label="Workout progress" valueText={`${done} of ${total} done`} />
         <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
-          <Button type="neutral" size="sm" onClick={() => setDone((d) => Math.max(0, d - 1))} disabled={done === 0}>
+          <Button tone="neutral" size="sm" onClick={() => setDone((d) => Math.max(0, d - 1))} disabled={done === 0}>
             One less
           </Button>
-          <Button type="secondary" size="sm" onClick={() => setDone((d) => Math.min(total, d + 1))} disabled={done === total}>
+          <Button tone="secondary" size="sm" onClick={() => setDone((d) => Math.min(total, d + 1))} disabled={done === total}>
             One more
           </Button>
         </div>

@@ -29,10 +29,10 @@ export function StartDialog({ v }: { v: PlannerVals }) {
       variant="sheet"
       actions={
         <>
-          <Button type="neutral" ghost size="md" onClick={s.cancel}>
+          <Button tone="neutral" variant="ghost" size="md" onClick={s.cancel}>
             Cancel
           </Button>
-          <Button type="primary" size="md" onClick={s.start} aria-disabled={!s.canStart || s.busy || undefined} aria-describedby={s.whyId || undefined}>
+          <Button tone="primary" size="md" onClick={s.start} aria-disabled={!s.canStart || s.busy || undefined} aria-describedby={s.whyId || undefined}>
             {s.busy ? 'Starting…' : 'Start program'}
           </Button>
         </>
@@ -117,10 +117,10 @@ function MoveDialog({ v }: { v: PlannerVals }) {
       variant="sheet"
       actions={
         <>
-          <Button type="neutral" ghost size="md" onClick={m.cancel}>
+          <Button tone="neutral" variant="ghost" size="md" onClick={m.cancel}>
             Cancel
           </Button>
-          <Button type="primary" size="md" onClick={m.save} aria-disabled={!m.changed || m.busy || undefined}>
+          <Button tone="primary" size="md" onClick={m.save} aria-disabled={!m.changed || m.busy || undefined}>
             {m.busy ? 'Moving…' : 'Move it'}
           </Button>
         </>
@@ -152,7 +152,7 @@ export function ProgramScreen({ v }: { v: PlannerVals }) {
   return (
     <div>
       <BackBar label={v.backLabel} onBack={v.goBack}>
-        <Button type="secondary" size="sm" onClick={p.edit} disabled={p.busy} style={{ whiteSpace: 'nowrap' }}>
+        <Button tone="secondary" size="sm" onClick={p.edit} disabled={p.busy} style={{ whiteSpace: 'nowrap' }}>
           {p.builtin ? <Copy color="var(--color-accent-deep)" size={16} /> : <Pencil color="var(--color-accent-deep)" size={16} />}
           {p.editLabel}
         </Button>
@@ -194,7 +194,7 @@ export function ProgramScreen({ v }: { v: PlannerVals }) {
           <Text variant="body" tone="muted">
             {p.runs[0].label} · {p.runs[0].dates}
           </Text>
-          <Button type="secondary" link size="sm" onClick={p.runs[0].move} style={{ minHeight: '44px' }}>
+          <Button tone="secondary" variant="link" size="sm" onClick={p.runs[0].move} style={{ minHeight: '44px' }}>
             Change start
           </Button>
         </div>
@@ -202,17 +202,17 @@ export function ProgramScreen({ v }: { v: PlannerVals }) {
       {/* Running, it can be ended; otherwise started. Starting it again while it runs would double its sessions up. */}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)', marginTop: 'var(--space-5)' }}>
         {p.runs.length ? (
-          <Button type="primary" size="lg" onClick={p.runs[0].end} style={{ flex: '1 1 200px' }}>
+          <Button tone="primary" size="lg" onClick={p.runs[0].end} style={{ flex: '1 1 200px' }}>
             End program
           </Button>
         ) : (
-          <Button type="primary" size="lg" onClick={p.start} disabled={p.busy} style={{ flex: '1 1 200px' }}>
+          <Button tone="primary" size="lg" onClick={p.start} disabled={p.busy} style={{ flex: '1 1 200px' }}>
             <Calendar color="var(--color-surface)" size={17} />
             Start program
           </Button>
         )}
         {p.share ? (
-          <Button type="secondary" size="lg" onClick={p.share} style={{ flex: '0 1 auto' }}>
+          <Button tone="secondary" size="lg" onClick={p.share} style={{ flex: '0 1 auto' }}>
             Share
           </Button>
         ) : null}
@@ -228,12 +228,12 @@ export function ProgramScreen({ v }: { v: PlannerVals }) {
             </Text>
           </span>
           <span style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-1)' }}>
-            <Button type="neutral" ghost size="sm" onClick={r.move}>
+            <Button tone="neutral" variant="ghost" size="sm" onClick={r.move}>
               Change start
             </Button>
             {/* Two running at once: each can be ended on its own; with one, it's the button above. */}
             {p.runs.length > 1 ? (
-              <Button type="danger" ghost size="sm" onClick={r.end}>
+              <Button tone="danger" variant="ghost" size="sm" onClick={r.end}>
                 End program
               </Button>
             ) : null}

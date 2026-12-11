@@ -32,11 +32,11 @@ export default function EmptyStatePage() {
             description="Put your first lift or ride on the calendar. That day gets a quest."
             actions={
               <>
-                <Button type="primary" size="lg" glow>
+                <Button tone="primary" size="lg" glow>
                   <Plus color="var(--color-surface)" size={16} />
                   Plan your first workout
                 </Button>
-                <Button type="neutral" ghost size="md">
+                <Button tone="neutral" variant="ghost" size="md">
                   Browse the Spellbook
                 </Button>
               </>
@@ -56,7 +56,7 @@ export default function EmptyStatePage() {
             title="The city is quiet"
             description="No quest today. Rest is how the power comes back."
             actions={
-              <Button type="primary" size="lg" glow>
+              <Button tone="primary" size="lg" glow>
                 <Plus color="var(--color-surface)" size={16} />
                 Add workout
               </Button>
@@ -81,7 +81,7 @@ export default function EmptyStatePage() {
           title="Your wand's still charging"
           description="No sessions scheduled this week. Add one and that day gets a quest."
           actions={
-            <Button type="primary" size="lg">
+            <Button tone="primary" size="lg">
               <Plus color="var(--color-surface)" size={16} />
               Add workout
             </Button>

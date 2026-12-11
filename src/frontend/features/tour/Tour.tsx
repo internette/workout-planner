@@ -167,15 +167,15 @@ export function Tour({ step, name, onStep, onEnd, onCustomize, fresh, onPlan }: 
           </Text>
           {fresh ? (
             <>
-              <Button type="primary" size="lg" fullWidth glow onClick={onPlan} style={{ marginTop: 'var(--space-5)' }}>
+              <Button tone="primary" size="lg" fullWidth glow onClick={onPlan} style={{ marginTop: 'var(--space-5)' }}>
                 Plan your first workout
               </Button>
-              <Button type="neutral" link size="sm" onClick={onEnd} style={{ display: 'flex', margin: 'var(--space-2) auto 0', minHeight: 44 }}>
+              <Button tone="neutral" variant="link" size="sm" onClick={onEnd} style={{ display: 'flex', margin: 'var(--space-2) auto 0', minHeight: 44 }}>
                 Done
               </Button>
             </>
           ) : (
-            <Button type="primary" size="lg" fullWidth glow onClick={onEnd} style={{ marginTop: 'var(--space-5)' }}>
+            <Button tone="primary" size="lg" fullWidth glow onClick={onEnd} style={{ marginTop: 'var(--space-5)' }}>
               Done
             </Button>
           )}
@@ -252,15 +252,15 @@ export function Tour({ step, name, onStep, onEnd, onCustomize, fresh, onPlan }: 
             {stop!.body}
           </Text>
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginTop: 'var(--space-4)' }}>
-            <Button type="neutral" link size="sm" onClick={onEnd} style={{ marginRight: 'auto', minHeight: 44 }}>
+            <Button tone="neutral" variant="link" size="sm" onClick={onEnd} style={{ marginRight: 'auto', minHeight: 44 }}>
               Skip tour
             </Button>
             {step > 1 ? (
-              <Button type="secondary" size="sm" onClick={() => go(step, -1)}>
+              <Button tone="secondary" size="sm" onClick={() => go(step, -1)}>
                 Back
               </Button>
             ) : null}
-            <Button type="primary" size="sm" onClick={() => go(step, 1)}>
+            <Button tone="primary" size="sm" onClick={() => go(step, 1)}>
               {step === total ? 'Finish' : 'Next'}
             </Button>
           </div>

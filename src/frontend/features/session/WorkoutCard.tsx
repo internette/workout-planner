@@ -53,11 +53,11 @@ export function WorkoutCard({ v }: { v: PlannerVals }) {
           ) : null}
           {v.fixSet ? <FixSet f={v.fixSet} /> : null}
           {v.finishNow ? (
-            <Button type="primary" size="lg" fullWidth onClick={v.finishNow} style={{ marginTop: 'var(--space-4)' }}>
+            <Button tone="primary" size="lg" fullWidth onClick={v.finishNow} style={{ marginTop: 'var(--space-4)' }}>
               Finish workout
             </Button>
           ) : v.writeInCard ? (
-            <Button type="primary" size="lg" fullWidth onClick={v.goDiary} style={{ marginTop: 'var(--space-4)' }}>
+            <Button tone="primary" size="lg" fullWidth onClick={v.goDiary} style={{ marginTop: 'var(--space-4)' }}>
               {v.ctaLabel}
             </Button>
           ) : null}
@@ -77,7 +77,7 @@ function TimerSection({ v }: { v: PlannerVals }) {
         </Text>
         {/* Clears the ticks and starts the clock from zero (asking first when there's something to lose). */}
         {v.canRestart ? (
-          <Button type="neutral" ghost size="sm" onClick={v.restartWorkout} style={{ marginRight: 'calc(-1 * var(--space-2))' }}>
+          <Button tone="neutral" variant="ghost" size="sm" onClick={v.restartWorkout} style={{ marginRight: 'calc(-1 * var(--space-2))' }}>
             <Repeat color="var(--color-muted)" size={15} />
             Start over
           </Button>
@@ -92,7 +92,7 @@ function TimerSection({ v }: { v: PlannerVals }) {
         <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
           <Button
             // The set card's big button (Done set, Start set or Resume) is the one pink button when there is one.
-            type={v.canFinish || v.timerButtonLabel === 'Pause' || v.setNow?.onDone || v.setNow?.onStart || v.setNow?.onResume ? 'secondary' : 'primary'}
+            tone={v.canFinish || v.timerButtonLabel === 'Pause' || v.setNow?.onDone || v.setNow?.onStart || v.setNow?.onResume ? 'secondary' : 'primary'}
             size="md"
             onClick={v.timerButtonAction}
           >
@@ -100,7 +100,7 @@ function TimerSection({ v }: { v: PlannerVals }) {
           </Button>
           {/* With everything done, the big Finish workout below takes over. */}
           {v.canFinish && !v.finishNow ? (
-            <Button type="primary" size="md" onClick={v.openFinish}>
+            <Button tone="primary" size="md" onClick={v.openFinish}>
               Finish
             </Button>
           ) : null}
@@ -122,7 +122,7 @@ function NextSet({ now }: { now: NonNullable<PlannerVals['setNow']> }) {
         <ExerciseName name={now.name} />
         {/* Its machine taken: another exercise for today, from a sheet. */}
         {now.swap ? (
-          <Button type="secondary" ghost size="sm" onClick={now.swap} aria-label={now.swapAria} style={{ flex: 'none', marginRight: 'calc(-1 * var(--space-2))' }}>
+          <Button tone="secondary" variant="ghost" size="sm" onClick={now.swap} aria-label={now.swapAria} style={{ flex: 'none', marginRight: 'calc(-1 * var(--space-2))' }}>
             <Swap color="var(--color-accent-deep)" size={16} />
             Swap
           </Button>
@@ -182,14 +182,14 @@ function NextSet({ now }: { now: NonNullable<PlannerVals['setNow']> }) {
         ) : null}
         {/* Keep the change for this set without doing it yet, or put it back. */}
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-2)', marginTop: 'var(--space-4)' }}>
-          <Button type="neutral" ghost size="md" onClick={log.cancel}>
+          <Button tone="neutral" variant="ghost" size="md" onClick={log.cancel}>
             Cancel
           </Button>
-          <Button type="secondary" size="md" onClick={log.save}>
+          <Button tone="secondary" size="md" onClick={log.save}>
             Save set
           </Button>
         </div>
-        <Button type="primary" size="lg" fullWidth onClick={now.onDone} aria-label={now.doneAria} style={{ marginTop: 'var(--space-4)' }}>
+        <Button tone="primary" size="lg" fullWidth onClick={now.onDone} aria-label={now.doneAria} style={{ marginTop: 'var(--space-4)' }}>
           Done set
         </Button>
         {log.ask ? <SaveSetDialog ask={log.ask} /> : null}
@@ -207,15 +207,15 @@ function NextSet({ now }: { now: NonNullable<PlannerVals['setNow']> }) {
         </Text>
       ) : null}
       {now.onDone ? (
-        <Button type="primary" size="lg" fullWidth onClick={now.onDone} aria-label={now.doneAria} style={{ marginTop: 'var(--space-4)' }}>
+        <Button tone="primary" size="lg" fullWidth onClick={now.onDone} aria-label={now.doneAria} style={{ marginTop: 'var(--space-4)' }}>
           Done set
         </Button>
       ) : now.onStart ? (
-        <Button type="primary" size="lg" fullWidth onClick={now.onStart} aria-label={now.startAria} style={{ marginTop: 'var(--space-4)' }}>
+        <Button tone="primary" size="lg" fullWidth onClick={now.onStart} aria-label={now.startAria} style={{ marginTop: 'var(--space-4)' }}>
           Start set
         </Button>
       ) : now.onResume ? (
-        <Button type="primary" size="lg" fullWidth onClick={now.onResume} style={{ marginTop: 'var(--space-4)' }}>
+        <Button tone="primary" size="lg" fullWidth onClick={now.onResume} style={{ marginTop: 'var(--space-4)' }}>
           Resume
         </Button>
       ) : null}
@@ -235,10 +235,10 @@ function SaveSetDialog({ ask }: { ask: SaveAsk }) {
       size="md"
       actions={
         <>
-          <Button type="neutral" ghost size="md" onClick={ask.cancel}>
+          <Button tone="neutral" variant="ghost" size="md" onClick={ask.cancel}>
             Cancel
           </Button>
-          <Button type="primary" size="md" onClick={ask.save}>
+          <Button tone="primary" size="md" onClick={ask.save}>
             Save
           </Button>
         </>
@@ -312,7 +312,7 @@ function HoldSection({ v }: { v: PlannerVals }) {
           {v.holdLine}
         </Text>
         {/* A quiet way out before the time starts. */}
-        <Button type="neutral" ghost size="sm" onClick={v.holdCancel} style={{ marginTop: 'var(--space-3)' }}>
+        <Button tone="neutral" variant="ghost" size="sm" onClick={v.holdCancel} style={{ marginTop: 'var(--space-3)' }}>
           Cancel
         </Button>
       </section>
@@ -325,10 +325,10 @@ function HoldSection({ v }: { v: PlannerVals }) {
       </Text>
       <Countdown tone="work" pct={v.holdPct} label={v.holdLabel} total={v.holdTotalLabel} secLeft={v.holdSecLeft} eyebrow="Now" name={v.holdName} line={v.holdLine} />
       {/* The same full-width button as a lift's Done set, with +30 sec under it, full width too. */}
-      <Button type="primary" size="lg" fullWidth onClick={v.holdDone} style={{ marginTop: 'var(--space-4)' }}>
+      <Button tone="primary" size="lg" fullWidth onClick={v.holdDone} style={{ marginTop: 'var(--space-4)' }}>
         Done set
       </Button>
-      <Button type="secondary" size="md" fullWidth onClick={v.holdMore} style={{ marginTop: 'var(--space-2)' }}>
+      <Button tone="secondary" size="md" fullWidth onClick={v.holdMore} style={{ marginTop: 'var(--space-2)' }}>
         +30 sec
       </Button>
     </section>
@@ -353,10 +353,10 @@ function RestSection({ v }: { v: PlannerVals }) {
         line={v.restNextLine}
       />
       {/* The same full-width button as a lift's Done set, with +30 sec under it, full width too. */}
-      <Button type="primary" size="lg" fullWidth onClick={v.restSkip} style={{ marginTop: 'var(--space-4)' }}>
+      <Button tone="primary" size="lg" fullWidth onClick={v.restSkip} style={{ marginTop: 'var(--space-4)' }}>
         Skip rest
       </Button>
-      <Button type="secondary" size="md" fullWidth onClick={v.restMore} style={{ marginTop: 'var(--space-2)' }}>
+      <Button tone="secondary" size="md" fullWidth onClick={v.restMore} style={{ marginTop: 'var(--space-2)' }}>
         +30 sec
       </Button>
       {/* The set just done, to fix a slip (a typo, a rep miscounted) before the next one. A new best says so, in a
@@ -370,7 +370,7 @@ function RestSection({ v }: { v: PlannerVals }) {
             tone="success"
             icon={<Sparkle size={16} />}
             action={
-              <Button type="secondary" ghost size="sm" onClick={v.lastSet.change} aria-label={v.lastSet.changeAria} style={{ marginRight: 'calc(-1 * var(--space-2))' }}>
+              <Button tone="secondary" variant="ghost" size="sm" onClick={v.lastSet.change} aria-label={v.lastSet.changeAria} style={{ marginRight: 'calc(-1 * var(--space-2))' }}>
                 Change
               </Button>
             }
@@ -405,7 +405,7 @@ function RestSection({ v }: { v: PlannerVals }) {
               {v.lastSet.value}
             </Text>
           </Text>
-          <Button type="secondary" ghost size="sm" onClick={v.lastSet.change} aria-label={v.lastSet.changeAria} style={{ marginRight: 'calc(-1 * var(--space-3))' }}>
+          <Button tone="secondary" variant="ghost" size="sm" onClick={v.lastSet.change} aria-label={v.lastSet.changeAria} style={{ marginRight: 'calc(-1 * var(--space-3))' }}>
             Change
           </Button>
         </div>
@@ -431,10 +431,10 @@ function FixSet({ f }: { f: NonNullable<PlannerVals['fixSet']> }) {
         </Callout>
       ) : null}
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-2)', marginTop: 'var(--space-4)' }}>
-        <Button type="neutral" ghost size="md" onClick={f.cancel}>
+        <Button tone="neutral" variant="ghost" size="md" onClick={f.cancel}>
           Cancel
         </Button>
-        <Button type="primary" size="md" onClick={f.save}>
+        <Button tone="primary" size="md" onClick={f.save}>
           Save set
         </Button>
       </div>

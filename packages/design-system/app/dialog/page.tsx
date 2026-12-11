@@ -28,7 +28,7 @@ export default function DialogPage() {
         <code>danger</code> button type when it can&apos;t be undone.
       </p>
       <div style={row}>
-        <Button type="neutral" size="md" onClick={() => setOpen('confirm')}>
+        <Button tone="neutral" size="md" onClick={() => setOpen('confirm')}>
           Delete workout…
         </Button>
       </div>
@@ -39,10 +39,10 @@ export default function DialogPage() {
         description={'“Upper Body Push” on Sep 17 will be removed from your plan. This can’t be undone.'}
         actions={
           <>
-            <Button type="neutral" ghost size="md" onClick={close}>
+            <Button tone="neutral" variant="ghost" size="md" onClick={close}>
               Keep it
             </Button>
-            <Button type="danger" size="md" onClick={close}>
+            <Button tone="danger" size="md" onClick={close}>
               Delete workout
             </Button>
           </>
@@ -55,7 +55,7 @@ export default function DialogPage() {
         is 440px wide instead of 400px.
       </p>
       <div style={row}>
-        <Button type="neutral" size="md" onClick={() => setOpen('question')}>
+        <Button tone="neutral" size="md" onClick={() => setOpen('question')}>
           Save changes…
         </Button>
       </div>
@@ -67,10 +67,10 @@ export default function DialogPage() {
         description="2 upcoming sessions use “Upper Body Push”."
         actions={
           <>
-            <Button type="neutral" ghost size="md" onClick={close}>
+            <Button tone="neutral" variant="ghost" size="md" onClick={close}>
               Cancel
             </Button>
-            <Button type="primary" size="md" onClick={close}>
+            <Button tone="primary" size="md" onClick={close}>
               Update
             </Button>
           </>
@@ -89,7 +89,7 @@ export default function DialogPage() {
         scrolls inside the card. Pass <code>closeButton={'{false}'}</code> to leave the X out.
       </p>
       <div style={row}>
-        <Button type="neutral" size="md" onClick={() => setOpen('info')}>
+        <Button tone="neutral" size="md" onClick={() => setOpen('info')}>
           Open ranks…
         </Button>
       </div>
@@ -111,10 +111,10 @@ export default function DialogPage() {
         (customizing, say); the content lays itself out and scrolls inside.
       </p>
       <div style={row}>
-        <Button type="neutral" size="md" onClick={() => setOpen('sheet')}>
+        <Button tone="neutral" size="md" onClick={() => setOpen('sheet')}>
           Install…
         </Button>
-        <Button type="neutral" size="md" onClick={() => setOpen('fullscreen')}>
+        <Button tone="neutral" size="md" onClick={() => setOpen('fullscreen')}>
           Full screen…
         </Button>
       </div>
@@ -128,10 +128,10 @@ export default function DialogPage() {
         description="Open it like an app: full screen, no browser bar, one tap away."
         actions={
           <>
-            <Button type="neutral" ghost size="md" onClick={close}>
+            <Button tone="neutral" variant="ghost" size="md" onClick={close}>
               Not now
             </Button>
-            <Button type="primary" size="md" onClick={close}>
+            <Button tone="primary" size="md" onClick={close}>
               Install
             </Button>
           </>
@@ -149,7 +149,7 @@ export default function DialogPage() {
             The content draws its own heading, named with <code>labelledBy</code>, so no header is drawn. Escape calls{' '}
             <code>onClose</code>, as always.
           </Text>
-          <Button type="primary" size="lg" fullWidth glow onClick={close}>
+          <Button tone="primary" size="lg" fullWidth glow onClick={close}>
             Done
           </Button>
         </div>
@@ -161,7 +161,7 @@ export default function DialogPage() {
         heading with <code>labelledBy</code>: no header is drawn, and the content fills the card.
       </p>
       <div style={row}>
-        <Button type="neutral" size="md" onClick={() => setOpen('plain')}>
+        <Button tone="neutral" size="md" onClick={() => setOpen('plain')}>
           Welcome…
         </Button>
       </div>
@@ -173,7 +173,7 @@ export default function DialogPage() {
           <Text variant="heading" as="h2" id="ds-plain-title" style={{ margin: '6px 0 0' }}>
             How would you like to begin?
           </Text>
-          <Button type="primary" size="lg" fullWidth glow onClick={close} style={{ marginTop: 18 }}>
+          <Button tone="primary" size="lg" fullWidth glow onClick={close} style={{ marginTop: 18 }}>
             Show me around
           </Button>
         </div>

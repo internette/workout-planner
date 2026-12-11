@@ -127,8 +127,8 @@ export function DayWorkoutCard({ card, headingAs = 'h2' }: { card: any; headingA
         ) : null}
         {card?.hasMore ? (
           <Button
-            type="neutral"
-            link
+            tone="neutral"
+            variant="link"
             size="sm"
             aria-expanded={!!card?.moreOpen}
             onClick={card?.toggleMore}
@@ -144,16 +144,16 @@ export function DayWorkoutCard({ card, headingAs = 'h2' }: { card: any; headingA
         {card?.ctaTwoButtons ? (
           // Carrying on is the one big button; starting over (which wipes the clock and ticks) is a quiet link under it.
           <>
-            <Button type="primary" size="lg" fullWidth onClick={card?.continue} style={{ marginTop: 'var(--space-5)' }}>
+            <Button tone="primary" size="lg" fullWidth onClick={card?.continue} style={{ marginTop: 'var(--space-5)' }}>
               {card?.continueLabel}
             </Button>
-            <Button type="neutral" link size="sm" onClick={card?.restart} style={{ display: 'flex', margin: 'var(--space-2) auto 0', minHeight: '44px' }}>
+            <Button tone="neutral" variant="link" size="sm" onClick={card?.restart} style={{ display: 'flex', margin: 'var(--space-2) auto 0', minHeight: '44px' }}>
               {card?.restartLabel}
             </Button>
           </>
         ) : (
           <Button
-            type="primary"
+            tone="primary"
             size="lg"
             fullWidth
             onClick={card?.cta}
@@ -163,7 +163,7 @@ export function DayWorkoutCard({ card, headingAs = 'h2' }: { card: any; headingA
           </Button>
         )}
         {card?.doToday ? (
-          <Button type="secondary" link size="sm" onClick={card.doToday} style={{ display: 'flex', margin: 'var(--space-2) auto 0', minHeight: '44px' }}>
+          <Button tone="secondary" variant="link" size="sm" onClick={card.doToday} style={{ display: 'flex', margin: 'var(--space-2) auto 0', minHeight: '44px' }}>
             Do it today instead
           </Button>
         ) : null}

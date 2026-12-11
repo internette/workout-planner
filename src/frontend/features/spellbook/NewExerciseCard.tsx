@@ -41,11 +41,11 @@ export function NewExerciseCard({ v }: { v: PlannerVals }) {
             {v.draftHint}
           </Text>
         ) : null}
-        <Button type="neutral" ghost size="lg" onClick={v.closeArsenalAdd}>
+        <Button tone="neutral" variant="ghost" size="lg" onClick={v.closeArsenalAdd}>
           Cancel
         </Button>
         <Button
-          type="primary"
+          tone="primary"
           size="lg"
           disabled={v.commitDisabled}
           onClick={v.commitArsenal}

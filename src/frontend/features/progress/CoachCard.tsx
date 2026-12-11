@@ -584,7 +584,7 @@ export function CoachCard({
                           {applied[i].text}
                         </span>
                         {applied[i].undo ? (
-                          <Button type="neutral" ghost size="sm" onClick={() => undoChange(i)}>
+                          <Button tone="neutral" variant="ghost" size="sm" onClick={() => undoChange(i)}>
                             Undo
                           </Button>
                         ) : null}
@@ -593,7 +593,7 @@ export function CoachCard({
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
                         {CHANGES.includes(s.kind) ? (
                           !plans[i] ? (
-                            <Button type="primary" size="sm" disabled>
+                            <Button tone="primary" size="sm" disabled>
                               Make this change
                             </Button>
                           ) : plans[i].kind === 'none' ? (
@@ -601,13 +601,13 @@ export function CoachCard({
                               {(plans[i] as { short: string }).short}
                             </Text>
                           ) : (
-                            <Button type="primary" size="sm" onClick={() => openSheet(i, s)}>
+                            <Button tone="primary" size="sm" onClick={() => openSheet(i, s)}>
                               {buttonFor(plans[i])}
                             </Button>
                           )
                         ) : s.kind === 'swap' ? (
                           canSwap(s) ? (
-                            <Button type="primary" size="sm" onClick={() => v.coachOpenExercise(s.exercise as string, s.change?.new_exercise ?? null)}>
+                            <Button tone="primary" size="sm" onClick={() => v.coachOpenExercise(s.exercise as string, s.change?.new_exercise ?? null)}>
                               {s.change?.new_exercise ? 'Swap in Edit' : 'Open in Edit'}
                             </Button>
                           ) : (
@@ -616,7 +616,7 @@ export function CoachCard({
                             </Text>
                           )
                         ) : null}
-                        <Button type="neutral" ghost size="sm" onClick={() => notNow(i)}>
+                        <Button tone="neutral" variant="ghost" size="sm" onClick={() => notNow(i)}>
                           Not now
                         </Button>
                       </div>
@@ -627,8 +627,8 @@ export function CoachCard({
             ) : null}
             {!full && !onBreakdown && (more > 0 || (open && shown.length > 1)) ? (
               <Button
-                type="secondary"
-                ghost
+                tone="secondary"
+                variant="ghost"
                 size="sm"
                 fullWidth
                 aria-expanded={open}
@@ -650,8 +650,8 @@ export function CoachCard({
         {/* Progress: the Coach page, with the whole check-in and the numbers behind it. */}
         {onBreakdown && !full && !asking ? (
           <Button
-            type="secondary"
-            ghost
+            tone="secondary"
+            variant="ghost"
             size="sm"
             onClick={onBreakdown}
             style={{ borderTop: '1px solid var(--color-line)', borderRadius: 0, justifyContent: 'space-between' }}
@@ -670,11 +670,11 @@ export function CoachCard({
 
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--space-2) var(--space-3)', marginTop: 'var(--space-4)' }}>
         {check ? (
-          <Button type="neutral" ghost size="sm" onClick={refresh} disabled={asking || left < 1}>
+          <Button tone="neutral" variant="ghost" size="sm" onClick={refresh} disabled={asking || left < 1}>
             {asking ? 'Checking in…' : 'Refresh'}
           </Button>
         ) : (
-          <Button type="primary" size="md" onClick={ask} disabled={asking || left < 1}>
+          <Button tone="primary" size="md" onClick={ask} disabled={asking || left < 1}>
             {asking ? 'Checking in…' : 'Get this week’s check-in'}
           </Button>
         )}
@@ -686,7 +686,7 @@ export function CoachCard({
         ) : null}
         {/* Suggestions set aside with Not now: a way to bring them back. */}
         {check && hiddenHere > 0 ? (
-          <Button type="neutral" ghost size="sm" onClick={showHidden} style={{ marginLeft: 'auto' }}>
+          <Button tone="neutral" variant="ghost" size="sm" onClick={showHidden} style={{ marginLeft: 'auto' }}>
             {hiddenHere} set aside · Show
           </Button>
         ) : null}
@@ -698,11 +698,11 @@ export function CoachCard({
         title="Get a new check-in?"
         actions={
           <>
-            <Button type="neutral" ghost size="md" onClick={() => setRefreshAsk(false)}>
+            <Button tone="neutral" variant="ghost" size="md" onClick={() => setRefreshAsk(false)}>
               Cancel
             </Button>
             <Button
-              type="primary"
+              tone="primary"
               size="md"
               onClick={() => {
                 setRefreshAsk(false);
@@ -736,11 +736,11 @@ export function CoachCard({
         }
         actions={
           <>
-            <Button type="neutral" ghost size="md" onClick={() => setSheet(null)} disabled={saving}>
+            <Button tone="neutral" variant="ghost" size="md" onClick={() => setSheet(null)} disabled={saving}>
               {p?.kind === 'none' ? 'Close' : 'Cancel'}
             </Button>
             {p && p.kind !== 'none' ? (
-              <Button type="primary" size="md" onClick={confirm} disabled={saving}>
+              <Button tone="primary" size="md" onClick={confirm} disabled={saving}>
                 {saving ? 'Saving…' : p.kind === 'move' ? 'Move it' : p.kind === 'add' ? `Add to ${plural(p.entryIds.length, 'workout')}` : `Change ${plural(p.count, 'workout')}`}
               </Button>
             ) : null}

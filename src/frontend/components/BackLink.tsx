@@ -5,8 +5,8 @@ import { ChevronLeft } from '@moonshot/design-system/icons';
 export function BackLink({ label, onClick }: { label: string; onClick: () => void }) {
   return (
     <Button
-      type="neutral"
-      ghost
+      tone="neutral"
+      variant="ghost"
       size="sm"
       onClick={onClick}
       data-back

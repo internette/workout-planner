@@ -136,7 +136,7 @@ export default function CardPage() {
         <div style={title}>Upper Body Push</div>
         <p style={body}>3 exercises · ~50 min</p>
         <div style={{ marginTop: 16 }}>
-          <Button type="primary" size="md">
+          <Button tone="primary" size="md">
             Finish workout &amp; log it
           </Button>
         </div>

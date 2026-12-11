@@ -99,7 +99,7 @@ export function DiaryEntryForm({ v }: { v: PlannerVals }) {
           </Text>
         ) : null}
         <Button
-          type="primary"
+          tone="primary"
           size="lg"
           fullWidth
           glow

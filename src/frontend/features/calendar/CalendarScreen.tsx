@@ -53,7 +53,7 @@ export function CalendarScreen({ v }: { v: PlannerVals }) {
         {/* On the right: at the end of the first row on a phone (the view switch wraps below), beside the view
             switch on a wider screen. */}
         {v.awayFromToday ? (
-          <Button type="secondary" ghost size="xs" onClick={v.goToday} style={{ marginLeft: 'auto' }}>
+          <Button tone="secondary" variant="ghost" size="xs" onClick={v.goToday} style={{ marginLeft: 'auto' }}>
             Today
           </Button>
         ) : null}
@@ -182,7 +182,7 @@ export function CalendarScreen({ v }: { v: PlannerVals }) {
             </section>
           ))}
           <aside style={{ display: 'flex', marginTop: 'var(--space-4)' }}>
-            <Button type="dashed" size="md" onClick={v.goNewWorkout} style={{ flex: '1' }}>
+            <Button variant="dashed" size="md" onClick={v.goNewWorkout} style={{ flex: '1' }}>
               <Plus color="var(--color-accent-deep)" size={17} />
               Add workout
             </Button>
@@ -198,11 +198,11 @@ export function CalendarScreen({ v }: { v: PlannerVals }) {
           description="Put your first lift or ride on the calendar, or start a ready-made program. That day gets a quest, and every exercise you clear starts your climb from First spark."
           actions={
             <>
-              <Button type="primary" size="lg" glow onClick={v.goNewWorkout}>
+              <Button tone="primary" size="lg" glow onClick={v.goNewWorkout}>
                 <Plus color="var(--color-surface)" size={16} />
                 Plan your first workout
               </Button>
-              <Button type="secondary" size="md" onClick={v.goPrograms}>
+              <Button tone="secondary" size="md" onClick={v.goPrograms}>
                 Start a program
               </Button>
             </>
@@ -228,7 +228,7 @@ export function CalendarScreen({ v }: { v: PlannerVals }) {
             </>
           }
           actions={
-            <Button type="primary" size="lg" glow onClick={v.goNewWorkout}>
+            <Button tone="primary" size="lg" glow onClick={v.goNewWorkout}>
               <Plus color="var(--color-surface)" size={16} />
               Add workout
             </Button>
@@ -250,7 +250,7 @@ export function CalendarScreen({ v }: { v: PlannerVals }) {
             </Text>
             <StepButton dir="next" unit="week" onClick={v.nextWeek} />
             {v.hasRows && v.saveWeek ? (
-              <Button type="secondary" size="sm" onClick={v.saveWeek} disabled={v.savingWeek} style={{ marginLeft: 'auto', whiteSpace: 'nowrap' }}>
+              <Button tone="secondary" size="sm" onClick={v.saveWeek} disabled={v.savingWeek} style={{ marginLeft: 'auto', whiteSpace: 'nowrap' }}>
                 Save as program
               </Button>
             ) : null}
@@ -324,7 +324,7 @@ export function CalendarScreen({ v }: { v: PlannerVals }) {
               description={v.emptyWeekNote}
               actions={
                 <Button
-                  type="primary"
+                  tone="primary"
                   size="lg"
                   onClick={v.goNewWorkout}
                 >
@@ -343,11 +343,11 @@ export function CalendarScreen({ v }: { v: PlannerVals }) {
         <>
           <h1 className="sr-only">{v.monthName}</h1>
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 'var(--space-2)', marginTop: 'var(--space-4)' }}>
-            <Button type="neutral" ghost size="sm" onClick={v.prevMonth} aria-label={'Previous month, ' + v.prevMonthName}>
+            <Button tone="neutral" variant="ghost" size="sm" onClick={v.prevMonth} aria-label={'Previous month, ' + v.prevMonthName}>
               <ChevronLeft color="var(--color-muted)" size={16} />
               {v.prevMonthShort}
             </Button>
-            <Button type="neutral" ghost size="sm" onClick={v.nextMonth} aria-label={'Next month, ' + v.nextMonthName}>
+            <Button tone="neutral" variant="ghost" size="sm" onClick={v.nextMonth} aria-label={'Next month, ' + v.nextMonthName}>
               {v.nextMonthShort}
               <ChevronRight color="var(--color-muted)" size={16} />
             </Button>
@@ -397,7 +397,7 @@ export function CalendarScreen({ v }: { v: PlannerVals }) {
                 title={'Nothing on the calendar in ' + v.monthName}
                 description="Put a workout on a day and that day gets a quest. The editor lets you pick any day."
                 actions={
-                  <Button type="primary" size="lg" onClick={v.goNewWorkout}>
+                  <Button tone="primary" size="lg" onClick={v.goNewWorkout}>
                     <Plus color="var(--color-surface)" size={16} />
                     {'Add workout on ' + v.dayName.slice(0, 3) + ' ' + v.shortDate.split(' ')[1]}
                   </Button>

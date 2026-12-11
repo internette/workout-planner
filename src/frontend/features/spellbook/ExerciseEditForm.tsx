@@ -38,11 +38,11 @@ export function ExerciseEditForm({ v }: { v: PlannerVals }) {
             {v.exerciseEdit.saveHint}
           </Text>
         ) : null}
-        <Button type="neutral" ghost size="lg" onClick={v.exerciseEdit.cancel}>
+        <Button tone="neutral" variant="ghost" size="lg" onClick={v.exerciseEdit.cancel}>
           Cancel
         </Button>
         <Button
-          type="primary"
+          tone="primary"
           size="lg"
           disabled={!v.exerciseEdit.canSave}
           onClick={v.exerciseEdit.save}

@@ -103,7 +103,7 @@ export function ProgramPage({ id, name, program, signedIn, providers }: ProgramP
         <Text variant="body" tone="muted" as="p" style={{ margin: 'var(--space-2) 0 0' }}>
           Whoever shared it may have stopped sharing, or the link may be missing a letter. Ask them for it again.
         </Text>
-        <Button type="secondary" size="md" onClick={() => window.location.assign('/calendar')} style={{ marginTop: 'var(--space-5)' }}>
+        <Button tone="secondary" size="md" onClick={() => window.location.assign('/calendar')} style={{ marginTop: 'var(--space-5)' }}>
           Open Moonshot
         </Button>
       </main>
@@ -147,7 +147,7 @@ export function ProgramPage({ id, name, program, signedIn, providers }: ProgramP
         {kitChip(kit) ? <Chip>{kitChip(kit)}</Chip> : null}
       </ChipGroup>
       <Button
-        type="secondary"
+        tone="secondary"
         size="sm"
         disabled={pdfBusy}
         onClick={async () => {
@@ -232,12 +232,12 @@ export function ProgramPage({ id, name, program, signedIn, providers }: ProgramP
       >
         <div style={{ maxWidth: 'calc(var(--layout-form-max) - 2 * var(--space-4))', margin: '0 auto' }}>
           {signedIn ? (
-            <Button type="primary" size="lg" fullWidth onClick={() => setCopyOpen(true)}>
+            <Button tone="primary" size="lg" fullWidth onClick={() => setCopyOpen(true)}>
               Copy to my programs
             </Button>
           ) : (
             <>
-              <Button type="primary" size="lg" fullWidth onClick={() => setSignIn(true)}>
+              <Button tone="primary" size="lg" fullWidth onClick={() => setSignIn(true)}>
                 Sign in to copy it
               </Button>
               <Text variant="body" tone="muted" as="p" style={{ margin: 'var(--space-2) 0 0', textAlign: 'center' }}>
@@ -274,10 +274,10 @@ export function ProgramPage({ id, name, program, signedIn, providers }: ProgramP
         variant="sheet"
         actions={
           <>
-            <Button type="neutral" ghost size="md" onClick={() => setCopyOpen(false)} disabled={busy}>
+            <Button tone="neutral" variant="ghost" size="md" onClick={() => setCopyOpen(false)} disabled={busy}>
               Cancel
             </Button>
-            <Button type="primary" size="md" onClick={copy} disabled={busy}>
+            <Button tone="primary" size="md" onClick={copy} disabled={busy}>
               {busy ? 'Copying…' : 'Copy'}
             </Button>
           </>

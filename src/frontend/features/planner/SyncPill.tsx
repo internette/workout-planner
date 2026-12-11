@@ -63,7 +63,7 @@ export function SyncPill({ v }: { v: PlannerVals }) {
             )}
             {d.asOf ? <span style={{ color: 'var(--color-muted)' }}>Your plan is as of {d.asOf}. Editing workouts and programs needs a connection.</span> : null}
             <Button
-              type="secondary"
+              tone="secondary"
               size="xs"
               onClick={() => {
                 v.setSyncPillOpen(false);

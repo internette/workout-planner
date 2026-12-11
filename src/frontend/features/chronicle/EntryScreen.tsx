@@ -12,7 +12,7 @@ export function EntryScreen({ v }: { v: PlannerVals }) {
     <div>
       <BackBar label={v.diaryBackLabel || v.backLabel} onBack={v.diaryBack}>
         {v.diaryReading ? (
-          <Button type="secondary" size="sm" onClick={v.editEntry} style={{ whiteSpace: 'nowrap' }}>
+          <Button tone="secondary" size="sm" onClick={v.editEntry} style={{ whiteSpace: 'nowrap' }}>
             <Pencil color="var(--color-accent-deep)" size={16} />
             Edit
           </Button>

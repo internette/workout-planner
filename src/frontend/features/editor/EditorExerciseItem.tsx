@@ -120,11 +120,11 @@ export function EditorExerciseItem({ exercise, handle }: { exercise: any; handle
         <Text variant="body" tone="muted">Icon</Text>
         <span style={{ marginLeft: 'auto', display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 'var(--space-2)' }}>
           {exercise?.removeSideLabel ? (
-            <Button type="neutral" ghost size="sm" onClick={exercise?.removeSide}>
+            <Button tone="neutral" variant="ghost" size="sm" onClick={exercise?.removeSide}>
               {exercise.removeSideLabel}
             </Button>
           ) : null}
-          <Button type="danger" ghost size="sm" onClick={exercise?.remove} aria-label={exercise?.removeAria}>
+          <Button tone="danger" variant="ghost" size="sm" onClick={exercise?.remove} aria-label={exercise?.removeAria}>
             <Close color="var(--color-danger)" size={16} />
             {exercise?.removeLabel}
           </Button>

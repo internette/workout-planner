@@ -83,10 +83,10 @@ export function Preview({ slug }: { slug: string }) {
     case 'buttons':
       return (
         <>
-          <Button type="primary" size="sm">
+          <Button tone="primary" size="sm">
             Save
           </Button>
-          <Button type="neutral" ghost size="sm">
+          <Button tone="neutral" variant="ghost" size="sm">
             Cancel
           </Button>
         </>
@@ -156,10 +156,10 @@ export function Preview({ slug }: { slug: string }) {
     case 'motion':
       return (
         <>
-          <Button type="neutral" ghost size="sm">
+          <Button tone="neutral" variant="ghost" size="sm">
             0.15s
           </Button>
-          <Button type="primary" size="sm">
+          <Button tone="primary" size="sm">
             ease
           </Button>
         </>
@@ -316,10 +316,10 @@ export function Preview({ slug }: { slug: string }) {
             Delete this workout?
           </Text>
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 6, marginTop: 10 }}>
-            <Button type="neutral" ghost size="sm">
+            <Button tone="neutral" variant="ghost" size="sm">
               Keep it
             </Button>
-            <Button type="danger" size="sm">
+            <Button tone="danger" size="sm">
               Delete
             </Button>
           </div>

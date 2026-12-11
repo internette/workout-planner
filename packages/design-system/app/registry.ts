@@ -162,7 +162,7 @@ export const sections: Section[] = [
     description: 'Button and IconButton: types, ghost, link, sizes and hover states.',
     anchors: [
       { id: 'hierarchy', title: 'Hierarchy' },
-      { id: 'types', title: 'Types' },
+      { id: 'types', title: 'Tones' },
       { id: 'with-an-icon', title: 'With an icon' },
       { id: 'glow-and-full-width', title: 'Glow and full width' },
       { id: 'link', title: 'Link' },

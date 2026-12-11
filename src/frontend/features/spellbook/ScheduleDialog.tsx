@@ -16,10 +16,10 @@ export function ScheduleDialog({ v }: { v: PlannerVals }) {
       title={v.scheduleCalendar?.title ?? ''}
       actions={
         <>
-          <Button type="neutral" ghost size="md" onClick={v.scheduleCalendar?.cancel}>
+          <Button tone="neutral" variant="ghost" size="md" onClick={v.scheduleCalendar?.cancel}>
             Cancel
           </Button>
-          <Button type="primary" size="md" onClick={v.scheduleCalendar?.add} disabled={!v.scheduleCalendar?.canAdd}>
+          <Button tone="primary" size="md" onClick={v.scheduleCalendar?.add} disabled={!v.scheduleCalendar?.canAdd}>
             Add to calendar
           </Button>
         </>

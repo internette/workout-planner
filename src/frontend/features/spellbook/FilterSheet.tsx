@@ -64,7 +64,7 @@ export function ActiveFilters({ v }: { v: PlannerVals }) {
         </Chip>
       ))}
       {list.length > 1 ? (
-        <Button type="neutral" ghost size="sm" onClick={v.clearFilters}>
+        <Button tone="neutral" variant="ghost" size="sm" onClick={v.clearFilters}>
           Clear
         </Button>
       ) : null}
@@ -86,11 +86,11 @@ function FilterSheet({ v }: { v: PlannerVals }) {
       actions={
         <>
           {v.activeFilters?.length ? (
-            <Button type="neutral" ghost size="md" onClick={v.clearFilters}>
+            <Button tone="neutral" variant="ghost" size="md" onClick={v.clearFilters}>
               Clear all
             </Button>
           ) : null}
-          <Button type="primary" size="md" onClick={v.closeFilter}>
+          <Button tone="primary" size="md" onClick={v.closeFilter}>
             {v.filterShowLabel}
           </Button>
         </>

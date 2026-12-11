@@ -22,7 +22,7 @@ export function AccountCard({ v }: { v: PlannerVals }) {
             </>
           ) : null}
         </Text>
-        <Button type="danger" ghost size="sm" onClick={v.openSignOut} style={{ flex: 'none' }}>
+        <Button tone="danger" variant="ghost" size="sm" onClick={v.openSignOut} style={{ flex: 'none' }}>
           <SignOut size={16} />
           Sign out
         </Button>

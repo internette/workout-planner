@@ -52,7 +52,7 @@ export default function ElevationPage() {
       </p>
       <div style={{ ...row, alignItems: 'center' }}>
         <div>
-          <Button type="primary" size="lg" glow>Step through</Button>
+          <Button tone="primary" size="lg" glow>Step through</Button>
         </div>
         <div>
           <strong style={{ fontSize: 'var(--text-base)' }}>primary</strong>

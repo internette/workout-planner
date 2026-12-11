@@ -13,7 +13,7 @@ export function RideSessionCard({ v }: { v: PlannerVals }) {
       {/* Once its clock has started, Finish (by the clock) is how a ride is done; marking it is for one not timed. */}
       {!v.isFuture && !v.timerStarted ? (
         <Button
-          type={v.rideDoneType}
+          tone={v.rideDoneType}
           size="md"
           onClick={v.toggleRideDone}
           style={{ marginTop: 'var(--space-5)' }}

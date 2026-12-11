@@ -58,10 +58,10 @@ function AddDialog({ v }: { v: PlannerVals }) {
       variant="sheet"
       actions={
         <>
-          <Button type="neutral" ghost size="md" onClick={p.cancel}>
+          <Button tone="neutral" variant="ghost" size="md" onClick={p.cancel}>
             Cancel
           </Button>
-          <Button type="secondary" size="md" onClick={p.newProgram} disabled={p.busy}>
+          <Button tone="secondary" size="md" onClick={p.newProgram} disabled={p.busy}>
             New program
           </Button>
         </>
@@ -127,7 +127,7 @@ export function ProgramRunsScreen({ v }: { v: PlannerVals }) {
           <Text variant="body" tone="muted" as="p" style={{ margin: 'var(--space-2) 0 0' }}>
             None run yet. Start one and it shows here, and stays here once it’s done.
           </Text>
-          <Button type="secondary" size="md" onClick={v.programAdd.openPicker} style={{ marginTop: 'var(--space-4)' }}>
+          <Button tone="secondary" size="md" onClick={v.programAdd.openPicker} style={{ marginTop: 'var(--space-4)' }}>
             {v.programAdd.label}
           </Button>
         </>
@@ -143,7 +143,7 @@ export function ProgramRunsScreen({ v }: { v: PlannerVals }) {
                 <RunRow key={r.key} r={r} />
               ))}
               {/* Right under what's running: another one to run alongside it (or, with none running, one to start). */}
-              <Button type="dashed" size="md" fullWidth onClick={v.programAdd.openPicker}>
+              <Button variant="dashed" size="md" fullWidth onClick={v.programAdd.openPicker}>
                 <Plus color="var(--color-accent-deep)" size={14} />
                 {v.programAdd.label}
               </Button>

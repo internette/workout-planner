@@ -92,10 +92,10 @@ export function SessionExerciseRow({ exercise }: { exercise: any }) {
             ))}
           </div>
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-2)', marginTop: 'var(--space-4)' }}>
-            <Button type="neutral" ghost size="md" onClick={past.cancel}>
+            <Button tone="neutral" variant="ghost" size="md" onClick={past.cancel}>
               Cancel
             </Button>
-            <Button type="primary" size="md" onClick={past.save}>
+            <Button tone="primary" size="md" onClick={past.save}>
               Save sets
             </Button>
           </div>

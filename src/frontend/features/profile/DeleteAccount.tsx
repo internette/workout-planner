@@ -67,7 +67,7 @@ export function DeleteAccount() {
           Permanently delete your account and everything in it. This cannot be undone.
         </Text>
         {/* Its label wraps on the narrowest phones rather than running past the card. */}
-        <Button type="danger" ghost size="sm" onClick={() => setOpen(true)} style={{ flex: '0 1 auto', minWidth: 0, whiteSpace: 'normal', textAlign: 'left' }}>
+        <Button tone="danger" variant="ghost" size="sm" onClick={() => setOpen(true)} style={{ flex: '0 1 auto', minWidth: 0, whiteSpace: 'normal', textAlign: 'left' }}>
           Delete my account and information
         </Button>
       </div>
@@ -79,10 +79,10 @@ export function DeleteAccount() {
         description="This deletes everything you have in Moonshot, and removes your sign-in."
         actions={
           <>
-            <Button type="neutral" ghost size="md" onClick={close} disabled={busy}>
+            <Button tone="neutral" variant="ghost" size="md" onClick={close} disabled={busy}>
               Keep my account
             </Button>
-            <Button type="danger" size="md" onClick={remove} disabled={!confirmed || busy}>
+            <Button tone="danger" size="md" onClick={remove} disabled={!confirmed || busy}>
               {busy ? 'Deleting…' : 'Delete permanently'}
             </Button>
           </>

@@ -74,13 +74,13 @@ function Preview({ accent, dark }: { accent: string; dark: boolean }) {
         </Chip>
       </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, marginTop: 14 }}>
-        <Button type="primary" size="sm">
+        <Button tone="primary" size="sm">
           Finish workout
         </Button>
-        <Button type="secondary" size="sm">
+        <Button tone="secondary" size="sm">
           Edit
         </Button>
-        <Button type="neutral" link size="sm">
+        <Button tone="neutral" variant="link" size="sm">
           Cancel
         </Button>
       </div>

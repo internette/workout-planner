@@ -16,10 +16,10 @@ export function SaveScopeDialog({ v }: { v: PlannerVals }) {
       size="md"
       actions={
         <>
-          <Button type="neutral" ghost size="md" onClick={v.tplConfirmCancel}>
+          <Button tone="neutral" variant="ghost" size="md" onClick={v.tplConfirmCancel}>
             Cancel
           </Button>
-          <Button type="primary" size="md" onClick={v.tplConfirmSave} disabled={!!v.tplConfirmBlocked}>
+          <Button tone="primary" size="md" onClick={v.tplConfirmSave} disabled={!!v.tplConfirmBlocked}>
             Save
           </Button>
         </>

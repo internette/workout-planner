@@ -12,7 +12,7 @@ export function AddToDayDialog({ v }: { v: PlannerVals }) {
       onClose={v.addToDialog?.cancel}
       title={v.addToDialog?.title ?? ''}
       actions={
-        <Button type="neutral" ghost size="md" onClick={v.addToDialog?.cancel}>
+        <Button tone="neutral" variant="ghost" size="md" onClick={v.addToDialog?.cancel}>
           Cancel
         </Button>
       }
@@ -21,7 +21,7 @@ export function AddToDayDialog({ v }: { v: PlannerVals }) {
         {(v.addToDialog?.options ?? []).map((o, i) => (
           <LinkRow key={i} title={o?.name} detail={o?.meta} disabled={o?.disabled} onClick={o?.pick} />
         ))}
-        <Button type="dashed" size="md" fullWidth onClick={v.addToDialog?.pickNew}>
+        <Button variant="dashed" size="md" fullWidth onClick={v.addToDialog?.pickNew}>
           <Plus color="var(--color-accent-deep)" size={16} />
           New workout
         </Button>

@@ -119,11 +119,11 @@ export function LighterWeekSheet({
       title={'Make ' + rangeText(range.from, range.to) + ' lighter'}
       actions={
         <>
-          <Button type="neutral" ghost size="md" onClick={onClose} disabled={saving}>
+          <Button tone="neutral" variant="ghost" size="md" onClick={onClose} disabled={saving}>
             {plan && !count ? 'Close' : 'Not now'}
           </Button>
           {count ? (
-            <Button type="primary" size="md" onClick={confirm} disabled={saving}>
+            <Button tone="primary" size="md" onClick={confirm} disabled={saving}>
               {saving ? 'Saving…' : `Make ${plural(count, 'workout')} lighter`}
             </Button>
           ) : null}

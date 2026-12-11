@@ -23,7 +23,7 @@ export function TemplateScreen({ v }: { v: PlannerVals }) {
       <BackBar label={v.backLabel} onBack={v.goBack}>
         {v.template.builtin ? (
           <Button
-            type="secondary"
+            tone="secondary"
             size="sm"
             onClick={v.template.copy}
             style={{ whiteSpace: 'nowrap' }}
@@ -33,7 +33,7 @@ export function TemplateScreen({ v }: { v: PlannerVals }) {
           </Button>
         ) : (
           <Button
-            type="secondary"
+            tone="secondary"
             size="sm"
             onClick={v.template.edit}
             style={{ whiteSpace: 'nowrap' }}
@@ -54,7 +54,7 @@ export function TemplateScreen({ v }: { v: PlannerVals }) {
       {v.template.notes ? (
         <NotesCard style={{ marginTop: 'var(--space-3)' }}>{v.template.notes}</NotesCard>
       ) : null}
-      <Button type="primary" size="lg" fullWidth onClick={v.template.schedule} style={{ marginTop: 'var(--space-5)' }}>
+      <Button tone="primary" size="lg" fullWidth onClick={v.template.schedule} style={{ marginTop: 'var(--space-5)' }}>
         <Calendar color="var(--color-surface)" size={17} />
         Add to calendar
       </Button>
@@ -63,7 +63,7 @@ export function TemplateScreen({ v }: { v: PlannerVals }) {
           tone="success"
           icon={<Check color="var(--color-accent-deep)" strokeWidth={2.4} size={16} />}
           action={
-            <Button type="neutral" ghost size="sm" onClick={v.scheduleCalendar.viewDay}>
+            <Button tone="neutral" variant="ghost" size="sm" onClick={v.scheduleCalendar.viewDay}>
               View day
             </Button>
           }

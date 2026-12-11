@@ -158,11 +158,11 @@ function MuscleSheet({ m, v, onClose }: { m: CoachMuscle | null; v: PlannerVals;
       title={m?.name ?? ''}
       actions={
         <>
-          <Button type="neutral" ghost size="md" onClick={onClose} disabled={saving}>
+          <Button tone="neutral" variant="ghost" size="md" onClick={onClose} disabled={saving}>
             {canAdd ? 'Not now' : 'Close'}
           </Button>
           {canAdd ? (
-            <Button type="primary" size="md" onClick={add} disabled={saving || !count}>
+            <Button tone="primary" size="md" onClick={add} disabled={saving || !count}>
               {saving ? 'Adding…' : count ? `Add to ${plural(count, 'workout')}` : count === 0 ? 'Already there' : 'Add'}
             </Button>
           ) : null}
@@ -240,7 +240,7 @@ function MuscleSheet({ m, v, onClose }: { m: CoachMuscle | null; v: PlannerVals;
             <Callout tone="success">
               <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-2)' }}>
                 Added {added.name} to {plural(added.entryIds.length, 'workout')}.
-                <Button type="neutral" ghost size="sm" onClick={undo}>
+                <Button tone="neutral" variant="ghost" size="sm" onClick={undo}>
                   Undo
                 </Button>
               </span>
@@ -454,12 +454,12 @@ function Effort({ c, v }: { c: Coach; v: PlannerVals }) {
             <Text variant="body" weight="semibold" style={{ color: 'var(--color-accent-deep)' }}>
               Made {plural(applied.count, 'workout')} lighter
             </Text>
-            <Button type="neutral" ghost size="sm" onClick={undo} disabled={undoing}>
+            <Button tone="neutral" variant="ghost" size="sm" onClick={undo} disabled={undoing}>
               {undoing ? 'Undoing…' : 'Undo'}
             </Button>
           </>
         ) : ahead ? null : (
-          <Button type="secondary" size="md" fullWidth onClick={() => setOpen(true)}>
+          <Button tone="secondary" size="md" fullWidth onClick={() => setOpen(true)}>
             Take a lighter week
           </Button>
         )}

@@ -20,10 +20,10 @@ export function SwapSheet({ v }: { v: PlannerVals }) {
       description={v.swapNote}
       actions={
         <>
-          <Button type="neutral" ghost size="md" onClick={v.cancelSwap}>
+          <Button tone="neutral" variant="ghost" size="md" onClick={v.cancelSwap}>
             Cancel
           </Button>
-          <Button type="primary" size="lg" onClick={v.doSwap} disabled={!v.canSwapNow}>
+          <Button tone="primary" size="lg" onClick={v.doSwap} disabled={!v.canSwapNow}>
             Swap it
           </Button>
         </>

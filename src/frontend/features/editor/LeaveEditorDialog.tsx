@@ -12,10 +12,10 @@ export function LeaveEditorDialog({ v }: { v: PlannerVals }) {
       description={v.leaveBody}
       actions={
         <>
-          <Button type="danger" ghost size="md" onClick={v.discardLeave}>
+          <Button tone="danger" variant="ghost" size="md" onClick={v.discardLeave}>
             {v.leaveDiscardLabel}
           </Button>
-          <Button type="primary" size="md" onClick={v.saveLeave}>
+          <Button tone="primary" size="md" onClick={v.saveLeave}>
             {v.leaveSaveLabel}
           </Button>
         </>
