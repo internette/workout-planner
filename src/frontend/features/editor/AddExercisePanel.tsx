@@ -9,8 +9,10 @@ import { SegmentedControl } from '@moonshot/design-system/segmented-control';
 import { SectionLabel, Text } from '@moonshot/design-system/typography';
 import { ExerciseFields } from '@/frontend/components/ExerciseFields';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
+import { vendorOn } from '@/shared/vendors';
+import { PhotoAdd } from './PhotoAdd';
 
-/** Adding an exercise to the workout: one from the Spellbook, or a new one. */
+/** Adding an exercise to the workout: one from the Spellbook, a new one, or ones for the equipment in a photo. */
 export function AddExercisePanel({ v }: { v: PlannerVals }) {
   return (
     <Card elevation="overlay" id="add-exercise" data-add-exercise-panel style={{ marginTop: 'var(--space-4)' }}>
@@ -24,6 +26,8 @@ export function AddExercisePanel({ v }: { v: PlannerVals }) {
           options={[
             { value: 'lib', label: 'From Spellbook' },
             { value: 'new', label: 'Create new' },
+            // Reads the photo with the coach, so only where the coach is switched on.
+            ...(vendorOn('coach') ? [{ value: 'photo' as const, label: 'From a photo' }] : []),
           ]}
           value={v.addMode}
           onChange={v.setAddMode}
@@ -146,6 +150,7 @@ export function AddExercisePanel({ v }: { v: PlannerVals }) {
           </Button>
         </div>
       ) : null}
+      {v.addPhoto ? <PhotoAdd v={v} /> : null}
       {v.addNew ? (
         <div style={{ marginTop: 'var(--space-5)' }}>
           <ExerciseFields
