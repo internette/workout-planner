@@ -1,15 +1,14 @@
 // One exercise in the Spellbook: its sets, areas, equipment and the workouts that use it.
 // Moved out of PlannerView as it was; it reads the `v` object built in Planner.tsx.
 import { DeleteSection } from '@moonshot/design-system/form-actions';
+import { BackBar, PageHeader } from '@moonshot/design-system/page-header';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { Card } from '@moonshot/design-system/card';
 import { SectionLabel, Text } from '@moonshot/design-system/typography';
 import { Chip, ChipGroup } from '@moonshot/design-system/chip';
 import { Button } from '@moonshot/design-system/buttons';
 import { ChevronRight, Copy, Pencil, Plus } from '@moonshot/design-system/icons';
-import { BackBar } from '@/frontend/components/BackBar';
 import { StatRow } from '@moonshot/design-system/stat';
-import { PageTitle } from '@/frontend/components/PageTitle';
 import { isTimed } from '@/frontend/shared/helpers';
 
 export function ExerciseScreen({ v }: { v: PlannerVals }) {
@@ -32,7 +31,7 @@ export function ExerciseScreen({ v }: { v: PlannerVals }) {
           Add
         </Button>
       </BackBar>
-      <PageTitle icon={v.exercise.svg} eyebrow={v.exercise.builtin ? 'Built-in exercise' : 'Exercise'} title={v.exercise.name} />
+      <PageHeader level="inner" icon={v.exercise.svg} eyebrow={v.exercise.builtin ? 'Built-in exercise' : 'Exercise'} title={v.exercise.name} />
       {v.exercise.history ? <HistoryCard h={v.exercise.history} /> : null}
       <Card style={{ marginTop: 'var(--space-5)' }}>
         <StatRow

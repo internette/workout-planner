@@ -1,9 +1,9 @@
 // The Starbook, from Profile: Moonwalk's 324 Finds, a set at a time. A Find not found yet shows as a dashed outline.
 import { Card } from '@moonshot/design-system/card';
+import { BackBar, PageHeader } from '@moonshot/design-system/page-header';
 import { Chip } from '@moonshot/design-system/chip';
 import { ProgressBar } from '@moonshot/design-system/progress-bar';
 import { SectionLabel, Text } from '@moonshot/design-system/typography';
-import { BackBar } from '@/frontend/components/BackBar';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { FindGlyph } from './FindGlyph';
 
@@ -11,12 +11,7 @@ export function StarbookScreen({ v }: { v: PlannerVals }) {
   return (
     <div>
       <BackBar label={v.backLabel} onBack={v.goBack} />
-      <Text variant="title" as="h1" style={{ margin: 'var(--space-5) 0 0' }}>
-        Starbook
-      </Text>
-      <Text variant="body" tone="muted" as="p" style={{ margin: 'var(--space-1) 0 0' }}>
-        {v.sbLabel} found. Finds turn up on Run/Walk and Cycling sessions with Moonwalk on.
-      </Text>
+      <PageHeader level="inner" title="Starbook" intro={<>{v.sbLabel} found. Finds turn up on Run/Walk and Cycling sessions with Moonwalk on.</>} />
       <ProgressBar value={v.sbPct} track="mist" label="Starbook filled" valueText={v.sbLabel} style={{ marginTop: 'var(--space-3)' }} />
       <div role="group" aria-label="Set" style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)', marginTop: 'var(--space-4)' }}>
         {v.sbSets.map((s) => (

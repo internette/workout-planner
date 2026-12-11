@@ -1,6 +1,7 @@
 // A program run's page: the program as it was when it ran, read-only, with how it went. It can be added to the
 // person's programs again (a copy to change and start) or shared behind a link.
 import { ListRow } from '@moonshot/design-system/list-row';
+import { BackBar, PageHeader } from '@moonshot/design-system/page-header';
 import { SegmentedBar } from '@moonshot/design-system/segmented-bar';
 import { Button } from '@moonshot/design-system/buttons';
 import { Card } from '@moonshot/design-system/card';
@@ -8,7 +9,6 @@ import { Chip, ChipGroup } from '@moonshot/design-system/chip';
 import { Text } from '@moonshot/design-system/typography';
 import { WeekStrip } from '@moonshot/design-system/week-strip';
 import { Calendar, Check, Repeat } from '@moonshot/design-system/icons';
-import { BackBar } from '@/frontend/components/BackBar';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { ShareProgramDialog } from './ShareProgramDialog';
 
@@ -19,25 +19,13 @@ export function ProgramRunScreen({ v }: { v: PlannerVals }) {
     return (
       <div>
         <BackBar label={v.backLabel} onBack={v.goBack} />
-        <Text variant="title" as="h1" style={{ margin: 'var(--space-5) 0 0' }}>
-          Not in your programs
-        </Text>
-        <Text variant="body" tone="muted" as="p" style={{ margin: 'var(--space-2) 0 0' }}>
-          This link is to a program someone else ran, or one that’s no longer kept.
-        </Text>
+        <PageHeader level="inner" title="Not in your programs" intro="This link is to a program someone else ran, or one that’s no longer kept." />
       </div>
     );
   return (
     <div>
       <BackBar label={v.backLabel} onBack={v.goBack} />
-      <div style={{ marginTop: 'var(--space-5)' }}>
-        <Text variant="micro" tone="slate" as="div">
-          {p.eyebrow}
-        </Text>
-        <Text variant="title" as="h1" style={{ margin: 'var(--space-1) 0 0' }}>
-          {p.name}
-        </Text>
-      </div>
+      <PageHeader level="inner" eyebrow={p.eyebrow} title={p.name} />
       {/* Finished: its moment, before the details. */}
       {p.complete ? (
         <div style={{ position: 'relative', display: 'flex', alignItems: 'flex-start', gap: 'var(--space-3)', marginTop: 'var(--space-4)', padding: 'var(--space-3) var(--space-4)', borderRadius: 'var(--radius-lg)', background: 'var(--gradient-gem-tint)', overflow: 'hidden' }}>

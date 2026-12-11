@@ -1,0 +1,17 @@
+/* The top of a page: Back on its own row on an inner page, then the title block. */
+.bar { display: flex; align-items: center; min-height: 44px; gap: var(--space-2); }
+.barActions { display: flex; gap: var(--space-2); margin-left: auto; flex: none; }
+.bar .back { margin-left: calc(-1 * var(--space-2)); padding: 0 var(--space-2); min-width: 0; max-width: 60%; flex: 0 1 auto; }
+.backLabel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* An inner page's title block always sits 20px under Back. */
+.inner { margin-top: var(--space-5); }
+.head { display: flex; align-items: flex-start; gap: var(--space-3); }
+.withIcon { align-items: center; }
+.titles { flex: 1; min-width: 0; }
+/* The title and its count: on a narrow screen the count goes under the title. */
+.titleLine { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); }
+.title { margin: 0; }
+.eyebrow + .titleLine { margin-top: var(--space-1); }
+.action { flex: none; }
+.intro { margin: var(--space-2) 0 0; max-width: var(--layout-prose-max); text-wrap: pretty; }

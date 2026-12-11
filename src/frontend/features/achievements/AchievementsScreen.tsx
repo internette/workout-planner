@@ -1,10 +1,10 @@
 // Every achievement, from the Profile: a group at a time (Workouts, Sets, Streaks…), and in each of its families the
 // tier last earned and the next one with how close it is.
 import { Card } from '@moonshot/design-system/card';
+import { BackBar, PageHeader } from '@moonshot/design-system/page-header';
 import { Chip } from '@moonshot/design-system/chip';
 import { ProgressBar } from '@moonshot/design-system/progress-bar';
 import { SectionLabel, Text } from '@moonshot/design-system/typography';
-import { BackBar } from '@/frontend/components/BackBar';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { AchievementBadge } from './AchievementBadge';
 
@@ -61,12 +61,7 @@ export function AchievementsScreen({ v }: { v: PlannerVals }) {
   return (
     <div>
       <BackBar label={v.backLabel} onBack={v.goBack} />
-      <Text variant="title" as="h1" style={{ margin: 'var(--space-5) 0 0' }}>
-        Achievements
-      </Text>
-      <Text variant="body" tone="muted" as="p" style={{ margin: 'var(--space-1) 0 0' }}>
-        {v.achLabel} earned. Every workout you’ve done counts.
-      </Text>
+      <PageHeader level="inner" title="Achievements" intro={<>{v.achLabel} earned. Every workout you’ve done counts.</>} />
       <div role="group" aria-label="Kind of achievement" style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)', marginTop: 'var(--space-4)' }}>
         {v.achGroups.map((g) => (
           <Chip key={g.key} tone="choice" size="md" surface="page" selected={g.on} onClick={g.pick}>

@@ -1,12 +1,11 @@
 // Starting a Chronicle entry: picking the session to write about.
 // Moved out of PlannerView as it was; it reads the `v` object built in Planner.tsx.
 import { Pressable } from '@moonshot/design-system/buttons';
+import { BackBar, PageHeader } from '@moonshot/design-system/page-header';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { Card } from '@moonshot/design-system/card';
 import { Chip } from '@moonshot/design-system/chip';
 import { SectionLabel, Text } from '@moonshot/design-system/typography';
-import { BackBar } from '@/frontend/components/BackBar';
-import { PageHeader } from '@/frontend/components/PageHeader';
 import { KindTag, kindOf } from '@/frontend/components/KindTag';
 
 export function NewEntryScreen({ v }: { v: PlannerVals }) {
@@ -14,9 +13,9 @@ export function NewEntryScreen({ v }: { v: PlannerVals }) {
     <div>
       <BackBar label={v.backLabel} onBack={v.goBack} />
       <PageHeader
+        level="inner"
         title="Which session are you writing about?"
         intro={<>Pick a session from the last 60 days. Ones you&apos;ve already written about aren&apos;t listed.</>}
-        style={{ marginTop: 'var(--space-6)' }}
       />
       <div style={{ marginTop: 'var(--space-7)', maxWidth: 'var(--layout-prose-max)' }}>
         {/* One card per group (this week, last week, earlier), its sessions as rows. Back leaves. */}

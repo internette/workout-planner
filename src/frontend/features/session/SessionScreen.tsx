@@ -1,6 +1,7 @@
 // A session on the calendar: its exercises or ride, the timer, and finishing it.
 // Moved out of PlannerView as it was; it reads the `v` object built in Planner.tsx.
 import { FormActions } from '@moonshot/design-system/form-actions';
+import { BackBar, PageHeader } from '@moonshot/design-system/page-header';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { t } from '@/frontend/features/planner/viewHelpers';
 import { Card } from '@moonshot/design-system/card';
@@ -12,9 +13,7 @@ import { Calendar, ChevronDown, ChevronRight, Clock, Close, Pencil, Repeat } fro
 import { Popover } from '@moonshot/design-system/popover';
 import { Dialog } from '@moonshot/design-system/dialog';
 import { TextField } from '@moonshot/design-system/text-field';
-import { BackBar } from '@/frontend/components/BackBar';
 import { NeedsLine } from '@/frontend/components/NeedsLine';
-import { PageTitle } from '@/frontend/components/PageTitle';
 import { FinishDialog } from '@/frontend/features/session/FinishDialog';
 import { SwapSheet } from '@/frontend/features/session/SwapSheet';
 import { LeaveWorkoutDialog } from '@/frontend/features/session/LeaveWorkoutDialog';
@@ -152,7 +151,7 @@ export function SessionScreen({ v }: { v: PlannerVals }) {
           Edit
         </Button>
       </BackBar>
-      <PageTitle icon={v.dayIcoSvg} eyebrow={v.eTypeLabel} title={v.eName} />
+      <PageHeader level="inner" icon={v.dayIcoSvg} eyebrow={v.eTypeLabel} title={v.eName} />
       {/* The day on its own line, so it reads as when and not as one more tag. Before the workout starts, it moves it. */}
       {v.moveDay ? (
         <Pressable

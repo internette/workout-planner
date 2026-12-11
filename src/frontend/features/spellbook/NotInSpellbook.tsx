@@ -1,24 +1,24 @@
 // A Spellbook address for a workout or exercise that isn’t there (deleted, or someone else’s).
 // Moved out of PlannerView as it was; it reads the `v` object built in Planner.tsx.
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
-import { Text } from '@moonshot/design-system/typography';
+import { BackBar, PageHeader } from '@moonshot/design-system/page-header';
 import { Button } from '@moonshot/design-system/buttons';
-import { BackLink } from '@/frontend/components/BackLink';
 
 export function NotInSpellbook({ v }: { v: PlannerVals }) {
   return (
     <div>
-      <BackLink label="Spellbook" onClick={v.goArsenal} />
-      <Text variant="title" as="h1" style={{ margin: 'var(--space-4) 0 0' }}>
-        Not in your Spellbook
-      </Text>
-      <Text variant="body" tone="muted" as="p" style={{ margin: 'var(--space-2) 0 0' }}>
-        {v.isProgram || v.isProgramEdit
-          ? 'This program has been deleted, or the link is to someone else’s Spellbook.'
-          : v.isTemplate
-          ? 'This workout has been deleted, or the link is to someone else’s Spellbook.'
-          : 'This exercise has been deleted, or the link is to someone else’s Spellbook.'}
-      </Text>
+      <BackBar label="Spellbook" onBack={v.goArsenal} />
+      <PageHeader
+        level="inner"
+        title="Not in your Spellbook"
+        intro={
+          v.isProgram || v.isProgramEdit
+            ? 'This program has been deleted, or the link is to someone else’s Spellbook.'
+            : v.isTemplate
+            ? 'This workout has been deleted, or the link is to someone else’s Spellbook.'
+            : 'This exercise has been deleted, or the link is to someone else’s Spellbook.'
+        }
+      />
       <Button tone="primary" size="md" onClick={v.goArsenal} style={{ marginTop: 'var(--space-5)' }}>
         Go to your Spellbook
       </Button>

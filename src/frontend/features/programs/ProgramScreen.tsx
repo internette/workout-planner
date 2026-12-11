@@ -1,5 +1,6 @@
 // A program's page: its blocks as one bar, each block's week (or, week by week, each of its weeks) and workouts, and starting, sharing and editing it.
 import { WeekdayToggles } from '@moonshot/design-system/weekday-toggles';
+import { BackBar, PageHeader } from '@moonshot/design-system/page-header';
 import { Button, Pressable } from '@moonshot/design-system/buttons';
 import { Card } from '@moonshot/design-system/card';
 import { ListRow } from '@moonshot/design-system/list-row';
@@ -10,7 +11,6 @@ import { SegmentedControl } from '@moonshot/design-system/segmented-control';
 import { TextField, Label } from '@moonshot/design-system/text-field';
 import { Text } from '@moonshot/design-system/typography';
 import { Calendar, ChevronDown, Copy, Pencil, Repeat } from '@moonshot/design-system/icons';
-import { BackBar } from '@/frontend/components/BackBar';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { ProgressBar } from '@moonshot/design-system/progress-bar';
 import { WeekStrip } from '@moonshot/design-system/week-strip';
@@ -157,14 +157,7 @@ export function ProgramScreen({ v }: { v: PlannerVals }) {
           {p.editLabel}
         </Button>
       </BackBar>
-      <div style={{ marginTop: 'var(--space-5)' }}>
-        <Text variant="micro" as="div" tone="slate">
-          {p.eyebrow}
-        </Text>
-        <Text variant="title" as="h1" style={{ margin: 'var(--space-1) 0 0' }}>
-          {p.name}
-        </Text>
-      </div>
+      <PageHeader level="inner" eyebrow={p.eyebrow} title={p.name} />
       <ChipGroup style={{ marginTop: 'var(--space-4)' }}>
         <Chip icon={<Calendar color="var(--color-muted)" size={15} />}>{p.chips[0]}</Chip>
         <Chip icon={<Repeat color="var(--color-muted)" size={15} />}>{p.chips[1]}</Chip>

@@ -1,13 +1,13 @@
 // The Chronicle: every entry, filtered by when.
 // Moved out of PlannerView as it was; it reads the `v` object built in Planner.tsx.
 import { ChoiceChips } from '@moonshot/design-system/chip';
+import { PageHeader } from '@moonshot/design-system/page-header';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { SectionLabel, Text } from '@moonshot/design-system/typography';
 import { TextField } from '@moonshot/design-system/text-field';
 import { Button } from '@moonshot/design-system/buttons';
 import { Calendar, Quill } from '@moonshot/design-system/icons';
 import { EmptyState } from '@moonshot/design-system/empty-state';
-import { PageHeader } from '@/frontend/components/PageHeader';
 import { ChronicleRow } from '@/frontend/features/chronicle/ChronicleRow';
 import { plural } from '@/frontend/shared/helpers';
 

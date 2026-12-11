@@ -3,8 +3,8 @@
 import { WeekQuestsCard } from '@/frontend/features/progress/WeekQuestsCard';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { IconTileButton } from '@moonshot/design-system/icon-tile';
+import { PageHeader } from '@moonshot/design-system/page-header';
 import { Gear } from '@moonshot/design-system/icons';
-import { PageHeader } from '@/frontend/components/PageHeader';
 import { MoodSplitCard } from '@/frontend/features/profile/MoodSplitCard';
 import { ProfileHeaderCard } from '@/frontend/features/profile/ProfileHeaderCard';
 import { ProgramCard } from '@/frontend/features/profile/ProgramCard';

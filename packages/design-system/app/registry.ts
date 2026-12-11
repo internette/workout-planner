@@ -282,6 +282,16 @@ export const sections: Section[] = [
     ],
   },
   {
+    slug: 'page-header',
+    title: 'Page header',
+    category: 'components',
+    description: 'The top of every page: Back on an inner page, then the title, with an optional small line, icon and intro.',
+    anchors: [
+      { id: 'section-pages', title: 'Section pages' },
+      { id: 'inner-pages', title: 'Inner pages' },
+    ],
+  },
+  {
     slug: 'list-row',
     title: 'List row',
     category: 'components',

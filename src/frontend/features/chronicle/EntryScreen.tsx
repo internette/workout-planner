@@ -2,8 +2,8 @@
 // Moved out of PlannerView as it was; it reads the `v` object built in Planner.tsx.
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { Button } from '@moonshot/design-system/buttons';
+import { BackBar } from '@moonshot/design-system/page-header';
 import { Pencil } from '@moonshot/design-system/icons';
-import { BackBar } from '@/frontend/components/BackBar';
 import { DiaryEntryForm } from '@/frontend/features/chronicle/DiaryEntryForm';
 import { EntryReadView } from '@/frontend/features/chronicle/EntryReadView';
 

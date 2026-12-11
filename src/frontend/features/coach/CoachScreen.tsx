@@ -6,12 +6,12 @@
 // Take a lighter week makes a week easier any time (see LighterWeekSheet).
 import { useEffect, useState } from 'react';
 import { Button } from '@moonshot/design-system/buttons';
+import { BackBar, PageHeader } from '@moonshot/design-system/page-header';
 import { Callout } from '@moonshot/design-system/callout';
 import { Card } from '@moonshot/design-system/card';
 import { Dialog } from '@moonshot/design-system/dialog';
 import { ChevronRight } from '@moonshot/design-system/icons';
 import { SectionLabel, Text } from '@moonshot/design-system/typography';
-import { BackBar } from '@/frontend/components/BackBar';
 import { CoachCard, readApplied, readHidden } from '@/frontend/features/progress/CoachCard';
 import { isoOf } from '@/frontend/shared/helpers';
 import * as db from '@/frontend/data/plannerData';
@@ -537,12 +537,7 @@ export function CoachScreen({ v }: { v: PlannerVals }) {
   return (
     <div>
       <BackBar label={v.backLabel} onBack={v.goBack} />
-      <Text variant="title" as="h1" style={{ margin: 'var(--space-5) 0 0' }}>
-        Coach
-      </Text>
-      <Text variant="body" as="p" tone="muted" style={{ margin: 'var(--space-1) 0 0' }}>
-        Your weekly check-in, and the last four weeks it reads.
-      </Text>
+      <PageHeader level="inner" title="Coach" intro="Your weekly check-in, and the last four weeks it reads." />
       <CoachCard v={v} full style={{ marginTop: 'var(--space-5)' }} />
       {c ? (
         <>
