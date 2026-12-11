@@ -155,6 +155,17 @@ export function CalendarScreen({ v }: { v: PlannerVals }) {
           ) : null}
         </>
       ) : null}
+      {/* Today only: the streak, or "Your week in review" on Saturday and Sunday. Opens Progress. */}
+      {v.showDay && !v.awayFromToday && !v.firstRun && v.calendarWeekRow ? (
+        <ListRow
+          eyebrow={v.calendarWeekRow.eyebrow}
+          title={v.calendarWeekRow.title}
+          meta={v.calendarWeekRow.meta}
+          icon={<Gem size={18} />}
+          onClick={v.goSummary}
+          style={{ marginTop: 'var(--space-4)' }}
+        />
+      ) : null}
       {/* One card above the workouts: the boss while a fight is on (today only), else the day's quest. */}
       {v.bossOnDay ? <BossCard v={v} /> : v.showQuest ? <QuestCard v={v} /> : null}
       {/* Today's charm, for anyone holding one (Moonwalk). */}
