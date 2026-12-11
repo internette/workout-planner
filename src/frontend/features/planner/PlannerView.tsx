@@ -28,6 +28,7 @@ import { ProgramScreen } from '@/frontend/features/programs/ProgramScreen';
 import { ProgramEditScreen } from '@/frontend/features/programs/ProgramEditScreen';
 import { ProgramScanScreen } from '@/frontend/features/programs/ProgramScanScreen';
 import { ProgramRunsScreen } from '@/frontend/features/programs/ProgramRunsScreen';
+import { ProgramBuild } from '@/frontend/features/programs/ProgramBuild';
 import { AchievementsScreen } from '@/frontend/features/achievements/AchievementsScreen';
 import { CoachScreen } from '@/frontend/features/coach/CoachScreen';
 import { StarbookScreen } from '@/frontend/features/moonwalk/StarbookScreen';
@@ -99,6 +100,7 @@ export function PlannerView({ v }: { v: PlannerVals }) {
             {v.needsType ? <TypePickerScreen v={v} /> : null}
             {v.isEdit ? <EditorScreen v={v} /> : null}
             {v.isDiary ? <EntryScreen v={v} /> : null}
+            <ProgramBuild v={v} />
           </main>
         </div>
         <TabBar v={v} />
