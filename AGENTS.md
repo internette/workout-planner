@@ -11,6 +11,11 @@ Moonshot is a workout planner with a magical-girl theme, built as a Next.js 14 P
 - **Deploys:** Vercel deploys `main` straight to production. There's no CI, so anything merged goes live.
 - **No test suite.** Check a change with `npm ci`, `npm run typecheck`, `npm run lint` and `npm run build`. The app needs Auth0 and Supabase keys to run, so a cloud session can't open it; say when a change was checked by build only.
 
+## Feature specs
+
+- `docs/specs/` has one spec per area of the app, saying how it works today (index in `docs/specs/README.md`). Read the area's spec before changing it, and update it in the same PR when the change alters what it says.
+- `docs/specs/removed.md` lists what was taken out or turned down. Don't bring those back.
+
 ## Database changes
 
 - Migrations go in `supabase/migrations`, named `YYYYMMDDHHMMSS_short_name.sql`, with a timestamp later than the newest file there.
