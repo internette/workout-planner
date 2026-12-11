@@ -403,7 +403,7 @@ function Wizard({ b }: { b: B }) {
     ),
     3: (
       <>
-        {heading('What do you have to hand?')}
+        {heading('What do you have on hand?')}
         {lead('The coach only picks exercises you can do with these.')}
         <ChipGroup label="Quick picks" style={{ marginTop: 'var(--space-5)' }}>
           <Chip tone="choice" size="md" surface="page" selected={!a.equipment.length} aria-pressed={!a.equipment.length} onClick={() => set({ equipment: [], heaviestLb: null })}>

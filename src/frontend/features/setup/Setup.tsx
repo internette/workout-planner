@@ -167,7 +167,7 @@ export function Setup({ s }: { s: S | null }) {
     return question(
       <>
         <Eyebrow>Your tools</Eyebrow>
-        {heading('What do you have to hand?')}
+        {heading('What do you have on hand?')}
         <Lead>So the program Moonshot suggests is one you can actually do.</Lead>
         <ChipGroup label="What you have" style={{ marginTop: 'var(--space-5)' }}>
           {s.kit.map((k) => (

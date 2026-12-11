@@ -26,7 +26,7 @@ Everything around reaching the app: the landing page and sign-in, staying signed
 ### First time
 
 6. A new account gets a **welcome** once (per browser): **Customize your experience**, the **tour**, or neither.
-7. **Customize your experience** is five questions, one step at a time, each with **Use defaults**: who they are and their color (**Who answers the call?**), **What will you train?**, **What do you have to hand?**, **When does training fit?**, and **Here's where to begin** (a built-in program picked from the answers, **Start this arc**, or **Start with one workout**, with **Build with the coach** when no built-in fits and the coach is on; see the Coach spec). Then a send-off showing the first quest. Gold and Peach colors are only offered once their boss is beaten. The answers are saved as the profile; leaving with the defaults puts the color back.
+7. **Customize your experience** is five questions, one step at a time, each with **Use defaults**: who they are and their color (**Who answers the call?**), **What will you train?**, **What do you have on hand?**, **When does training fit?**, and **Here's where to begin** (a built-in program picked from the answers, **Start this arc**, or **Start with one workout**, with **Build with the coach** when no built-in fits and the coach is on; see the Coach spec). Then a send-off showing the first quest. Gold and Peach colors are only offered once their boss is beaten. The answers are saved as the profile; leaving with the defaults puts the color back.
 8. **The tour:** seven stops lit up on the calendar and the nav, each explained in a bubble, then a send-off. Tapping what's lit up uses it and ends the tour. Escape leaves it. A stop whose thing isn't on screen is skipped.
 9. A brand-new calendar shows **Plan your first workout** and **Start a program** (see the Calendar spec).
 
@@ -48,7 +48,7 @@ Everything around reaching the app: the landing page and sign-in, staying signed
 | Where | Words |
 |-------|-------|
 | Landing | "Begin your ritual", "First time here?", "Already sworn in?", "Welcome back" |
-| Setup | "Customize your experience", "Use defaults", "Who answers the call?", "What will you train?", "What do you have to hand?", "When does training fit?", "Here's where to begin", "Start this arc", "Start with one workout", "Build with the coach" |
+| Setup | "Customize your experience", "Use defaults", "Who answers the call?", "What will you train?", "What do you have on hand?", "When does training fit?", "Here's where to begin", "Start this arc", "Start with one workout", "Build with the coach" |
 | Install | "Install Moonshot", "Not now", "Add Moonshot back?", "Add it back" |
 | Offline | "Offline · 4 waiting", "Saved", "This needs a connection" |
 
