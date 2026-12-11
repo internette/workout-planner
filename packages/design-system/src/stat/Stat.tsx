@@ -1,11 +1,12 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { Text, type TextTone } from '../typography';
+import styles from './stat.module.css';
 
-// The value's text style for each size, the gap between the label and it, and the gap above a note.
+// The value's text style for each size. The gaps are in stat.module.css.
 const sizes = {
-  md: { variant: 'subheading', gap: 'var(--space-1)', noteGap: 'var(--space-1)' },
-  lg: { variant: 'heading', gap: 'var(--space-1)', noteGap: 'var(--space-1)' },
-  xl: { variant: 'title', gap: 'var(--space-2)', noteGap: 'var(--space-1)' },
+  md: { variant: 'subheading' },
+  lg: { variant: 'heading' },
+  xl: { variant: 'title' },
 } as const;
 
 export interface StatProps {
@@ -28,14 +29,14 @@ export interface StatProps {
 
 /** A labelled figure: a micro label, the value under it, and optionally a unit and a note. */
 export function Stat({ label, value, unit, note, size = 'md', labelTone = 'muted', style, className }: StatProps) {
-  const { variant, gap, noteGap } = sizes[size];
+  const { variant } = sizes[size];
   return (
-    <div style={style} className={className}>
+    <div style={style} className={[styles[size], className].filter(Boolean).join(' ') || undefined}>
       <Text variant="micro" as="div" tone={labelTone}>
         {label}
       </Text>
       {unit !== undefined ? (
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: 'var(--space-1)', marginTop: gap }}>
+        <div className={`${styles.value} ${styles.withUnit}`}>
           <Text variant={variant} tone="ink">
             {value}
           </Text>
@@ -44,12 +45,12 @@ export function Stat({ label, value, unit, note, size = 'md', labelTone = 'muted
           </Text>
         </div>
       ) : (
-        <Text variant={variant} as="div" tone="ink" style={{ marginTop: gap }}>
+        <Text variant={variant} as="div" tone="ink" className={styles.value}>
           {value}
         </Text>
       )}
       {note ? (
-        <Text variant="body" as="div" tone="muted" style={{ marginTop: noteGap }}>
+        <Text variant="body" as="div" tone="muted" className={styles.note}>
           {note}
         </Text>
       ) : null}

@@ -1,0 +1,6 @@
+/* The small capitals over a section, with a note beside it and a note or figure at the right. */
+.row { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); }
+/* Over a list of rows: a little inset, with room below before the first row. */
+.list { padding: 0 var(--space-1); margin-bottom: var(--space-2); }
+.label { margin: 0; }
+.end { margin-left: auto; }

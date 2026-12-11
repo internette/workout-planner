@@ -1,0 +1,15 @@
+/* Nothing here yet: open on the page, or on the soft gem gradient panel among other sections. */
+.open { position: relative; padding: 0 var(--space-5) calc(2 * var(--space-7)); text-align: center; }
+.panel { position: relative; padding: var(--space-7) var(--space-6); border-radius: var(--radius-xl); background: var(--gradient-gem-tint); text-align: center; overflow: hidden; }
+
+/* The medallion: white (surface) or the gem gradient. lg is for a whole screen, md for a section. */
+.medallion { position: relative; margin: 0 auto; border-radius: var(--radius-full); background: var(--color-surface); box-shadow: var(--elevation-raised); display: flex; align-items: center; justify-content: center; }
+.gem { background: var(--gradient-gem-tint); }
+.lg .medallion { width: 78px; height: 78px; }
+.md .medallion { width: 66px; height: 66px; }
+
+.title { margin: var(--space-5) 0 0; }
+.description { margin: var(--space-3) auto 0; max-width: 340px; text-wrap: pretty; }
+/* A whole screen's description is a little larger than body text. */
+.lead { font-size: var(--text-lg); font-weight: var(--font-weight-medium); color: var(--color-muted); }
+.actions { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); margin-top: var(--space-6); }

@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { Text, type TextProps } from './Text';
+import styles from './section-label.module.css';
 
 export interface SectionLabelProps {
   /** Written in capitals, e.g. "PERSONAL BESTS". */
@@ -19,8 +20,8 @@ export interface SectionLabelProps {
   style?: CSSProperties;
 }
 
-const muted = (children: ReactNode, style?: CSSProperties) => (
-  <Text variant="small" tone="muted" weight="medium" style={style}>
+const muted = (children: ReactNode, className?: string) => (
+  <Text variant="small" tone="muted" weight="medium" className={className}>
     {children}
   </Text>
 );
@@ -30,23 +31,14 @@ const muted = (children: ReactNode, style?: CSSProperties) => (
 export function SectionLabel({ label, note, aside, value, as = 'h2', tone = 'slate', list, style }: SectionLabelProps) {
   const has = (x: ReactNode) => x != null && x !== false;
   return (
-    <div
-      style={{
-        display: 'flex',
-        flexWrap: 'wrap',
-        alignItems: 'baseline',
-        gap: 'var(--space-2)',
-        ...(list ? { padding: '0 var(--space-1)', marginBottom: 'var(--space-2)' } : null),
-        ...style,
-      }}
-    >
-      <Text variant="micro" tone={tone} as={as} style={{ margin: 0 }}>
+    <div className={list ? `${styles.row} ${styles.list}` : styles.row} style={style}>
+      <Text variant="micro" tone={tone} as={as} className={styles.label}>
         {label}
       </Text>
       {has(note) ? muted(note) : null}
-      {has(aside) ? muted(aside, { marginLeft: 'auto' }) : null}
+      {has(aside) ? muted(aside, styles.end) : null}
       {has(value) ? (
-        <Text variant="subheading" tone="ink" style={{ marginLeft: 'auto' }}>
+        <Text variant="subheading" tone="ink" className={styles.end}>
           {value}
         </Text>
       ) : null}
