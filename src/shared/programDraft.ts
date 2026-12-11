@@ -48,6 +48,8 @@ export interface ProgramAnswers {
   easyOn: string[];
   /** Anything else for the coach. */
   note: string;
+  /** From my training: what the app counted in every workout done, as lines for the coach; '' when starting fresh. */
+  fromTraining: string;
 }
 
 export interface DraftExercise {
@@ -126,7 +128,7 @@ export function changeAsk(picked: string[], own: string): string {
   return [...asks, words].filter(Boolean).join(' ').slice(0, DRAFT_LIMITS.note);
 }
 
-export const DRAFT_LIMITS = { name: 60, summary: 400, notes: 300, workouts: 24, exercises: 14, blocks: 4, note: 300, own: 3, ownWords: 40 };
+export const DRAFT_LIMITS = { name: 60, summary: 400, notes: 300, workouts: 24, exercises: 14, blocks: 4, note: 300, own: 3, ownWords: 40, fromTraining: 2000 };
 
 const isInt = (n: unknown, min: number, max: number): n is number => Number.isInteger(n) && (n as number) >= min && (n as number) <= max;
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
@@ -167,6 +169,7 @@ export function cleanAnswers(raw: unknown): ProgramAnswers {
     stretching: STRETCHING.includes(a.stretching) ? a.stretching : 'after',
     easyOn: [...listed, ...custom.slice(0, DRAFT_LIMITS.own)],
     note: text(a.note, DRAFT_LIMITS.note),
+    fromTraining: text(a.fromTraining, DRAFT_LIMITS.fromTraining),
   };
 }
 

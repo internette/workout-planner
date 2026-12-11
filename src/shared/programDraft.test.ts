@@ -25,6 +25,7 @@ const answers = (x: Partial<ProgramAnswers> = {}): ProgramAnswers => ({
   stretching: 'after',
   easyOn: [],
   note: '',
+  fromTraining: '',
   ...x,
 });
 
