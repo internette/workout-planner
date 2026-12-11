@@ -1,4 +1,4 @@
-import { checkProgram, cleanAnswers, describeAnswers, type CatalogExercise, type ProgramAnswers } from './programDraft';
+import { CHANGE_PICKS, changeAsk, checkProgram, cleanAnswers, describeAnswers, type CatalogExercise, type ProgramAnswers } from './programDraft';
 
 // docs/specs/coach.md, "The program wizard": rules 22 to 26 (what the answers can be) and rule 28 (what the app holds
 // the coach's program to before anyone sees it).
@@ -208,5 +208,25 @@ describe('describeAnswers', () => {
 
   it('names the cross training, its days and whether it goes on the calendar', () => {
     expect(describeAnswers(answers())).toContain('Climbing on Tuesday, Thursday, hard (not on the calendar)');
+  });
+});
+
+describe('changeAsk: Change something (rule 33)', () => {
+  it('offers the four quick picks from the spec', () => {
+    expect(CHANGE_PICKS.map((c) => c.label)).toEqual(['Shorter workouts', 'One day fewer', 'Easier to start', 'More splits work']);
+  });
+  it('is empty with nothing picked or written, so Ask the coach stays off', () => {
+    expect(changeAsk([], '   ')).toBe('');
+  });
+  it('sends the picked quick picks, then the person’s own words', () => {
+    const ask = changeAsk(['One day fewer', 'Shorter workouts'], ' Keep Leg Extension ');
+    expect(ask.indexOf('shorter')).toBeLessThan(ask.indexOf('one day fewer'));
+    expect(ask.endsWith('Keep Leg Extension')).toBe(true);
+  });
+  it('sends own words alone', () => {
+    expect(changeAsk([], 'No Mondays')).toBe('No Mondays');
+  });
+  it('stays within the note limit the server keeps', () => {
+    expect(changeAsk(CHANGE_PICKS.map((c) => c.label), 'x'.repeat(500)).length).toBeLessThanOrEqual(300);
   });
 });

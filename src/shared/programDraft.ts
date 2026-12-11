@@ -111,6 +111,21 @@ export interface CatalogExercise {
   equipment?: string[] | null;
 }
 
+/** Change something's quick picks (rule 33): what the button says, and what the coach is asked. */
+export const CHANGE_PICKS: { label: string; ask: string }[] = [
+  { label: 'Shorter workouts', ask: 'Make each workout shorter, about 15 minutes less, keeping the main lifts.' },
+  { label: 'One day fewer', ask: 'Train one day fewer each week, keeping the other days as they are.' },
+  { label: 'Easier to start', ask: 'Make the first weeks easier: fewer sets and lighter weights to start.' },
+  { label: 'More splits work', ask: 'Add more splits and hip mobility work.' },
+];
+
+/** What Change something sends the coach: the picked quick picks, then the person's own words; empty if neither. */
+export function changeAsk(picked: string[], own: string): string {
+  const asks = CHANGE_PICKS.filter((c) => picked.includes(c.label)).map((c) => c.ask);
+  const words = own.trim();
+  return [...asks, words].filter(Boolean).join(' ').slice(0, DRAFT_LIMITS.note);
+}
+
 export const DRAFT_LIMITS = { name: 60, summary: 400, notes: 300, workouts: 24, exercises: 14, blocks: 4, note: 300, own: 3, ownWords: 40 };
 
 const isInt = (n: unknown, min: number, max: number): n is number => Number.isInteger(n) && (n as number) >= min && (n as number) <= max;
