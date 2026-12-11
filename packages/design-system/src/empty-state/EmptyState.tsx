@@ -3,9 +3,9 @@ import { Text } from '../typography';
 
 const sizes = {
   // A whole screen with nothing on it yet: the first visit, a rest day.
-  lg: { medallion: 78, title: 'title', gap: 22, maxWidth: 340 },
+  lg: { medallion: 78, title: 'title', gap: 'var(--space-5)', maxWidth: 340 },
   // A section with nothing in it, inside a screen that has other things: an empty week.
-  md: { medallion: 66, title: 'heading', gap: 20, maxWidth: 340 },
+  md: { medallion: 66, title: 'heading', gap: 'var(--space-5)', maxWidth: 340 },
 } as const;
 
 export interface EmptyStateProps {
@@ -66,7 +66,7 @@ export function EmptyState({
       >
         {icon}
       </div>
-      <Text variant={s.title} as={titleAs} style={{ margin: s.gap + 'px 0 0' }}>
+      <Text variant={s.title} as={titleAs} style={{ margin: s.gap + ' 0 0' }}>
         {title}
       </Text>
       {description ? (

@@ -10,6 +10,6 @@
   animation: leadPop 0.9s ease-out;
 }
 @keyframes leadPop {
-  0% { transform: scale(1.35); opacity: 0.3; }
+  0% { transform: scale(1.35); opacity: var(--alpha-3); }
   30% { transform: scale(1); opacity: 1; }
 }

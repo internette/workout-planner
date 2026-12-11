@@ -43,7 +43,7 @@ export function IconPicker({ open, onToggle, onClose, current, label, iconsLabel
               <Text variant="micro" as="div" tone="slate" style={{ padding: 'var(--space-3) var(--space-1) var(--space-2)' }}>
                 Color
               </Text>
-              <IconChoiceGroup label="Icon color" kind="swatch" {...colors} />
+              <IconChoiceGroup label="Icon color" variant="swatch" {...colors} />
             </>
           ) : null}
         </>

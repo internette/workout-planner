@@ -220,7 +220,7 @@
     transform: rotate(-8deg) scale(1.05);
   }
   100% {
-    opacity: 0.35;
+    opacity: var(--alpha-4);
     transform: rotate(12deg) scale(0.8);
   }
 }

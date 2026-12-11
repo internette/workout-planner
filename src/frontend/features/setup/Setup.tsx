@@ -129,7 +129,7 @@ export function Setup({ s }: { s: S | null }) {
         <Label id="setup-color">Your color</Label>
         <IconChoiceGroup
           labelledBy="setup-color"
-          kind="swatch"
+          variant="swatch"
           shape="round"
           style={{ gap: 'var(--space-2)' }}
           options={ACCENTS.filter((a) => accentOpen(a.name, s.bossWonKs)).map((a) => ({ value: a.name, label: a.label, color: a.swatch, checkColor: paletteFor('light', a.name).surface }))}
