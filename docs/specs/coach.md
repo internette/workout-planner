@@ -4,12 +4,11 @@ _Last checked against the code: 2026-12-11 (main after PR #353, with the program
 
 ## What it's for
 
-An AI coach (Claude) that reads the last four weeks of training and suggests a few concrete changes, which can be made with one tap and undone. It also writes whole programs from a few questions (the program wizard), reads photos of gym equipment, and backs its advice with a Coach page of numbers counted in the app.
+An AI coach (Claude) that reads the last four weeks of training and suggests a few concrete changes, which can be made with one tap and undone. It also writes whole programs from a few questions (the program wizard), reads photos of gym equipment, and backs its advice with numbers counted in the app, on Progress.
 
 ## Where you find it
 
-- **Weekly check-in** card on Progress.
-- **See the breakdown** on that card opens the **Coach** page.
+- **Weekly check-in** card on Progress, with the numbers behind it (Muscles, Lifts, Effort, Past check-ins) further down the same page. There's no separate Coach page any more; its old address opens Progress.
 - **From a photo** in Add exercise, and **Scan another machine** in the Swap sheet (see the Workout editor and Live workout specs).
 - **New program** (in **Add a program** on Your programs, and on **Spellbook → Programs**) first asks **How do you want to build it?**: **Build with the coach** opens the program wizard; **Build it yourself** makes an empty program to fill in, as before; it never asks the coach and uses no coach requests. With the coach off, New program goes straight to building it yourself.
 - **Build with the coach** also shows in Customize your experience's **Here's where to begin** when no built-in program fits.
@@ -21,7 +20,7 @@ An AI coach (Claude) that reads the last four weeks of training and suggests a f
 1. The card shows this week's saved check-in. Opening it doesn't ask Claude again; **Refresh** asks for a new one (**Get a new check-in?** asks first).
 2. The coach reads the last four weeks (what was planned, what was done, each set as logged, how it felt in the Chronicle, lighter weeks taken) and the week ahead, plus sets per muscle.
 3. It answers with at most four suggestions, each one or two plain sentences about one workout or exercise. Kinds: **go heavier**, **go lighter**, **more reps**, **longer hold**, **move a day**, **swap** an exercise, **add** an exercise for a low muscle, **lighter week**, or **keep** as is. Anything naming a workout or exercise that isn't really there is dropped.
-4. The card is compact: the first suggestion, then "See the breakdown and N more".
+4. The card is compact: the first suggestion, then "N more suggestions", which opens the rest in place ("Show less" folds them).
 5. **Make this change** opens a confirm sheet showing before and after and how many sessions it touches; saving makes the change, with **Undo**. **Keep** has no button. A **swap** opens the next session with that exercise in Edit, with Add exercise open and the coach's pick searched for. An **add** puts the exercise into every upcoming session of that workout.
 6. A weight change goes to upcoming sessions of the plan; done sessions and earlier ones keep theirs.
 7. **Not now** sets a suggestion aside for that week; "N set aside · Show" brings them back.
@@ -32,11 +31,11 @@ An AI coach (Claude) that reads the last four weeks of training and suggests a f
 9. Each account gets **5 coach requests a day** (UTC), shared by check-ins and equipment photos. The card says "1 coach request left today" or "No coach requests left today" only when it's about to matter.
 10. A photo counts only once the equipment is recognised. A photo it can't read costs nothing.
 11. The Claude key stays on the server and never reaches the phone. Photos go to Claude and nowhere else; they aren't saved.
-12. The coach can be switched off entirely, limited to certain accounts, or its daily limit changed, from the server settings. When off, its card, the Coach page link and From a photo are hidden.
+12. The coach can be switched off entirely, limited to certain accounts, or its daily limit changed, from the server settings. When off, its card, Past check-ins and From a photo are hidden; Muscles, Lifts and Effort still show on Progress, since they never ask the coach.
 
-### The Coach page
+### The numbers on Progress
 
-13. One scrolling page: this week's whole check-in, then **Muscles**, **Lifts**, **Effort** and **Past check-ins** (the latest of each earlier week, up to eight).
+13. Progress shows, under the check-in: **Lifts**, **Muscles** and **Effort**, and at the bottom **Past check-ins** (the latest of each earlier week, up to eight). See the Progress spec for the order.
 14. The numbers are counted in the app from what's already loaded, so they're always current and never use a coach request.
 15. **Muscles:** sets per muscle over the last four weeks (a full bar is 12 sets a week). Every muscle under the line is marked. Tapping one shows what worked it; a low one offers exercises to add to the next workout that fits (not a climbing day for back, biceps or grip; not a warm-up or stretch), with Undo.
 16. **Lifts:** each weighted exercise done in at least two sessions, from its first weight to its latest; the ones that moved first.
@@ -95,9 +94,9 @@ An AI coach (Claude) that reads the last four weeks of training and suggests a f
 
 | Where | Words |
 |-------|-------|
-| Card | "Weekly check-in", "Make this change", "Not now", "Undo", "Refresh", "See the breakdown", "Get a new check-in?" |
+| Card | "Weekly check-in", "Make this change", "Not now", "Undo", "Refresh", "N more suggestions", "Show less", "Get a new check-in?" |
 | Limits | "1 coach request left today", "No coach requests left today" |
-| Coach page | "Coach", "Muscles", "Lifts", "Effort", "Past check-ins", "Take a lighter week" |
+| On Progress | "Muscles", "Lifts", "Effort", "Past check-ins", "Take a lighter week" |
 | Lighter week sheet | "Which week", "How light" |
 | Program wizard | "New program", "How do you want to build it?", "Build with the coach", "Build it yourself", "What's it for?", "How long have you trained?", "When does training fit?", "What do you have on hand?", "Just me (bodyweight only)", "Heaviest dumbbell", "Do you train anything else?", "Put it on the calendar with the program", "Warm-ups and stretching", "Go easy on", "Ready to write it?", "Write my program", "How should the coach start?", "From my training", "Start fresh", "What your training shows", "Ready to recommend one?", "Recommend my program", "Uses 1 coach request · N left today" |
 | Look-over | "Draft · not saved yet", "New to you", "Start program", "Save for later", "Change something", "Ask the coach", "Let it fade", "From your training" |
@@ -110,6 +109,7 @@ An AI coach (Claude) that reads the last four weeks of training and suggests a f
 - **2026-12-10, PRs #307–#308:** the coach suggests adds for low muscles (option B); Coach page as one scrolling page (option A).
 - **2026-12-10, PRs #314, #316:** lighter weeks, option B: Take a lighter week on the Coach page plus the coach suggesting one. No migration.
 - **2026-12-11, PRs #331–#334:** equipment photos read by the coach.
+- **2026-12-11, Progress review step 3:** the Coach page folded into Progress (option B of the Progress mockup), so the answers to "how am I doing" sit in one place. Its address now opens Progress.
 - **2026-12-11:** the program wizard, step by step (Antoinette's call), option B: a look-over draft with Change something, over opening straight in Edit (A) or writing one block at a time (C). No migration: the draft is a coach check-in row whose result has kind "program".
 - **2026-12-11:** recommended from your training. Antoinette first picked building on one past program (option A of three), then changed it to looking at every workout done and recommending a program. Antoinette also asked that it still ask what equipment is available, and that the coach may swap free weights and machines either way. Counted in the app, so the numbers are free and the coach request is only for the writing. No migration.
 
@@ -130,5 +130,5 @@ An AI coach (Claude) that reads the last four weeks of training and suggests a f
 
 - Server: `src/backend/coach/` (`access.ts` limits and settings, `gather.ts`, `balance.ts`, `claude.ts` with `SUGGESTION_KINDS`, `scan.ts`); routes `/api/coach` (GET saved, `?past=1`, POST new), `/api/coach/scan`, and `/api/coach/program` (GET the waiting draft, POST write or change, PATCH saved or faded). Program wizard: `backend/coach/program.ts` (the request), `shared/programDraft.ts` (answers and draft shapes, and the checks in rule 28). From your training: `frontend/shared/trainingStory.ts` counts rule 37 from the loaded sessions; its lines ride to the server as the answers' `fromTraining`.
 - Settings: `ANTHROPIC_API_KEY`, `COACH_DAILY_LIMIT` (default 5), `COACH_USERS`, `COACH_MODEL` (default claude-opus-5-5); `vendors.config.ts` switch `coach`.
-- Screens: `features/progress/CoachCard.tsx`, `features/coach/` (CoachScreen, LighterWeekSheet, model.ts). Changes: `data/planner/coachChanges.ts`, `data/planner/lighterWeek.ts`; counting in `shared/muscleBalance.ts`.
+- Screens: `features/progress/CoachCard.tsx`, `features/coach/` (CoachSections, LighterWeekSheet, model.ts). Changes: `data/planner/coachChanges.ts`, `data/planner/lighterWeek.ts`; counting in `shared/muscleBalance.ts`.
 - Data: `coach_checkins` (lighter weeks and program drafts are rows whose result has a `kind`; a draft's result is `{ kind: "program", status, answers, draft }`), `coach_usage`, `coach_take` rpc. Not now and lighter weeks cached in localStorage.

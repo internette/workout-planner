@@ -1,7 +1,7 @@
 import { MUSCLES_BY_AREA, musclesOf } from './muscles';
 
 // Muscle balance: sets per muscle over the last four weeks of done strength work, and which muscles are low. The coach
-// (on the server) and the Coach page (in the app) both count with this, so they always agree.
+// (on the server) and Progress (in the app) both count with this, so they always agree.
 // A set counts for every muscle its exercise works. A logged set counts as itself; an exercise ticked without its sets
 // logged counts its planned sets; a skipped one counts nothing. Warm-ups and stretches don't count as sets: the muscles
 // they reach are noted as stretched. Climbing isn't logged as sets but trains the back, biceps and grip, so on a

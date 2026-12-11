@@ -39,7 +39,7 @@ export async function GET(request: Request) {
   return respond({ state: 'ok', left, checkIn: row ? { ...row.result, createdAt: row.created_at, weekStart: row.week_start } : null });
 }
 
-/** Earlier weeks' check-ins for the Coach page: the latest of each week before this one, newest first, up to eight. */
+/** Earlier weeks' check-ins for Progress: the latest of each week before this one, newest first, up to eight. */
 async function past(who: Who, today: string) {
   const { data, error } = await who.db
     .from('coach_checkins').select('result, created_at, week_start')

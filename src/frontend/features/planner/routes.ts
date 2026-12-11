@@ -9,7 +9,7 @@ export const TAB_PATHS = {
   profile: '/profile',
 } as const;
 
-// The Coach page is Progress's: the full weekly check-in and the numbers behind it.
+// The old Coach page address, kept so a saved link still opens Progress.
 export const COACH_PATH = TAB_PATHS.progress + '/coach';
 // Settings is a page of Profile's, with its own address under it.
 export const SETTINGS_PATH = TAB_PATHS.profile + '/settings';
@@ -113,8 +113,9 @@ export function screenForPath(path: string): string | null {
       return 'arsenal';
     case TAB_PATHS.progress:
       return 'summary';
+    // The Coach page folded into Progress; its old address opens Progress.
     case COACH_PATH:
-      return 'coach';
+      return 'summary';
     case TAB_PATHS.profile:
       return 'profile';
     case SETTINGS_PATH:

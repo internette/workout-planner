@@ -42,7 +42,7 @@ export function chromeVals(ctx: Ctx) {
     day: calActive,
     diaryList: inChronicle,
     arsenal: arsenalActive,
-    // The Coach page is Progress's: Progress stays lit while it's open.
+    // The old Coach page address opens Progress, so Progress stays lit for it.
     summary: st.screen === 'summary' || st.screen === 'coach',
     // Settings is Profile's page: Profile stays lit while it's open.
     profile: ['profile', 'settings', 'programRuns', 'programRun', 'achievements', 'starbook', 'charms'].includes(st.screen),

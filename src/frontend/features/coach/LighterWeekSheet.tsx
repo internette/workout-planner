@@ -1,7 +1,7 @@
 'use client';
 // The lighter week sheet: which week, how light, and every lift that changes, before and after. One tap saves it.
 // Opened from the coach's "Lighter week" suggestion (on that week, with the choices still there) and from Take a
-// lighter week on the Coach page. Lifts drop one set (never under 2) and, by default, go to about two-thirds the weight;
+// lighter week on Progress. Lifts drop one set (never under 2) and, by default, go to about two-thirds the weight;
 // everything else in the week stays as it is. The week after is untouched, so it's already back to the plan.
 import { useEffect, useState } from 'react';
 import { Button } from '@moonshot/design-system/buttons';

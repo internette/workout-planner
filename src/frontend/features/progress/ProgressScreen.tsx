@@ -11,6 +11,7 @@ import { WeekReviewCard } from '@/frontend/features/progress/WeekReviewCard';
 import { ListRow } from '@moonshot/design-system/list-row';
 import { PageHeader } from '@moonshot/design-system/page-header';
 import { CoachCard } from '@/frontend/features/progress/CoachCard';
+import { CoachNumbers, PastCheckIns } from '@/frontend/features/coach/CoachSections';
 import { PersonalBestsCard } from '@/frontend/features/progress/PersonalBestsCard';
 import { SessionsPerWeekCard } from '@/frontend/features/progress/SessionsPerWeekCard';
 
@@ -28,7 +29,9 @@ export function ProgressScreen({ v }: { v: PlannerVals }) {
         </div>
       ) : null}
       {/* The weekly coach check-in: hidden when the coach is off or not set up. */}
-      <CoachCard v={v} style={{ marginTop: 'var(--space-4)' }} onBreakdown={v.goCoach} />
+      <CoachCard v={v} style={{ marginTop: 'var(--space-4)' }} />
+      {/* The numbers behind the check-in, counted in the app: Lifts, Muscles, Effort (with Take a lighter week). */}
+      <CoachNumbers v={v} />
       <SessionsPerWeekCard v={v} />
       <AllTimeCard v={v} />
       {/* The game (quests, bosses, achievements) lives on Profile; one row goes there. */}
@@ -40,6 +43,7 @@ export function ProgressScreen({ v }: { v: PlannerVals }) {
         <CountCard label="Chronicle" count={v.loggedCount} unit={v.loggedUnit} onClick={v.openChronicle} />
         <CountCard label={v.monthLabel} count={v.monthDone} unit={v.monthDoneUnit} onClick={v.openMonth} />
       </div>
+      <PastCheckIns />
     </div>
   );
 }

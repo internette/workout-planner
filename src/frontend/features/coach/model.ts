@@ -6,7 +6,7 @@ import { MUSCLES_BY_AREA, areaOfMuscle } from '@/shared/muscles';
 import { CLIMBING_MUSCLES, LOW_PER_WEEK, countBalance, exercisesFor, isClimbing, perWeek, type BalanceSession } from '@/shared/muscleBalance';
 import { parseSets } from '@/frontend/data/planner/convert';
 
-// The Coach page (Progress → the check-in card → See the breakdown): the numbers the coach reads, counted here from
+// The coach's numbers on Progress, under the check-in card: the numbers the coach reads, counted here from
 // what's already loaded, so they're always up to date and never use a coach request. Sets per muscle over the last
 // four weeks (counted as the coach counts them, in shared/muscleBalance.ts), the main lifts from the start of those
 // weeks to now, and how hard each week felt.
@@ -28,12 +28,8 @@ const plural = (n: number, one: string) => n + ' ' + one + (n === 1 ? '' : 's');
 
 export function coachVals(ctx: Ctx) {
   const { logic, st, instList, isDoneEntry, ENTRIES, nowDate } = ctx;
-  const isCoach = st.screen === 'coach';
-  const base = {
-    isCoach,
-    goCoach: () => logic.nav({ screen: 'coach', monthOpen: false }),
-  };
-  if (!isCoach) return { ...base, coach: null };
+  // Counted only while Progress is open, where the numbers show.
+  if (st.screen !== 'summary') return { coach: null };
 
   const today = isoOf(nowDate);
   const from = isoPlus(today, -28);
@@ -163,7 +159,6 @@ export function coachVals(ctx: Ctx) {
   });
 
   return {
-    ...base,
     coach: {
       hasSets: b.strengthSessions > 0,
       climbs: b.climbs,

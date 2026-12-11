@@ -8,12 +8,12 @@ How training is going: the streak and its weekly shield, this week, the last eig
 
 ## Where you find it
 
-- **Progress** in the tab bar or sidebar. The cards open what they sum up (the next session, the week and month on the calendar, the Chronicle).
+- **Progress** in the tab bar or sidebar. The Coach page's old address opens it too. The cards open what they sum up (the next session, the week and month on the calendar, the Chronicle).
 - **The streak row on the Calendar** (today's Day view), which turns into **Your week in review** at the week's edges (see below).
 
 ## How it works
 
-The page runs top to bottom: streak, the week in review (Saturday and Sunday), This week, the coach's Weekly check-in, Sessions per week, All time, a row to "Quests, bosses and achievements" (on the Profile), Personal bests, then Chronicle and this month's counts.
+The page runs top to bottom: streak, the week in review (Saturday and Sunday), This week, the coach's Weekly check-in, then the coach's numbers (**Lifts**, **Muscles**, **Effort** with Take a lighter week; see the Coach spec), Sessions per week, All time, a row to "Quests, bosses and achievements" (on the Profile), Personal bests, Chronicle and this month's counts, and **Past check-ins** last.
 
 ### Streak
 
@@ -83,6 +83,7 @@ The page runs top to bottom: streak, the week in review (Saturday and Sunday), T
 - **2026-12-08, PR #293:** personal bests open the exercise's page; quests moved to the Profile (option 7A).
 - **2026-12-08, PR #296:** the coach's weekly check-in card on Progress (option B).
 - **2026-12-11, Progress review:** Progress was rarely opened: nothing led to it, and it had no moment in the week. Option B of the mockup was picked: Progress becomes a weekly review that changes with the week (the week in review on Saturday and Sunday, planning a new week, then the coach's breakdowns and goals). Built in steps; the first is the Calendar row, which is a single row rather than a separate streak strip, since the Day view's week already shows each day's dot.
+- **2026-12-11, step 3:** the Coach page's numbers moved onto Progress and the Coach page went. Lifts comes first (how far you've come), then Muscles (what you're missing), then Effort.
 - **2026-12-11, step 2:** the week in review and planning a week. "See your week" went on Week sealed but not on the Finish sheet, which is a form that saves the workout: a link there would leave before saving. Repeat last week stands in for the mockup's "Start the next block", since a finished program has no next block to start.
 - **2026-12-11, PRs #329–#330:** streak shields, option A: one free shield a week, used automatically, no migration (over earning them with perfect weeks, or asking "Use shield").
 
@@ -98,6 +99,7 @@ The page runs top to bottom: streak, the week in review (Saturday and Sunday), T
 
 ## For developers
 
+- Coach numbers: `features/coach/CoachSections.tsx`.
 - Screens: `src/frontend/features/progress/` (ProgressScreen, StreakBanner, ThisWeekCard, CoachCard, SessionsPerWeekCard, AllTimeCard, PersonalBestsCard, CountCard, RanksDialog); values in `progress/model.ts`.
 - Week in review and its new bests: `progress/weekReview.ts` (tested); cards `WeekReviewCard`, `PlanWeekCard`.
 - The Calendar row's words: `progress/weekRow.ts` (tested), shown by `calendar/CalendarScreen.tsx`.

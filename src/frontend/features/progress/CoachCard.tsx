@@ -4,7 +4,7 @@ import { Button } from '@moonshot/design-system/buttons';
 import { Callout } from '@moonshot/design-system/callout';
 import { Dialog } from '@moonshot/design-system/dialog';
 import { Card } from '@moonshot/design-system/card';
-import { Check, ChevronDown, ChevronRight, Moon } from '@moonshot/design-system/icons';
+import { Check, ChevronDown, Moon } from '@moonshot/design-system/icons';
 import { SectionLabel, Text } from '@moonshot/design-system/typography';
 import { isoOf } from '@/frontend/shared/helpers';
 import * as db from '@/frontend/data/plannerData';
@@ -302,20 +302,13 @@ const mark: CSSProperties = {
   flex: 'none',
 };
 
-/**
- * `full` is the Coach page's: every suggestion shown, nothing folded. On Progress, `onBreakdown` adds the link to the
- * Coach page, which also holds the suggestions folded away here.
- */
+/** The weekly check-in on Progress: compact, with the rest of the suggestions opening in place. */
 export function CoachCard({
   v,
   style,
-  full = false,
-  onBreakdown,
 }: {
   v: PlannerVals;
   style?: CSSProperties;
-  full?: boolean;
-  onBreakdown?: () => void;
 }) {
   const [reply, setReply] = useState<Reply | null>(null);
   const [asking, setAsking] = useState(false);
@@ -331,7 +324,7 @@ export function CoachCard({
   const [refreshAsk, setRefreshAsk] = useState(false);
   // Compact: the headline and the first suggestion still to act on; the summary and the rest open in place.
   const [openHere, setOpen] = useState(false);
-  const open = full || openHere;
+  const open = openHere;
   // Shown last time on this device: while the check-in loads, the card holds its place so Progress doesn't jump.
   const [seen, setSeen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -544,7 +537,7 @@ export function CoachCard({
           <Moon color="var(--color-surface)" size={18} />
         </span>
         <div style={{ flex: '1', minWidth: '0' }}>
-          <SectionLabel as="h2" label={<span id="coach-title">{full ? 'This week’s check-in' : 'Weekly check-in'}</span>} tone="ink" />
+          <SectionLabel as="h2" label={<span id="coach-title">Weekly check-in</span>} tone="ink" />
           {check ? (
             <Text variant="small" as="p" tone="muted" style={{ margin: 0 }}>
               {checkedOn(check.createdAt)}
@@ -644,7 +637,7 @@ export function CoachCard({
                 ))}
               </ul>
             ) : null}
-            {!full && !onBreakdown && (more > 0 || (open && shown.length > 1)) ? (
+            {(more > 0 || (open && shown.length > 1)) ? (
               <Button
                 tone="secondary"
                 variant="ghost"
@@ -666,19 +659,6 @@ export function CoachCard({
           </Text>
         )}
 
-        {/* Progress: the Coach page, with the whole check-in and the numbers behind it. */}
-        {onBreakdown && !full && !asking ? (
-          <Button
-            tone="secondary"
-            variant="ghost"
-            size="sm"
-            onClick={onBreakdown}
-            style={{ borderTop: '1px solid var(--color-line)', borderRadius: 0, justifyContent: 'space-between' }}
-          >
-            {check && more > 0 ? `See the breakdown and ${more} more` : 'See the breakdown'}
-            <ChevronRight color="var(--color-accent-deep)" strokeWidth={2.2} size={14} />
-          </Button>
-        ) : null}
 
         {problem ? (
           <Callout tone="danger" role="alert">
