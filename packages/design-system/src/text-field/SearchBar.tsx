@@ -1,7 +1,7 @@
 import type { ChangeEventHandler, ReactNode } from 'react';
-import { IconButton } from '@moonshot/design-system/buttons';
-import { Close, Search } from '@moonshot/design-system/icons';
-import { TextField } from '@moonshot/design-system/text-field';
+import { IconButton } from '../buttons';
+import { Close, Search } from '../icons';
+import { TextField } from './TextField';
 
 export interface SearchBarProps {
   value: string;

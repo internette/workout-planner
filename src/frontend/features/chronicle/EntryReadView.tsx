@@ -1,10 +1,10 @@
+import { DeleteSection } from '@moonshot/design-system/form-actions';
 import { Button } from '@moonshot/design-system/buttons';
 import { Card } from '@moonshot/design-system/card';
 import { ChevronRight } from '@moonshot/design-system/icons';
 import { StarRating } from '@moonshot/design-system/rating';
 import { Stat } from '@moonshot/design-system/stat';
 import { Text } from '@moonshot/design-system/typography';
-import { DeleteSection } from '@/frontend/components/DeleteSection';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { NotesCard } from '@/frontend/components/NotesCard';
 

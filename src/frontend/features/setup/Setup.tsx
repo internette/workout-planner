@@ -1,6 +1,7 @@
 'use client';
 // "Customize your experience", over the whole app: five questions, a step at a time, then a send-off. Its values and
 // handlers come from setup/model.
+import { WeekdayToggles } from '@moonshot/design-system/weekday-toggles';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { ACCENTS, paletteFor } from '@moonshot/design-system/colors';
 import { accentOpen } from '@/frontend/features/boss/loot';
@@ -15,7 +16,6 @@ import { ChoiceCard, ChoiceGroup } from '@moonshot/design-system/choice-card';
 import { TextField } from '@moonshot/design-system/text-field';
 import { Text } from '@moonshot/design-system/typography';
 import { WeekStrip } from '@moonshot/design-system/week-strip';
-import { WeekdayToggles } from '@/frontend/components/WeekdayToggles';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 
 type S = NonNullable<PlannerVals['setup']>;

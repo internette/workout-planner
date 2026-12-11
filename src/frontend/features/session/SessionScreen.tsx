@@ -1,5 +1,6 @@
 // A session on the calendar: its exercises or ride, the timer, and finishing it.
 // Moved out of PlannerView as it was; it reads the `v` object built in Planner.tsx.
+import { FormActions } from '@moonshot/design-system/form-actions';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { t } from '@/frontend/features/planner/viewHelpers';
 import { Card } from '@moonshot/design-system/card';
@@ -12,7 +13,6 @@ import { Popover } from '@moonshot/design-system/popover';
 import { Dialog } from '@moonshot/design-system/dialog';
 import { TextField } from '@moonshot/design-system/text-field';
 import { BackBar } from '@/frontend/components/BackBar';
-import { FormActions } from '@/frontend/components/FormActions';
 import { NeedsLine } from '@/frontend/components/NeedsLine';
 import { PageTitle } from '@/frontend/components/PageTitle';
 import { FinishDialog } from '@/frontend/features/session/FinishDialog';

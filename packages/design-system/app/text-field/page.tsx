@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Card } from '../../src/card';
-import { Label, TextArea, TextField } from '../../src/text-field';
+import { Label, SearchBar, TextArea, TextField } from '../../src/text-field';
 import { Search } from '../../src/icons';
 import { DocPage, h2, note } from '../docs';
 
@@ -13,6 +13,7 @@ export default function TextFieldPage() {
   const [title, setTitle] = useState('Upper Body Push');
   const [query, setQuery] = useState('');
   const [notes, setNotes] = useState('');
+  const [search, setSearch] = useState('');
 
   return (
     <DocPage title="Text field">
@@ -89,6 +90,14 @@ export default function TextFieldPage() {
       <h2 id="text-area" style={h2}>Text area</h2>
       <p style={note}>A white raised surface for notes.</p>
       <TextArea rows={4} placeholder="Energy, soreness, what worked…" value={notes} onChange={(e) => setNotes(e.target.value)} />
+
+      <h2 id="search-bar" style={h2}>Search bar</h2>
+      <p style={note}>
+        <code>SearchBar</code>: the magnifier, the query, and Clear once there&apos;s something to clear. On the page it
+        sits raised; with <code>inset</code>, inside a card, it sinks in like the other fields. Pass a{' '}
+        <code>status</code> (&ldquo;4 exercises&rdquo;) to be read out as the results change.
+      </p>
+      <SearchBar value={search} onChange={(e) => setSearch(e.target.value)} onClear={() => setSearch('')} placeholder="Search exercises" status={search ? '3 exercises' : undefined} />
     </DocPage>
   );
 }

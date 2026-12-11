@@ -1,4 +1,4 @@
-import { Button } from '@moonshot/design-system/buttons';
+import { Button } from '../buttons';
 
 /** Deleting the thing a page is about (an exercise, a saved workout, a Chronicle entry): a quiet danger button, apart
  * from the rest below a divider. It asks first where the page's handler does. */

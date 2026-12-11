@@ -429,10 +429,27 @@ export const sections: Section[] = [
     ],
   },
   {
+    slug: 'weekday-toggles',
+    title: 'Weekday toggles',
+    category: 'components',
+    description: 'A week’s days as round on/off buttons: the days a workout goes on.',
+    anchors: [{ id: 'example', title: 'Example' }],
+  },
+  {
+    slug: 'form-actions',
+    title: 'Form actions',
+    category: 'components',
+    description: 'A form’s buttons below a divider, and the way to delete what a page is about.',
+    anchors: [
+      { id: 'form-actions', title: 'Form actions' },
+      { id: 'delete-section', title: 'Delete section' },
+    ],
+  },
+  {
     slug: 'text-field',
     title: 'Text field',
     category: 'components',
-    description: 'Inputs, text areas and their labels, with hints and errors.',
+    description: 'Inputs, text areas, search and their labels, with hints and errors.',
     anchors: [
       { id: 'filled-with-a-label', title: 'Filled, with a label' },
       { id: 'suffix', title: 'Suffix' },
@@ -440,6 +457,7 @@ export const sections: Section[] = [
       { id: 'title', title: 'Title' },
       { id: 'bare', title: 'Bare' },
       { id: 'text-area', title: 'Text area' },
+      { id: 'search-bar', title: 'Search bar' },
     ],
   },
 ];

@@ -1,4 +1,5 @@
 // A program's page: its blocks as one bar, each block's week (or, week by week, each of its weeks) and workouts, and starting, sharing and editing it.
+import { WeekdayToggles } from '@moonshot/design-system/weekday-toggles';
 import { Button, Pressable } from '@moonshot/design-system/buttons';
 import { Card } from '@moonshot/design-system/card';
 import { Chip, ChipGroup } from '@moonshot/design-system/chip';
@@ -10,7 +11,6 @@ import { TextField, Label } from '@moonshot/design-system/text-field';
 import { Text } from '@moonshot/design-system/typography';
 import { Calendar, ChevronDown, ChevronRight, Copy, Pencil, Repeat } from '@moonshot/design-system/icons';
 import { BackBar } from '@/frontend/components/BackBar';
-import { WeekdayToggles } from '@/frontend/components/WeekdayToggles';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { ProgressBar } from '@moonshot/design-system/progress-bar';
 import { WeekStrip } from '@moonshot/design-system/week-strip';
