@@ -1,0 +1,96 @@
+# Programs
+
+_Last checked against the code: 2026-12-11 (main after PR #337)._
+
+## What it's for
+
+Multi-week training plans: blocks of weeks with workouts on set weekdays, which put their sessions on the calendar when started. Built-in programs come ready to use; people can make, edit, run two at once, and share their own.
+
+## Where you find it
+
+- **Spellbook → Programs**: the person's own programs and the built-in ones. A running one is listed under **Running**.
+- **Profile → Your programs**: the program running (or the last one run), every program run, and **Add a program**.
+- **Save as program** on the Calendar's Week view, and **Make it a program** from a weekly series.
+- A shared link (`/p/…`) opens a public page anyone can see.
+
+## How it works
+
+### Shape of a program
+
+1. A program is **blocks** run in order (for example Base, Build, Peak; more than three are numbered). Each block lasts some weeks and has workouts on weekdays. A block with nothing in it is a rest.
+2. A block is **Same every week** or **Week by week**. Week by week gives each week its own copy of each workout, so weights and reps can climb week over week. Switching to Week by week copies every workout into each week. Days stay the same across weeks; only the contents differ.
+3. A run starts on a date. Its week 1 is the seven days from the start; each workout falls on its weekdays within each week.
+4. Sessions say where they fall: "Build, week 2 of 3", or "Week 2 of 8" in a program of one block.
+
+### Built-in programs
+
+5. Built-in programs open read-only. Using one (start or edit) copies it into the person's own programs first; starting copies it only at the moment it starts.
+6. Built-in programs today: **Splits program** (4 weeks, 4 days a week), **Beginner Lifting 2** (lifting plus front splits Sun/Tue/Thu/Sat and mobility).
+
+### A program's page
+
+7. Its blocks with their workouts and weekdays. Week by week blocks list every week, with each lift and its weight.
+8. While it runs: how far through it you are (sessions done of all it puts on the calendar).
+9. A program's own workout opens in the workout editor; a built-in one on its own page.
+10. **Move it** starts a run on another day. **End program** ("End "…" here?") ends it early; its later sessions come off the calendar.
+
+### Starting, and running two at once
+
+11. **Start program** opens a Start sheet: the start date and block.
+12. If another program runs then too, the sheet shows both weeks together with shared days ringed. On shared days the new one **moves to the free days** (enough to fit, keeping its own days when there aren't enough), unless the person chooses to keep both on the same days. Without shared days it just says the other runs then too.
+13. **Add a program** on Your programs opens a picker (own programs not running, then built-in), each with its days and how they sit with what's running, then the same Start sheet.
+
+### Editing
+
+14. Edit changes a block's weeks one at a time; taking a week off a Week by week block asks first, since its workouts go with it.
+15. Picking a workout for a day: one of the person's own or a built-in one, copied into the block (Monday until another day is picked).
+16. A weight changed in a program session can go to the rest of the plan (see the Workout editor spec).
+
+### Making one from the calendar
+
+17. **Save as program** (Week view) makes one block of 4 weeks from the week on screen, then opens it to name and edit.
+18. **Make it a program** turns what's left of the calendar's weekly repeats into a program: the scan shows its weeks, workouts can be ticked in or out, then it's named and the person chooses **Keep them, as this program** or **Start it fresh instead** for the sessions already there.
+
+### History
+
+19. Your programs lists every run, the running one first, then finished or ended early, newest first. A run past its end counts as **complete** only if at least three in four of its sessions were done.
+20. A finished run's page shows the program as it was when it ran, and can be shared or started again (on the program if it's still there, else on a copy as it ran).
+
+### Sharing and PDF
+
+21. **Share** makes one link per program. Sharing again updates what the link shows; stopping turns it off. The person can choose to show their name.
+22. The shared page is public and read-only. Signed in, the visitor can copy it into their own programs; nothing is copied until they choose to. Visits are counted.
+23. **Save as PDF** opens the phone's share sheet on phones and tablets, and downloads the file on desktop.
+
+## Words on screen
+
+| Where | Words |
+|-------|-------|
+| Program page | "Start program", "Move it", "End program", "Share", "Save as PDF" |
+| Blocks | "Same every week", "Week by week" |
+| Profile | "Your programs", "Add a program" |
+| From the calendar | "Save as program", "Make it a program", "Keep them, as this program", "Start it fresh instead" |
+| Where a session falls | "Build, week 2 of 3", "Week 2 of 8" |
+
+## Decisions and why
+
+- **2026-10-24, PR #233:** Save as PDF downloads on desktop, share sheet only on phones.
+- **2026-10-26, PR #244:** Week by week blocks, every week listed down the page (board 2b), migration 20261027000000_program_weeks.sql (run). Duplicate-copy fix in PR #280 (2026-11-24).
+- **2026-11-02, PR #251:** built-in Splits program.
+- **2026-11-03, PR #252:** Add a program from Your programs; shared days move to free days (option B).
+- **2026-11-09, PR #259:** built-in Beginner Lifting 2 (keeps Leg Extension, Straight-Arm Pulldown instead of negative pull-ups).
+- **2026-12-07, PR #291:** a program session's weight change can go to the rest of the plan.
+
+## Not doing
+
+- Changing a running program's start week from Edit (dropped 2026-11-11). Move it covers moving a run.
+
+## Not yet checked
+
+- Phone-tested through PR #313 (2026-12-10).
+
+## For developers
+
+- Screens: `src/frontend/features/programs/` (ProgramList, ProgramScreen, ProgramEditScreen, ProgramRunScreen, ProgramRunsScreen, ProgramScanScreen, ShareProgramDialog); values in `programs/model.ts`, `history.model.ts`, `scan.model.ts`. Public page: `features/share/ProgramPage.tsx`, `app/p/[id]`.
+- Calendar maths: `shared/programs.ts`. Shared snapshot: `shared/sharedProgram.ts` (read back as untrusted). PDF: `shared/programPdf.ts`.
+- Data: `program_blocks.by_week`, `workouts.program_week` (`weeksReady`), `plan_entries.program_run_id`; programs only once `programsReady`.
