@@ -20,7 +20,7 @@ The game layer that makes training feel like a magical-girl story: XP from every
 
 1. **10 XP per exercise** ticked off and **50 XP per finished workout**. No XP for achievements.
 2. **200 ranks**, from **First spark** to **Eternal sovereign** (always the top). Ranks 1–19 have their own names; above Celestial champion the ranks come in tiers of five sharing a title, walking through every brand color (pink, periwinkle, teal, peach, gold, slate) six times.
-3. The XP curve gets steeper: steps grow ×1.2 up to 46,400 XP, then 1% more per step. Eternal sovereign is at about 4.08 million XP (about 100 XP is one session).
+3. The XP curve gets steeper: steps grow ×1.2 up to 46,400 XP, then 1% more per step. Eternal sovereign is at about 4.12 million XP (about 100 XP is one session).
 4. Each rank is drawn in its own rank's color tokens.
 5. Reaching a new rank plays a short transformation the first time you see it, wherever you are (usually right as you tick the exercise that earns it). With reduced motion it shows the finished card. The highest rank celebrated is remembered per account in the browser, so a new device records the rank quietly, and a rank that drops and is earned back doesn't replay.
 
