@@ -31,10 +31,9 @@ describe('currentStreak', () => {
     expect(currentStreak([done, shielded])).toBe(1);
   });
 
-  // Spec rule 2 says "Today's quest is still open. Clear it to reach 4.", so clearing today should make a 3 day
-  // streak a 4 day one. The code leaves today out even once it's cleared, so the card says "3 day streak · Today is
-  // cleared." Raised in the PR rather than tested in.
-  it.todo('counts today once it is cleared (spec rule 2; the code leaves today out)');
+  it('counts today once it is cleared, so a 3 day streak reaches 4 (rule 2)', () => {
+    expect(currentStreak([done, done, done, { ...done, today: true }])).toBe(4);
+  });
 });
 
 describe('longestStreak', () => {
