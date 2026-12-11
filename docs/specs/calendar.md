@@ -15,7 +15,7 @@ Seeing and arranging what's planned: today's workouts and quest, the week ahead,
 
 ### Day view
 
-1. One card sits above the workouts: the **boss** while a boss fight is on (today only), otherwise the **day's quest**. Never both.
+1. One card sits above the workouts: the **boss** while a boss fight is on (today only), otherwise the **day's quest**. Never both. On today, the **streak row** sits above it; it becomes **Your week in review** on Saturday and Sunday and opens Progress (see the Progress spec, On the Calendar).
 2. A day with a workout gets a quest (a themed title and line, picked by the date). The quest is cleared once **every** workout on that day is done, and its title is then struck through. A program's last session day gets the program's finale as its quest.
 3. Anyone holding a Moonwalk charm sees today's charm card.
 4. Each workout on the day has a card. Only one is open at a time: the one tapped last, else the one under way, else the first not done. The rest are folded to rows that open when tapped. A day with one workout always has it open.
