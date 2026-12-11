@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react';
 import { Pressable } from '@moonshot/design-system/buttons';
 import { Text } from '@moonshot/design-system/typography';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
-import { StatusDot } from '@/frontend/components/StatusDot';
+import { StatusDot } from '@moonshot/design-system/status-dot';
 
 // A day's tile by what's on it; today that isn't the selected day gets the soft accent ring.
 const TILE: Record<string, CSSProperties> = {

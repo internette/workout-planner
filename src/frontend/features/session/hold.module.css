@@ -1,4 +1,4 @@
-/* A timed set's get-ready count, popping in each second. Its countdown is components/Countdown.tsx. */
+/* A timed set's get-ready count, popping in each second. Its countdown is the design system's Countdown. */
 
 .lead {
   font-family: var(--font-heading);

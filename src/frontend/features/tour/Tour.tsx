@@ -6,12 +6,10 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { Button } from '@moonshot/design-system/buttons';
 import { Dialog } from '@moonshot/design-system/dialog';
-import { Calendar, Gem, Sliders, Sparkle } from '@moonshot/design-system/icons';
+import { Calendar, Gem, GemPip, Sliders, Sparkle, SparkleField } from '@moonshot/design-system/icons';
 import { IconTile } from '@moonshot/design-system/icon-tile';
 import { LinkRow } from '@/frontend/components/LinkRow';
 import { Text } from '@moonshot/design-system/typography';
-import { Twinkles } from '@/frontend/components/Twinkles';
-import { RankGem } from '@/frontend/components/RankGem';
 
 type Stop = { find: () => Element | null; eyebrow: string; title: string; body: string };
 
@@ -109,7 +107,7 @@ export function Tour({ step, name, onStep, onEnd, onCustomize, fresh, onPlan }: 
   if (step === 0)
     return (
       <Dialog open size="md" closeButton={false} labelledBy="tour-title" onClose={onEnd}>
-          <Twinkles />
+          <SparkleField />
           <div style={{ textAlign: 'center' }}>
             <span style={{ width: 72, height: 72, margin: '0 auto', borderRadius: 'var(--radius-full)', background: 'var(--gradient-gem-tint)', display: 'grid', placeItems: 'center' }}>
               <Gem size={34} />
@@ -152,7 +150,7 @@ export function Tour({ step, name, onStep, onEnd, onCustomize, fresh, onPlan }: 
     return (
       <Dialog open closeButton={false} labelledBy="tour-title" onClose={onEnd}>
         <div style={{ textAlign: 'center' }}>
-          <Twinkles />
+          <SparkleField />
           <span style={{ width: 72, height: 72, margin: '0 auto', borderRadius: 'var(--radius-full)', background: 'var(--gradient-gem-tint)', display: 'grid', placeItems: 'center' }}>
             <Gem size={34} />
           </span>
@@ -241,7 +239,7 @@ export function Tour({ step, name, onStep, onEnd, onCustomize, fresh, onPlan }: 
             </Text>
             <span role="img" aria-label={'Stop ' + step + ' of ' + total} style={{ display: 'flex', gap: 'var(--space-1)' }}>
               {STOPS.map((_, i) => (
-                <RankGem key={i} fill={i < step ? 'var(--gradient-gem)' : 'var(--color-line)'} />
+                <GemPip key={i} fill={i < step ? 'var(--gradient-gem)' : 'var(--color-line)'} />
               ))}
             </span>
           </div>

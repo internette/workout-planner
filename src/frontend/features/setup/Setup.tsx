@@ -9,15 +9,13 @@ import { Card } from '@moonshot/design-system/card';
 import { Dialog } from '@moonshot/design-system/dialog';
 import { Chip, ChipGroup, ChoiceChips } from '@moonshot/design-system/chip';
 import { IconChoiceGroup } from '@moonshot/design-system/icon-choice-group';
-import { Bike, Check, ChevronLeft, Dumbbell, Gem, LotusFlower, Lunge, Runner, Sparkle } from '@moonshot/design-system/icons';
+import { Bike, Check, ChevronLeft, Dumbbell, Gem, GemPip, LotusFlower, Lunge, Runner, Sparkle, SparkleField } from '@moonshot/design-system/icons';
 import { IconTile } from '@moonshot/design-system/icon-tile';
 import { ChoiceCard, ChoiceGroup } from '@moonshot/design-system/choice-card';
 import { TextField } from '@moonshot/design-system/text-field';
 import { Text } from '@moonshot/design-system/typography';
 import { WeekStrip } from '@moonshot/design-system/week-strip';
-import { Twinkles } from '@/frontend/components/Twinkles';
 import { WeekdayToggles } from '@/frontend/components/WeekdayToggles';
-import { RankGem } from '@/frontend/components/RankGem';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 
 type S = NonNullable<PlannerVals['setup']>;
@@ -90,7 +88,7 @@ export function Setup({ s }: { s: S | null }) {
           )}
           <span role="img" aria-label={'Step ' + (s.step + 1) + ' of ' + s.steps} style={{ display: 'flex', gap: 'var(--space-1)' }}>
             {Array.from({ length: s.steps }, (_, i) => (
-              <RankGem key={i} fill={i <= s.step ? 'var(--gradient-gem)' : 'var(--color-line)'} />
+              <GemPip key={i} fill={i <= s.step ? 'var(--gradient-gem)' : 'var(--color-line)'} />
             ))}
           </span>
           <Button tone="neutral" variant="ghost" size="sm" onClick={s.useDefaults} disabled={s.busy} style={{ marginRight: -10 }}>
@@ -113,13 +111,13 @@ export function Setup({ s }: { s: S | null }) {
         {heading('Who answers the call?')}
         <Lead>Your name goes on your rank and your Chronicle. Your color is the one your magic shows in.</Lead>
         <div style={{ position: 'relative', marginTop: 'var(--space-6)', padding: 'var(--space-5) var(--space-4)', borderRadius: 'var(--radius-xl)', background: 'var(--color-surface)', boxShadow: 'var(--elevation-raised)', textAlign: 'center', overflow: 'hidden' }}>
-          <Twinkles />
+          <SparkleField />
           <Medallion size={76} />
           <Text variant="heading" as="div" style={{ marginTop: 'var(--space-2)' }}>
             {s.name.trim() || 'You'}
           </Text>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-1)', marginTop: 'var(--space-2)', padding: 'var(--space-1) var(--space-3)', borderRadius: 'var(--radius-full)', background: 'var(--color-accent-tint)' }}>
-            <RankGem fill="var(--color-accent)" />
+            <GemPip fill="var(--color-accent)" />
             <Text variant="strong" tone="accent">
               {s.rankName}
             </Text>
@@ -265,7 +263,7 @@ export function Setup({ s }: { s: S | null }) {
   // The send-off.
   return page(
     <div style={{ position: 'relative', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', textAlign: 'center', overflow: 'hidden' }}>
-      <Twinkles />
+      <SparkleField />
       <span style={{ position: 'absolute', right: '20%', top: '18%', animation: 'twinkle 3s ease-in-out infinite' }}>
         <Sparkle size={14} color="var(--color-accent)" glow={5} />
       </span>

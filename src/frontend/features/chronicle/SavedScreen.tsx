@@ -3,9 +3,8 @@
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { Text } from '@moonshot/design-system/typography';
 import { Button } from '@moonshot/design-system/buttons';
-import { Check } from '@moonshot/design-system/icons';
+import { Check, SparkleField } from '@moonshot/design-system/icons';
 import { LinkRow } from '@/frontend/components/LinkRow';
-import { Twinkles } from '@/frontend/components/Twinkles';
 
 export function SavedScreen({ v }: { v: PlannerVals }) {
   return (
@@ -19,7 +18,7 @@ export function SavedScreen({ v }: { v: PlannerVals }) {
         overflow: 'hidden',
       }}
     >
-      <Twinkles />
+      <SparkleField />
       <div
         style={{
           width: '96px',

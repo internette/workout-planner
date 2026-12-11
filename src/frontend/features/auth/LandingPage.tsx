@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 import { Lockup } from '@moonshot/design-system/brand';
 import { Button } from '@moonshot/design-system/buttons';
 import { Card } from '@moonshot/design-system/card';
-import { Book, Calendar, Check, ChevronRight, Gem, SparkleTrail } from '@moonshot/design-system/icons';
+import { Book, Calendar, Check, ChevronRight, Gem, GemPip, SparkleTrail } from '@moonshot/design-system/icons';
 import { ProgressBar } from '@moonshot/design-system/progress-bar';
 import { Text } from '@moonshot/design-system/typography';
 import { RANKS, RANK_XP } from '@/frontend/shared/constants';
@@ -13,7 +13,6 @@ import { Callout } from '@moonshot/design-system/callout';
 import { useWindowEvent } from '@moonshot/design-system/utils';
 import { ProviderButton } from './ProviderButton';
 import styles from './landing.module.css';
-import { RankGem } from '@/frontend/components/RankGem';
 
 // ---- the auth card: two modes that differ only in wording, since both are the same OAuth call
 function AuthCard({ cardRef, configured, returned, deleted, returnTo }: { cardRef: React.RefObject<HTMLDivElement>; configured: boolean; returned?: string; deleted?: boolean; returnTo?: string }) {
@@ -239,7 +238,7 @@ export function LandingPage({ configured, returned, deleted, returnTo }: { confi
             <div className={styles.ranksRight}>
               {LADDER.map((r) => (
                 <div key={r.name} className={styles.rank}>
-                  <RankGem fill={r.gem} />
+                  <GemPip fill={r.gem} />
                   <Text variant="strong" className={styles.rankName}>
                     {r.name}
                   </Text>

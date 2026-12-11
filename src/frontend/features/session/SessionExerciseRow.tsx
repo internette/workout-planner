@@ -1,8 +1,8 @@
 import { IconTile } from '@moonshot/design-system/icon-tile';
+import { TickButton } from '@moonshot/design-system/checkbox';
 import { Card } from '@moonshot/design-system/card';
 import { Text } from '@moonshot/design-system/typography';
-import { DoneTick } from '@/frontend/components/DoneTick';
-import { SetPips } from '@/frontend/components/SetPips';
+import { Pips } from '@moonshot/design-system/status-dot';
 import { ExerciseName } from '@/frontend/components/ExerciseName';
 import { Button, IconButton, Pressable } from '@moonshot/design-system/buttons';
 import { ChevronDown, Swap } from '@moonshot/design-system/icons';
@@ -52,11 +52,11 @@ export function SessionExerciseRow({ exercise }: { exercise: any }) {
         </IconButton>
       ) : null}
       {exercise?.showTick ? (
-        <DoneTick done={!!exercise?.isDone} onToggle={exercise?.toggleDone} label={exercise?.doneAria ?? ''} />
+        <TickButton on={!!exercise?.isDone} onToggle={exercise?.toggleDone} label={exercise?.doneAria ?? ''} />
       ) : null}
       {exercise?.showSets ? (
         <div style={{ flex: '1 1 100%', display: 'flex', alignItems: 'center', gap: 'var(--space-3)', paddingLeft: 'calc(34px + var(--space-3))' }}>
-          <SetPips pips={exercise.setPips as boolean[]} />
+          <Pips pips={exercise.setPips as boolean[]} />
           <Text variant="body" tone="slate" style={{ flex: '1 1 auto', fontVariantNumeric: 'tabular-nums' }}>
             {exercise.setsLabel}
           </Text>

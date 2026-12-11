@@ -1,13 +1,12 @@
 import { IconButton, Pressable } from '@moonshot/design-system/buttons';
 import { Card } from '@moonshot/design-system/card';
 import { vars } from '@moonshot/design-system/colors';
-import { ChevronRight, Info, Sparkle } from '@moonshot/design-system/icons';
+import { ChevronRight, GemPip, Info, Sparkle } from '@moonshot/design-system/icons';
 import { Popover } from '@moonshot/design-system/popover';
 import { ProgressBar } from '@moonshot/design-system/progress-bar';
 import { Text } from '@moonshot/design-system/typography';
 import { t } from '@/frontend/features/planner/viewHelpers';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
-import { RankGem } from '@/frontend/components/RankGem';
 import { BossGlyph } from '@/frontend/features/boss/BossGlyph';
 import { useWornCrest } from '@/frontend/features/boss/loot';
 
@@ -122,7 +121,7 @@ export function ProfileHeaderCard({ v }: { v: PlannerVals }) {
               justifyContent: 'center',
             }}
           >
-            <RankGem fill={v.avatarGem} />
+            <GemPip fill={v.avatarGem} />
           </span>
         )}
       </div>
@@ -154,7 +153,7 @@ export function ProfileHeaderCard({ v }: { v: PlannerVals }) {
           }}
           hit
         >
-          <RankGem fill={v.rankGemColor} />
+          <GemPip fill={v.rankGemColor} />
           {t(v.rankName)}
           <ChevronRight strokeWidth={2.4} size={12} style={{ opacity: 'var(--alpha-6)' }} />
         </Pressable>

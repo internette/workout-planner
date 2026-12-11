@@ -7,11 +7,11 @@ import { SUMMON_ON, SummonPlan } from '@/frontend/features/summon/SummonPlan';
 import { SectionLabel, Text } from '@moonshot/design-system/typography';
 import { SegmentedControl } from '@moonshot/design-system/segmented-control';
 import { Button, Pressable } from '@moonshot/design-system/buttons';
-import { Check, ChevronLeft, ChevronRight, Gem, Moon, Plus, Sparkle } from '@moonshot/design-system/icons';
+import { Check, ChevronLeft, ChevronRight, Gem, Moon, Plus, Sparkle, SparkleField } from '@moonshot/design-system/icons';
 import { vars } from '@moonshot/design-system/colors';
 import { LinkRow } from '@/frontend/components/LinkRow';
-import { STATUS_NAMES, StatusDot } from '@/frontend/components/StatusDot';
-import { Twinkles } from '@/frontend/components/Twinkles';
+import { StatusDot } from '@moonshot/design-system/status-dot';
+import { STATUS_NAMES } from '@/frontend/components/statusNames';
 import { StepButton } from '@/frontend/components/StepButton';
 import { DayWorkoutCard } from '@/frontend/features/calendar/DayWorkoutCard';
 import { MonthGrid } from '@/frontend/features/calendar/MonthGrid';
@@ -285,7 +285,7 @@ export function CalendarScreen({ v }: { v: PlannerVals }) {
                 overflow: 'hidden',
               }}
             >
-              <Twinkles />
+              <SparkleField />
               <div
                 style={{
                   width: '56px',
@@ -333,7 +333,7 @@ export function CalendarScreen({ v }: { v: PlannerVals }) {
                 </Button>
               }
               decoration={
-                <Twinkles />
+                <SparkleField />
               }
             />
           ) : null}
@@ -402,7 +402,7 @@ export function CalendarScreen({ v }: { v: PlannerVals }) {
                     {'Add workout on ' + v.dayName.slice(0, 3) + ' ' + v.shortDate.split(' ')[1]}
                   </Button>
                 }
-                decoration={<Twinkles />}
+                decoration={<SparkleField />}
               />
             ) : null}
             {v.hasToday ? (

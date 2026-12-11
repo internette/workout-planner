@@ -238,6 +238,28 @@ export const sections: Section[] = [
     ],
   },
   {
+    slug: 'status-dot',
+    title: 'Status dot',
+    category: 'components',
+    description: 'Where a day or a session stands, as a small mark, and pips for steps done.',
+    anchors: [
+      { id: 'statuses', title: 'Statuses' },
+      { id: 'selected', title: 'Selected' },
+      { id: 'pips', title: 'Pips' },
+      { id: 'accessibility', title: 'Accessibility' },
+    ],
+  },
+  {
+    slug: 'countdown',
+    title: 'Countdown',
+    category: 'components',
+    description: 'A clock running out, as a ring with the time left inside.',
+    anchors: [
+      { id: 'tones', title: 'Tones' },
+      { id: 'accessibility', title: 'Accessibility' },
+    ],
+  },
+  {
     slug: 'progress-bar',
     title: 'Progress bar',
     category: 'components',

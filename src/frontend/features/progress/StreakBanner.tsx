@@ -2,7 +2,8 @@ import { Gem } from '@moonshot/design-system/icons';
 import { Text } from '@moonshot/design-system/typography';
 import { t } from '@/frontend/features/planner/viewHelpers';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
-import { STATUS_NAMES, StatusDot } from '@/frontend/components/StatusDot';
+import { StatusDot } from '@moonshot/design-system/status-dot';
+import { STATUS_NAMES } from '@/frontend/components/statusNames';
 
 /** Progress: the streak, with each recent training day and its status dot, as the calendar draws them. */
 export function StreakBanner({ v }: { v: PlannerVals }) {
