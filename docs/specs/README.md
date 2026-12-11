@@ -15,7 +15,7 @@ Read the spec for an area before changing it, and update the spec in the same PR
 | 6 | Programs: built-in, your programs, two at once, week-by-week, sharing, PDF | [programs.md](programs.md) |
 | 7 | Chronicle: diary entries, mood and effort | [chronicle.md](chronicle.md) |
 | 8 | Progress: streak and streak shields, this week, personal bests, all time | [progress.md](progress.md) |
-| 9 | Coach: weekly check-in, Make this change, Coach page, lighter weeks, equipment photo, daily limit | [coach.md](coach.md) |
+| 9 | Coach: weekly check-in, Make this change, its numbers on Progress, lighter weeks, equipment photo, daily limit | [coach.md](coach.md) |
 | 10 | Ranks and rewards: XP, ranks, rank-up, bosses, boss loot, achievements, quests | [ranks-and-rewards.md](ranks-and-rewards.md) |
 | 11 | Moonwalk: glimmers, pouch, Finds, Starbook, charms | [moonwalk.md](moonwalk.md) |
 | 12 | Profile and settings: appearance, workout settings, Your data, sign out, delete account | [profile-and-settings.md](profile-and-settings.md) |
