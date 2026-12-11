@@ -21,7 +21,7 @@ export interface IconTileProps extends HTMLAttributes<HTMLElement> {
   as?: 'div' | 'span';
 }
 
-/** A workout's or exercise's icon on its pale pink tile. Put the icon (drawn about 19–22px) inside. */
+/** A workout's or exercise's icon on its tile, in the accent tint. Put the icon (drawn about 19–22px) inside. */
 export function IconTile({ size = 'md', variant, compact, as: Tag = 'div', className, ...rest }: IconTileProps) {
   return <Tag className={cls(size, { variant, compact }, undefined, className)} {...rest} />;
 }

@@ -47,7 +47,7 @@ export default function ElevationPage() {
 
       <h2 id="glow" style={h2}>Glow</h2>
       <p style={note}>
-        A pink halo for the primary button, through its <code>glow</code> prop. Use it for one call to action on an
+        An accent halo for the primary button, through its <code>glow</code> prop. Use it for one call to action on an
         otherwise empty surface, such as a landing page or an empty state. Never on a screen with several buttons.
       </p>
       <div style={{ ...row, alignItems: 'center' }}>

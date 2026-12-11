@@ -56,7 +56,7 @@ export default function InteractionPage() {
       <p style={note}>
         A button drawn as its contents (a row of a list card, a name that opens something, a pill) is a{' '}
         <code>Pressable</code> from <code>@moonshot/design-system/buttons</code>: it resets the native look and lays
-        the neutral wash, or with <code>wash=&quot;accent&quot;</code> the pink tint, over itself on hover, above its own
+        the neutral wash, or with <code>wash=&quot;accent&quot;</code> the accent tint, over itself on hover, above its own
         background. Hover each to see it.
       </p>
       <div style={panel}>

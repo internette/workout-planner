@@ -30,7 +30,7 @@ export default function ProgressBarPage() {
 
       <h2 id="tracks" style={h2}>Tracks</h2>
       <p style={note}>
-        <code>track=&quot;tint&quot;</code>, pale pink, where the bar is the card&apos;s main point: a workout&apos;s
+        <code>track=&quot;tint&quot;</code>, the accent tint, where the bar is the card&apos;s main point: a workout&apos;s
         progress. <code>track=&quot;mist&quot;</code> (the default) where it sits among other things: a rank, quests
         cleared, a ride&apos;s distance.
       </p>

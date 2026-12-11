@@ -15,7 +15,7 @@ export interface SegmentedControlProps<T extends string> {
   value: T;
   onChange: (value: T) => void;
   size?: 'sm' | 'md';
-  /** brand: white tray, pink selection. quiet: canvas tray, for placing inside a card. */
+  /** brand: white tray, the selection in the accent. quiet: canvas tray, for placing inside a card. */
   tone?: 'brand' | 'quiet';
   /** tabs: the options switch a view. options: the options set a value or filter. */
   semantics?: 'tabs' | 'options';

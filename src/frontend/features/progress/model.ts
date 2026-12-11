@@ -97,7 +97,7 @@ export function progressVals(ctx: Ctx) {
     recordsEmpty: Object.keys(bestByEx).length === 0 && !longestRide && !longestRun,
     monthLabel: MONTHS[TODAY_M],
     rankName: RANKS[derivedRank].name,
-    // For the rank-up transformation (RankUp, in @moonshot/design-system/rank-up).
+    // For the rank-up transformation (Celebration, in @moonshot/design-system/celebration).
     rankIndex: derivedRank,
     rankNext: nextRankName,
     rankGemFill: derivedRank === RANKS.length - 1 ? 'var(--gradient-gem)' : RANKS[derivedRank].gem,

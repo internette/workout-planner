@@ -38,7 +38,7 @@ export default function ChipPage() {
       </div>
 
       <h2 id="accent" style={h2}>Accent</h2>
-      <p style={note}>Solid pink, for something that is switched on. A trailing slot holds a small action.</p>
+      <p style={note}>The solid accent, for something that is switched on. A trailing slot holds a small action.</p>
       <div style={row}>
         <Chip tone="accent" icon={<Repeat color="var(--color-surface)" size={15} />}>
           Weekly
@@ -58,7 +58,7 @@ export default function ChipPage() {
 
       <h2 id="choice" style={h2}>Choice</h2>
       <p style={note}>
-        A selectable option, pink when <code>selected</code> and exposed with <code>aria-pressed</code>. Use it one
+        A selectable option, in the accent when <code>selected</code> and exposed with <code>aria-pressed</code>. Use it one
         at a time for a single choice, or several at once for a multi-select. Unselected choices are canvas-colored,
         so place them on a white card.
       </p>

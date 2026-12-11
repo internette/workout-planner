@@ -1,4 +1,4 @@
-/* A program's blocks as one bar: 10px tall, rounded, a 3px gap between blocks. */
+/* SegmentedBar: parts of a whole as one bar, 10px tall, rounded, a 3px gap between segments. */
 
 .bar {
   display: flex;

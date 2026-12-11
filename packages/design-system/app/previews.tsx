@@ -14,7 +14,7 @@ import { IconTile } from '../src/icon-tile';
 import { ChoiceCard, ChoiceGroup } from '../src/choice-card';
 import { RadioGroup } from '../src/radio';
 import { ProgressBar } from '../src/progress-bar';
-import { BlockBar } from '../src/block-bar';
+import { SegmentedBar } from '../src/segmented-bar';
 import { WeekStrip } from '../src/week-strip';
 import { StarRating } from '../src/rating';
 import { ReorderableList } from '../src/reorderable-list';
@@ -171,10 +171,10 @@ export function Preview({ slug }: { slug: string }) {
           <span style={{ width: 40, height: 32, borderRadius: 'var(--radius-sm)', background: 'var(--color-surface)', outline: 'var(--focus-ring)', outlineOffset: 'var(--focus-offset)' }} />
         </>
       );
-    case 'block-bar':
+    case 'segmented-bar':
       return (
         <div style={{ width: 210 }}>
-          <BlockBar blocks={[{ name: 'Build', weeks: 3 }, { name: 'Deload', weeks: 1 }, { name: 'Peak', weeks: 4 }]} at={1.5} />
+          <SegmentedBar segments={[{ name: 'Build', length: 3 }, { name: 'Deload', length: 1 }, { name: 'Peak', length: 4 }]} unit={{ one: 'week', other: 'weeks' }} at={1.5} />
         </div>
       );
     case 'week-strip':

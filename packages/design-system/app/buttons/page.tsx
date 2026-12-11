@@ -166,7 +166,7 @@ export default function ButtonsPage() {
       <p style={note}>
         A button that looks like whatever is inside it: a row of a list card, a name that opens something, a pill. It
         resets the native look, keeps the text and font around it, and lays a wash over itself on hover and keyboard
-        focus, above its own background. <code>wash=&quot;accent&quot;</code> gives it the pink tint instead, for a row
+        focus, above its own background. <code>wash=&quot;accent&quot;</code> gives it the accent tint instead, for a row
         that opens something of the person&apos;s own; <code>hit</code> gives one drawn under 44px its tap area.
       </p>
       <div style={row}>

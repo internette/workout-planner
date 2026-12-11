@@ -1,4 +1,4 @@
-/* Pick one icon or color from a set of pictures. The chosen one gets a pink ring (a color takes a ring in its own
+/* Pick one icon or color from a set of pictures. The chosen one gets an accent ring (a color takes a ring in its own
    color, set off by a white gap). */
 
 .grid { display: grid; gap: var(--space-2); }

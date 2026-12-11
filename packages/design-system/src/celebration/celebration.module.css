@@ -1,4 +1,4 @@
-/* The rank-up transformation: night falls, ribbons and sparkles spiral in, the gem forms, a flash, the new name. */
+/* Celebration, the transformation for a big moment (a new rank): night falls, ribbons and sparkles spiral in, the gem forms, a flash, the new name. */
 
 .overlay {
   position: fixed;
@@ -135,6 +135,7 @@
   font-size: var(--text-sm);
   font-weight: var(--font-weight-bold);
   letter-spacing: var(--tracking-loose);
+  text-transform: uppercase;
   color: color-mix(in srgb, white var(--alpha-6), transparent);
   animation: rise 0.6s ease-out 1.8s both;
 }

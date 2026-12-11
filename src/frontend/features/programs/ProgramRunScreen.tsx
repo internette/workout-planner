@@ -1,6 +1,6 @@
 // A program run's page: the program as it was when it ran, read-only, with how it went. It can be added to the
 // person's programs again (a copy to change and start) or shared behind a link.
-import { BlockBar } from '@moonshot/design-system/block-bar';
+import { SegmentedBar } from '@moonshot/design-system/segmented-bar';
 import { Button, Pressable } from '@moonshot/design-system/buttons';
 import { Card } from '@moonshot/design-system/card';
 import { Chip, ChipGroup } from '@moonshot/design-system/chip';
@@ -60,7 +60,7 @@ export function ProgramRunScreen({ v }: { v: PlannerVals }) {
         <Chip>{p.chips[2]}</Chip>
       </ChipGroup>
       <div style={{ marginTop: 'var(--space-5)' }}>
-        <BlockBar blocks={p.bar} />
+        <SegmentedBar segments={p.bar} unit={{ one: 'week', other: 'weeks' }} />
       </div>
       <div style={{ display: 'flex', gap: 'var(--space-2)', marginTop: 'var(--space-5)' }}>
         <Button tone="primary" size="lg" onClick={p.add} disabled={p.adding} style={{ flex: '1 1 0', minWidth: 0, whiteSpace: 'nowrap' }}>

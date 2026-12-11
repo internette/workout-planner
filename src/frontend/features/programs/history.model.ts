@@ -190,7 +190,7 @@ export function historyVals(ctx: Ctx) {
           // Finished: its moment, said on its page.
           complete: status === 'finished' ? '“' + r.name + '” is done: ' + done + ' of ' + total + ' sessions. Every one of them is in you now.' : '',
           chips: [plural(programWeeks(shown), 'week'), plural(trainingDays(shown), 'day') + ' a week', done + ' of ' + total + ' done'],
-          bar: shown.blocks.map((b, i) => ({ name: blockLabel(b, i), weeks: b.weeks })),
+          bar: shown.blocks.map((b, i) => ({ name: blockLabel(b, i), length: b.weeks })),
           note: 'As it was when you ran it. Adding it makes a copy you can change and start again.',
           add: () => addCopy(r, shown, {}, '“' + r.name + '” is in your programs. Change it, or start it from here.'),
           adding: logic.busy('addRun'),
