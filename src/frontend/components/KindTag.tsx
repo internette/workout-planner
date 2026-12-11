@@ -1,4 +1,4 @@
-import { Eyebrow } from '@moonshot/design-system/typography';
+import { Label } from '@moonshot/design-system/text-field';
 
 /** What kind of workout something is, when it isn't a plain one: a warm-up, a stretch or yoga. */
 export type WorkoutKind = 'warmup' | 'stretch' | 'yoga';
@@ -20,5 +20,5 @@ export const typeLabelOf = (x: { warmup?: boolean; stretch?: boolean; yoga?: boo
 // (inline) where a row has no room above. Nothing for a plain workout.
 export function KindTag({ kind, inline }: { kind: WorkoutKind[] | null; inline?: boolean }) {
   if (!kind || !kind.length) return null;
-  return <Eyebrow inline={inline}>{kind.map((k) => LABEL[k]).join(' · ')}</Eyebrow>;
+  return <Label placement={inline ? 'inline' : 'above'}>{kind.map((k) => LABEL[k]).join(' · ')}</Label>;
 }

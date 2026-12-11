@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { Badge } from '../../src/badge';
 import { Button } from '../../src/buttons';
 import { Card } from '../../src/card';
 import { Chip } from '../../src/chip';
@@ -52,7 +51,7 @@ function Preview({ accent, dark }: { accent: string; dark: boolean }) {
               4 exercises · ~50 min
             </Text>
           </div>
-          <Badge tone="soft">Done</Badge>
+          <Chip size="xs" tone="soft">Done</Chip>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 14 }}>
           <ProgressBar value={75} label="Exercises done" style={{ flex: 1 }} />

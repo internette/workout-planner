@@ -1,7 +1,7 @@
 import { DisclosureChevron } from '@moonshot/design-system/disclosure';
 import { type ReactNode } from 'react';
 import { Button, Pressable } from '@moonshot/design-system/buttons';
-import { Badge } from '@moonshot/design-system/badge';
+import { Chip } from '@moonshot/design-system/chip';
 import { Card } from '@moonshot/design-system/card';
 import { Checkbox } from '@moonshot/design-system/checkbox';
 import { Close } from '@moonshot/design-system/icons';
@@ -38,9 +38,9 @@ export function EditorExerciseItem({ exercise, handle }: { exercise: any; handle
             <ExerciseName name={exercise?.name ?? ''} done={!!exercise?.nameDone} />
             {/* Added while editing: it isn't in the workout until Save. */}
             {exercise?.isNew ? (
-              <Badge tone="soft" style={{ marginTop: 'var(--space-1)', marginLeft: 'var(--space-1)', padding: 'var(--space-1) var(--space-2)' }}>
+              <Chip size="xs" tone="soft" style={{ marginTop: 'var(--space-1)', marginLeft: 'var(--space-1)', padding: 'var(--space-1) var(--space-2)' }}>
                 New
-              </Badge>
+              </Chip>
             ) : null}
             {!exercise?.expanded ? (
               <Text variant="body" tone="muted" className={stepper ? 'ex-wide' : undefined} style={{ display: 'block', marginTop: 'var(--space-1)' }}>

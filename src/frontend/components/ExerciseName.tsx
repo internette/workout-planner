@@ -1,4 +1,4 @@
-import { Badge } from '@moonshot/design-system/badge';
+import { Chip } from '@moonshot/design-system/chip';
 import { Text } from '@moonshot/design-system/typography';
 import { splitSide } from '@/frontend/shared/sides';
 
@@ -16,9 +16,9 @@ export function ExerciseName({ name, done = false }: { name: string; done?: bool
         {base}
       </Text>
       {side ? (
-        <Badge tone="soft" style={{ marginTop: 'var(--space-1)', padding: 'var(--space-1) var(--space-2)' }}>
+        <Chip size="xs" tone="soft" style={{ marginTop: 'var(--space-1)', padding: 'var(--space-1) var(--space-2)' }}>
           {side}
-        </Badge>
+        </Chip>
       ) : null}
     </>
   );

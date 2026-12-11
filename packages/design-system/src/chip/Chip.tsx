@@ -3,13 +3,19 @@ import styles from './chip.module.css';
 
 export interface ChipProps extends Omit<HTMLAttributes<HTMLElement>, 'children'> {
   /**
-   * info: white, for a fact (a date, a duration, a tag). accent: the solid accent, for something switched on.
-   * choice: a selectable option, in the accent when `selected`.
+   * info: white, for a fact (a date, a duration, a tag). accent: the solid accent, for something switched on (or,
+   * as a status, done where done is the point). choice: a selectable option, in the accent when `selected`.
+   * The status tones, usually at size xs, say what state something is in: soft (the accent tint) for done among
+   * other rows on white, neutral (grey) for in progress, partly done or missed, quiet (white) for planned on a
+   * tinted surface. The screen picks the tone for each status.
    */
-  tone?: 'info' | 'accent' | 'choice';
+  tone?: 'info' | 'accent' | 'choice' | 'soft' | 'neutral' | 'quiet';
   /** Marks a choice chip as selected. */
   selected?: boolean;
-  size?: 'sm' | 'md';
+  /** 2xs, the smallest, bold and at least round: a count on a button (how many filters are on; hide it from screen
+   * readers when the button's name already says the number), or a tag squeezed under a name. xs for a status (Done,
+   * Planned). sm and md for facts and choices. */
+  size?: '2xs' | 'xs' | 'sm' | 'md';
   /** What a choice chip sits on: a card (the default; unpicked chips are the page's tint), or the page itself
    * (unpicked chips are white, so they don't vanish into it). */
   surface?: 'card' | 'page';
@@ -36,8 +42,8 @@ export function Chip({
   const clickable = !!onClick || tone === 'choice';
   const classes = [
     styles.chip,
-    styles[size],
     styles[tone],
+    styles['size-' + size],
     tone === 'choice' && selected && styles.selected,
     surface === 'page' && styles.onPage,
     clickable && styles.clickable,

@@ -1,4 +1,4 @@
-/* A small pill for a fact, a tag or a choice. */
+/* A small pill for a fact, a tag, a choice or a status. */
 
 .chip {
   display: inline-flex;
@@ -15,8 +15,8 @@
   transition: background-color var(--dur-state) var(--ease-standard), box-shadow var(--dur-state) var(--ease-standard), filter var(--dur-state) var(--ease-standard);
 }
 
-.sm { padding: var(--space-2) var(--space-3); }
-.md { padding: var(--space-2) var(--space-4); }
+.size-sm { padding: var(--space-2) var(--space-3); }
+.size-md { padding: var(--space-2) var(--space-4); }
 .hasTrailing { padding-right: var(--space-2); }
 
 /* info: white, for a fact about the thing on screen (a date, a duration, a tag) */
@@ -45,6 +45,31 @@
 /* On the page rather than a card: white until picked, as the page's own tint would hide it. */
 .choice.onPage:not(.selected) { background: var(--color-surface); box-shadow: var(--elevation-hairline); }
 .choice:not(.selected):hover { filter: brightness(0.97); }
+
+/* Status tones: what state something is in (Done, Planned, Partly done). Not pressable. */
+/* soft: the accent tint, for done among other rows on white */
+.soft { background: var(--color-accent-tint); color: var(--color-accent-deep); font-weight: var(--font-weight-semibold); }
+/* neutral: grey, for anything not done: in progress, partly done, missed */
+.neutral { background: var(--color-mist); color: var(--color-slate); font-weight: var(--font-weight-semibold); }
+/* quiet: white, for planned on a tinted surface */
+.quiet { background: var(--color-surface); color: var(--color-muted); font-weight: var(--font-weight-semibold); }
+
+/* xs: a status pill, smaller text and padding. After the tones, so its weight wins. */
+.size-xs { padding: var(--space-1) var(--space-2); font-size: var(--text-sm); font-weight: var(--font-weight-semibold); line-height: var(--leading-base); }
+/* 2xs: a count on a button, or a tag under a name: at least round. */
+.size-2xs {
+  justify-content: center;
+  min-width: 20px;
+  padding: 1px var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--leading-base);
+}
+
+/* Forced colors drop the fill: keep a status pill's shape with an outline. */
+@media (forced-colors: active) {
+  .soft, .neutral, .quiet, .accent { outline: 1px solid CanvasText; outline-offset: -1px; }
+}
 
 /* A pressable chip is drawn about 36 px tall; its tap area is 44 (the shared .hit in base.css). */
 .clickable { composes: hit from global; cursor: pointer; }

@@ -1,5 +1,5 @@
 import { Pressable } from '@moonshot/design-system/buttons';
-import { Badge } from '@moonshot/design-system/badge';
+import { Chip } from '@moonshot/design-system/chip';
 import { Card } from '@moonshot/design-system/card';
 import { SectionLabel, Text } from '@moonshot/design-system/typography';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
@@ -112,7 +112,7 @@ export function SessionsPerWeekCard({ v }: { v: PlannerVals }) {
                 {w?.name}
                 <KindTag inline kind={kindOf(w)} />
               </span>
-              <Badge tone={w?.statusTone}>{w?.statusLabel}</Badge>
+              <Chip size="xs" tone={w?.statusTone}>{w?.statusLabel}</Chip>
             </Pressable>
           ))}
           {v.weekEmpty ? (

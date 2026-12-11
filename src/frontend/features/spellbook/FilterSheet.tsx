@@ -1,4 +1,3 @@
-import { Badge } from '@moonshot/design-system/badge';
 import { DisclosureRow } from '@moonshot/design-system/disclosure';
 import { Button, Pressable } from '@moonshot/design-system/buttons';
 import { Checkbox } from '@moonshot/design-system/checkbox';
@@ -35,9 +34,9 @@ export function FilterButton({ v }: { v: PlannerVals }) {
         {/* The word goes on the narrowest phones, to leave the search room; the button's name still says it. */}
         <span className="filter-word">Filter</span>
         {n ? (
-          <Badge tone="accent" size="sm" aria-hidden="true">
+          <Chip tone="accent" size="2xs" aria-hidden="true">
             {n}
-          </Badge>
+          </Chip>
         ) : null}
       </Pressable>
       <FilterSheet v={v} />

@@ -6,7 +6,7 @@ import { Dialog } from '@moonshot/design-system/dialog';
 import { IconTile } from '@moonshot/design-system/icon-tile';
 import { ChoiceCard, ChoiceGroup } from '@moonshot/design-system/choice-card';
 import { SegmentedControl } from '@moonshot/design-system/segmented-control';
-import { TextField } from '@moonshot/design-system/text-field';
+import { TextField, Label } from '@moonshot/design-system/text-field';
 import { Text } from '@moonshot/design-system/typography';
 import { Calendar, ChevronDown, ChevronRight, Copy, Pencil, Repeat } from '@moonshot/design-system/icons';
 import { BackBar } from '@/frontend/components/BackBar';
@@ -42,9 +42,9 @@ export function StartDialog({ v }: { v: PlannerVals }) {
         <TextField label="Starting" type="date" value={s.date} min={s.min} onChange={s.setDate} />
         {s.blocks ? (
           <div>
-            <Text variant="micro" tone="slate" as="div" aria-hidden="true" style={{ marginBottom: 'var(--space-2)' }}>
+            <Label tone="slate" aria-hidden="true">
               Start at
-            </Text>
+            </Label>
             <SegmentedControl label="Start at" options={s.blocks} value={s.block} onChange={s.setBlock} fullWidth equalWidth wrap />
           </div>
         ) : null}
