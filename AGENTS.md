@@ -9,7 +9,14 @@ Moonshot is a workout planner with a magical-girl theme, built as a Next.js 14 P
 - **Data:** Supabase. **Sign-in:** Auth0 (Google and Apple, switched in `vendors.config.ts`). **AI coach:** the Claude API, with the key kept server-side in Vercel.
 - **Code layout:** `src/app` (routes), `src/frontend` (screens, components, data), `src/backend` (API, Auth0, coach, MCP connector), `src/shared` (used by both), and the design system in `packages/design-system`.
 - **Deploys:** Vercel deploys `main` straight to production. There's no CI, so anything merged goes live.
-- **No test suite.** Check a change with `npm ci`, `npm run typecheck`, `npm run lint` and `npm run build`. The app needs Auth0 and Supabase keys to run, so a cloud session can't open it; say when a change was checked by build only.
+- **Checks.** Check a change with `npm ci`, `npm run typecheck`, `npm run lint`, `npm test` and `npm run build`. The app needs Auth0 and Supabase keys to run, so a cloud session can't open it; say when a change was checked by tests and build only.
+
+## Tests
+
+- Jest tests sit next to the code they check, as `<file>.test.ts`, and run in Node with `npm test`. They cover the app's logic (streaks, sets, ranks, the coach's changes and so on), not its screens.
+- **Test against the spec, not the code.** A test says what the area's spec in `docs/specs/` says should happen. If the code does something else, don't write a test that locks the bug in: say so in the PR or ask, as with any spec mismatch.
+- A change to logic that has tests updates or adds tests in the same PR. New logic gets tests.
+- Keep tests free of Supabase, Auth0 and the Claude API: test the pure functions, and pass in the data they'd load.
 
 ## Feature specs
 
