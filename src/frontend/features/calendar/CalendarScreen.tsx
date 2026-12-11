@@ -355,7 +355,8 @@ export function CalendarScreen({ v }: { v: PlannerVals }) {
           <div style={{ marginTop: 'var(--space-3)' }}>
             <MonthGrid v={v} />
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-1) var(--space-3)', marginTop: 'var(--space-4)' }}>
-              {STATUS_NAMES.map(([status, name]) => (
+              {/* Shielded only shows in the key when a day in this month has one. */}
+              {STATUS_NAMES.filter(([status]) => status !== 'shielded' || v.monthCells.some((c) => c.dot === 'shielded')).map(([status, name]) => (
                 <Text key={status} variant="small" tone="muted" style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1)' }}>
                   <StatusDot status={status} />
                   {name}

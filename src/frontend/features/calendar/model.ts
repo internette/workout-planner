@@ -134,7 +134,7 @@ export function calendarVals(ctx: Ctx) {
       .filter((s) => weekRows.some((r) => r.hasRow && r.dot === s))
       .map((s) => STATUS_NAMES.find(([x]) => x === s)!),
     // The key under the week strip names only the dots in it, in the order a day goes.
-    weekKey: (['done', 'partly', 'missed', 'planned'] as DayStatus[])
+    weekKey: (['done', 'partly', 'missed', 'shielded', 'planned'] as DayStatus[])
       .filter((s) => days.some((d) => d.dot === s))
       .map((s) => STATUS_NAMES.find(([x]) => x === s)!),
     // Month view's arrows are named for where they go ("Aug", "Oct"), with the year when it changes.

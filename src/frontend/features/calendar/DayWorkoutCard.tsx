@@ -172,7 +172,7 @@ export function DayWorkoutCard({ card, headingAs = 'h2' }: { card: any; headingA
 }
 
 // What the dot at the end of a folded row means, for its name.
-const DOT_WORDS: Record<string, string> = { done: 'completed', partly: 'under way', missed: 'missed', planned: 'planned', rest: '' };
+const DOT_WORDS: Record<string, string> = { done: 'completed', partly: 'under way', missed: 'missed', shielded: 'missed, shielded', planned: 'planned', rest: '' };
 
 /** A session folded to a row: its icon, name, where it stands, and its status dot. The whole row opens it. Its name
  * says everything the row shows: the program, the kind, the status the dot stands for, and the meta line. */
