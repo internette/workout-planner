@@ -15,7 +15,7 @@ Who you are in the app (picture, name, rank) and your collections, plus the sett
 ### Profile
 
 1. From the top: the header card, the program card, this week's quests, **Bosses**, achievements, the **Starbook** and **My charms** (once Moonwalk is set up), **Quests cleared**, and how sessions felt (the mood split).
-2. **Header card:** the profile picture (the sign-in photo, else an initial on the accent gradient), name, how long they've been a member, the rank pill and XP bar. The badge on the picture is the rank's gem, or a worn boss **crest** in its place. Tapping the rank opens the **Ranks** dialog with the whole ladder. A **How XP works** note explains the numbers.
+2. **Header card:** the profile picture (the sign-in photo, else an initial on the accent gradient), name, how long they've been a member, the rank pill and XP bar. The badge on the picture is the rank's gem, or a worn boss **crest** in its place. Tapping the rank ("See all 200 ranks", the count following the ladder) opens the **Ranks** dialog with the whole ladder. A **How XP works** note explains the numbers.
 3. **Program card:** the program running (where you are, sessions done, what's next), or with none running the last one run, to run again; and the way to **Your programs**. Not shown before any program has run.
 4. Bosses, achievements, quests and charms are described in the Ranks and rewards and Moonwalk specs.
 
@@ -47,14 +47,11 @@ Who you are in the app (picture, name, rank) and your collections, plus the sett
 - **2026-11-11, PR #262:** the workout notification and its Settings switch were removed.
 - **2026-12-10, PR #310:** Gold and Peach color themes as boss loot; crests on the profile picture.
 - **2026-12-10, PR #313:** Your data card in Settings with Spreadsheet and Backup (option A).
+- **2026-12-11:** the rank button said "See all 20 ranks" after the ladder grew to 200; it now counts the ranks.
 
 ## Not doing
 
 - A workout notification setting (removed, see [removed.md](removed.md)).
-
-## Known differences to fix
-
-- The rank button on the header card still says "See all 20 ranks"; there are 200 ranks. A copy fix, not yet made.
 
 ## Not yet checked
 
