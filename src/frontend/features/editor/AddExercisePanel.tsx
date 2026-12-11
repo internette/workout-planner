@@ -1,12 +1,12 @@
+import { FormActions } from '@moonshot/design-system/form-actions';
+import { SearchBar } from '@moonshot/design-system/text-field';
 import { Button, IconButton, Pressable } from '@moonshot/design-system/buttons';
 import { Card } from '@moonshot/design-system/card';
 import { Checkbox } from '@moonshot/design-system/checkbox';
 import { Check, ChevronRight, Plus } from '@moonshot/design-system/icons';
 import { SegmentedControl } from '@moonshot/design-system/segmented-control';
 import { SectionLabel, Text } from '@moonshot/design-system/typography';
-import { FormActions } from '@/frontend/components/FormActions';
 import { ExerciseFields } from '@/frontend/components/ExerciseFields';
-import { SearchBar } from '@/frontend/components/SearchBar';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 
 /** Adding an exercise to the workout: one from the Spellbook, or a new one. */

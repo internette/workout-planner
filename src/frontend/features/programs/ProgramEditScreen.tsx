@@ -7,11 +7,10 @@ import { Card } from '@moonshot/design-system/card';
 import { Dialog } from '@moonshot/design-system/dialog';
 import { IconTile } from '@moonshot/design-system/icon-tile';
 import { SegmentedControl } from '@moonshot/design-system/segmented-control';
-import { TextField, Label } from '@moonshot/design-system/text-field';
+import { TextField, Label, SearchBar } from '@moonshot/design-system/text-field';
 import { SectionLabel, Text } from '@moonshot/design-system/typography';
 import { Close, Copy, Pencil, Plus, Trash } from '@moonshot/design-system/icons';
 import { BackBar } from '@/frontend/components/BackBar';
-import { SearchBar } from '@/frontend/components/SearchBar';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 
 function PickerDialog({ v }: { v: PlannerVals }) {

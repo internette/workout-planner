@@ -1,8 +1,8 @@
+import { SearchBar } from '@moonshot/design-system/text-field';
 import { Button } from '@moonshot/design-system/buttons';
 import { Dialog } from '@moonshot/design-system/dialog';
 import { RadioGroup } from '@moonshot/design-system/radio';
 import { Text } from '@moonshot/design-system/typography';
-import { SearchBar } from '@/frontend/components/SearchBar';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 
 /**

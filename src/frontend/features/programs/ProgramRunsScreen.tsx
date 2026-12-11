@@ -1,6 +1,7 @@
 // Every program run, from the Profile: the one running, then the ones done (finished, or ended early), newest first.
 // A running one opens its program; one that's done, its own page with the program as it ran. Another program is added
 // (or a first one started) from here: picked from a sheet, then started in the program's Start sheet.
+import { SearchBar } from '@moonshot/design-system/text-field';
 import { Chip } from '@moonshot/design-system/chip';
 import { Card } from '@moonshot/design-system/card';
 import { Dialog } from '@moonshot/design-system/dialog';
@@ -10,7 +11,6 @@ import { SectionLabel, Text } from '@moonshot/design-system/typography';
 import { Button, Pressable } from '@moonshot/design-system/buttons';
 import { ChevronRight, Plus } from '@moonshot/design-system/icons';
 import { BackBar } from '@/frontend/components/BackBar';
-import { SearchBar } from '@/frontend/components/SearchBar';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { StartDialog } from './ProgramScreen';
 

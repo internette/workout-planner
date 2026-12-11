@@ -29,6 +29,7 @@
     "./empty-state": "./src/empty-state/index.ts",
     "./icon-choice-group": "./src/icon-choice-group/index.ts",
     "./icon-tile": "./src/icon-tile/index.ts",
+    "./form-actions": "./src/form-actions/index.ts",
     "./icons": "./src/icons/index.ts",
     "./interaction": "./src/interaction/index.ts",
     "./motion": "./src/motion/index.ts",
@@ -50,7 +51,8 @@
     "./tokens": "./src/tokens/index.ts",
     "./typography": "./src/typography/index.ts",
     "./utils": "./src/utils/index.ts",
-    "./week-strip": "./src/week-strip/index.ts"
+    "./week-strip": "./src/week-strip/index.ts",
+    "./weekday-toggles": "./src/weekday-toggles/index.ts"
   },
   "dependencies": {
     "next": "^14.2.35",

@@ -1,5 +1,6 @@
 // The Spellbook: saved and built-in workouts and exercises, searched and filtered.
 // Moved out of PlannerView as it was; it reads the `v` object built in Planner.tsx.
+import { SearchBar } from '@moonshot/design-system/text-field';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { Card } from '@moonshot/design-system/card';
 import { SectionLabel, Text } from '@moonshot/design-system/typography';
@@ -7,7 +8,6 @@ import { SegmentedControl } from '@moonshot/design-system/segmented-control';
 import { Button } from '@moonshot/design-system/buttons';
 import { ChevronLeft, Plus } from '@moonshot/design-system/icons';
 import { PageHeader } from '@/frontend/components/PageHeader';
-import { SearchBar } from '@/frontend/components/SearchBar';
 import { ActiveFilters, FilterButton } from '@/frontend/features/spellbook/FilterSheet';
 import { ExerciseRow } from '@/frontend/features/spellbook/ExerciseRow';
 import { NewExerciseCard } from '@/frontend/features/spellbook/NewExerciseCard';

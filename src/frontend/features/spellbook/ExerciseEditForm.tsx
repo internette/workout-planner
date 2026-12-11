@@ -1,7 +1,7 @@
+import { FormActions } from '@moonshot/design-system/form-actions';
 import { Button } from '@moonshot/design-system/buttons';
 import { Card } from '@moonshot/design-system/card';
 import { Text } from '@moonshot/design-system/typography';
-import { FormActions } from '@/frontend/components/FormActions';
 import { ExerciseFields } from '@/frontend/components/ExerciseFields';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 

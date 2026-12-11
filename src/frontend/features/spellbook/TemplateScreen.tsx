@@ -1,5 +1,6 @@
 // One saved workout: its exercises or ride plan, notes, and putting it on the calendar.
 // Moved out of PlannerView as it was; it reads the `v` object built in Planner.tsx.
+import { DeleteSection } from '@moonshot/design-system/form-actions';
 import { IconTile } from '@moonshot/design-system/icon-tile';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { Card } from '@moonshot/design-system/card';
@@ -8,7 +9,6 @@ import { Chip, ChipGroup } from '@moonshot/design-system/chip';
 import { Button } from '@moonshot/design-system/buttons';
 import { Calendar, Check, Clock, Copy, Pencil } from '@moonshot/design-system/icons';
 import { BackBar } from '@/frontend/components/BackBar';
-import { DeleteSection } from '@/frontend/components/DeleteSection';
 import { Callout } from '@moonshot/design-system/callout';
 import { StatRow } from '@moonshot/design-system/stat';
 import { NeedsLine } from '@/frontend/components/NeedsLine';

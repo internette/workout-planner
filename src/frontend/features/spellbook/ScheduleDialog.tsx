@@ -1,10 +1,10 @@
+import { WeekdayToggles } from '@moonshot/design-system/weekday-toggles';
 import { Button } from '@moonshot/design-system/buttons';
 import { Checkbox } from '@moonshot/design-system/checkbox';
 import { Dialog } from '@moonshot/design-system/dialog';
 import { TextField } from '@moonshot/design-system/text-field';
 import { Text } from '@moonshot/design-system/typography';
 import { RepeatWeekly } from '@/frontend/components/RepeatWeekly';
-import { WeekdayToggles } from '@/frontend/components/WeekdayToggles';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 
 /** A saved workout’s “Add to calendar”: the day it starts on, the weekdays, and repeating them. */
