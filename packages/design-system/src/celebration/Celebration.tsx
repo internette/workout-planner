@@ -4,18 +4,20 @@ import { useId, useLayoutEffect, useRef, type CSSProperties, type SyntheticEvent
 import { Button } from '../buttons';
 import { Sparkle } from '../icons';
 import { colors, vars } from '../colors';
-import styles from './rank-up.module.css';
+import styles from './celebration.module.css';
 
-export interface RankUpProps {
+export interface CelebrationProps {
   open: boolean;
-  /** The rank just reached, e.g. "Novice guardian". */
-  name: string;
-  /** e.g. "Rank 2 of 20". */
-  step: string;
-  /** The next rank's name, e.g. "Moonlit apprentice". */
-  next: string;
-  /** The rank's gem color or gradient, as a CSS value. */
-  gem: string;
+  /** The small capitals over the title, e.g. "New rank". */
+  eyebrow: string;
+  /** What was reached, e.g. "Novice guardian". */
+  title: string;
+  /** A line under it, e.g. "Rank 2 of 20 · On to Moonlit apprentice." */
+  detail: string;
+  /** The emblem's color or gradient, as a CSS value: the gem that forms in the middle. */
+  emblem: string;
+  /** The button that closes it. Continue by default. */
+  actionLabel?: string;
   onClose: () => void;
 }
 
@@ -30,14 +32,15 @@ const TWINKLES: { left: string; top: string; size: number; delay: string }[] = [
 ];
 
 /**
- * A transformation sequence for a new rank. Built on the native <dialog> element, like Dialog: the page behind is
+ * A transformation sequence for a big moment, such as reaching a new rank: night falls, ribbons and sparkles spiral
+ * in, the emblem forms, a flash, then the title. Built on the native <dialog> element, like Dialog: the page behind is
  * inert, Escape closes it, and focus starts on Continue and goes back afterwards.
  */
-export function RankUp(props: RankUpProps) {
-  return props.open ? <RankUpPanel {...props} /> : null;
+export function Celebration(props: CelebrationProps) {
+  return props.open ? <CelebrationPanel {...props} /> : null;
 }
 
-function RankUpPanel({ name, step, next, gem, onClose }: RankUpProps) {
+function CelebrationPanel({ eyebrow, title, detail, emblem, actionLabel = 'Continue', onClose }: CelebrationProps) {
   const titleId = useId();
   const subId = useId();
   const ref = useRef<HTMLDialogElement>(null);
@@ -81,7 +84,7 @@ function RankUpPanel({ name, step, next, gem, onClose }: RankUpProps) {
         ))}
         <div className={styles.gemWrap}>
           <div className={styles.halo} />
-          <div className={styles.gem} style={{ background: gem }} />
+          <div className={styles.gem} style={{ background: emblem }} />
         </div>
         <div className={styles.flash} />
         {TWINKLES.map((s, i) => (
@@ -91,16 +94,16 @@ function RankUpPanel({ name, step, next, gem, onClose }: RankUpProps) {
         ))}
       </div>
       <div className={styles.copy}>
-        <p className={styles.eyebrow}>NEW RANK</p>
+        <p className={styles.eyebrow}>{eyebrow}</p>
         <h2 id={titleId} className={styles.name}>
-          {name}
+          {title}
         </h2>
         <p id={subId} className={styles.sub}>
-          {step} · On to {next}.
+          {detail}
         </p>
         <div className={styles.action}>
           <Button tone="primary" size="lg" glow onClick={onClose}>
-            Continue
+            {actionLabel}
           </Button>
         </div>
       </div>

@@ -5,7 +5,7 @@ import { cx } from '../utils/cx';
 export interface ProgressBarProps {
   /** How full it is, from 0 to 100. Anything outside is clamped. */
   value: number;
-  /** The track: mist on white cards, tint (pale pink) where the bar is the card's main point. */
+  /** The track: mist on white cards, tint (the accent tint) where the bar is the card's main point. */
   track?: 'mist' | 'tint';
   /** The fill: the gem gradient, or any CSS color (e.g. one per mood). */
   fill?: 'gem' | string;

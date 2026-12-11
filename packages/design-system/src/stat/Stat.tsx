@@ -17,7 +17,7 @@ export interface StatProps {
   unit?: ReactNode;
   /** A line under the value, e.g. "of 14 mi planned". */
   note?: ReactNode;
-  /** sm for a row of several (a ride plan), md in a card (a ride's stats, a mood), lg for an exercise's numbers, xl
+  /** md (the default) in a card or a row of several (a ride's stats, a mood), lg for an exercise's numbers, xl
    * for a page's headline figures (Profile). */
   size?: keyof typeof sizes;
   /** The label's color: subtle by default, muted where it sits on a tinted card. */

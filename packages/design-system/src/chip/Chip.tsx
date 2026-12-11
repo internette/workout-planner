@@ -3,8 +3,8 @@ import styles from './chip.module.css';
 
 export interface ChipProps extends Omit<HTMLAttributes<HTMLElement>, 'children'> {
   /**
-   * info: white, for a fact (a date, a duration, a tag). accent: solid pink, for something switched on.
-   * choice: a selectable option, pink when `selected`.
+   * info: white, for a fact (a date, a duration, a tag). accent: the solid accent, for something switched on.
+   * choice: a selectable option, in the accent when `selected`.
    */
   tone?: 'info' | 'accent' | 'choice';
   /** Marks a choice chip as selected. */

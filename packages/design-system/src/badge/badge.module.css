@@ -20,9 +20,9 @@
   font-weight: var(--font-weight-bold);
 }
 
-/* accent: solid pink, for done where done is the point (Progress's week) */
+/* accent: the solid accent, for done where done is the point (Progress's week) */
 .accent { background: var(--color-accent); color: var(--color-surface); }
-/* soft: pale pink, for done among other rows on white */
+/* soft: the accent tint, for done among other rows on white */
 .soft { background: var(--color-accent-tint); color: var(--color-accent-deep); }
 /* neutral: grey, for anything not done: in progress, partly done, missed */
 .neutral { background: var(--color-mist); color: var(--color-slate); }

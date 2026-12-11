@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Button, IconButton } from '../src/buttons';
 import { ChevronLeft, ChevronRight } from '../src/icons';
-import { RankUp } from '../src/rank-up';
+import { Celebration } from '../src/celebration';
 import { Text } from '../src/typography';
 import { ShowcaseCard } from './ShowcaseCard';
 
@@ -16,9 +16,9 @@ const SAMPLES = [
   { name: 'Eternal sovereign', step: 'Rank 20 of 20', next: 'the next season', gem: 'var(--gradient-gem)' },
 ];
 
-// The rank-up transformation (src/rank-up), played on demand on the Brand shelf. In the app it plays once, the first
+// Celebration (src/celebration), as the rank-up transformation, played on demand on the Brand shelf. In the app it plays once, the first
 // time a new rank is reached.
-export function RankUpDemo() {
+export function CelebrationDemo() {
   const [ix, setIx] = useState(0);
   const [open, setOpen] = useState(false);
   const rank = SAMPLES[ix];
@@ -28,7 +28,7 @@ export function RankUpDemo() {
     <ShowcaseCard
       stage={<span style={{ width: 44, height: 60, clipPath: 'polygon(50% 0, 100% 35%, 50% 100%, 0 35%)', background: rank.gem }} />}
       stageStyle={{ background: 'radial-gradient(circle at 50% 45%, #3b416f 0%, var(--color-ink) 70%)' }}
-      title="Rank-up transformation"
+      title="Celebration: rank-up"
       use="Plays once, the first time a new rank is reached, wherever you are in the app. Night falls, ribbons and sparkles spiral in, the rank’s gem forms, then its name. With reduced motion the finished card appears at once."
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -45,7 +45,7 @@ export function RankUpDemo() {
       <Button tone="primary" size="md" fullWidth onClick={() => setOpen(true)} style={{ marginTop: 10 }}>
         Play
       </Button>
-      <RankUp open={open} name={rank.name} step={rank.step} next={rank.next} gem={rank.gem} onClose={() => setOpen(false)} />
+      <Celebration open={open} eyebrow="New rank" title={rank.name} detail={`${rank.step} · On to ${rank.next}.`} emblem={rank.gem} onClose={() => setOpen(false)} />
     </ShowcaseCard>
   );
 }

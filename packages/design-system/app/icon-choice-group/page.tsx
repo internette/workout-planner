@@ -61,7 +61,7 @@ export default function IconChoiceGroupPage() {
       <h2 id="icons" style={h2}>Icons</h2>
       <p style={note}>
         The default <code>kind=&quot;icon&quot;</code>: a grid of 48px tiles on the canvas color, the chosen one on
-        pink tint with a pink ring. Set <code>columns</code> to fit the space; a form uses five, or four on a narrow
+        accent tint with an accent ring. Set <code>columns</code> to fit the space; a form uses five, or four on a narrow
         card. Put a visible <code>Label</code> above it, and name the group with <code>label</code>.
       </p>
       <Card style={{ maxWidth: 420 }}>

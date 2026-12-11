@@ -1,7 +1,7 @@
 // Turning the calendar's weekly repeats into a program: what the scan found, then naming it. Or, with nothing
 // repeating, why not.
 import { Button } from '@moonshot/design-system/buttons';
-import { BlockBar } from '@moonshot/design-system/block-bar';
+import { SegmentedBar } from '@moonshot/design-system/segmented-bar';
 import { Card } from '@moonshot/design-system/card';
 import { Checkbox } from '@moonshot/design-system/checkbox';
 import { EmptyState } from '@moonshot/design-system/empty-state';
@@ -34,7 +34,7 @@ function Found({ v }: { v: PlannerVals }) {
       </div>
       {s.bar.length ? (
         <div style={{ marginTop: 'var(--space-4)' }}>
-          <BlockBar blocks={s.bar} />
+          <SegmentedBar segments={s.bar} unit={{ one: 'week', other: 'weeks' }} />
         </div>
       ) : null}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', marginTop: 'var(--space-4)' }}>

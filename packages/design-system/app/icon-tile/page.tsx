@@ -12,7 +12,7 @@ export default function IconTilePage() {
   return (
     <DocPage title="Icon tile">
       <p style={{ ...note, marginTop: 8 }}>
-        A workout&apos;s or exercise&apos;s icon on a pale pink tile, with a white rim and a soft pink glow. Import it
+        A workout&apos;s or exercise&apos;s icon on a tile in the accent tint, with a white rim and a soft accent glow. Import it
         from <code>@moonshot/design-system/icon-tile</code> and put the icon inside, drawn at about 19–22px.
       </p>
 

@@ -12,7 +12,7 @@ import { Text } from '@moonshot/design-system/typography';
 import { Calendar, ChevronDown, Download, Repeat } from '@moonshot/design-system/icons';
 import { savePdf } from '@/frontend/shared/programPdf';
 import { ProviderButton } from '@/frontend/features/auth/ProviderButton';
-import { BlockBar } from '@moonshot/design-system/block-bar';
+import { SegmentedBar } from '@moonshot/design-system/segmented-bar';
 import { PROVIDER_NAME, type Provider } from '@/shared/auth';
 import { DOW3, DOWFULL } from '@/frontend/shared/constants';
 import { exLine, minText, plural } from '@/frontend/shared/helpers';
@@ -173,7 +173,7 @@ export function ProgramPage({ id, name, program, signedIn, providers }: ProgramP
       ) : null}
       {several ? (
         <div style={{ marginTop: 'var(--space-5)' }}>
-          <BlockBar blocks={program.blocks.map((b, i) => ({ name: blockName(b, i), weeks: b.weeks }))} />
+          <SegmentedBar segments={program.blocks.map((b, i) => ({ name: blockName(b, i), length: b.weeks }))} unit={{ one: 'week', other: 'weeks' }} />
         </div>
       ) : null}
       {program.blocks.map((b, bi) => {

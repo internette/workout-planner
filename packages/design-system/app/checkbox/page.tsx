@@ -19,7 +19,7 @@ export default function CheckboxPage() {
       </p>
 
       <h2 id="checkbox" style={h2}>Checkbox</h2>
-      <p style={note}>For an option in a form. Unchecked is a white box with a quiet outline; checked is pink with a white tick.</p>
+      <p style={note}>For an option in a form. Unchecked is a white box with a quiet outline; checked is the accent with a white tick.</p>
       <div style={panel}>
         <Checkbox checked={tick} onChange={setTick}>Repeat this workout every week for 12 weeks.</Checkbox>
         <Checkbox checked={remember} onChange={setRemember}>Remember my choice on this device.</Checkbox>
@@ -64,7 +64,7 @@ export default function CheckboxPage() {
       <ul style={{ ...note, paddingLeft: 20 }}>
         <li>It is a native checkbox underneath, so Space toggles it and it joins forms and label clicks as usual.</li>
         <li>A press anywhere on the box or the label toggles it. The whole row is the target, not only the 20 px box.</li>
-        <li>Keyboard focus draws a 2 px pink ring around the box.</li>
+        <li>Keyboard focus draws a 2 px accent ring around the box.</li>
         <li>The box uses the outline color. If that outline is later darkened for contrast, this component follows.</li>
       </ul>
     </DocPage>

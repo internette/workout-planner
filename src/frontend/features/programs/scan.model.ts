@@ -170,7 +170,7 @@ export function scanVals(ctx: Ctx) {
             meta: scan.weeks
               ? 'This week to ' + shortDate(scan.end) + ' · ' + plural(scan.sessions.length, 'session') + ' left'
               : 'Nothing ticked',
-            bar: scan.blocks.map((b, i) => ({ name: weeksLabel(scan.blocks.slice(0, i).reduce((s, x) => s + x.weeks, 0) + 1, b.weeks), weeks: b.weeks })),
+            bar: scan.blocks.map((b, i) => ({ name: weeksLabel(scan.blocks.slice(0, i).reduce((s, x) => s + x.weeks, 0) + 1, b.weeks), length: b.weeks })),
             blocks,
             leftOut: all.names.filter((n) => off.has(n)).map((n) => row(n, null)),
             oneOffs: oneOffs.length

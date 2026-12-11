@@ -19,7 +19,7 @@ import { useInstallPrompt } from '../install/useInstallPrompt';
 import { useWorkoutClock } from '../live/useWorkoutClock';
 import { useWakeLock } from '../live/useWakeLock';
 import { leaveChoice } from '../live/settings';
-import { RankUp } from '@moonshot/design-system/rank-up';
+import { Celebration } from '@moonshot/design-system/celebration';
 import { BossBattle } from '../boss/BossBattle';
 import type { PlannerVals } from './store/types';
 import { AchievementUnlock } from '../achievements/AchievementUnlock';
@@ -588,12 +588,12 @@ export default function Planner({ account = null }: { account?: Account | null }
           view?.goAchievements();
         }}
       />
-      <RankUp
+      <Celebration
         open={rankUp != null && rankUp === rank && !bossShow}
-        name={view?.rankName ?? ''}
-        step={view?.rankStepLabel ?? ''}
-        next={view?.rankNext ?? ''}
-        gem={view?.rankGemFill ?? 'var(--gradient-gem)'}
+        eyebrow="New rank"
+        title={view?.rankName ?? ''}
+        detail={`${view?.rankStepLabel ?? ''} · On to ${view?.rankNext ?? ''}.`}
+        emblem={view?.rankGemFill ?? 'var(--gradient-gem)'}
         onClose={() => setRankUp(null)}
       />
       <InstallPrompt

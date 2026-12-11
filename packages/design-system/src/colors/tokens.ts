@@ -1,7 +1,7 @@
 // The color palette. Every color the app uses is named here, grouped by role.
 // In styles, write the CSS variable (e.g. `var(--color-accent)`); use the hex value from `colors`
 // only where a real hex string is needed (computed alphas, values saved to the database).
-// Each hex is written once. What must stay white in every theme (the rank-up ceremony) writes CSS's own `white`.
+// Each hex is written once. What must stay white in every theme (the Celebration ceremony) writes CSS's own `white`.
 
 import { toVariables, type Token } from '../tokens/variables';
 
@@ -26,7 +26,7 @@ export const colorGroups = {
   'Theme color': {
     accent: { hex: '#D63479', use: 'Actions, selection, marks, bars and ticks; the Happy mood, the first rank tiers, the gem. White text on it is 4.5:1' },
     accentHover: { hex: '#C7286C', use: 'Primary action, hovered' },
-    accentDeep: { hex: '#B22461', use: 'Pink text on white and on the pink tint (5.4:1 on pink tint, 6.3:1 on white)' },
+    accentDeep: { hex: '#B22461', use: 'Accent text on white and on the accent tint (5.4:1 on the tint, 6.3:1 on white, in pink)' },
     accentTint: { hex: '#FCE8F1', use: 'Selected and active backgrounds, the first rank tiers’ badge' },
   },
   // Colors that stay themselves whatever the theme: periwinkle and teal for the planned and upcoming marks and the
@@ -130,8 +130,8 @@ export const translucents = {
   accentWash: { value: translucent('accentTint', 5), use: 'A see-through accent fill: the dashed "add" button' },
   shadow: { value: translucent('ink', 2), use: 'The shadow under something lifted off the page, such as a row being dragged' },
   scrim: { value: translucent('ink', 4), use: 'The dimmed page behind a dialog' },
-  accentFaint: { value: translucent('accent', 3), use: 'The faintest segment of a bar split into segments (BlockBar); the last is the accent itself' },
-  accentHalf: { value: translucent('accent', 5), use: 'A middle segment (BlockBar), and the outline round every segment, so the faintest still shows on the page' },
+  accentFaint: { value: translucent('accent', 3), use: 'The faintest segment of a bar split into segments (SegmentedBar); the last is the accent itself' },
+  accentHalf: { value: translucent('accent', 5), use: 'A middle segment (SegmentedBar), and the outline round every segment, so the faintest still shows on the page' },
 } as const;
 
 /** Every see-through color and gradient as a CSS custom property name and value. */

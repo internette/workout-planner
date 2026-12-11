@@ -13,7 +13,7 @@
 .tray-sm { padding: var(--space-1); border-radius: var(--radius-md); }
 .tray-md { padding: var(--space-1); border-radius: var(--radius-md); }
 
-/* brand: a white tray with the selected option in pink. quiet: a canvas tray for use inside cards. */
+/* brand: a white tray with the selected option in the accent. quiet: a canvas tray for use inside cards. */
 .tone-brand { background: var(--color-surface); box-shadow: var(--elevation-raised); }
 .tone-quiet { background: var(--color-canvas); }
 

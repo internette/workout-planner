@@ -10,7 +10,7 @@ const groupId = (title: string) => title.toLowerCase().replace(/\s+/g, '-');
 
 // A line under a group's heading, where the group needs more than each swatch's own note.
 const groupNotes: Record<string, string> = {
-  'Theme color': 'The colors a theme sets: pink by default, and teal, periwinkle, slate or coral with Profile → Settings → Color. They are written as pink’s variables, so everything in pink follows the theme: buttons, selection, ticks, the Happy mood, the first rank tiers and the gem. Pick a theme to see its values, light on the left of each swatch and dark on the right.',
+  'Theme color': 'The colors a theme sets: pink by default, and teal, periwinkle, slate, coral, gold or peach with Profile → Settings → Color. They are the accent variables, so everything in the accent follows the theme: buttons, selection, ticks, the Happy mood, the first rank tiers and the gem. Pick a theme to see its values, light on the left of each swatch and dark on the right.',
   Brand: 'Colors that stay themselves in every theme: the other moods, the later rank tiers and the sparkles. Each has a tint for a badge and a deep shade for text on it.',
 };
 

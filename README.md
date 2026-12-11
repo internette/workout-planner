@@ -235,7 +235,7 @@ packages/
                       only through its package.json exports (@moonshot/design-system/buttons, /colors, /theme,
                       /base.css…), and it never imports the app (ESLint enforces both)
     src/              Tokens and components, one folder per section: colors, typography, elevation, radii, spacing, motion,
-                      interaction, icons, buttons, card, chip, dialog, popover, text-field, rank-up (the transformation),
+                      interaction, icons, buttons, card, chip, dialog, popover, text-field, celebration (the rank-up transformation),
                       status-screen (loading, slow and error)…
                       Plus brand (the mark and lockup), theme.ts (light or dark and the accent color, saved in this
                       browser) and base.css (base type, focus ring, hover washes, forced colors). No Next.js or app code

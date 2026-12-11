@@ -33,7 +33,7 @@ export const categories: Record<Category, { title: string; description: string }
 
 export const sections: Section[] = [
   {
-    slug: 'logo',
+    slug: 'brand',
     title: 'Logo',
     category: 'brand',
     description: 'The lockup, the mark, the favicon, the app icon and the notification badge, at the sizes they’re used.',
@@ -46,7 +46,7 @@ export const sections: Section[] = [
     ],
   },
   {
-    slug: 'loading',
+    slug: 'status-screen',
     title: 'Loading animation',
     category: 'brand',
     description: 'The mark’s facets lighting up in turn, and the loading screen that shows it.',
@@ -225,13 +225,13 @@ export const sections: Section[] = [
     ],
   },
   {
-    slug: 'block-bar',
-    title: 'Block bar',
+    slug: 'segmented-bar',
+    title: 'Segmented bar',
     category: 'components',
-    description: 'A program’s blocks as one bar, each as long as its weeks.',
+    description: 'Parts of a whole as one bar, each as long as its length, such as a program’s blocks.',
     anchors: [
-      { id: 'blocks', title: 'Blocks' },
-      { id: 'running', title: 'Running' },
+      { id: 'segments', title: 'Segments' },
+      { id: 'where-you-are', title: 'Where you are' },
       { id: 'accessibility', title: 'Accessibility' },
     ],
   },
@@ -272,7 +272,7 @@ export const sections: Section[] = [
     slug: 'icon-tile',
     title: 'Icon tile',
     category: 'components',
-    description: 'A workout’s or exercise’s icon on its pale pink tile.',
+    description: 'An icon on a tile in the accent tint, such as a workout’s or an exercise’s.',
     anchors: [
       { id: 'sizes', title: 'Sizes' },
       { id: 'flat', title: 'Flat, in a list' },

@@ -28,14 +28,14 @@
 }
 .info.clickable:hover { box-shadow: var(--elevation-raised); }
 
-/* accent: solid pink, for something that is switched on */
+/* accent: the solid accent, for something that is switched on */
 .accent {
   background: var(--color-accent);
   color: var(--color-surface);
   font-weight: var(--font-weight-semibold);
 }
 
-/* choice: a selectable option; pink when selected */
+/* choice: a selectable option; the accent when selected */
 .choice {
   background: var(--color-canvas);
   color: var(--color-slate);
