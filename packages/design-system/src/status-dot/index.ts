@@ -1,1 +1,1 @@
-export { StatusDot, Pips, type DayStatus, type StatusDotProps } from './StatusDot';
+export { StatusDot, Pips, StepGems, type DayStatus, type StatusDotProps, type StepGemsProps } from './StatusDot';
