@@ -15,7 +15,7 @@ const ctx = {
 } as CoachContext;
 
 const noChange: Suggestion['change'] = { weight_lb: null, reps: null, sets: null, hold_seconds: null, from_date: null, to_date: null, new_exercise: null };
-const s = (x: Partial<Suggestion> & { change?: Partial<Suggestion['change']> }): Suggestion =>
+const s = (x: Partial<Omit<Suggestion, 'change'>> & { change?: Partial<Suggestion['change']> }): Suggestion =>
   ({ kind: 'keep', workout: null, exercise: null, text: 'Keep going.', ...x, change: { ...noChange, ...(x.change || {}) } }) as Suggestion;
 const checkIn = (suggestions: Suggestion[]): CheckIn => ({ headline: 'Good week', summary: 'Nice.', suggestions });
 
