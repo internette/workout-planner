@@ -9,7 +9,8 @@ import { SectionLabel, Text } from '@moonshot/design-system/typography';
 import { isoOf } from '@/frontend/shared/helpers';
 import * as db from '@/frontend/data/plannerData';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
-import { writeLighter } from '@/frontend/shared/lighterWeek';
+import { LighterWeekSheet, undoLighter, type LighterApplied } from '@/frontend/features/coach/LighterWeekSheet';
+import { lighterOn, nextWeek, rangeText, writeLighter } from '@/frontend/shared/lighterWeek';
 
 // Progress: the weekly coach check-in. Claude looks over the last four weeks and suggests what to change; the server
 // (/api/coach) keeps each week's check-in, so opening Progress again shows it without asking Claude again. When the
@@ -18,9 +19,9 @@ import { writeLighter } from '@/frontend/shared/lighterWeek';
 // every week moves by the same step) and which upcoming workouts it changes; one more tap saves
 // it, and Undo puts them back (kept with the check-in on this device, so it lasts the week). Each suggestion's change
 // is worked out when the card shows, so a button is only offered where it does something. A swap opens the next
-// workout with that exercise in Edit, with the coach's pick searched for.
+// workout with that exercise in Edit, with the coach's pick searched for. A lighter week opens LighterWeekSheet.
 
-type Kind = 'heavier' | 'lighter' | 'more_reps' | 'longer_hold' | 'move_day' | 'swap' | 'add' | 'keep';
+type Kind = 'heavier' | 'lighter' | 'more_reps' | 'longer_hold' | 'move_day' | 'swap' | 'add' | 'lighter_week' | 'keep';
 type Change = {
   weight_lb: number | null;
   reps: number | null;
@@ -42,6 +43,7 @@ const KINDS: Record<Kind, { label: string; color: string }> = {
   move_day: { label: 'Move a day', color: 'var(--color-periwinkle-deep)' },
   swap: { label: 'Swap an exercise', color: 'var(--color-periwinkle-deep)' },
   add: { label: 'Add an exercise', color: 'var(--color-teal-deep)' },
+  lighter_week: { label: 'Lighter week', color: 'var(--color-periwinkle-deep)' },
   keep: { label: 'Keep it', color: 'var(--color-gold-deep)' },
 };
 
@@ -269,7 +271,8 @@ const buttonFor = (p: Plan) =>
 type UndoData =
   | { kind: 'exercise'; exercise: string; patches: { entryId: string; patch: db.ExercisePatch }[] }
   | { kind: 'move'; entryId: string; from: string }
-  | { kind: 'add'; exercise: string; entryIds: string[] };
+  | { kind: 'add'; exercise: string; entryIds: string[] }
+  | { kind: 'lighter'; applied: LighterApplied };
 type Applied = { text: string; undo?: UndoData };
 const appliedKey = (weekStart: string) => 'moonshot.coach.applied.' + weekStart;
 export function readApplied(weekStart: string): Record<number, Applied> {
@@ -333,6 +336,8 @@ export function CoachCard({
   const [seen, setSeen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [sheetProblem, setSheetProblem] = useState<string | null>(null);
+  // A lighter week suggestion: its own sheet, with which week and how light.
+  const [lighterSheet, setLighterSheet] = useState<{ i: number; s: Suggestion } | null>(null);
 
   useEffect(() => {
     try {
@@ -514,6 +519,10 @@ export function CoachCard({
     if (!u) return;
     const before = applied[i];
     markApplied(i, null);
+    if (u.kind === 'lighter') {
+      if (!(await undoLighter(v.coachSave, u.applied))) markApplied(i, before);
+      return;
+    }
     const done = await v.coachSave(() =>
       u.kind === 'exercise'
         ? db.patchSessions(u.exercise, u.patches, isoOf(new Date()))
@@ -603,6 +612,16 @@ export function CoachCard({
                           ) : (
                             <Button tone="primary" size="sm" onClick={() => openSheet(i, s)}>
                               {buttonFor(plans[i])}
+                            </Button>
+                          )
+                        ) : s.kind === 'lighter_week' ? (
+                          lighterOn(s.change?.from_date || nextWeek(isoOf(new Date())).from) ? (
+                            <Text variant="body" tone="muted" style={{ alignSelf: 'center', marginRight: 'var(--space-2)' }}>
+                              Already a lighter week
+                            </Text>
+                          ) : (
+                            <Button tone="primary" size="sm" onClick={() => setLighterSheet({ i, s })}>
+                              Make a week lighter
                             </Button>
                           )
                         ) : s.kind === 'swap' ? (
@@ -719,6 +738,17 @@ export function CoachCard({
           today’s coach requests. Your changes stay in your plan, but you won’t be able to undo them from here.
         </Text>
       </Dialog>
+
+      <LighterWeekSheet
+        open={!!lighterSheet}
+        onClose={() => setLighterSheet(null)}
+        save={v.coachSave}
+        startOn={lighterSheet?.s.change?.from_date ?? null}
+        onDone={(a) => {
+          if (lighterSheet) markApplied(lighterSheet.i, { text: rangeText(a.from, a.to) + ' is a lighter week', undo: { kind: 'lighter', applied: a } });
+          setLighterSheet(null);
+        }}
+      />
 
       <Dialog
         open={!!sheet}
