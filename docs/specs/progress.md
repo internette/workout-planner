@@ -18,7 +18,7 @@ The page runs top to bottom: streak, the week in review (Saturday and Sunday), T
 ### Streak
 
 1. The streak counts **days with something planned** in a row where every workout was done. Rest days (nothing planned) neither add to it nor break it.
-2. The streak card says "3 day streak" and a line: "Today is cleared.", "Today's quest is still open. Clear it to reach 4.", "Rest day — the streak holds." or "Clear a full day to start one."
+2. The streak card says "3 day streak" and a line: "Today is cleared.", "Today's quest is waiting. Finish it to reach 4.", "Rest day — the streak holds." or "Finish everything planned for a day to start one."
 3. It shows a dot for each of the last seven training days, as the calendar draws them (done, partly done, missed, today still to do), with a key naming only the dots showing.
 
 ### Streak shields
@@ -34,7 +34,7 @@ The page runs top to bottom: streak, the week in review (Saturday and Sunday), T
 9. **Saturday:** "Your week in review", with "5 of 6 sessions done" for this week, and the streak under it ("18 day streak").
 10. **Sunday** (a new week starts): "Your week in review", with "Last week: 5 of 6 sessions done", and the streak under it.
 11. **Other days**, or a Saturday or Sunday with no sessions in the week it would sum up: "18 day streak", with "Shield ready this week" or "Shield used on Tuesday" under it. With no streak, there's no row.
-12. On Saturday and Sunday with no streak, the line under it says "Clear a full day to start a streak."
+12. On Saturday and Sunday with no streak, the line under it says "Finish everything planned for a day to start a streak."
 
 ### Week in review
 

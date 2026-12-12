@@ -75,7 +75,7 @@ An AI coach (Claude) that reads the last four weeks of training and suggests a f
 29. Anything the checks find wrong is sent back to the coach once to fix. If it's still wrong, nothing is shown, nothing is counted, and the screen says "That didn't go through. Try again in a moment."
 30. Writing counts as one coach request, taken only once a program comes back. With none left, **Write my program** is off and says "No coach requests left today".
 31. **The look-over** shows the program as a draft ("Draft · not saved yet"): its name, how many weeks and days a week, about how long, the coach's reasons in a sentence or two, then each block with its week laid out (Sunday first) and each workout opening to its exercises (sets, reps or time, weight, **New to you**).
-32. From the look-over: **Start program** saves it to Your programs and opens the usual Start sheet; **Save for later** saves it to Your programs without starting it; **Change something** opens a sheet; **Let it fade** throws the draft away. Saving adds its new exercises to the Spellbook.
+32. From the look-over: **Start program** saves it to Your programs and opens the usual Start sheet; **Save for later** saves it to Your programs without starting it; **Change something** opens a sheet; **Don’t keep it** throws the draft away. Saving adds its new exercises to the Spellbook.
 33. **Change something:** quick picks (**Shorter workouts**, **One day fewer**, **Easier to start**, **More splits work**) or the person's own words, then **Ask the coach**. The coach changes only what was asked and keeps the rest; it counts as one coach request, with the same checks. Small changes (a weight, one exercise) can be made in Edit after saving.
 34. The draft is kept until it's started, saved or let fade, so closing the app doesn't lose it; **Build with the coach** opens the waiting draft first. A newer draft replaces it.
 35. A saved program is an ordinary program: Edit, Share, Save as PDF, running two at once and the rest work as for any other (see the Programs spec).
@@ -105,7 +105,7 @@ An AI coach (Claude) that reads the last four weeks of training and suggests a f
 | On Progress | "Muscles", "Lifts", "Effort", "Past check-ins", "Take a lighter week" |
 | Lighter week sheet | "Which week", "How light" |
 | Program wizard | "New program", "How do you want to build it?", "Build with the coach", "Build it yourself", "What's it for?", "How long have you trained?", "When does training fit?", "What do you have on hand?", "Just me (bodyweight only)", "Heaviest dumbbell", "Do you train anything else?", "Put it on the calendar with the program", "Warm-ups and stretching", "Go easy on", "Ready to write it?", "Write my program", "How should the coach start?", "From my training", "Start fresh", "What your training shows", "Ready to recommend one?", "Recommend my program", "Uses 1 coach request · N left today" |
-| Look-over | "Draft · not saved yet", "New to you", "Start program", "Save for later", "Change something", "Ask the coach", "Let it fade", "From your training" |
+| Look-over | "Draft · not saved yet", "New to you", "Start program", "Save for later", "Change something", "Ask the coach", "Don’t keep it", "From your training" |
 
 ## Decisions and why
 

@@ -60,7 +60,7 @@ The game layer that makes training feel like a magical-girl story: XP from every
 
 | Where | Words |
 |-------|-------|
-| Rank line | "45% to Novice guardian", "Beat Hollow Moon to reach …", "Clear your first exercise to start toward …" |
+| Rank line | "45% to Novice guardian", "Beat Hollow Moon to reach …", "Finish your first exercise to start toward …" |
 | Profile | "Bosses", "Ranks" |
 
 ## Decisions and why
