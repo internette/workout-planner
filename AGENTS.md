@@ -15,6 +15,7 @@ Moonshot is a workout planner with a magical-girl theme, built as a Next.js 14 P
 
 - Jest tests sit next to the code they check, as `<file>.test.ts`, and run in Node with `npm test`. They cover the app's logic (streaks, sets, ranks, the coach's changes and so on), not its screens.
 - **Test against the spec, not the code.** A test says what the area's spec in `docs/specs/` says should happen. If the code does something else, don't write a test that locks the bug in: say so in the PR or ask, as with any spec mismatch.
+- **Every feature has test coverage.** Each feature's logic is tested against its spec, and a change must keep it that way: don't merge one that leaves a feature's logic untested. The only exception is code that just talks to Supabase or Auth0 (saving a swapped exercise, signing in), since tests stay off those.
 - **Every new feature needs test coverage.** Its logic gets tests in the same PR that builds it, checked against its spec. A feature split into several PRs adds the tests for each step in that step's PR.
 - A change to logic that has tests updates or adds tests in the same PR.
 - Keep tests free of Supabase, Auth0 and the Claude API: test the pure functions, and pass in the data they'd load.
