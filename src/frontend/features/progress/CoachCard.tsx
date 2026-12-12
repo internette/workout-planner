@@ -11,6 +11,7 @@ import * as db from '@/frontend/data/plannerData';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { LighterWeekSheet, undoLighter, type LighterApplied } from '@/frontend/features/coach/LighterWeekSheet';
 import { lighterOn, nextWeek, rangeText, writeLighter } from '@/frontend/shared/lighterWeek';
+import { arrangeSuggestions } from '@/frontend/features/progress/coachDone';
 
 // Progress: the weekly coach check-in. Claude looks over the last four weeks and suggests what to change; the server
 // (/api/coach) keeps each week's check-in, so opening Progress again shows it without asking Claude again. When the
@@ -91,7 +92,8 @@ type Plan =
   | { kind: 'exercise'; exercise: string; before: string; after: string; by: string; steps: Step[]; plan: { entryId: string; patch: db.ExercisePatch }[]; undo: { entryId: string; patch: db.ExercisePatch }[]; count: number; dates: string[]; workouts: string[] }
   | { kind: 'move'; workout: string; entryId: string; from: string; to: string }
   | { kind: 'add'; workout: string; exercise: db.Exercise; before: string; after: string; entryIds: string[]; dates: string[] }
-  | { kind: 'none'; why: string; short: string };
+  // `done`: the plan already does what the suggestion says (or there's nothing left to move), so it leaves the card.
+  | { kind: 'none'; why: string; short: string; done?: boolean };
 
 const setsOf = (text: string) => {
   const h = text.match(/^(\d+)\s*[×x]\s*(\d+)\s*sec/i);
@@ -176,7 +178,7 @@ async function planFor(s: Suggestion, today: string): Promise<Plan> {
     if (!s.workout || !c?.from_date || !c.to_date) return { kind: 'none', why: 'The coach didn’t say which day to move.', short: 'No day to move' };
     if (c.to_date < today) return { kind: 'none', why: 'That day has already passed.', short: 'That day has passed' };
     const hit = await db.sessionOn(s.workout, c.from_date);
-    if (!hit) return { kind: 'none', why: `There’s no ${s.workout} left to move on that day.`, short: 'Nothing left to move that day' };
+    if (!hit) return { kind: 'none', why: `There’s no ${s.workout} left to move on that day.`, short: 'Nothing left to move that day', done: true };
     return { kind: 'move', workout: s.workout, entryId: hit.entryId, from: c.from_date, to: c.to_date };
   }
   if (s.kind === 'add') return addPlan(s, today);
@@ -190,7 +192,7 @@ async function planFor(s: Suggestion, today: string): Promise<Plan> {
   }
   if (!hits.length) return { kind: 'none', why: `${s.exercise} isn’t in any of your upcoming workouts.`, short: 'Not in your upcoming workouts' };
   if (!delta || !rightWay(s.kind, delta))
-    return { kind: 'none', why: `Your upcoming workouts already have ${s.exercise} there.`, short: 'Already in your plan' };
+    return { kind: 'none', why: `Your upcoming workouts already have ${s.exercise} there.`, short: 'Already in your plan', done: true };
   const plan: { entryId: string; patch: db.ExercisePatch }[] = [];
   const undo: { entryId: string; patch: db.ExercisePatch }[] = [];
   const steps: Step[] = [];
@@ -207,7 +209,7 @@ async function planFor(s: Suggestion, today: string): Promise<Plan> {
     if (last && last.before === p.before && last.after === p.after) last.to = h.date;
     else if (!(last && last.to === h.date && last.before === p.before)) steps.push({ from: h.date, to: h.date, before: p.before, after: p.after });
   }
-  if (!plan.length) return { kind: 'none', why: `Your upcoming workouts already have ${s.exercise} there.`, short: 'Already in your plan' };
+  if (!plan.length) return { kind: 'none', why: `Your upcoming workouts already have ${s.exercise} there.`, short: 'Already in your plan', done: true };
   return {
     kind: 'exercise',
     exercise: s.exercise,
@@ -232,7 +234,7 @@ async function addPlan(s: Suggestion, today: string): Promise<Plan> {
   if (!found) return { kind: 'none', why: `${name} isn’t in your Spellbook.`, short: 'Not in your Spellbook' };
   if (!sessions.length) return { kind: 'none', why: `There’s no ${s.workout} left in your plan.`, short: `No ${s.workout} coming up` };
   const open = sessions.filter((x) => !x.has);
-  if (!open.length) return { kind: 'none', why: `${s.workout} already has ${name}.`, short: 'Already in your plan' };
+  if (!open.length) return { kind: 'none', why: `${s.workout} already has ${name}.`, short: 'Already in your plan', done: true };
   const c = s.change;
   const sets = c?.hold_seconds
     ? `${c.sets || 3} × ${c.hold_seconds} sec`
@@ -315,6 +317,10 @@ export function CoachCard({
   const [problem, setProblem] = useState<string | null>(null);
   const [hidden, setHidden] = useState<number[]>([]);
   const [applied, setApplied] = useState<Record<number, Applied>>({});
+  // Changes made during this visit: they keep their tick and Undo in place until leaving Progress, then they go.
+  const [appliedNow, setAppliedNow] = useState<number[]>([]);
+  // "N done · Show": done suggestions brought back.
+  const [showDone, setShowDone] = useState(false);
   // What each suggestion would change, worked out as soon as the check-in is shown (and again after any change), so a
   // button is only offered where it does something, with the count on it.
   const [plans, setPlans] = useState<Record<number, Plan>>({});
@@ -404,6 +410,8 @@ export function CoachCard({
         setHidden(readHidden(r.checkIn.weekStart));
         // A fresh check-in has new suggestions: what was changed from the last one no longer lines up.
         setApplied({});
+        setAppliedNow([]);
+        setShowDone(false);
         writeApplied(r.checkIn.weekStart, {});
       } else {
         setProblem(PROBLEMS[r.state] ?? PROBLEMS.error);
@@ -426,7 +434,24 @@ export function CoachCard({
   if (reply.state !== 'ok') return null;
   const check = reply.checkIn ?? null;
   const left = reply.left ?? 0;
-  const shown = check ? check.suggestions.map((s, i) => ({ s, i })).filter(({ i }) => !hidden.includes(i)) : [];
+  // Done suggestions leave the card (rule 7): made from the card, or already true of the plan.
+  const today = isoOf(new Date());
+  const arranged = arrangeSuggestions(
+    check
+      ? check.suggestions.map((s, i) => ({
+          kind: s.kind,
+          applied: !!applied[i],
+          appliedNow: appliedNow.includes(i),
+          alreadyInPlan: plans[i]?.kind === 'none' && !!(plans[i] as { done?: boolean }).done,
+          lighterTaken: s.kind === 'lighter_week' && !!lighterOn(s.change?.from_date || nextWeek(today).from),
+          swapGone: s.kind === 'swap' && !!s.exercise && !v.coachCanOpen(s.exercise),
+        }))
+      : [],
+    hidden,
+    showDone,
+  );
+  const shown = check ? arranged.shown.map((i) => ({ s: check.suggestions[i], i })) : [];
+  const doneHere = arranged.folded.length;
   // Folded, one suggestion: the first not yet acted on (a "keep it" needs nothing), else the first.
   const first = shown.find(({ s, i }) => !applied[i] && s.kind !== 'keep') ?? shown[0];
   const list = open || !first ? shown : [first];
@@ -455,6 +480,7 @@ export function CoachCard({
     if (a) next[i] = a;
     else delete next[i];
     setApplied(next);
+    if (a) setAppliedNow((now) => (now.includes(i) ? now : [...now, i]));
     writeApplied(check.weekStart, next);
   };
 
@@ -475,7 +501,6 @@ export function CoachCard({
   const confirm = async () => {
     const p = sheet?.plan;
     if (!sheet || !p || p.kind === 'none') return;
-    const today = isoOf(new Date());
     setSaving(true);
     setSheetProblem(null);
     let done: boolean;
@@ -561,6 +586,11 @@ export function CoachCard({
             {showSummary ? (
               <Text variant="body" as="p" tone="ink" style={{ margin: 0 }}>
                 {check.summary}
+              </Text>
+            ) : null}
+            {arranged.allDone ? (
+              <Text variant="body" as="p" tone="ink" weight="semibold" style={{ margin: 0 }}>
+                All done for this week.
               </Text>
             ) : null}
             {list.length ? (
@@ -683,9 +713,24 @@ export function CoachCard({
             {left < 1 ? 'No coach requests left today' : '1 coach request left today'}
           </Text>
         ) : null}
+        {/* Done suggestions: a way to see them again, and undo a change. */}
+        {check && doneHere > 0 && !showDone ? (
+          <Button
+            tone="neutral"
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setShowDone(true);
+              setOpen(true);
+            }}
+            style={{ marginLeft: 'auto' }}
+          >
+            {doneHere} done · Show
+          </Button>
+        ) : null}
         {/* Suggestions set aside with Not now: a way to bring them back. */}
         {check && hiddenHere > 0 ? (
-          <Button tone="neutral" variant="ghost" size="sm" onClick={showHidden} style={{ marginLeft: 'auto' }}>
+          <Button tone="neutral" variant="ghost" size="sm" onClick={showHidden} style={doneHere > 0 && !showDone ? undefined : { marginLeft: 'auto' }}>
             {hiddenHere} set aside · Show
           </Button>
         ) : null}
