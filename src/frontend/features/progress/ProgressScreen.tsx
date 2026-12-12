@@ -1,4 +1,4 @@
-// Progress: your training. The streak, the week in review (Saturday and Sunday), this week, sessions per week, all time, personal bests and counts, with a
+// Progress: your training. The streak, the week in review (Saturday and Sunday), this week, your goals, sessions per week, all time, personal bests and counts, with a
 // row to Profile, where the game is.
 // Moved out of PlannerView as it was; it reads the `v` object built in Planner.tsx.
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
@@ -12,6 +12,7 @@ import { ListRow } from '@moonshot/design-system/list-row';
 import { PageHeader } from '@moonshot/design-system/page-header';
 import { CoachCard } from '@/frontend/features/progress/CoachCard';
 import { CoachBalance, CoachLifts, PastCheckIns } from '@/frontend/features/coach/CoachSections';
+import { GoalsCard } from '@/frontend/features/progress/GoalsCard';
 import { StuckWithCard } from '@/frontend/features/progress/StuckWithCard';
 import { PersonalBestsCard } from '@/frontend/features/progress/PersonalBestsCard';
 import { SessionsPerWeekCard } from '@/frontend/features/progress/SessionsPerWeekCard';
@@ -29,6 +30,8 @@ export function ProgressScreen({ v }: { v: PlannerVals }) {
           {v.planWeek ? <PlanWeekCard v={v} /> : <ThisWeekCard v={v} />}
         </div>
       ) : null}
+      {/* Your goals: hidden until they're loaded, and when they can't be read. */}
+      <GoalsCard v={v} />
       {/* The weekly coach check-in: hidden when the coach is off or not set up. */}
       <CoachCard v={v} style={{ marginTop: 'var(--space-4)' }} />
       {/* The numbers behind the check-in, counted in the app: Lifts, then what stuck, Muscles and Effort. */}

@@ -13,7 +13,7 @@ How training is going: the streak and its weekly shield, this week, the last eig
 
 ## How it works
 
-The page runs top to bottom: streak, the week in review (Saturday and Sunday), This week, the coach's Weekly check-in, then **Lifts** (from the coach's numbers), **What you stuck with**, then **Muscles** and **Effort** with Take a lighter week (see the Coach spec), Sessions per week, All time, a row to "Quests, bosses and achievements" (on the Profile), Personal bests, Chronicle and this month's counts, and **Past check-ins** last.
+The page runs top to bottom: streak, the week in review (Saturday and Sunday), This week, **Your goals**, the coach's Weekly check-in, then **Lifts** (from the coach's numbers), **What you stuck with**, then **Muscles** and **Effort** with Take a lighter week (see the Coach spec), Sessions per week, All time, a row to "Quests, bosses and achievements" (on the Profile), Personal bests, Chronicle and this month's counts, and **Past check-ins** last.
 
 ### Streak
 
@@ -38,7 +38,7 @@ The page runs top to bottom: streak, the week in review (Saturday and Sunday), T
 
 ### Week in review
 
-13. On **Saturday**, under the streak, **Your week** sums up this week (its range as the label): "6 of 7 sessions done", and a tile for each kind of win the week had: **new bests** ("2 new bests", naming the biggest with what it beat: "Lat Pulldown 60 lb, was 55 lb"), **XP** ("+340 XP", with how far to the next rank), **achievements** ("3 achievements", naming the first) and a **boss beaten** (by name). A week with none of those says "Every session counts. A new week starts tomorrow."
+13. On **Saturday**, under the streak, **Your week** sums up this week (its range as the label): "6 of 7 sessions done", and a tile for each kind of win the week had: **new bests** ("2 new bests", naming the biggest with what it beat: "Lat Pulldown 60 lb, was 55 lb"), **XP** ("+340 XP", with how far to the next rank), **achievements** ("3 achievements", naming the first) and a **boss beaten** (by name). A goal reached that week gets a tile too (rule 24). A week with none of those says "Every session counts. A new week starts tomorrow."
 14. On **Sunday** the same card sums up **Last week** instead, saying "Every session counts." when it had no wins.
 15. A new best here is a lift whose heaviest weight in a session that week beats its heaviest in every earlier session. The first time doing an exercise is never a best. One per exercise, its heaviest of the week. Rides, runs and timed holds aren't counted.
 16. The card shows only for a week that had something planned. On Saturday it takes This week's place; on Sunday This week follows it.
@@ -52,26 +52,41 @@ The page runs top to bottom: streak, the week in review (Saturday and Sunday), T
     - **Add a workout**.
 18. **Week sealed** on the Calendar's Week view has **See your week**, which opens Progress. Only for the week today is in, since that's the week Progress is about.
 
+### Your goals
+
+19. **Your goals** sits under This week. Each goal shows what it is, how close you are and a bar:
+    - **A lift:** "Lat Pulldown 70 lb", "60 of 70 lb" (your best, as in Personal bests).
+    - **A hold:** "Dead Hang 60 sec", "45 of 60 sec" (your longest hold, as in Personal bests).
+    - **Sessions a week:** "4 sessions a week", "3 of 4 this week". It's never reached for good; the bar starts again each Sunday.
+    - **A streak:** "30 day streak", "12 of 30 days".
+    - With a date set, "By Jan 31" under it.
+20. A lift, hold or streak goal is **reached** once you get there. It then says "Reached Dec 9" with a check, and stays until removed. The date is the first time Progress sees it reached.
+21. **Add a goal** opens a sheet: **What kind** (Lift, Hold, Sessions a week, Streak), then the exercise (from the lifts or holds you've done), the **Target** with where you are now under it ("Your best now is 45 sec"), and **By when** (optional). The target has to be above where you are now, and sessions a week is 1 to 7. Up to six goals.
+22. Tapping a goal shows it with **Remove goal**.
+23. With no goals: "Set a goal and Progress keeps track of it for you." and **Add a goal**.
+24. A goal reached that week is a tile in the week in review: "Goal reached", naming it.
+25. Goals are saved to the account, so they're on every device. If they can't be read (offline, say), the card isn't shown.
+
 ### What you stuck with
 
-19. **What you stuck with** lists changes to your training that lasted: an exercise or workout you started at least two weeks after your first finished session, kept up for at least three weeks (counting the weeks from its first time through last week), on at least three in four of those weeks, and done in the last 14 days.
-20. Each says what it is, since when and how often: "Dead Hang", "Since Nov 9 · 5 of 5 weeks". The longest-kept first, up to five.
-21. Counted from finished sessions (an exercise counts when it was ticked or its sets logged; a workout when the session was done). Warm-ups and stretches count too.
-22. With nothing yet: "Something new you keep up for three weeks shows up here."
+26. **What you stuck with** lists changes to your training that lasted: an exercise or workout you started at least two weeks after your first finished session, kept up for at least three weeks (counting the weeks from its first time through last week), on at least three in four of those weeks, and done in the last 14 days.
+27. Each says what it is, since when and how often: "Dead Hang", "Since Nov 9 · 5 of 5 weeks". The longest-kept first, up to five.
+28. Counted from finished sessions (an exercise counts when it was ticked or its sets logged; a workout when the session was done). Warm-ups and stretches count too.
+29. With nothing yet: "Something new you keep up for three weeks shows up here."
 
 ### This week and the chart
 
-23. "This week" is always the Sunday-to-Saturday week today is in. The card says done, partly done and missed (days gone by) and to go (today on), with a matching bar.
-24. **Sessions per week** charts the last eight weeks, this one last ("Now"), each bar labeled with its Sunday. Picking a week lists its sessions. With no entries yet, it says what will show up instead of empty bars.
+30. "This week" is always the Sunday-to-Saturday week today is in. The card says done, partly done and missed (days gone by) and to go (today on), with a matching bar.
+31. **Sessions per week** charts the last eight weeks, this one last ("Now"), each bar labeled with its Sunday. Picking a week lists its sessions. With no entries yet, it says what will show up instead of empty bars.
 
 ### All time and personal bests
 
-25. **All time** (up to today): **Sessions** done, **Longest streak** in days, and **Average** a week.
-26. **Personal bests**: the four heaviest lifts, the two longest holds of timed exercises ("Dead Hang 45 sec", from finished sessions as planned, since holds aren't logged), then **Longest ride** and **Longest run/walk** in miles. A lift opens its exercise page with History. Empty: "Tick off an exercise with a weight, or finish a ride, and your bests show up here."
+32. **All time** (up to today): **Sessions** done, **Longest streak** in days, and **Average** a week.
+33. **Personal bests**: the four heaviest lifts, the two longest holds of timed exercises ("Dead Hang 45 sec", from finished sessions as planned, since holds aren't logged), then **Longest ride** and **Longest run/walk** in miles. A lift opens its exercise page with History. Empty: "Tick off an exercise with a weight, or finish a ride, and your bests show up here."
 
 ### Rank
 
-27. Progress and Profile share the rank and XP (see the Ranks and rewards spec), including "N% to Novice guardian" or "Beat Hollow Moon to reach …" when a boss holds the next rank back.
+34. Progress and Profile share the rank and XP (see the Ranks and rewards spec), including "N% to Novice guardian" or "Beat Hollow Moon to reach …" when a boss holds the next rank back.
 
 ## Words on screen
 
@@ -80,6 +95,7 @@ The page runs top to bottom: streak, the week in review (Saturday and Sunday), T
 | Streak | "3 day streak", "Today is cleared.", "Rest day — the streak holds.", "Last 7 training days" |
 | Shield | "Shield ready.", "Shield used on Tuesday. A new one comes Sunday." |
 | Week in review | "Your week", "Last week", "6 of 7 sessions done", "2 new bests", "was 55 lb", "+340 XP", "3 achievements", "Boss beaten", "Every session counts. A new week starts tomorrow." |
+| Goals | "Your goals", "Add a goal", "What kind", "Lift", "Hold", "Sessions a week", "Streak", "Target", "By when", "Your best now is 45 sec", "60 of 70 lb", "3 of 4 this week", "Reached Dec 9", "Remove goal", "Goal reached", "Set a goal and Progress keeps track of it for you." |
 | What you stuck with | "What you stuck with", "Since Nov 9 · 5 of 5 weeks", "Something new you keep up for three weeks shows up here." |
 | Planning a week | "Nothing planned this week yet", "Repeat last week (4 sessions)", "Pick a program", "Build one with the coach", "Add a workout", "4 sessions are on this week.", "See your week" |
 | Calendar row | "Your week in review", "5 of 6 sessions done", "Last week: 5 of 6 sessions done", "18 day streak", "Shield ready this week", "Shield used on Tuesday" |
@@ -91,6 +107,7 @@ The page runs top to bottom: streak, the week in review (Saturday and Sunday), T
 - **2026-12-08, PR #293:** personal bests open the exercise's page; quests moved to the Profile (option 7A).
 - **2026-12-08, PR #296:** the coach's weekly check-in card on Progress (option B).
 - **2026-12-11, Progress review:** Progress was rarely opened: nothing led to it, and it had no moment in the week. Option B of the mockup was picked: Progress becomes a weekly review that changes with the week (the week in review on Saturday and Sunday, planning a new week, then the coach's breakdowns and goals). Built in steps; the first is the Calendar row, which is a single row rather than a separate streak strip, since the Day view's week already shows each day's dot.
+- **2026-12-11, goals (option B of the goals mockup):** goals the app tracks itself first; "My own" goals with a weekend "how close?" check-in come next, as their own step. Saved as notes in the coach's table (rows whose result has kind "goal", as lighter weeks are), so no migration.
 - **2026-12-11, step 4:** what you stuck with (from the question "which changes have I stuck with?"), and the longest holds among the bests, since much of the training is timed (dead hangs, splits holds). No migration.
 - **2026-12-11, step 3:** the Coach page's numbers moved onto Progress and the Coach page went. Lifts comes first (how far you've come), then Muscles (what you're missing), then Effort.
 - **2026-12-11, step 2:** the week in review and planning a week. "See your week" went on Week sealed but not on the Finish sheet, which is a form that saves the workout: a link there would leave before saving. Repeat last week stands in for the mockup's "Start the next block", since a finished program has no next block to start.
@@ -106,11 +123,13 @@ The page runs top to bottom: streak, the week in review (Saturday and Sunday), T
 - The Calendar row hasn't been tried on a phone.
 - The week in review and planning a week haven't been tried on a phone.
 - What you stuck with and the longest holds haven't been tried on a phone.
+- Goals haven't been tried on a phone.
 
 ## For developers
 
 - Coach numbers: `features/coach/CoachSections.tsx`.
 - Screens: `src/frontend/features/progress/` (ProgressScreen, StreakBanner, ThisWeekCard, CoachCard, SessionsPerWeekCard, AllTimeCard, PersonalBestsCard, CountCard, RanksDialog); values in `progress/model.ts`.
+- Goals: `progress/goals.ts` (tested), `progress/GoalsCard.tsx`, saved by `data/planner/goals.ts` in `coach_checkins`.
 - What you stuck with: `progress/stuckWith.ts` (tested), card `StuckWithCard`. Longest holds: `progress/holds.ts` (tested).
 - Week in review and its new bests: `progress/weekReview.ts` (tested); cards `WeekReviewCard`, `PlanWeekCard`.
 - The Calendar row's words: `progress/weekRow.ts` (tested), shown by `calendar/CalendarScreen.tsx`.
