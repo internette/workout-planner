@@ -44,7 +44,7 @@ const label = (on: boolean): CSSProperties => ({
 /** The navigation on phones: the five places, along the bottom. */
 export function TabBar({ v }: { v: PlannerVals }) {
   const shown = v.layout === 'narrow';
-  // While the bar is on screen, the page behind everything takes its color (see html[data-tabbar] in planner.css):
+  // While the bar is on screen, the body takes its color (see html[data-tabbar] in planner.css):
   // Android paints the strip behind its gesture handle, which an installed app can't draw into, from the page's
   // background, so it matches the bar instead of showing as a band of page color.
   useEffect(() => {
