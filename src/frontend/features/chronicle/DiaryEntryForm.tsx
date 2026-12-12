@@ -110,6 +110,11 @@ export function DiaryEntryForm({ v }: { v: PlannerVals }) {
         >
           {v.saveEntryLabel}
         </Button>
+        {v.writeSkip ? (
+          <Button tone="neutral" variant="ghost" size="md" fullWidth onClick={v.writeSkip} style={{ marginTop: 'var(--space-2)' }}>
+            Skip for now
+          </Button>
+        ) : null}
       </div>
     </>
   );

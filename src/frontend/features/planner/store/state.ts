@@ -96,9 +96,6 @@ export interface FinishState {
   elev: string;
   /** Opened from the running clock (its time filled in), rather than to correct a time already logged. */
   fromTimer?: boolean;
-  /** Finishing (not correcting): how it felt, both optional. Picked together, Save writes the Chronicle entry too. */
-  mood?: Mood | null;
-  rpe?: number | null;
   /** The time's hours and minutes opened to change, rather than the one line "Took 32 min". */
   editTime?: boolean;
   /** "I did it" on a missed workout: its sets were just logged as planned, and Cancel takes them back off. */
@@ -113,6 +110,12 @@ export interface FinishRecap {
   id: string;
   line: string;
   wrote: boolean;
+}
+
+/** Writing about a workout straight after Finish: which one, and what was done in a line. */
+export interface FinishWrite {
+  id: string;
+  line: string;
 }
 
 /** How to save an edit to a saved workout or exercise: update it (and maybe its upcoming sessions), or save it as
@@ -353,6 +356,7 @@ export interface PlannerState {
   hold?: HoldState | null;
   finish?: FinishState | null;
   finishRecap?: FinishRecap | null;
+  finishWrite?: FinishWrite | null;
   pausePrompt?: { proceed: () => void } | null;
   restartPrompt?: boolean;
   moreIds?: Record<string, boolean>;
