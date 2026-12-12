@@ -15,6 +15,7 @@ import { Countdown } from '@moonshot/design-system/countdown';
 import { endCue } from '@/frontend/features/live/cue';
 import styles from './hold.module.css';
 import logStyles from './setlog.module.css';
+import { setCardButton } from './sets';
 import bestStyles from './best.module.css';
 
 const divider: CSSProperties = { border: 0, borderTop: '1px solid var(--color-line)', margin: 'var(--space-4) 0' };
@@ -113,7 +114,7 @@ function TimerSection({ v }: { v: PlannerVals }) {
 /** The set up next: which exercise, how far through its sets, and "Done set" (full width, under it) while the workout is going. While it's
  * going, what the set will be logged as sits after "Set 2 of 3" ("40 lb × 8" and the pencil), with what was lifted last
  * time under it; tapped, its weight and reps open in
- * place, a row each, to change before "Done set". */
+ * place, a row each, with "Save set" where "Done set" was until it's saved or cancelled. */
 function NextSet({ now }: { now: NonNullable<PlannerVals['setNow']> }) {
   const log = now.log;
   const head = (
@@ -162,7 +163,8 @@ function NextSet({ now }: { now: NonNullable<PlannerVals['setNow']> }) {
       ) : null}
     </span>
   );
-  if (log && log.editing && now.onDone)
+  const button = setCardButton({ editing: !!log && log.editing, canDone: !!now.onDone, canStart: !!now.onStart, canResume: !!now.onResume });
+  if (log && button === 'save')
     return (
       <div style={{ marginTop: 'var(--space-4)' }}>
         {head}
@@ -180,17 +182,13 @@ function NextSet({ now }: { now: NonNullable<PlannerVals['setNow']> }) {
             {log.planNote}
           </Text>
         ) : null}
-        {/* Keep the change for this set without doing it yet, or put it back. */}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-2)', marginTop: 'var(--space-4)' }}>
-          <Button tone="neutral" variant="ghost" size="md" onClick={log.cancel}>
-            Cancel
-          </Button>
-          <Button tone="secondary" size="md" onClick={log.save}>
-            Save set
-          </Button>
-        </div>
-        <Button tone="primary" size="lg" fullWidth onClick={now.onDone} aria-label={now.doneAria} style={{ marginTop: 'var(--space-4)' }}>
-          Done set
+        {/* Save set takes Done set's place while the set is open, so there's only ever one big button; once saved
+            (or cancelled) Done set comes back in the same spot. Cancel puts the set back as it was. */}
+        <Button tone="primary" size="lg" fullWidth onClick={log.save} style={{ marginTop: 'var(--space-4)' }}>
+          Save set
+        </Button>
+        <Button tone="neutral" variant="ghost" size="md" fullWidth onClick={log.cancel} style={{ marginTop: 'var(--space-2)' }}>
+          Cancel
         </Button>
         {log.ask ? <SaveSetDialog ask={log.ask} /> : null}
       </div>
