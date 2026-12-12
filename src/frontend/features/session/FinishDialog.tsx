@@ -2,16 +2,14 @@ import { Button } from '@moonshot/design-system/buttons';
 import { Callout } from '@moonshot/design-system/callout';
 import { Dialog } from '@moonshot/design-system/dialog';
 import { Sparkle } from '@moonshot/design-system/icons';
-import { MoodRating, StarRating } from '@moonshot/design-system/rating';
 import { StatRow } from '@moonshot/design-system/stat';
 import { TextField } from '@moonshot/design-system/text-field';
 import { Text } from '@moonshot/design-system/typography';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 
 /**
- * Finishing a session, as a sheet: what was done (time, sets, pounds lifted, a new best), the time in one line with
- * Change, and how it felt (mood and effort, both optional). Save records it, writes the Chronicle entry when either was
- * picked, and goes on to the celebration. Correcting a time already recorded is the plain "Change your time" dialog.
+ * Finishing a session, as a sheet: what was done (time, sets, pounds lifted, a new best) and the time in one line with
+ * Change. Save records it and goes straight to writing about it in the Chronicle (see chronicle/afterFinish.ts). Correcting a time already recorded is the plain "Change your time" dialog.
  */
 export function FinishDialog({ v }: { v: PlannerVals }) {
   const sheet = !!v.finishSheet;
@@ -113,31 +111,6 @@ export function FinishDialog({ v }: { v: PlannerVals }) {
           </Button>
         </div>
       )}
-      {v.finishAskFeel ? (
-        <div style={{ marginTop: 'var(--space-5)' }}>
-          <Text variant="strong" weight="semibold" tone="slate" as="p" style={{ margin: 0 }}>
-            How did it feel?{' '}
-            <Text variant="body" tone="muted" as="span">
-              (optional)
-            </Text>
-          </Text>
-          <MoodRating label="How did it feel?" value={v.finishMood} onChange={v.setFinishMood} style={{ marginTop: 'var(--space-3)' }} />
-          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', marginTop: 'var(--space-3)' }}>
-            <StarRating
-              label="How hard did it feel?"
-              value={v.finishRpe ?? 0}
-              onChange={v.setFinishRpe}
-              words={v.finishRpeWords}
-              style={{ marginLeft: 'calc(-1 * var(--space-1))' }}
-            />
-            {v.finishRpeLabel ? (
-              <Text variant="strong" weight="semibold" style={{ marginLeft: 'var(--space-2)', color: 'var(--color-accent-deep)' }}>
-                {v.finishRpeLabel}
-              </Text>
-            ) : null}
-          </div>
-        </div>
-      ) : null}
     </Dialog>
   );
 }
