@@ -1,4 +1,5 @@
-import type { CSSProperties } from 'react';
+import { useEffect, type CSSProperties } from 'react';
+import { setBarColor } from '@moonshot/design-system/theme';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { NAV } from './nav';
 
@@ -43,7 +44,15 @@ const label = (on: boolean): CSSProperties => ({
 
 /** The navigation on phones: the five places, along the bottom. */
 export function TabBar({ v }: { v: PlannerVals }) {
-  if (v.layout !== 'narrow') return null;
+  const shown = v.layout === 'narrow';
+  // While the bar is on screen, the phone's own bars take its color, so the strip under it (behind Android's gesture
+  // handle, which an installed app can't draw into) doesn't show as a band of page color.
+  useEffect(() => {
+    if (!shown) return;
+    setBarColor('tab-bar');
+    return () => setBarColor('page');
+  }, [shown]);
+  if (!shown) return null;
   return (
     <nav aria-label="Main" data-tabbar style={BAR}>
       {v.nav.map((n) => {

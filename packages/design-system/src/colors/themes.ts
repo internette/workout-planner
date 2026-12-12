@@ -104,6 +104,12 @@ export const PAGE_COLORS = Object.fromEntries(
   ACCENTS.map(({ name }) => [name, { light: paletteFor('light', name).canvas, dark: paletteFor('dark', name).canvas }]),
 ) as Record<Accent, { light: string; dark: string }>;
 
+/** Each theme's raised-surface color (white in light, the card color in dark), for the phone's bars while the tab bar
+ * is on screen: the tab bar is drawn in it, so the strip under it matches. */
+export const BAR_COLORS = Object.fromEntries(
+  ACCENTS.map(({ name }) => [name, { light: paletteFor('light', name).surface, dark: paletteFor('dark', name).surface }]),
+) as Record<Accent, { light: string; dark: string }>;
+
 const block = (selector: string, values: Record<string, string>) =>
   selector + '{' + Object.entries(values).map(([k, v]) => `${cssVarName(k)}:${cssColor(v)}`).join(';') + '}';
 
