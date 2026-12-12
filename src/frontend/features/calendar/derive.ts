@@ -128,8 +128,10 @@ export function calendarStage(ctx: EntriesCtx) {
   const weekRows = dayRows.reduce<any[]>((rows, r) => {
     const last = rows[rows.length - 1];
     if (r.isRest && r.past && last?.isRest && last.past) {
-      last.label = (last.first ?? last.label) + ' – ' + r.dayLabel;
-      last.first = last.first ?? last.dayLabel;
+      // Each end as its own line says it, so a day from the other month keeps its month ("SUN NOV 29 – TUE 1").
+      const first = last.first ?? last.label;
+      last.label = first + ' – ' + r.label;
+      last.first = first;
       last.days = (last.days ?? 1) + 1;
     } else rows.push({ ...r });
     return rows;
