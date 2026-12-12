@@ -35,7 +35,7 @@ Everything around reaching the app: the landing page and sign-in, staying signed
 10. After the plan has loaded, an **Install Moonshot** sheet may offer to add the app to the home screen ("Open it like an app: full screen, no browser bar, one tap away."). **Not now** waits before asking again; **Don't ask me again** is final ("We won't ask again. You can add Moonshot back from Profile → Settings.").
 11. If the app was installed on this phone and then removed, it asks **Add Moonshot back?** once.
 12. Profile → Settings → **This device** always offers to install, whatever was answered.
-13. **The phone's own bars** (the status bar at the top, and on Android the strip behind the gesture handle) are drawn in the page color, except while the phone tab bar is on screen: then they take the tab bar's color (white in light, the card color in dark), so the tab bar runs to the bottom edge with no band of page color under it. Android uses one color for both bars, so the top bar turns that color too.
+13. **The phone's own bars:** the status bar at the top is always the page color. While the phone tab bar is on screen, the page's body takes the tab bar's color (white in light, the card color in dark) and the screens on top keep the page color. On Android, Chrome paints the strip behind the gesture handle from the page's background, so it matches the tab bar instead of showing as a band of page color.
 
 ### No signal
 
@@ -58,6 +58,7 @@ Everything around reaching the app: the landing page and sign-in, staying signed
 - **2026-11-08, PR #255:** stay signed in 30 days idle, a year at most; a passing refresh failure isn't a sign-out. Auth0's refresh-token settings are in place.
 - **2026-12-10, PRs #303–#304:** offline support in the web app (no native app), with the header pill (option B).
 - **2026-12-12:** the strip under the tab bar on Android showed as a pink band, because Chrome paints it in the page color and won't let an installed app draw there. Picked the phone's bars in the tab bar's color while it shows (option B) over a tab bar in the page color (A). A native wrapper wouldn't give a native tab bar either.
+- **2026-12-12, after PR #368:** coloring the phone's bars through the browser's theme color turned the top bar white (not wanted) and didn't reach the bottom strip. Changed to: the top stays the page color, and the body takes the tab bar's color while it shows and the screens keep the pink page color (the user's call).
 
 ## Not doing
 
@@ -73,5 +74,5 @@ Everything around reaching the app: the landing page and sign-in, staying signed
 - Sign-in: `src/middleware.ts`, `src/backend/auth0/` (session lengths in `client.ts`), `/api/token`; providers in `vendors.config.ts` and `src/shared/auth.ts`. Landing: `features/auth/`.
 - Setup and tour: `features/setup/` (`suggest.ts` picks the program), `features/tour/` (seen flag in localStorage).
 - Install: `features/install/` (`installOffer.ts` keeps the answer in localStorage).
-- The phone's bars: `chromeColor` / `setBarColor` in `packages/design-system/src/theme.ts`, set by `planner/TabBar.tsx` while it's shown.
+- The phone's bars: `planner/TabBar.tsx` sets `data-tabbar` on `<html>` while it's shown; `html[data-tabbar] body` in `src/app/planner.css` paints the body in the surface color; `PlannerView`'s page wrapper paints the canvas.
 - Offline: service worker, plan rows in IndexedDB, waiting queue in `planner/store` (`queueWaiting` / `flushWaiting`), `planner/SyncPill.tsx`.
