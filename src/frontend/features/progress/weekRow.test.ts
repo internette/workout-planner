@@ -31,7 +31,7 @@ describe('weekRow', () => {
 
   it('asks for a full day under the review when there is no streak', () => {
     expect(weekRow({ weekday: SAT, streak: 0, shieldUsedOn: null, thisWeek: { done: 0, planned: 3 }, lastWeek: none })?.meta).toBe(
-      'Clear a full day to start a streak.',
+      'Finish everything planned for a day to start a streak.',
     );
   });
 

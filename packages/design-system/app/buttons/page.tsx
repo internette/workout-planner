@@ -100,7 +100,7 @@ export default function ButtonsPage() {
         <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 'var(--text-base)', color: 'var(--color-muted)' }}>
           First time here?
           <Button tone="primary" variant="link" size="sm">
-            Begin your ritual
+            Get started
           </Button>
         </span>
         <Button tone="neutral" variant="link" size="sm">

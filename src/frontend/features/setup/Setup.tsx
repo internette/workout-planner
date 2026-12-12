@@ -241,7 +241,7 @@ export function Setup({ s }: { s: S | null }) {
       true,
       <div style={{ marginTop: 'var(--space-6)' }}>
         <Button tone="primary" size="lg" fullWidth glow onClick={g ? s.startProgram : s.planOne} disabled={s.busy}>
-          {g ? 'Start this arc' : 'Plan your first workout'}
+          {g ? 'Start this program' : 'Plan your first workout'}
         </Button>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'var(--space-1)', marginTop: 'var(--space-2)' }}>
           {g ? (

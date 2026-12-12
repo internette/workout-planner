@@ -22,7 +22,7 @@ describe('currentStreak', () => {
     expect(currentStreak([done, done, missed])).toBe(0);
   });
 
-  it("doesn't break on today while it's still open (rule 2: \"Clear it to reach 4\")", () => {
+  it("doesn't break on today while it's still open (rule 2: \"Finish it to reach 4\")", () => {
     expect(currentStreak([done, done, done, todayOpen])).toBe(3);
   });
 

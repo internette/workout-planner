@@ -57,7 +57,7 @@ export function StreakBanner({ v }: { v: PlannerVals }) {
         </Text>
         {v.ticksEmpty ? (
           <Text variant="strong" as="p" tone="slate" style={{ margin: 'var(--space-2) 0 0' }}>
-            Clear a day and it lights up here.
+            Finish a day and it lights up here.
           </Text>
         ) : null}
         <ul style={{ display: 'flex', gap: 'var(--space-1)', margin: 'var(--space-2) 0 0', padding: 0, listStyle: 'none' }}>
