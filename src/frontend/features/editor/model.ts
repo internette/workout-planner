@@ -11,6 +11,7 @@ import { swapFor } from '../session/swap';
 import { muscleChoice, musclesKnown } from '@/shared/muscles';
 import { doneLine, lastTimeLine, planSet } from '../session/setLog';
 import { bestIn } from '../session/bests';
+import { editedMinutes, setChangeMinutes } from './length';
 import { kindOf } from '@/frontend/components/KindTag';
 import { DEFAULT_ZONE } from '@/shared/planDraft';
 import { stepWeight, weightStep } from '@/frontend/shared/weightSteps';
@@ -159,15 +160,7 @@ export function editVals(ctx: Ctx) {
   const exDelta = creating ? 0 : selList.length - (EXV[baseKey] || []).length;
   const baseMin = parseInt(digitsOnly(String((selAct && selAct.time) || '')), 10) || LIFT_MINUTES;
   // More or fewer sets of an exercise move it too: each set about 40 seconds of work plus its rest.
-  const setsOf = (e) => parseInt(String(e.sets || ''), 10) || 0;
-  const restOf = (e) => parseInt(String(e.rest || ''), 10) || 60;
-  const setDeltaMin = creating
-    ? 0
-    : (EXV[baseKey] || []).reduce((sum, orig) => {
-        // By its row, so one renamed here (labeled Left) is still itself.
-        const now = selList.find((e) => (orig.id && e.id === orig.id) || e.name === orig.name);
-        return now ? sum + ((setsOf(now) - setsOf(orig)) * (restOf(now) + 40)) / 60 : sum;
-      }, 0);
+  const setDeltaMin = creating ? 0 : setChangeMinutes(EXV[baseKey] || [], selList);
   // What kind of workout it is (lifts only, once the migrations have added the kinds): a plain one, a stretch or yoga.
   // It's chosen with the workout's type when it's made (Lifting, Stretching or Yoga) and kept after. And, whatever its
   // kind, whether it's a warm-up: a switch of its own in the editor, a draft value until Save.
@@ -187,10 +180,13 @@ export function editVals(ctx: Ctx) {
   const lengthChanged = exDelta !== 0 || Math.round(setDeltaMin) !== 0 || kindChanged || warmupChanged;
   // A warm-up's, a stretch's or a yoga flow's length is a fresh estimate from its exercises (they're quick ones), as is a workout's
   // that stopped being one.
-  const estMin =
-    creating || kindChanged || warmupChanged || warmupOn || stretchOn || yogaOn
-      ? db.estimateMinutes(selList.length, warmupOn || stretchOn || yogaOn)
-      : Math.max(20, Math.round((baseMin + exDelta * 10 + setDeltaMin) / 5) * 5);
+  const estMin = editedMinutes({
+    before: EXV[baseKey] || [],
+    now: selList,
+    baseMin,
+    fresh: creating || kindChanged || warmupChanged || warmupOn || stretchOn || yogaOn,
+    quick: warmupOn || stretchOn || yogaOn,
+  });
   const saving = logic.busy('workout');
   // Every exercise needs at least one set of at least one rep (a held one, at least one set).
   const badCounts = selRide ? null : selList.find((e) => !setsRepsOk(e.sets, e.name));
