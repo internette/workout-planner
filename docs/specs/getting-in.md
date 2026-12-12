@@ -1,6 +1,6 @@
 # Getting in
 
-_Last checked against the code: 2026-12-11 (main after PR #338)._
+_Last checked against the code: 2026-12-12._
 
 ## What it's for
 
@@ -35,13 +35,14 @@ Everything around reaching the app: the landing page and sign-in, staying signed
 10. After the plan has loaded, an **Install Moonshot** sheet may offer to add the app to the home screen ("Open it like an app: full screen, no browser bar, one tap away."). **Not now** waits before asking again; **Don't ask me again** is final ("We won't ask again. You can add Moonshot back from Profile → Settings.").
 11. If the app was installed on this phone and then removed, it asks **Add Moonshot back?** once.
 12. Profile → Settings → **This device** always offers to install, whatever was answered.
+13. **The phone's own bars** (the status bar at the top, and on Android the strip behind the gesture handle) are drawn in the page color, except while the phone tab bar is on screen: then they take the tab bar's color (white in light, the card color in dark), so the tab bar runs to the bottom edge with no band of page color under it. Android uses one color for both bars, so the top bar turns that color too.
 
 ### No signal
 
-13. The app opens with no signal, showing the last plan saved on this device.
-14. Ticks, sets, Finish, "I did it", rides marked done and Chronicle entries wait on the phone and save when the connection is back. Last write wins.
-15. A pill at the top of every screen says **"Offline · 4 waiting"**, then **"Saved"** for a moment once everything is saved.
-16. Things that need the server (the coach, sharing, photos) say **"This needs a connection"**.
+14. The app opens with no signal, showing the last plan saved on this device.
+15. Ticks, sets, Finish, "I did it", rides marked done and Chronicle entries wait on the phone and save when the connection is back. Last write wins.
+16. A pill at the top of every screen says **"Offline · 4 waiting"**, then **"Saved"** for a moment once everything is saved.
+17. Things that need the server (the coach, sharing, photos) say **"This needs a connection"**.
 
 ## Words on screen
 
@@ -56,6 +57,7 @@ Everything around reaching the app: the landing page and sign-in, staying signed
 
 - **2026-11-08, PR #255:** stay signed in 30 days idle, a year at most; a passing refresh failure isn't a sign-out. Auth0's refresh-token settings are in place.
 - **2026-12-10, PRs #303–#304:** offline support in the web app (no native app), with the header pill (option B).
+- **2026-12-12:** the strip under the tab bar on Android showed as a pink band, because Chrome paints it in the page color and won't let an installed app draw there. Picked the phone's bars in the tab bar's color while it shows (option B) over a tab bar in the page color (A). A native wrapper wouldn't give a native tab bar either.
 
 ## Not doing
 
@@ -64,10 +66,12 @@ Everything around reaching the app: the landing page and sign-in, staying signed
 ## Not yet checked
 
 - Phone-tested through PR #313 (2026-12-10), which covers offline.
+- The phone's bars matching the tab bar: not phone-tested.
 
 ## For developers
 
 - Sign-in: `src/middleware.ts`, `src/backend/auth0/` (session lengths in `client.ts`), `/api/token`; providers in `vendors.config.ts` and `src/shared/auth.ts`. Landing: `features/auth/`.
 - Setup and tour: `features/setup/` (`suggest.ts` picks the program), `features/tour/` (seen flag in localStorage).
 - Install: `features/install/` (`installOffer.ts` keeps the answer in localStorage).
+- The phone's bars: `chromeColor` / `setBarColor` in `packages/design-system/src/theme.ts`, set by `planner/TabBar.tsx` while it's shown.
 - Offline: service worker, plan rows in IndexedDB, waiting queue in `planner/store` (`queueWaiting` / `flushWaiting`), `planner/SyncPill.tsx`.
