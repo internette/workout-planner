@@ -12,7 +12,7 @@ export interface SessionProgressProps {
   pct: number;
   /** Every exercise is ticked off: the note turns to the accent, with a twinkling sparkle. */
   allDone: boolean;
-  /** A line under the bar, e.g. "Mark each exercise as you clear it." */
+  /** A line under the bar, e.g. "Tick each exercise as you finish it." */
   note: string;
   /** Drawn as a section of another card (the session page's workout card), not a card of its own. */
   bare?: boolean;

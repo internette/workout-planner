@@ -27,7 +27,7 @@ export interface WeekRow {
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 const sessions = (w: WeekCount) => w.done + ' of ' + w.planned + ' ' + (w.planned === 1 ? 'session' : 'sessions') + ' done';
-const streakLine = (n: number) => (n > 0 ? n + ' day streak' : 'Clear a full day to start a streak.');
+const streakLine = (n: number) => (n > 0 ? n + ' day streak' : 'Finish everything planned for a day to start a streak.');
 
 /** What the Calendar row says today, or null for no row. */
 export function weekRow({ weekday, streak, shieldUsedOn, thisWeek, lastWeek }: WeekRowInput): WeekRow | null {

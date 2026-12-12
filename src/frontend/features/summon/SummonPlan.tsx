@@ -147,7 +147,7 @@ export function SummonPlan({ onAdd, adding }: { onAdd: (draft: PlanDraft) => Pro
           actions={
             <>
               <Button tone="neutral" variant="ghost" size="sm" onClick={() => discard(draft)}>
-                Let it fade
+                Don’t keep it
               </Button>
               <Button tone="secondary" size="sm" onClick={() => askForChanges(draft)}>
                 Ask {ASSISTANTS[changeWith(draft)].name} for changes

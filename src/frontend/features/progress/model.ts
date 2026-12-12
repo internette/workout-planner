@@ -96,7 +96,7 @@ export function progressVals(ctx: Ctx) {
   // How far to the next rank, on Progress and Profile, and under the week in review's XP.
   const rankProgress =
       xpTotal === 0
-        ? 'Clear your first exercise to start toward ' + nextRankName + '.'
+        ? 'Finish your first exercise to start toward ' + nextRankName + '.'
         : bossHold && rankPct >= 100
           ? 'Beat ' + bossHold + ' to reach ' + nextRankName
           : rankPct === 0
@@ -202,9 +202,9 @@ export function progressVals(ctx: Ctx) {
       ? 'Today is cleared.'
       : streak > 0
         ? plannedByDay[todayKey]
-          ? 'Today’s quest is still open. Clear it to reach ' + (streak + 1) + '.'
+          ? 'Today’s quest is waiting. Finish it to reach ' + (streak + 1) + '.'
           : 'Rest day — the streak holds.'
-        : 'Clear a full day to start one.',
+        : 'Finish everything planned for a day to start one.',
     // This week's streak shield, under the streak while there is one to keep: ready, or the day it covered.
     shieldLine:
       streak > 0

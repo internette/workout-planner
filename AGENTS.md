@@ -44,7 +44,7 @@ Moonshot is a workout planner with a magical-girl theme, built as a Next.js 14 P
 - Use its color, spacing, radius and type tokens. Never hard-code a hex color. Each rank has its own color tokens, so a rank or boss is drawn in its own rank's tokens.
 - Meet WCAG 2.1 AA: 4.5:1 text contrast (3:1 for large text and UI edges), 44px touch targets, labels on icon-only buttons, and respect reduced motion. `npm run check:contrast` checks the token pairs.
 - Reuse the app's existing words. Live workouts say "Set 2 of 3", "Done set" and "+30 sec"; don't invent new verbs like "Start hold" for the same thing.
-- Keep the magical-girl voice light: names like Spellbook and Chronicle stay, but buttons and errors say plainly what happens.
+- Keep the magical-girl voice: names, titles and celebrations stay magical, but buttons, errors and how-to lines say plainly what happens ("finish", not "clear"). Keep it simple, and kind about missed days.
 - Things not to bring back: a workout notification (it buzzed the smart watch), "Up 5 lb" tags, any sound that ducks music, and weekly challenges.
 
 ## How Antoinette likes to work

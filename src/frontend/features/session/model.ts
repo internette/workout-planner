@@ -781,8 +781,8 @@ export function workoutVals(ctx: Ctx) {
       ? dayCleared
         ? '“' + finale + '” is complete. Every session of it is in you now.'
         : finaleMany
-          ? 'The last sessions of “' + finale + '”. Clear them and the arc is complete.'
-          : 'The last session of “' + finale + '”. Clear it and the arc is complete.'
+          ? 'The last sessions of “' + finale + '”. Finish them and the arc is complete.'
+          : 'The last session of “' + finale + '”. Finish it and the arc is complete.'
       : dayCleared
         ? questSeed(selDay, mi).done
         : questSeed(selDay, mi).note,
@@ -911,7 +911,7 @@ export function workoutVals(ctx: Ctx) {
           ? // With "Done set" there, it says what to do; before the clock starts, the ticks are the way.
             setNow?.onDone || setNow?.onStart
             ? ''
-            : 'Mark each exercise as you clear it.'
+            : 'Tick each exercise as you finish it.'
           : doneCount === selList.length
             ? hasEntry || (finished && !isPastDay)
               ? 'All done.'

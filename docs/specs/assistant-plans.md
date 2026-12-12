@@ -18,7 +18,7 @@ Letting an outside assistant (Claude, or ChatGPT) plan workouts for you: with Mo
 3. The draft shows as a card on the Calendar (sent while Moonshot was closed or on another device too), and opens to look over: the plan by week (Sunday to Saturday), each workout with its day and what it holds.
 4. **Add N workouts** puts it on the calendar, which then opens on its first day.
 5. **Ask Claude for changes** (or ChatGPT) opens that assistant with a message typed in ("In Moonshot, change my plan "…". Ask me what I'd like to change."); the changed plan arrives as a new card.
-6. **Let it fade** discards it.
+6. **Don’t keep it** discards it.
 7. Nothing is added without that step. Moonshot checks for a new plan every few seconds while its waiting dialog is open, and whenever the tab comes back into view.
 8. Adding isn't all-or-nothing: if it stops partway (a dropped connection), the workouts added so far stay, and the draft is still waiting.
 9. Each assistant is switched on separately on the server; when none is, the card and dialog aren't shown at all.
@@ -27,7 +27,7 @@ Letting an outside assistant (Claude, or ChatGPT) plan workouts for you: with Mo
 
 | Where | Words |
 |-------|-------|
-| Plan card | "Add 6 workouts", "Ask Claude for changes", "Let it fade" |
+| Plan card | "Add 6 workouts", "Ask Claude for changes", "Don’t keep it" |
 | Errors | "That didn't go through. Try again in a moment." |
 
 ## Decisions and why

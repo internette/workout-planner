@@ -51,7 +51,7 @@ function AuthCard({ cardRef, configured, returned, deleted, returnTo }: { cardRe
           {signingUp ? 'Begin your ritual' : 'Step back through'}
         </Text>
         <Text variant="body" tone="muted" as="p" className={styles.authNote} style={{ margin: 'var(--space-2) 0 0' }}>
-          {signingUp ? 'Two taps, and your first quest is one planned session away.' : 'Your plan and your Chronicle are right where you left them.'}
+          {signingUp ? 'Plan your workouts, follow them set by set, and level up as you train.' : 'Your plan and your Chronicle are right where you left them.'}
         </Text>
 
         {PROVIDERS.length ? (
@@ -89,7 +89,7 @@ function AuthCard({ cardRef, configured, returned, deleted, returnTo }: { cardRe
             {signingUp ? 'Already sworn in?' : 'First time here?'}
           </Text>
           <Button tone="primary" variant="link" size="sm" className={styles.toggleLink} onClick={() => setMode(signingUp ? 'signin' : 'signup')}>
-            {signingUp ? 'Step back through' : 'Begin your ritual'}
+            {signingUp ? 'Sign in' : 'Get started'}
           </Button>
         </div>
       </Card>
@@ -264,7 +264,7 @@ export function LandingPage({ configured, returned, deleted, returnTo }: { confi
             </Text>
             <div className={styles.closingCta}>
               <Button tone="primary" size="lg" glow onClick={toCard}>
-                Step through
+                Get started
                 <ChevronRight color="var(--color-surface)" strokeWidth={2.4} size={17} />
               </Button>
             </div>

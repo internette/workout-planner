@@ -400,7 +400,7 @@ function Wizard({ b }: { b: B }) {
         Change something
       </Button>
       <Button tone="neutral" variant="ghost" size="md" fullWidth onClick={fade} disabled={b.busy}>
-        Let it fade
+        Don’t keep it
       </Button>
     </div>
   ));
