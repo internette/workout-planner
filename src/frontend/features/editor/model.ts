@@ -6,7 +6,7 @@ import { DEFAULT_WEEKS, dayNames, pickedDays, planDays, toggleDay } from '@/fron
 import * as db from '@/frontend/data/plannerData';
 import { themed } from '@moonshot/design-system/colors';
 import type { Ctx } from '../planner/store/types';
-import { setsFor, setsIn } from '../session/sets';
+import { setsFor, setsIn, withStart } from '../session/sets';
 import { swapFor } from '../session/swap';
 import { muscleChoice, musclesKnown } from '@/shared/muscles';
 import { doneLine, lastTimeLine, planSet } from '../session/setLog';
@@ -1491,7 +1491,8 @@ export function editVals(ctx: Ctx) {
             : muscleChoice(e.name, exAreas, e.muscles, (value) => setMuscles({ target: { value } })),
         icoSvg: iconSvg(cur),
         // On a session's page, with sets logged, what they were after the plan: "… · did 40 × 8, 35 × 8".
-        detail: [exLine(e, true), st.screen === 'detail' ? doneLine(((st.setLog || {})[listKey] || {})[e.name]) : ''].filter(Boolean).join(' · '),
+        // On today's session, its weight and reps as its next set will go (saved with "Save set", or carried on), not the plan's.
+        detail: [exLine(st.screen === 'detail' && !creating && !tplMode && !isCycleView && mi * 100 + selDay === ctx.TK && !doneSet[e.name] ? withStart(e, sets.startOf(listKey, e)) : e, true), st.screen === 'detail' ? doneLine(((st.setLog || {})[listKey] || {})[e.name]) : ''].filter(Boolean).join(' · '),
         // A new best among those sets, against every session before this one (session/bests.ts).
         bestNote:
           st.screen === 'detail' && bestIn(((st.setLog || {})[listKey] || {})[e.name], ctx.setsExcept(listKey)[e.name]) ? 'New best' : '',

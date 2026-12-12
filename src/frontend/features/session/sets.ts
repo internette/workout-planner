@@ -60,7 +60,34 @@ export const nextIn = (list: Exercise[], done: string[], sets: Record<string, nu
     e,
     set,
     of,
-    line: [of > 1 ? 'Set ' + set + ' of ' + of : '', time ? time + ' sec' : '', exLine({ weight: e.weight, band: e.band })].filter(Boolean).join(' · '),
+    line: nextLine(e, set, of),
+  };
+};
+
+/** True when where a set starts (saved, or carried on from the last set done) isn't what the plan says. */
+const offPlanStart = (e: Pick<Exercise, 'sets' | 'weight'>, start?: LoggedSet | null): start is LoggedSet => {
+  if (!start || timeIn(e)) return false;
+  const plan = planSet(e);
+  return (start.w != null && start.w !== plan.w) || (start.r != null && start.r !== plan.r);
+};
+
+/** "Set 2 of 3 · 40 lb", as under "Up next" in the rest. Once the set starts somewhere other than the plan (saved with
+ * "Save set", or carried on from the last set done), it shows that, as on the set card: "Set 2 of 3 · 45 lb × 8". */
+export const nextLine = (e: Exercise, set: number, of: number, start?: LoggedSet | null) => {
+  const time = timeIn(e);
+  const what = offPlanStart(e, start) ? setLabel(start) : exLine({ weight: e.weight, band: e.band });
+  return [of > 1 ? 'Set ' + set + ' of ' + of : '', time ? time + ' sec' : '', what].filter(Boolean).join(' · ');
+};
+
+/** An exercise as its next set will go: its sets' reps and its weight as saved or carried on, in place of the plan's,
+ * for its line on today's session ("3 × 10 · 45 lb · 60 sec rest"). As planned when nothing's changed. */
+export const withStart = <T extends Pick<Exercise, 'sets' | 'weight'>>(e: T, start?: LoggedSet | null): T => {
+  if (!offPlanStart(e, start)) return e;
+  const n = splitSetsReps(e.sets).sets;
+  return {
+    ...e,
+    sets: start.r != null && n ? n + ' × ' + start.r : e.sets,
+    weight: start.w != null ? start.w + ' lb' : e.weight,
   };
 };
 
@@ -120,7 +147,9 @@ export function setsFor(ctx: Ctx) {
   const nextSet = (id: string, after?: string): NextSet | null => {
     const at = entry(id);
     if (!at || at.av.ride) return null;
-    return nextIn(exercisesOf(at.av), (st.done || {})[id] || [], (st.setsDone || {})[id] || {}, after);
+    const n = nextIn(exercisesOf(at.av), (st.done || {})[id] || [], (st.setsDone || {})[id] || {}, after);
+    // What it'll start at, as saved or carried on, in place of the plan's weight.
+    return n ? { ...n, line: nextLine(n.e, n.set, n.of, startOf(id, n.e)) } : null;
   };
   // The rest that's counting down, if its session is still being done.
   const restNow = (() => {
@@ -642,4 +671,16 @@ export function restVals(ctx: Ctx) {
     /** When the rest counting down ends, for the page to notice (0 when none or paused). */
     restEndsAt: r && !r.pausedAt ? r.endsAt : 0,
   };
+}
+
+/** The set card's one big button, in the spot under the set (docs/specs/live-workout.md, rule 10): "Save set" while
+ * the set's weight and reps are open to change, else "Done set", "Start set" for a timed set, or "Resume" when paused.
+ * Never two at once, so Done set comes back once the change is saved or cancelled. */
+export type SetCardButton = 'save' | 'done' | 'start' | 'resume' | null;
+export function setCardButton(s: { editing: boolean; canDone: boolean; canStart: boolean; canResume: boolean }): SetCardButton {
+  if (s.editing && s.canDone) return 'save';
+  if (s.canDone) return 'done';
+  if (s.canStart) return 'start';
+  if (s.canResume) return 'resume';
+  return null;
 }

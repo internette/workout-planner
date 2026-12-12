@@ -573,7 +573,7 @@ export function workoutVals(ctx: Ctx) {
             }
           : null,
       // Far off the plan, likely a typo: said before "Done set", which still works if it's right.
-      check: d && offPlan(typed, plan) ? offPlan(typed, plan) + ' Check it’s right before you tap Done set.' : '',
+      check: d && offPlan(typed, plan) ? offPlan(typed, plan) + ' Check it’s right before you save.' : '',
     };
   };
   // The set up next, on today's session page, for the progress card: the exercise the rows' sets are counting, and

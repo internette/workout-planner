@@ -1,5 +1,5 @@
 import type { Exercise } from '@/frontend/data/plannerData';
-import { nextIn, restIn, setsIn, timeIn } from './sets';
+import { nextIn, nextLine, restIn, setCardButton, setsIn, timeIn, withStart } from './sets';
 
 // docs/specs/live-workout.md, "The set card" and "Which set comes next" (rules 9–17).
 
@@ -84,5 +84,48 @@ describe('nextIn: which set comes next', () => {
     it('finishes a side already started first', () => {
       expect(nextIn([left, right], [], { 'Pallof Press · Right': 1 })?.e.name).toBe('Pallof Press · Right');
     });
+  });
+});
+
+// docs/specs/live-workout.md, "The set card" (rule 10): one big button, Save set in Done set's place while editing.
+describe('setCardButton: the set card has one big button', () => {
+  const going = { editing: false, canDone: true, canStart: false, canResume: false };
+  it('shows Done set while the workout is going', () => {
+    expect(setCardButton(going)).toBe('done');
+  });
+  it('shows Save set instead of Done set while the set is open to change', () => {
+    expect(setCardButton({ ...going, editing: true })).toBe('save');
+  });
+  it('brings Done set back once the change is saved or cancelled', () => {
+    expect(setCardButton({ ...going, editing: false })).toBe('done');
+  });
+  it('shows Start set for a timed set and Resume when paused', () => {
+    expect(setCardButton({ editing: false, canDone: false, canStart: true, canResume: false })).toBe('start');
+    expect(setCardButton({ editing: false, canDone: false, canStart: false, canResume: true })).toBe('resume');
+  });
+  it('shows nothing once there is nothing to do', () => {
+    expect(setCardButton({ editing: false, canDone: false, canStart: false, canResume: false })).toBeNull();
+  });
+});
+
+// docs/specs/live-workout.md, "Logging and changing sets" (rule 28): a saved change shows in place of the plan.
+describe('after Save set, the saved value shows instead of the plan', () => {
+  const bench = ex('Bench', '3 × 8', '40 lb');
+  it('Up next shows the plan when nothing changed', () => {
+    expect(nextLine(bench, 2, 3)).toBe('Set 2 of 3 · 40 lb');
+    expect(nextLine(bench, 2, 3, { w: 40, r: 8 })).toBe('Set 2 of 3 · 40 lb');
+  });
+  it('Up next shows the saved weight and reps', () => {
+    expect(nextLine(bench, 2, 3, { w: 45, r: 6 })).toBe('Set 2 of 3 · 45 lb × 6');
+  });
+  it("the exercise's line shows the saved weight and reps", () => {
+    const e = withStart(bench, { w: 45, r: 6 });
+    expect(e.weight).toBe('45 lb');
+    expect(e.sets).toBe('3 × 6');
+    expect(withStart(bench, { w: 40, r: 8 })).toBe(bench);
+  });
+  it('leaves a timed set as planned', () => {
+    const plank = ex('Plank', '3 × 45 sec', '');
+    expect(withStart(plank, { w: null, r: 10 })).toBe(plank);
   });
 });
