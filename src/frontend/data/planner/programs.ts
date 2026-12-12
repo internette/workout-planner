@@ -5,7 +5,7 @@ import { blockOnDays, inWeek, runPlace, runSessions } from '@/frontend/shared/pr
 import type { BuiltinProgram, BuiltinWorkout, Exercise, Program, RidePlan } from './types';
 import type { SharedProgram } from '@/frontend/shared/sharedProgram';
 import { freeName, nameKey, rideCols } from './convert';
-import { ok, insertExercises, isAhead, untouchedIds, SESSION_COLS } from './db';
+import { ok, insertExercises, isAhead, patchExercise, untouchedIds, SESSION_COLS } from './db';
 import { deletePlanEntries } from './sessions';
 import { createLibraryExercise } from './exercises';
 import { draftBlocks, draftNewExercises } from '@/frontend/shared/programFromDraft';
@@ -360,6 +360,28 @@ async function insertRun(fields: Record<string, unknown>, keep: RunKeep | null):
   }
   const [run]: any[] = await ok(supabase.from('program_runs').insert(fields).select('id'));
   return run.id;
+}
+
+/**
+ * "Use my last numbers" on a program as it starts: each of its exercise rows given (by id) its new sets and weight. The
+ * program's own copy changes; returns it with the change in it, for the run to keep.
+ */
+export async function setLiftNumbers<P extends Program>(program: P, changes: { id: string; sets: string; weight: string }[]): Promise<P> {
+  for (const c of changes) await patchExercise('workout_exercises', c.id, { sets: c.sets, weight: c.weight });
+  const byId = new Map(changes.map((c) => [c.id, c]));
+  return {
+    ...program,
+    blocks: program.blocks.map((b) => ({
+      ...b,
+      workouts: b.workouts.map((w) => ({
+        ...w,
+        list: w.list.map((e) => {
+          const c = e.id ? byId.get(e.id) : undefined;
+          return c ? { ...e, sets: c.sets, weight: c.weight } : e;
+        }),
+      })),
+    })),
+  };
 }
 
 /** A program's blocks as starting it needs them: their weeks, and their workouts' weekdays. */

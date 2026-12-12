@@ -93,3 +93,53 @@ export const withLast = <T extends Pick<Exercise, 'name' | 'sets' | 'weight'>>(e
   const o = offers.find((x) => x.name.trim().toLowerCase() === e.name.trim().toLowerCase());
   return o ? { ...e, sets: o.sets, weight: o.weight } : e;
 };
+
+// A program's lifts, block by block from the one it starts at, week by week within a block (a workout for every week
+// counts as week 1).
+type ProgramLift = Pick<Exercise, 'name' | 'sets' | 'weight'> & { id?: string };
+type ProgramShape = { workouts: { week?: number | null; list: ProgramLift[] }[] }[];
+
+const inOrder = (blocks: ProgramShape, startBlock: number) =>
+  blocks
+    .slice(startBlock)
+    .flatMap((b, bi) => b.workouts.map((w) => ({ at: bi * 1000 + (w.week || 1), list: w.list })))
+    .sort((a, b) => a.at - b.at);
+
+/** Every lift a program would run, in the order it first comes up. */
+export const programLifts = (blocks: ProgramShape, startBlock: number) =>
+  inOrder(blocks, startBlock).flatMap((w) => w.list);
+
+const pounds = (weight: string) => (/\d/.test(weight || '') ? parseFloat(numericOnly(weight)) : null);
+
+/**
+ * What "Use my last numbers" changes in a program, row by row: the first time a lift comes up (its first week in the
+ * block it starts at, on every day it's on) takes the last numbers; every later week and block keeps its own sets and
+ * reps, and its weight moves by as much as the first one's did, so a climb stays a climb.
+ */
+export const programChanges = (blocks: ProgramShape, startBlock: number, offers: LastOffer[]) => {
+  const out: { id: string; sets: string; weight: string }[] = [];
+  const first: Record<string, { at: number; by: number | null }> = {};
+  for (const w of inOrder(blocks, startBlock))
+    for (const e of w.list) {
+      const key = e.name.trim().toLowerCase();
+      const o = offers.find((x) => x.name.trim().toLowerCase() === key);
+      if (!o || !e.id) continue;
+      if (!first[key]) {
+        const from = pounds(e.weight);
+        const to = pounds(o.weight);
+        first[key] = { at: w.at, by: from != null && to != null ? to - from : null };
+      }
+      const f = first[key];
+      if (w.at === f.at) out.push({ id: e.id, sets: o.sets, weight: o.weight });
+      else {
+        const was = pounds(e.weight);
+        if (f.by && was != null)
+          out.push({
+            id: e.id,
+            sets: e.sets,
+            weight: withLb(String(Math.max(0, Math.round((was + f.by) * 100) / 100))),
+          });
+      }
+    }
+  return out;
+};
