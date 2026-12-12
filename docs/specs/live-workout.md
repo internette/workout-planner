@@ -4,7 +4,7 @@ _Last checked against the code: 2026-12-11 (main after PR #334)._
 
 ## What it's for
 
-Doing a workout on its own page, set by set: the clock runs, each set is logged as it's done, rests and timed sets count down, and Finish records the workout with a short recap and how it felt.
+Doing a workout on its own page, set by set: the clock runs, each set is logged as it's done, rests and timed sets count down, and Finish records the workout with a short recap, then goes straight to writing about it.
 
 ## Where you find it
 
@@ -75,8 +75,8 @@ Doing a workout on its own page, set by set: the clock runs, each set is logged 
 
 ### Finish
 
-36. **Finish workout** stops the clock and opens the Finish sheet: a recap (Time, Sets or Exercises, Lifted in lb), each new best by name, the time as one line ("Took 45 min") with **Change**, and **How did it feel?** (mood) and **How hard did it feel?** (Easy, Steady, Solid, Hard, All out).
-37. Picking a mood or an effort (either is enough) writes the Chronicle entry with the same Save. A workout already written about isn't asked again.
+36. **Finish workout** stops the clock and opens the Finish sheet: a recap (Time, Sets or Exercises, Lifted in lb), each new best by name, and the time as one line ("Took 45 min") with **Change**.
+37. **Save** records the workout and goes straight to the Chronicle writing page for it (**How did that feel?**: mood, effort and notes), with what was done above the title ("9 sets in 32 min, a new best on Bench Press."). **Save entry** goes on to the **Workout sealed** celebration. **Skip for now**, or Back, goes to Workout sealed too, without an entry, and Write about it stays on it. A workout already written about (finished, reopened, finished again) skips the writing page and goes to Workout sealed. Correcting a time already recorded never opens it. See the Chronicle spec.
 38. Exercises left unticked stay that way, and the sheet says so. **Keep going** closes it and the clock carries on as it was.
 39. A finished lift that still has unticked exercises can be marked not done from "Took 45 min" (**Mark this workout not done?**): the time is cleared, the ticks stay.
 40. Finishing works offline: it waits on the phone and saves when the connection is back. If the save fails, the clock stays so you can finish again.
@@ -100,7 +100,8 @@ Doing a workout on its own page, set by set: the clock runs, each set is logged 
 | New best | "New best", "was 45 lb", "2 new bests" |
 | Swap sheet | "Swap it", "Search the Spellbook", "Scan another machine", "Takes its 3 × 10." |
 | Leaving | "Leave your workout?", "Pause timer", "Keep it running", "Don't ask again" |
-| Finish | "Finish workout", "Took 35 min", "How did it feel?", "How hard did it feel?", "Keep going", "Save" |
+| Finish | "Finish workout", "Took 35 min", "Keep going", "Save" |
+| After Finish | "How did that feel?", "Save entry", "Skip for now", "Workout sealed" |
 | Live bar | "In progress", "Paused" |
 
 Don't invent new verbs for the same actions (for example "Start hold" or "Done early").
@@ -116,6 +117,7 @@ Don't invent new verbs for the same actions (for example "Start hold" or "Done e
 - **2026-12-03, PR #286:** "Last time" on the set card (option A).
 - **2026-12-04, PR #287:** Done set is always there, full width, under the set.
 - **2026-12-07, PR #288:** Finish sheet with a recap.
+- **2026-12-12:** Save on the Finish sheet goes straight to the Chronicle writing page again (option A of the "Write about it after finishing" mockup); mood and effort left the sheet so they aren't asked twice.
 - **2026-12-07, PR #290:** pausing the clock pauses rest and timed sets.
 - **2026-12-08, PRs #292–#293:** ticking logs sets with Undo; the live card sits under the date; full-width timed buttons; Log sets on past days.
 - **2026-12-10, PR #309:** one side at a time (all Left, then all Right), replacing alternating sides.
