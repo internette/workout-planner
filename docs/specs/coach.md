@@ -1,6 +1,6 @@
 # Coach
 
-_Last checked against the code: 2026-12-11 (main after PR #353, with the program wizard's last step: Change something, From a photo and the Setup way in)._
+_Last checked against the code: 2026-12-12 (main after PR #369, plus done suggestions leaving the check-in)._
 
 ## What it's for
 
@@ -24,6 +24,12 @@ An AI coach (Claude) that reads the last four weeks of training and suggests a f
 5. **Make this change** opens a confirm sheet showing before and after and how many sessions it touches; saving makes the change, with **Undo**. **Keep** has no button. A **swap** opens the next session with that exercise in Edit, with Add exercise open and the coach's pick searched for. An **add** puts the exercise into every upcoming session of that workout.
 6. A weight change goes to upcoming sessions of the plan; done sessions and earlier ones keep theirs.
 7. **Not now** sets a suggestion aside for that week; "N set aside · Show" brings them back.
+
+   **Done suggestions go.** Once a suggestion has been acted on, it leaves the check-in. It counts as done when:
+   - its change was made from the card (Make this change, Add, Move, or a lighter week from its sheet), or
+   - the plan already does what it says, however it got there: the upcoming workouts already have that weight, those reps or that hold ("Already in your plan"), the workout already has the exercise to add, there's nothing left to move on that day, the week is already a lighter week, or the exercise to swap is no longer in any upcoming workout.
+
+   A change made from the card stays in place, with its tick and **Undo**, until leaving Progress, so it can be undone straight away. After that it's gone. **Keep it** is never counted as done, as there's nothing to do. "N done · Show" (next to "N set aside · Show") brings done ones back, still with Undo. When every suggestion is done or set aside, the card says "All done for this week." under the coach's summary. Past check-ins still list what was done (rule 13).
 8. Climbing days never get back, biceps or grip work added.
 
 ### Limits and privacy
@@ -94,7 +100,7 @@ An AI coach (Claude) that reads the last four weeks of training and suggests a f
 
 | Where | Words |
 |-------|-------|
-| Card | "Weekly check-in", "Make this change", "Not now", "Undo", "Refresh", "N more suggestions", "Show less", "Get a new check-in?" |
+| Card | "Weekly check-in", "Make this change", "Not now", "Undo", "Refresh", "N more suggestions", "Show less", "Get a new check-in?", "N done · Show", "All done for this week." |
 | Limits | "1 coach request left today", "No coach requests left today" |
 | On Progress | "Muscles", "Lifts", "Effort", "Past check-ins", "Take a lighter week" |
 | Lighter week sheet | "Which week", "How light" |
@@ -112,6 +118,7 @@ An AI coach (Claude) that reads the last four weeks of training and suggests a f
 - **2026-12-11, Progress review step 3:** the Coach page folded into Progress (option B of the Progress mockup), so the answers to "how am I doing" sit in one place. Its address now opens Progress.
 - **2026-12-11:** the program wizard, step by step (Antoinette's call), option B: a look-over draft with Change something, over opening straight in Edit (A) or writing one block at a time (C). No migration: the draft is a coach check-in row whose result has kind "program".
 - **2026-12-11:** recommended from your training. Antoinette first picked building on one past program (option A of three), then changed it to looking at every workout done and recommending a program. Antoinette also asked that it still ask what equipment is available, and that the coach may swap free weights and machines either way. Counted in the app, so the numbers are free and the coach request is only for the writing. No migration.
+- **2026-12-12:** a suggestion leaves the check-in once it's done, whether made from the card or already true of the plan (Antoinette asked). Changes made from the card keep Undo until leaving Progress. No migration: done is worked out from the plan and the changes kept on the device.
 
 ## Not doing
 
@@ -130,5 +137,5 @@ An AI coach (Claude) that reads the last four weeks of training and suggests a f
 
 - Server: `src/backend/coach/` (`access.ts` limits and settings, `gather.ts`, `balance.ts`, `claude.ts` with `SUGGESTION_KINDS`, `scan.ts`); routes `/api/coach` (GET saved, `?past=1`, POST new), `/api/coach/scan`, and `/api/coach/program` (GET the waiting draft, POST write or change, PATCH saved or faded). Program wizard: `backend/coach/program.ts` (the request), `shared/programDraft.ts` (answers and draft shapes, and the checks in rule 28). From your training: `frontend/shared/trainingStory.ts` counts rule 37 from the loaded sessions; its lines ride to the server as the answers' `fromTraining`.
 - Settings: `ANTHROPIC_API_KEY`, `COACH_DAILY_LIMIT` (default 5), `COACH_USERS`, `COACH_MODEL` (default claude-opus-5-5); `vendors.config.ts` switch `coach`.
-- Screens: `features/progress/CoachCard.tsx`, `features/coach/` (CoachSections, LighterWeekSheet, model.ts). Changes: `data/planner/coachChanges.ts`, `data/planner/lighterWeek.ts`; counting in `shared/muscleBalance.ts`.
+- Screens: `features/progress/CoachCard.tsx` (which suggestions show: `features/progress/coachDone.ts`), `features/coach/` (CoachSections, LighterWeekSheet, model.ts). Changes: `data/planner/coachChanges.ts`, `data/planner/lighterWeek.ts`; counting in `shared/muscleBalance.ts`.
 - Data: `coach_checkins` (lighter weeks and program drafts are rows whose result has a `kind`; a draft's result is `{ kind: "program", status, answers, draft }`), `coach_usage`, `coach_take` rpc. Not now and lighter weeks cached in localStorage.
