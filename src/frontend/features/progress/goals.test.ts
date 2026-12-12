@@ -1,5 +1,5 @@
-// docs/specs/progress.md, Your goals (rules 19–25).
-import { goalTitle, goalView, MAX_GOALS, nowLine, reachedIn, targetProblem, type Goal, type GoalFacts } from './goals';
+// docs/specs/progress.md, Your goals (rules 19–25), own goals and the weekend check-in included.
+import { checkInsDue, checkInWords, goalTitle, goalView, MAX_GOALS, nowLine, ownProblem, reachedIn, targetProblem, weekendOf, type Goal, type GoalFacts } from './goals';
 
 const facts: GoalFacts = { lifts: { 'Lat Pulldown': 60 }, holds: { 'Dead Hang': 45 }, weekDone: 3, streak: 12 };
 const goal = (g: Partial<Goal>): Goal => ({ id: 'g', kind: 'lift', exercise: 'Lat Pulldown', target: 70, ...g });
@@ -79,5 +79,73 @@ describe('the week in review (rule 24)', () => {
   it('lists the goals reached that week', () => {
     const goals = [goal({ id: 'a', reachedOn: '2026-12-09' }), goal({ id: 'b', kind: 'streak', target: 10, reachedOn: '2026-12-01' })];
     expect(reachedIn(goals, '2026-12-06', '2026-12-12')).toEqual(['Lat Pulldown 70 lb']);
+  });
+});
+
+const splits = (g: Partial<Goal> = {}): Goal => ({
+  id: 's', kind: 'own', name: 'Front splits', measure: 'number', unit: 'cm', start: 30, target: 0, setOn: '2026-11-02', ...g,
+});
+const stepsGoal = (g: Partial<Goal> = {}): Goal => ({
+  id: 't', kind: 'own', name: 'Front splits', measure: 'steps', steps: ['Hands to floor', 'Hips square', 'Full split'], target: 3, setOn: '2026-11-02', ...g,
+});
+
+describe('own goals (rules 19–21)', () => {
+  it('says how far a number has to go, lower being better, and where it started', () => {
+    const v = goalView(splits({ checks: [{ on: '2026-12-05', value: 10 }] }), facts);
+    expect(v.title).toBe('Front splits');
+    expect(v.line).toBe('10 cm to go');
+    expect(v.sub).toBe('Started at 30 cm on Nov 2');
+    expect(v.pct).toBe(67);
+  });
+  it('works the other way when higher is better', () => {
+    const v = goalView(splits({ name: 'Pull-ups', unit: '', start: 0, target: 5, checks: [{ on: '2026-12-05', value: 2 }] }), facts);
+    expect(v.line).toBe('3 to go');
+    expect(v.pct).toBe(40);
+  });
+  it('is reached at its Done at', () => {
+    const v = goalView(splits({ checks: [{ on: '2026-12-12', value: 0 }] }), facts);
+    expect(v.reached).toBe(true);
+    expect(v.newlyReached).toBe(true);
+  });
+  it('counts steps and names the next', () => {
+    const v = goalView(stepsGoal({ checks: [{ on: '2026-12-05', value: 1 }] }), facts);
+    expect(v.line).toBe('1 of 3 steps');
+    expect(v.sub).toBe('Next: Hips square');
+    expect(v.reached).toBe(false);
+    expect(goalView(stepsGoal({ checks: [{ on: '2026-12-05', value: 3 }] }), facts).reached).toBe(true);
+  });
+  it('needs a name, two to five steps, and a Done at that differs from now', () => {
+    expect(ownProblem({ name: ' ', measure: 'number', start: 30, target: 0 })).toBe('Give your goal a name.');
+    expect(ownProblem({ name: 'Splits', measure: 'steps', steps: ['One'] })).toBe('Add at least two steps.');
+    expect(ownProblem({ name: 'Splits', measure: 'number', start: 30, target: 30 })).toBe('Done at has to differ from where you are now.');
+    expect(ownProblem({ name: 'Splits', measure: 'number', start: 30, target: 0 })).toBeNull();
+  });
+});
+
+describe('the weekend check-in (rule 24)', () => {
+  it('asks only on Saturday and Sunday', () => {
+    expect(weekendOf('2026-12-12')).toBe('2026-12-12');
+    expect(weekendOf('2026-12-13')).toBe('2026-12-12');
+    expect(weekendOf('2026-12-11')).toBeNull();
+    expect(checkInsDue([splits()], '2026-12-11')).toEqual([]);
+  });
+  it('asks once a weekend, saved or skipped', () => {
+    expect(checkInsDue([splits()], '2026-12-12')).toHaveLength(1);
+    expect(checkInsDue([splits({ askedFor: '2026-12-12' })], '2026-12-13')).toEqual([]);
+    expect(checkInsDue([splits({ askedFor: '2026-12-05' })], '2026-12-12')).toHaveLength(1);
+  });
+  it('skips goals set that weekend, reached goals and the app-tracked kinds', () => {
+    expect(checkInsDue([splits({ setOn: '2026-12-12' })], '2026-12-13')).toEqual([]);
+    expect(checkInsDue([splits({ reachedOn: '2026-12-01' })], '2026-12-12')).toEqual([]);
+    expect(checkInsDue([goal({})], '2026-12-12')).toEqual([]);
+  });
+  it('says the question and the last answer, or where it started', () => {
+    expect(checkInWords(splits({ checks: [{ on: '2026-11-29', value: 15 }] }))).toEqual({
+      question: 'Front splits: how close are you?',
+      last: 'Last time: 15 cm (Nov 29)',
+    });
+    expect(checkInWords(splits()).last).toBe('Started at 30 cm (Nov 2)');
+    expect(checkInWords(stepsGoal({ checks: [{ on: '2026-11-29', value: 1 }] })).last).toBe('Last time: Hands to floor (Nov 29)');
+    expect(checkInWords(stepsGoal()).last).toBe('No steps done yet');
   });
 });

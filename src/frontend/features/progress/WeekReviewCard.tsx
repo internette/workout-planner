@@ -1,9 +1,11 @@
 import { Card } from '@moonshot/design-system/card';
 import { Stat } from '@moonshot/design-system/stat';
 import { Text } from '@moonshot/design-system/typography';
+import { GoalCheckIn } from '@/frontend/features/progress/GoalsCard';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 
-/** Progress on Saturday and Sunday: the week in review, with a tile for each kind of win the week had. */
+/** Progress on Saturday and Sunday: the week in review, with a tile for each kind of win the week had, then the
+ * check-in on your own goals. */
 export function WeekReviewCard({ v }: { v: PlannerVals }) {
   const r = v.weekReview;
   if (!r) return null;
@@ -29,6 +31,8 @@ export function WeekReviewCard({ v }: { v: PlannerVals }) {
           ))}
         </div>
       ) : null}
+      {/* Your own goals: how close are you? Once a weekend each, with Skip. */}
+      <GoalCheckIn v={v} />
     </Card>
   );
 }
