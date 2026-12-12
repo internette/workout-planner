@@ -1,7 +1,7 @@
 import { weekRow } from '@/frontend/features/progress/weekRow';
 import { stuckWith } from '@/frontend/features/progress/stuckWith';
 import { longestHolds } from '@/frontend/features/progress/holds';
-import { goalNow, goalView, MAX_GOALS, reachedIn, type Goal, type GoalFacts, type GoalKind } from '@/frontend/features/progress/goals';
+import { checkInsDue, checkInWords, goalNow, goalView, MAX_GOALS, ownNow, reachedIn, weekendOf, type Goal, type GoalFacts, type GoalKind } from '@/frontend/features/progress/goals';
 import { newBestsIn, repeatDates, weekReview, xpIn } from '@/frontend/features/progress/weekReview';
 import { ACHIEVEMENTS } from '@/frontend/features/achievements/catalog';
 import * as db from '@/frontend/data/plannerData';
@@ -224,7 +224,7 @@ export function progressVals(ctx: Ctx) {
     },
     goalNow: (kind: GoalKind, exercise?: string) => goalNow(kind, exercise, goalFacts),
     loadGoals: () => db.listGoals().then((goals) => logic.s({ goals }), () => logic.s({ goals: null })),
-    addGoal: async (goal: Omit<Goal, 'id' | 'reachedOn'>): Promise<boolean> => {
+    addGoal: async (goal: db.NewGoal): Promise<boolean> => {
       const saved = await db.addGoal(goal, isoOf(new Date())).catch(() => null);
       if (saved) setGoals([...(logic.state.goals ?? []), saved]);
       return !!saved;
@@ -232,6 +232,33 @@ export function progressVals(ctx: Ctx) {
     removeGoal: async (id: string): Promise<boolean> => {
       const ok = await db.removeGoal(id).catch(() => false);
       if (ok) setGoals((logic.state.goals ?? []).filter((g) => g.id !== id));
+      return ok;
+    },
+    // The weekend check-in on own goals, in the week in review: the first one still to ask about.
+    goalCheckIn: (() => {
+      const g = checkInsDue(goalList, isoOf(todayDate))[0];
+      if (!g) return null;
+      return {
+        id: g.id,
+        ...checkInWords(g),
+        measure: g.measure ?? 'number',
+        unit: g.unit ?? '',
+        now: ownNow(g),
+        steps: g.steps ?? [],
+      };
+    })(),
+    answerGoalCheckIn: async (id: string, value: number | null): Promise<boolean> => {
+      const today = isoOf(new Date());
+      const weekend = weekendOf(today);
+      if (!weekend) return false;
+      const answer = value == null ? null : { on: today, value };
+      const ok = await db.checkInGoal(id, weekend, answer).catch(() => false);
+      if (ok)
+        setGoals(
+          (logic.state.goals ?? []).map((g) =>
+            g.id === id ? { ...g, askedFor: weekend, ...(answer ? { checks: [...(g.checks ?? []), answer] } : {}) } : g,
+          ),
+        );
       return ok;
     },
     // A goal seen reached for the first time keeps today as the day it was reached.
