@@ -15,7 +15,8 @@ Moonshot is a workout planner with a magical-girl theme, built as a Next.js 14 P
 
 - Jest tests sit next to the code they check, as `<file>.test.ts`, and run in Node with `npm test`. They cover the app's logic (streaks, sets, ranks, the coach's changes and so on), not its screens.
 - **Test against the spec, not the code.** A test says what the area's spec in `docs/specs/` says should happen. If the code does something else, don't write a test that locks the bug in: say so in the PR or ask, as with any spec mismatch.
-- A change to logic that has tests updates or adds tests in the same PR. New logic gets tests.
+- **Every new feature needs test coverage.** Its logic gets tests in the same PR that builds it, checked against its spec. A feature split into several PRs adds the tests for each step in that step's PR.
+- A change to logic that has tests updates or adds tests in the same PR.
 - Keep tests free of Supabase, Auth0 and the Claude API: test the pure functions, and pass in the data they'd load.
 
 ## Feature specs
@@ -23,7 +24,7 @@ Moonshot is a workout planner with a magical-girl theme, built as a Next.js 14 P
 - `docs/specs/` has one spec per area of the app, saying how it works today (index in `docs/specs/README.md`).
 - **Always build against the spec.** Read the area's spec before changing anything there, and make the code do what the spec says.
 - **Spec first.** If a change needs the app to work differently from its spec, update the spec first, then change the code to match. Both go in the same PR, the spec change first.
-- **Every new feature gets a spec.** Add it to the area it belongs to, or start a new spec from `docs/specs/_template.md` and list it in the index. A mockup's picked option goes into the spec before building.
+- **Every new feature gets a spec.** Add it to the area it belongs to, or start a new spec from `docs/specs/_template.md` and list it in the index. A mockup's picked option goes into the spec before building. Every new feature also needs tests (see Tests).
 - If the code and a spec disagree and you weren't asked to change that behavior, don't guess: say so in the PR or ask.
 - `docs/specs/removed.md` lists what was taken out or turned down. Don't bring those back.
 
@@ -51,5 +52,5 @@ Moonshot is a workout planner with a magical-girl theme, built as a Next.js 14 P
 - **Mockups first.** For a new feature or any visual change, make a mockup with two or three options and a recommended one, and wait for a pick before building. Bug fixes and copy tweaks don't need one.
 - Once an option is picked, build it. "Merge it" means merge the PR.
 - Keep PRs small and about one thing. Split big work into steps that each work on their own (for example server first, then the screen).
-- Every PR description says: what changed for the user, whether it needs a migration (and which file), and how it was checked. Say "not phone-tested" until it's been tried on a phone.
+- Every PR description says: what changed for the user, whether it needs a migration (and which file), which tests it added, and how it was checked. Say "not phone-tested" until it's been tried on a phone.
 - Write for a person, not a developer: plain words in PR descriptions, and no code names in anything Antoinette reads.
