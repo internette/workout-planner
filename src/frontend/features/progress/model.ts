@@ -1,6 +1,7 @@
 import { weekRow } from '@/frontend/features/progress/weekRow';
 import { stuckWith } from '@/frontend/features/progress/stuckWith';
 import { longestHolds } from '@/frontend/features/progress/holds';
+import { goalNow, goalView, MAX_GOALS, reachedIn, type Goal, type GoalFacts, type GoalKind } from '@/frontend/features/progress/goals';
 import { newBestsIn, repeatDates, weekReview, xpIn } from '@/frontend/features/progress/weekReview';
 import { ACHIEVEMENTS } from '@/frontend/features/achievements/catalog';
 import * as db from '@/frontend/data/plannerData';
@@ -122,6 +123,7 @@ export function progressVals(ctx: Ctx) {
       rankLine: rankProgress,
       achievements: (ctx.achievements?.unlocks ?? []).filter((u) => within(u.day)).map((u) => ACHIEVEMENTS[u.ix]?.name).filter(Boolean),
       bosses: (ctx.bossWins ?? []).filter((w) => within(w.day)).map((w) => bossName(w.k)),
+      goals: reachedIn(st.goals ?? [], isoOfDay(start), isoOfDay(end)),
       endsToday: reviewIx === thisWeekIx,
     });
   })();
@@ -133,6 +135,12 @@ export function progressVals(ctx: Ctx) {
     (weekBuckets[thisWeekIx - 1]?.sessions ?? []).map((x) => ({ day: dayOfDate(x.date), id: x.av.id as string })),
     todayDay,
   );
+  // Your goals (docs/specs/progress.md): where you are now, against what each goal aims for.
+  const holdBest: Record<string, number> = {};
+  (ctx.holds ?? []).forEach((h) => (holdBest[h.name] = Math.max(holdBest[h.name] ?? 0, h.seconds)));
+  const goalFacts: GoalFacts = { lifts: bestByEx, holds: holdBest, weekDone: weekBuckets[thisWeekIx]?.done ?? 0, streak };
+  const goalList: Goal[] = st.goals ?? [];
+  const setGoals = (goals: Goal[]) => logic.s({ goals });
   return {
     // Empty states: say what will show up, instead of "0 of 0" or a bare heading.
     wkEmpty: weekAll.length === 0,
@@ -205,6 +213,33 @@ export function progressVals(ctx: Ctx) {
           : { used: true, lead: 'Shield used', rest: ' on ' + DOWFULL[new Date(shieldUsedOn * 864e5).getUTCDay()] + '. A new one comes Sunday.' }
         : null,
     weekReview: review,
+    // Your goals: undefined until loaded; the card stays hidden when they can't be read.
+    goalsLoaded: st.goals !== undefined,
+    goalsReadable: st.goals != null,
+    goals: goalList.map((g) => goalView(g, goalFacts)),
+    goalsFull: goalList.length >= MAX_GOALS,
+    goalChoices: {
+      lift: Object.keys(bestByEx).sort((a, b) => a.localeCompare(b)),
+      hold: Object.keys(holdBest).sort((a, b) => a.localeCompare(b)),
+    },
+    goalNow: (kind: GoalKind, exercise?: string) => goalNow(kind, exercise, goalFacts),
+    loadGoals: () => db.listGoals().then((goals) => logic.s({ goals }), () => logic.s({ goals: null })),
+    addGoal: async (goal: Omit<Goal, 'id' | 'reachedOn'>): Promise<boolean> => {
+      const saved = await db.addGoal(goal, isoOf(new Date())).catch(() => null);
+      if (saved) setGoals([...(logic.state.goals ?? []), saved]);
+      return !!saved;
+    },
+    removeGoal: async (id: string): Promise<boolean> => {
+      const ok = await db.removeGoal(id).catch(() => false);
+      if (ok) setGoals((logic.state.goals ?? []).filter((g) => g.id !== id));
+      return ok;
+    },
+    // A goal seen reached for the first time keeps today as the day it was reached.
+    markGoalsReached: (ids: string[]) => {
+      const today = isoOf(new Date());
+      setGoals((logic.state.goals ?? []).map((g) => (ids.includes(g.id) && !g.reachedOn ? { ...g, reachedOn: today } : g)));
+      ids.forEach((id) => void db.markGoalReached(id, today).catch(() => false));
+    },
     // What you stuck with: "Dead Hang", "Since Nov 9 · 5 of 5 weeks".
     stuckWith: stuckWith(ctx.doneSessions ?? [], dayOfDate(todayDate)).map((x) => {
       const d = new Date(x.since * 864e5);

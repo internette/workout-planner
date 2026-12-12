@@ -119,6 +119,17 @@ describe('weekReview', () => {
     expect(r?.wins[0].value).toBe('1 new best');
   });
 
+  it('has a tile for a goal reached that week (rule 24)', () => {
+    const r = weekReview({ ...base, goals: ['Lat Pulldown 70 lb'] });
+    expect(r?.wins).toEqual([{ label: 'Goal reached', value: 'Lat Pulldown 70 lb', note: '' }]);
+    expect(r?.note).toBe('');
+    expect(weekReview({ ...base, goals: ['Lat Pulldown 70 lb', '30 day streak'] })?.wins[0]).toEqual({
+      label: 'Goals reached',
+      value: '2 goals',
+      note: 'Lat Pulldown 70 lb and 1 more',
+    });
+  });
+
   it('shows nothing for a week with nothing planned', () => {
     expect(weekReview({ ...base, done: 0, planned: 0 })).toBeNull();
   });

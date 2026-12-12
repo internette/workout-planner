@@ -1,6 +1,6 @@
 import { longestHolds } from './holds';
 
-// docs/specs/progress.md, rule 26: the two longest holds of timed exercises.
+// docs/specs/progress.md, rule 33: the two longest holds of timed exercises.
 
 describe('longestHolds', () => {
   it('keeps each exercise once, at its longest, longest first', () => {

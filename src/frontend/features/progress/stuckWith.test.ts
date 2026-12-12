@@ -1,6 +1,6 @@
 import { stuckWith } from './stuckWith';
 
-// docs/specs/progress.md, What you stuck with (rules 19–22).
+// docs/specs/progress.md, What you stuck with (rules 26–29).
 
 // Day numbers for 2026 (Sundays: Oct 4, 11, 18, 25, Nov 1, 8, 15, 22, 29, Dec 6). Today is Friday Dec 11.
 const D = (m: number, d: number) => Math.round(Date.UTC(2026, m - 1, d) / 864e5);

@@ -59,6 +59,8 @@ export interface WeekReviewInput {
   achievements: string[];
   /** Names of bosses beaten that week. */
   bosses: string[];
+  /** Goals reached that week, by name ("Lat Pulldown 70 lb"). */
+  goals?: string[];
   /** Saturday: the new week starts tomorrow. */
   endsToday: boolean;
 }
@@ -91,6 +93,9 @@ export function weekReview(x: WeekReviewInput): WeekReview | null {
     });
   }
   if (x.bosses.length) wins.push({ label: 'Boss beaten', value: x.bosses.join(', '), note: x.bosses.length > 1 ? 'Bosses beaten' : 'Boss beaten' });
+  const goals = x.goals ?? [];
+  if (goals.length === 1) wins.push({ label: 'Goal reached', value: goals[0], note: '' });
+  if (goals.length > 1) wins.push({ label: 'Goals reached', value: plural(goals.length, 'goal'), note: goals[0] + ' and ' + (goals.length - 1) + ' more' });
   return {
     eyebrow: x.label + ' · ' + x.range,
     title: x.done + ' of ' + plural(x.planned, 'session') + ' done',
