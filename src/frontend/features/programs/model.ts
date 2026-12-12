@@ -28,7 +28,7 @@ const nextSunday = (today: Date) => new Date(today.getFullYear(), today.getMonth
  * A workout's main lifts and their weights, to tell one week's from the next: "Bench Press 100 lb · Barbell Row 90 lb".
  * One with no weights says how many exercises it has.
  */
-const liftsLine = (list: Exercise[]) => {
+export const liftsLine = (list: Exercise[]) => {
   const lifts = Array.from(new Map(list.filter((e) => /\d/.test(e.weight)).map((e) => [splitSide(e.name).base, e.weight])));
   return lifts.length
     ? lifts.slice(0, 2).map(([name, weight]) => name + ' ' + weight).join(' · ') + (lifts.length > 2 ? ' · +' + (lifts.length - 2) : '')
@@ -95,7 +95,7 @@ function shownOwn(p: Program): Shown {
   };
 }
 
-function shownBuiltin(p: BuiltinProgram, catalog: db.BuiltinWorkout[]): Shown {
+export function shownBuiltin(p: BuiltinProgram, catalog: db.BuiltinWorkout[]): Shown {
   return {
     id: BUILTIN + p.id,
     builtin: true,
@@ -128,7 +128,7 @@ function shownBuiltin(p: BuiltinProgram, catalog: db.BuiltinWorkout[]): Shown {
 }
 
 const daysAWeek = (p: Shown) => Math.max(0, ...p.blocks.map((b) => blockDays(b)));
-const metaOf = (p: Shown) =>
+export const metaOf = (p: Shown) =>
   [plural(p.weeks, 'week'), p.blocks.length > 1 ? plural(p.blocks.length, 'block') : '', plural(daysAWeek(p), 'day') + ' a week']
     .filter(Boolean)
     .join(' · ');

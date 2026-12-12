@@ -1,4 +1,5 @@
 import { forWorkout, oneSided, splitSide } from '@/frontend/shared/sides';
+import { exerciseMatches, emptyListText, workoutMatches, type SpellbookFilter } from './filter';
 import { EQUIPMENT, EQUIPMENT_GROUPS, EX_DRAFT_CLEARED, MONTHS, TARGET_AREAS } from '@/frontend/shared/constants';
 import { iconOptions, iconSvg, typeIcon } from '@/frontend/shared/icons';
 import { DEFAULT_WEEKS, dayNames, pickedDays, planDays, toggleDay } from '@/frontend/shared/schedule';
@@ -77,23 +78,11 @@ export function arsenalVals(ctx: Ctx) {
   const q = (st.arsenalQ || '').trim().toLowerCase();
   // Target-area filter, shared by both tabs: keeps anything that targets at least one of the chosen areas.
   const areaFilter: string[] = st.arsenalAreas || [];
-  const inAreas = (areas) => !areaFilter.length || (areas || []).some((a) => areaFilter.includes(a));
   // Equipment filter, shared by both tabs: what the person has ticked, remembered in this browser. An exercise shows
   // when it needs nothing else (bodyweight ones always do); a workout shows when every one of its exercises does.
   const equipFilter: string[] = st.arsenalEquip !== undefined ? st.arsenalEquip : savedEquipment();
-  const canDo = (e) => !equipFilter.length || e.equipment == null || e.equipment.every((x) => equipFilter.includes(x));
   // Anything narrowing the lists: a search, target areas, or equipment.
   const filtering = !!q || areaFilter.length > 0 || equipFilter.length > 0;
-  const areaList = (list) =>
-    list.length === 1 ? list[0] : list.slice(0, -1).join(', ') + ' or ' + list[list.length - 1];
-  const noMatchText = (things) =>
-    (q && areaFilter.length
-      ? 'No ' + things + ' match “' + (st.arsenalQ || '').trim() + '” for ' + areaList(areaFilter)
-      : areaFilter.length
-        ? 'No ' + things + ' target ' + areaList(areaFilter)
-        : q
-          ? 'No ' + things + ' match “' + (st.arsenalQ || '').trim() + '”'
-          : 'No ' + things) + (equipFilter.length ? ' with the equipment you ticked.' : '.');
   const workouts = logic.model.workouts;
   const builtinWorkouts = logic.model.builtinWorkouts || [];
   // Workouts, warm-ups, stretches or yoga on their own, once there are any of the others to tell apart. Only the kinds
@@ -112,16 +101,9 @@ export function arsenalVals(ctx: Ctx) {
   ];
   const kind = kindOptions.some((o) => o.value === st.arsenalKind) ? st.arsenalKind : 'all';
   const workoutFiltering = filtering || kind !== 'all';
-  // A warm-up is listed under Warm-ups and under its kind too (a warm-up stretch under Stretches). Workouts are the plain
-  // ones: neither a stretch nor yoga, and not a warm-up.
-  const inKind = (w) =>
-    kind === 'all' ||
-    (kind === 'warmups' ? !!w.warmup : kind === 'stretches' ? !!w.stretch : kind === 'yoga' ? !!w.yoga : !w.warmup && !w.stretch && !w.yoga);
-  const matches = (w) =>
-    inKind(w) &&
-    inAreas(w.areas) &&
-    (w.builtin ? w.list : EX[w.name] || []).every(canDo) &&
-    (!q || w.name.toLowerCase().includes(q) || w.exercises.some((n) => n.toLowerCase().includes(q)));
+  const filter: SpellbookFilter = { q, areas: areaFilter, equipment: equipFilter, kind };
+  const matches = (w) => workoutMatches(filter, w, w.builtin ? w.list : EX[w.name] || []);
+  const noMatchText = (things: string) => emptyListText(filter, st.arsenalQ || '', things);
   const hits = workouts.filter(matches);
   const builtinHits = builtinWorkouts.filter(matches);
   // The person's own workout a built-in one has become (added to the calendar, or copied): the one with its name.
@@ -824,7 +806,7 @@ export function arsenalVals(ctx: Ctx) {
   const moveGroups: { label: string; count: string; items: ReturnType<typeof exerciseRow>[] }[] = [];
   const pushGroup = (label, list) => {
     const hit = list
-      .filter((e) => inAreas(e.areas) && canDo(e) && (!q || e.name.toLowerCase().includes(q)))
+      .filter((e) => exerciseMatches(filter, e))
       .map(exerciseRow);
     if (hit.length) moveGroups.push({ label, count: plural(hit.length, 'exercise'), items: hit });
   };
