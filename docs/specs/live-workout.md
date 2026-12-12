@@ -28,10 +28,10 @@ Doing a workout on its own page, set by set: the clock runs, each set is logged 
 
 8. While the workout is going, its card sits right under the date line; the program link, chips and needs line move below the exercises.
 9. The card shows the set up next: the exercise, **"Set 2 of 3"**, and what it will be logged as ("40 lb × 8"). Tapping that opens weight and reps, each with − and + and a box to type in. Steps are 5 lb, or 10 lb on a machine or cable; never below nothing.
-10. **Done set** is always the card's full-width button under the set, so it never moves. A timed set has **Start set** instead. Paused, **Resume** takes its place.
+10. **Done set** is always the card's full-width button under the set, so it never moves. A timed set has **Start set** instead. Paused, **Resume** takes its place. While the set's weight and reps are open to change, **Save set** takes Done set's place (with **Cancel** under it), so there's only ever one big button; once the change is saved or cancelled, Done set comes back.
 11. Before the clock is started, Done set or Start set starts it too, so a workout opened without Start still logs its sets.
 12. **"Last time, Nov 28: 45 × 8, 45 × 8, 40 × 6"** shows the sets from the latest earlier session of that exercise. Tapping it opens the exercise's History; the live bar brings you back.
-13. A weight far off the plan (more than double, or under half) is flagged as a likely typo before Done set, which still works if it's right.
+13. A weight far off the plan (more than double, or under half) is flagged as a likely typo before Save set, which still works if it's right.
 
 ### Which set comes next
 
@@ -58,7 +58,7 @@ Doing a workout on its own page, set by set: the clock runs, each set is logged 
 ### Logging and changing sets
 
 27. Each Done set logs what that set was: as changed on the card, else where it started. A set starts from the last one done in this session, else from the plan, so a lighter first set carries on.
-28. **Save set** on a changed next set asks how far the change goes: **Only this set**, or **This set and the rest of its sets**. The last set of an exercise doesn't ask. A set saved off the plan shows what the plan was.
+28. **Save set** on a changed next set asks how far the change goes: **Only this set**, or **This set and the rest of its sets**. The last set of an exercise doesn't ask. A set saved off the plan shows what the plan was. Once saved, the set card, **Up next** in the rest and the exercise's line in the list show the saved weight and reps instead of the plan's (the same goes for a set carried on from the last one done).
 29. Ticking a whole exercise logs the sets still to do as they'd go, and shows a note with **Undo**. Unticking clears its sets and their log, also with Undo.
 30. A set already done can be reopened to change its weight or reps.
 
@@ -123,6 +123,7 @@ Don't invent new verbs for the same actions (for example "Start hold" or "Done e
 - **2026-12-10, PR #311:** new bests shown in the rest after the set (option A).
 - **2026-12-10, PR #312:** Save set with "Only this set" or "the rest of its sets" (option B).
 - **2026-12-11, PR #334:** "Scan another machine" in the swap sheet.
+- **2026-12-12:** Save set takes Done set's place while a set is open to change, instead of both showing; a saved change shows in place of the plan.
 
 ## Not doing
 
