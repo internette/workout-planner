@@ -51,7 +51,7 @@ Building a new workout, or changing one: its type, name, exercises and their set
 
 ### Your last numbers
 
-25. Putting a workout on the calendar (a calendar day's **Or one from your Spellbook**, or **Add to calendar** in the Spellbook) asks **Pick up where you left off?** when any of its lifts were different last time.
+25. Putting a workout on the calendar (a calendar day's **Or one from your Spellbook**, or **Add to calendar** in the Spellbook) or starting a program (see the Programs spec) asks **Pick up where you left off?** when any of its lifts were different last time.
 26. **Last time** is the latest session, today or before, that logged that lift by its exact name (so Left and Right count on their own): how many sets were done, and the heaviest set's weight and reps ("45 × 8, 45 × 8, 40 × 6" is 3 × 8 at 45 lb). With no weight logged (bodyweight or a band), it's the set with the most reps, and the weight stays as planned.
 27. Only lifts whose last time differs from the plan are asked about, each once. Timed sets keep the plan (a set's time isn't logged). Rides, runs and walks, and a workout logged as done on a day gone by, are never asked.
 28. The question lists each lift with the plan's numbers and last time's ("Plan 3 × 10 · 90 lb", "Last time 3 × 10 · 110 lb"): the first three, then **Show N more**. **Use my last numbers** changes them all; **Keep the plan's** adds it as planned. Closing it adds nothing.
