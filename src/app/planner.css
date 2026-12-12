@@ -4,6 +4,11 @@
 /* Whatever gets focus or is scrolled to stays clear of the phone tab bar at the bottom (and off the very top edge). */
 html { scroll-padding-top: 16px; scroll-padding-bottom: 104px; }
 
+/* While the phone tab bar shows, the page behind everything is the bar's color, so the strip Android paints under it
+   (behind the gesture handle, from the page's background) matches the bar. The body keeps the page color, and every
+   screen is at least as tall as the window, so nothing on screen changes. */
+html[data-tabbar] { background: var(--color-surface); }
+
 /* Phone tab bar labels: 12 px. */
 
 /* A screen's top bar with two actions (an exercise's Edit and Add): on the narrowest phones the actions drop their
