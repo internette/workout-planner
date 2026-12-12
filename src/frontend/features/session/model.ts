@@ -4,6 +4,7 @@ import { isoAdd, lighterOn, shortDay as shortDayOf } from '@/frontend/shared/lig
 import { programPlace } from '@/frontend/shared/programs';
 import { DOWFULL } from '@/frontend/shared/constants';
 import { dayShort, digitsOnly, shortDay, exLine, isoMonthDay, isoOf, formatElapsed, idOf, longDay, monDay, monthPatch, newWorkoutPatch, noticePatch, numericOnly, plural, questSeed, rollMinutes, toMinutes } from '@/frontend/shared/helpers';
+import { afterFinish } from '@/frontend/features/chronicle/afterFinish';
 import { iconSvg, typeIcon } from '@/frontend/shared/icons';
 import * as db from '@/frontend/data/plannerData';
 import type { Ctx } from '../planner/store/types';
@@ -58,7 +59,6 @@ export function workoutVals(ctx: Ctx) {
     timeOf,
     TK,
     Y,
-    RPE_WORDS,
   } = ctx;
   // A session on a day still ahead can't be done yet: starting it early would count it for that day. It can be moved
   // to today instead, and started there.
@@ -141,7 +141,7 @@ export function workoutVals(ctx: Ctx) {
     const logged = DIARY[listKey];
     logic.nav(
       Object.assign(
-        { screen: 'diary' as const, diaryFrom: 'day' as const, diaryEdit: false, entryNote: null },
+        { screen: 'diary' as const, diaryFrom: 'day' as const, diaryEdit: false, entryNote: null, finishWrite: null },
         logged ? { mood: logged.mood, rpe: logged.rpe } : { mood: null, rpe: null },
       ),
     );
@@ -222,8 +222,6 @@ export function workoutVals(ctx: Ctx) {
         dist: a.dist || (gps && gps.miles >= 0.05 ? milesText(gps.miles) : '') || (selRide && selRide.dist) || '',
         elev: a.elev || (selRide && selRide.elev) || '',
         fromTimer: !!fromTimer,
-        mood: null,
-        rpe: null,
         editTime: false,
       },
     });
@@ -276,19 +274,16 @@ export function workoutVals(ctx: Ctx) {
   const saveFinish = () => {
     if (!fin || !selAct || finMinutes <= 0) return;
     const id = idOf(selAct);
-    // Finishing with a mood or an effort picked (either is enough) writes the Chronicle entry in the same Save.
-    const wrote = !fin.correcting && (!!fin.mood || !!fin.rpe) && !DIARY[id];
     const line = recap ? recap.line : '';
     // The dialog and the clock stay until the time is saved: if it doesn't go through, the clock is still there to
     // finish from again. Read from the state as it is when the save lands, which may have moved on since.
     logic.saveOnce(
       'finish',
       async () => {
-        // The finish and its entry wait on this device until they're saved, so a workout finished with no signal
+        // The finish waits on this device until they're saved, so a workout finished with no signal
         // is finished all the same, and saved when the connection is back (see PlannerLogic.flushWaiting).
         logic.queueWaiting(id, {
           finish: { ride: fin.ride, minutes: finMinutes, dist: fin.dist, elev: fin.elev },
-          ...(wrote ? { diary: { mood: fin.mood || null, rpe: fin.rpe || null, note: '' } } : {}),
         });
         await logic.flushWaiting();
         // A Run/Walk or Cycling session tracked by Moonwalk opens its pouch. If that doesn't save, the session is still
@@ -299,16 +294,11 @@ export function workoutVals(ctx: Ctx) {
         const now = logic.state;
         const timers = Object.assign({}, now.workoutTimer);
         delete timers[timerKey];
-        // Finished (not a time corrected): on to the celebration, still on the session's page if it's moved on.
-        const celebrate = !fin.correcting && now.screen === 'detail' && now.entryId === id;
-        if (celebrate)
-          logic.nav({
-            screen: 'saved',
-            finishRecap: { id, line, wrote },
-            mood: wrote ? fin.mood : null,
-            rpe: wrote ? fin.rpe : null,
-            entryNote: null,
-          });
+        // Finished (not a time corrected), still on the session's page: straight to writing about it, or to the
+        // celebration if it's already written about. See chronicle/afterFinish.ts.
+        const next = afterFinish({ id, line, correcting: fin.correcting, onPage: now.screen === 'detail' && now.entryId === id, hasEntry: !!DIARY[id] });
+        const celebrate = !!next;
+        if (next) logic.nav(next);
         // A ride comes back from the reload marked done, so it isn't set here.
         return { finish: null, workoutTimer: timers, ...(fin.didIt ? { tickUndo: null } : {}), ...(pouch ? { pouch, moonwalk: dropTrack(logic, id) } : {}), ...(now.rest && now.rest.id === id ? { rest: null } : {}), ...(now.hold && now.hold.id === id ? { hold: null } : {}), ...(celebrate ? {} : noticePatch(
           fin.correcting ? 'Time changed to ' + minText(finMinutes) + '.' : minText(finMinutes) + ' recorded.',
@@ -695,14 +685,6 @@ export function workoutVals(ctx: Ctx) {
     finishEditTime: !!fin && (fin.correcting || fin.ride || !!fin.editTime || finMinutes <= 0),
     finishTimeLine: fin && finMinutes > 0 ? 'Took ' + minText(finMinutes) + (fin.planned ? ' (planned)' : '') : '',
     openFinishTime: () => patchFinish({ editTime: true }),
-    // Already written about (finished, reopened, finished again): no second entry is offered.
-    finishAskFeel: !!fin && !fin.correcting && !!selAct && !DIARY[idOf(selAct)],
-    finishMood: fin ? fin.mood || null : null,
-    setFinishMood: (m) => patchFinish({ mood: m }),
-    finishRpe: fin ? fin.rpe || 0 : 0,
-    setFinishRpe: (n) => patchFinish({ rpe: n }),
-    finishRpeLabel: fin && fin.rpe ? RPE_WORDS[Math.max(1, Math.min(5, fin.rpe)) - 1] : '',
-    finishRpeWords: RPE_WORDS,
     finishIsRide: !!(fin && fin.ride),
     // A lift finished with exercises left unticked is done only because of Finish, so Finish can be undone here (a
     // ride has its own "Ride completed" switch; a lift with everything ticked is undone by unticking).

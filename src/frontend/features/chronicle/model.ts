@@ -3,6 +3,7 @@ import { isoOf, mod12, monDay, monthPatch, noticePatch, plural, shortDay } from 
 import { moodSvg } from '@/frontend/shared/icons';
 import { MOOD_COLORS } from '@moonshot/design-system/icons';
 import * as db from '@/frontend/data/plannerData';
+import { celebrate, fromFinish, skipWriting } from '@/frontend/features/chronicle/afterFinish';
 import type { Ctx } from '../planner/store/types';
 
 // Diary: writing and reading an entry, the "saved" screen and the chronicle list with its filters.
@@ -34,7 +35,9 @@ export function diaryVals(ctx: Ctx) {
   const reading = hasEntry && !st.diaryEdit;
   // The session this entry is about, and whether it's done: an entry for one that isn't can mark it done too.
   const entrySession = logic.model.entries.find((x) => x.av.id === entryKey) || null;
-  const offerMarkDone = !!entrySession && !isDoneEntry(entrySession.av) && entrySession.m * 100 + entrySession.d <= TK;
+  // Writing straight after Finish (no entry yet): Skip for now and Back go on to the celebration.
+  const finishWrite = fromFinish(st.finishWrite, entryKey, hasEntry) ? st.finishWrite : null;
+  const offerMarkDone = !finishWrite && !!entrySession && !isDoneEntry(entrySession.av) && entrySession.m * 100 + entrySession.d <= TK;
   const markDone = offerMarkDone && !!st.entryMarkDone;
   // Marking the session done, with the entry: queued with it (see saveEntry).
   const markSessionDone = () => {
@@ -56,7 +59,11 @@ export function diaryVals(ctx: Ctx) {
     : 'This entry isn’t saved yet. Leaving now throws it away.';
   // Back from changing an entry returns to reading it, as it was; from a new one, to wherever it was started.
   const stopWriting = () =>
-    saved ? logic.s({ diaryEdit: false, mood: saved.mood, rpe: saved.rpe, entryNote: null }) : logic.back();
+    saved
+      ? logic.s({ diaryEdit: false, mood: saved.mood, rpe: saved.rpe, entryNote: null })
+      : finishWrite
+        ? logic.s(skipWriting(finishWrite))
+        : logic.back();
   const leaveEntry = () =>
     entryDirty
       ? logic.s({
@@ -164,7 +171,10 @@ export function diaryVals(ctx: Ctx) {
               });
               return logic.flushWaiting();
             },
-            {
+            finishWrite
+              ? // Straight after Finish: on to the workout's celebration, written about.
+                { ...celebrate(finishWrite, true), diaryEdit: false, entryNote: null, entryMarkDone: null }
+              : {
               // Changing an entry, or writing one from the Chronicle, returns to reading it; a new one from a workout
               // gets the "Entry saved" screen.
               screen: hasEntry || st.diaryFrom === 'list' ? 'diary' : 'saved',
@@ -187,12 +197,12 @@ export function diaryVals(ctx: Ctx) {
     // Reached from the Finish sheet: the workout's celebration, with what was done, whether or not it was written about.
     savedFinish: !!finished,
     savedTitle: finished ? 'Workout sealed' : 'Written into your Chronicle',
-    // Written with it: notes are what's left to add. Not written: writing about it, as the session offers.
-    savedWriteTitle: finished && finished.wrote ? 'Add notes' : 'Write about it',
-    savedWriteMeta: finished && finished.wrote ? 'Written into your Chronicle' : 'How it felt, in your Chronicle',
+    // Written about: the entry, to read or change. Skipped: writing about it, as the session offers.
+    savedWriteTitle: finished && finished.wrote ? 'Read this entry' : 'Write about it',
+    savedWriteMeta: finished && finished.wrote ? 'Change it any time' : 'How it felt, in your Chronicle',
     savedWrite: () =>
       finished && finished.wrote
-        ? logic.s({ screen: 'diary', diaryEdit: true, entryNote: null })
+        ? logic.s({ screen: 'diary', diaryEdit: false, entryNote: null })
         : logic.s({ screen: 'diary', diaryFrom: 'day', diaryEdit: false, mood: null, rpe: null, entryNote: null }),
     // "Neutral · Steady effort on Upper Push, Sep 25.": the effort in the same words the entry shows it. From the
     // Finish sheet, what was done after it: "Happy · Hard effort on Upper A. 9 sets in 32 min."
@@ -350,7 +360,10 @@ export function diaryVals(ctx: Ctx) {
     // Changing a saved entry, Back returns to reading it; otherwise it goes where the screen was opened from.
     diaryBackLabel: writing && saved ? nameOf(selName) : '',
     // Changing an entry looks like writing one, so it says which it is.
-    writeEyebrow: writing && saved ? 'Changing your entry' : '',
+    // Straight after Finish, what was done: "9 sets in 32 min, a new best on Bench Press."
+    writeEyebrow: writing && saved ? 'Changing your entry' : writing && finishWrite ? finishWrite.line : '',
+    // Straight after Finish: on to the celebration without an entry.
+    writeSkip: writing && finishWrite ? () => logic.s(skipWriting(finishWrite)) : undefined,
     // Beside the sidebar (not on a phone) the entry form sits in the page's column, where a saved entry is read.
     entryLeft: logic.viewport !== 'narrow',
     // The session it's about, for the tab's title ("Leg Day entry").
