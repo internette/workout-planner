@@ -533,13 +533,17 @@ function Past() {
   );
 }
 
-/** Progress, under the check-in: Lifts (how far you've come), Muscles (what you're missing), Effort. */
-export function CoachNumbers({ v }: { v: PlannerVals }) {
+/** Progress, under the check-in: Lifts, how far each lift has come. */
+export function CoachLifts({ v }: { v: PlannerVals }) {
+  return v.coach ? <Lifts c={v.coach} /> : null;
+}
+
+/** Progress, after What you stuck with: Muscles (what you're missing) and Effort, with Take a lighter week. */
+export function CoachBalance({ v }: { v: PlannerVals }) {
   const c = v.coach;
   if (!c) return null;
   return (
     <>
-      <Lifts c={c} />
       <Muscles c={c} v={v} />
       <Effort c={c} v={v} />
     </>
