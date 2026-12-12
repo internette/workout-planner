@@ -626,7 +626,7 @@ export function workoutVals(ctx: Ctx) {
     futureNote: 'Planned for ' + DOWFULL[selDate.getDay()] + ', ' + monDay(selDate) + '.',
     // A day gone by with nothing done: missed, and it can be done today instead.
     isMissed: isPastDay && !!selAct && !doneSel && !hasProgress && !finished,
-    missedNote: 'Missed on ' + DOWFULL[selDate.getDay()] + ', ' + monDay(selDate) + '.',
+    missedNote: 'Not done yet · planned for ' + DOWFULL[selDate.getDay()] + ', ' + monDay(selDate) + '.',
     // The session's day on its own line under the title: "Saturday, Dec 5", with "Today" or how far off it is.
     sessionDay: (() => {
       const away = Math.round((new Date(Y, mi, selDay).getTime() - new Date(Y, TODAY_M, TODAY_D).getTime()) / 86400000);
@@ -919,7 +919,7 @@ export function workoutVals(ctx: Ctx) {
                 ? 'All done. Finish when you\'re ready.'
                 : 'All done. Write down how it felt while it\'s fresh.'
             : selList.length - doneCount === 1
-              ? 'One left. Finish it.'
+              ? 'One left. You’ve got this.'
               : doneCount + ' cleared, ' + (selList.length - doneCount) + ' to go.',
   };
 }

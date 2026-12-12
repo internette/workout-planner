@@ -75,8 +75,8 @@ export function ShareProgramDialog({ s }: { s: Share }) {
     setError('');
     try {
       await savePdf(name.trim() || fallbackName, program);
-    } catch (e: any) {
-      setError('Couldn’t make the PDF: ' + String(e?.message || e));
+    } catch {
+      setError('Couldn’t make the PDF. Try again in a moment.');
     } finally {
       setPdfBusy(false);
     }
@@ -96,8 +96,8 @@ export function ShareProgramDialog({ s }: { s: Share }) {
       setName(made.name);
       setJustMade(true);
       setMode('link');
-    } catch (e: any) {
-      setError('Couldn’t share it: ' + String(e?.message || e));
+    } catch {
+      setError('Couldn’t share it. Try again in a moment.');
     } finally {
       setBusy(false);
     }
@@ -111,8 +111,8 @@ export function ShareProgramDialog({ s }: { s: Share }) {
       setShare(null);
       setStopped(true);
       setMode('form');
-    } catch (e: any) {
-      setError('Couldn’t stop sharing: ' + String(e?.message || e));
+    } catch {
+      setError('Couldn’t stop sharing. Try again in a moment.');
     } finally {
       setBusy(false);
     }

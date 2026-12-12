@@ -44,7 +44,7 @@ async function fetchIdToken(): Promise<string | null> {
     }
     // The token couldn't be renewed just now (Auth0 slow or unreachable, or a server error). The person is still
     // signed in, so this fails the request like being offline does, and the next one asks again.
-    throw new Error('Sign-in check failed, try again');
+    throw new Error('Couldn’t check your sign-in. Try again.');
   }
   const { idToken, expiresAt } = (await res.json()) as { idToken: string; expiresAt: number };
   cached = { token: idToken, expiresAt };
