@@ -94,6 +94,11 @@ describe('week rows (rule 14)', () => {
     expect(rows.map((r) => r.showLabel)).toEqual([true, false]);
   });
 
+  it('names the other month on a shared line that crosses into it', () => {
+    const rows = calendarStage(ctxFor([{ day: 2 }], { month: 'December', day: 3 })).weekRows;
+    expect(rows.map((r) => r.label)).toEqual(['SUN NOV 29 – TUE 1', 'WED 2', 'THU 3 – SAT 5']);
+  });
+
   it('puts rest days gone by, back to back, on one line; today and the days ahead keep their own', () => {
     const rows = calendarStage(ctxFor([{ day: 9 }])).weekRows;
     expect(rows.map((r) => r.label)).toEqual(['SUN 6 – TUE 8', 'WED 9', 'THU 10', 'FRI 11 · TODAY', 'SAT 12']);
