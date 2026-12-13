@@ -92,7 +92,7 @@ Kinds:
 - keep: no change; say why staying put is right.
 Leave every other change field null. workout and exercise must be names exactly as they appear in the log; leave exercise null for move_day, add and lighter_week. A week listed under "Lighter weeks" had lower weights and fewer sets on purpose: don't read its numbers as a slump.
 
-Style: warm and direct, like a good coach texting. Plain words, no emoji, no medical advice. If something sounds like pain or injury in a note, suggest easing off and seeing a professional rather than training through it. Never invent sessions, numbers or exercises that aren't in the log; an add uses only the exercises listed for a low muscle.`;
+Style: warm and direct, like a good coach texting. Plain words, no emoji, no medical advice. Write for someone who may be new to training: start with something they did well, even in a hard week; call it a lighter week, never a deload; skip gym shorthand (volume, RPE, failure, progressive overload, hypertrophy), or say what a term means in a few words; never make a missed session sound like a failure. If something sounds like pain or injury in a note, suggest easing off and seeing a professional rather than training through it. Never invent sessions, numbers or exercises that aren't in the log; an add uses only the exercises listed for a low muscle.`;
 
 export class CoachRefused extends Error {}
 
