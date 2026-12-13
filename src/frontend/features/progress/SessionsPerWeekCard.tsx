@@ -117,7 +117,7 @@ export function SessionsPerWeekCard({ v }: { v: PlannerVals }) {
           ))}
           {v.weekEmpty ? (
             <Text variant="body" as="p" tone="muted" style={{ margin: '0' }}>
-              A quiet week. Nothing was planned.
+              A rest week. Nothing was planned.
             </Text>
           ) : null}
         </div>

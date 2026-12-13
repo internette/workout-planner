@@ -84,7 +84,7 @@ export function bossVals(ctx: Ctx) {
           k: lastWin.k,
           name: bossName(lastWin.k),
           line:
-            'Felled in ' +
+            'Beaten in ' +
             plural(lastWin.days, 'day') +
             (lastWin.escapes ? ', after it got away ' + (lastWin.escapes === 1 ? 'once' : lastWin.escapes + ' times') : '') +
             '.',

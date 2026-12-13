@@ -283,7 +283,7 @@ export function diaryVals(ctx: Ctx) {
           ? 'Nothing written in the last 30 days.'
           : dScope === 'range'
             ? 'Nothing written down in that stretch.'
-            : 'The chronicle is still blank.',
+            : 'Nothing written yet. After your next workout, jot down how it felt.',
     // Read out when the Chronicle's filter changes how many entries are listed.
     diaryResults: plural(diaryDays.length, 'entry', 'entries') + ' shown.',
     diaryList: (() => {
