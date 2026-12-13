@@ -36,7 +36,7 @@ export function bossVals(ctx: Ctx) {
         // A boss that got away says so until the rematch has been hit.
         note:
           f.escapes && f.dealt === 0
-            ? 'It got away with ' + f.lastLeft + ' HP left, and it’s back at full strength.'
+            ? 'It slipped away at ' + f.lastLeft + ' HP. The rematch is on, and every set you tick still hits it.'
             : bossTodayPlan > 0
               ? 'Today’s plan deals about ' + bossTodayPlan + '.'
               : 'Every set you tick hits it for 10.',

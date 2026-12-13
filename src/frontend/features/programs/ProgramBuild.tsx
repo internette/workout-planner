@@ -840,7 +840,7 @@ function FromYourTraining({ d, story }: { d: ProgramDraft; story: TrainingStory 
   const rows = [
     f.heavier.length ? 'Starts where you are: ' + f.heavier.map((x) => x.name + ' ' + x.to + ' lb').join(', ') : '',
     f.newOnes.length ? 'New to you: ' + f.newOnes.join(', ') : '',
-    f.leftOut.length ? 'Left out, as you often skipped it: ' + f.leftOut.join(', ') : '',
+    f.leftOut.length ? 'Left out for now, since it rarely fit your weeks: ' + f.leftOut.join(', ') : '',
     f.kept ? 'Kept ' + f.kept + (f.kept === 1 ? ' exercise you do often' : ' exercises you do often') : '',
   ].filter(Boolean);
   if (!rows.length) return null;

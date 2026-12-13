@@ -77,7 +77,7 @@ export function TodayCharmCard({ v }: { v: PlannerVals }) {
           </div>
           {ward ? (
             <Text variant="small" tone="muted" as="p" style={{ margin: 'var(--space-2) 0 0' }}>
-              You have until midnight to decide. If you don’t, the streak ends and your ward is kept.
+              Pick by midnight to keep your streak. If you don’t, your ward stays saved for another day.
             </Text>
           ) : null}
         </>

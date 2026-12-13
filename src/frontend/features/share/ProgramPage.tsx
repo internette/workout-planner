@@ -122,8 +122,8 @@ export function ProgramPage({ id, name, program, signedIn, providers }: ProgramP
       const db = await import('@/frontend/data/plannerData');
       const programId = await db.copySharedProgram(name, program);
       openProgram(programId, 'Copied “' + name + '” to your programs. Start it to put it on your calendar.');
-    } catch (e: any) {
-      setError('Couldn’t copy it: ' + String(e?.message || e));
+    } catch {
+      setError('Couldn’t copy it. Try again in a moment.');
       setBusy(false);
     }
   };
@@ -155,8 +155,8 @@ export function ProgramPage({ id, name, program, signedIn, providers }: ProgramP
           setPdfError('');
           try {
             await savePdf(name, program);
-          } catch (e: any) {
-            setPdfError('Couldn’t make the PDF: ' + String(e?.message || e));
+          } catch {
+            setPdfError('Couldn’t make the PDF. Try again in a moment.');
           } finally {
             setPdfBusy(false);
           }

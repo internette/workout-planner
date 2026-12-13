@@ -29,7 +29,7 @@ The game layer that makes training feel like a magical-girl story: XP from every
 6. A boss stands at **every fifth rank** (ranks 5, 10 … 200): 40 bosses, each with a name.
 7. **A boss blocks ranking up.** The rank stays at the boss's rank until it's beaten. XP keeps counting; a win jumps to the rank the XP has reached, stopping at the next boss. Progress says "Beat Hollow Moon to reach …".
 8. **Damage:** 10 per set of each ticked exercise, plus a 50 finishing blow per finished workout (rides and runs hit through the finishing blow). **HP** is 600 + 25 per boss.
-9. **Seven days** to win. Otherwise it gets away and comes back the next week at full health; the card says it got away until the rematch has been hit.
+9. **Seven days** to win. Otherwise it gets away and comes back the next week at full health; the card says it slipped away ("It slipped away at 120 HP. The rematch is on, and every set you tick still hits it.") until the rematch has been hit.
 10. A win gives **+250 XP**, a trophy on the Profile's Bosses card, and loot.
 11. The fight's card shows on the Day view (today only) and on the session page; each tick hits the boss.
 12. Bosses are drawn in their own rank's color tokens: trophies in the rank's deep shade on its tint.

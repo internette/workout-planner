@@ -503,7 +503,7 @@ export function editVals(ctx: Ctx) {
     openRetype: () => logic.s({ retype: true }),
     closeRetype: () => logic.s({ retype: false }),
     needsType: st.screen === 'edit' && ((creating && !st.newType) || !!st.retype),
-    rideLockNote: rideDone ? 'Completed — plan locked' : ridePast ? 'Past ' + rideWord + ' — plan locked' : '',
+    rideLockNote: rideDone ? 'Done · the plan stays as it was' : ridePast ? 'Past ' + rideWord + ' · the plan stays as it was' : '',
     rideWord,
     ridePlanEdit: isCycleView && (creating || ridePlanOpen),
     ridePlanStatic: isCycleView && !creating && !ridePlanOpen,
@@ -1340,7 +1340,7 @@ export function editVals(ctx: Ctx) {
           : creating
           ? selList.length && st.newType !== 'cycle'
             ? '~' + estMin + ' min'
-            : 'Duration TBD'
+            : 'No length set'
           : !selRide && lengthChanged
             ? '~' + estMin + ' min'
             : (selAct && selAct.time) || '~50 min',

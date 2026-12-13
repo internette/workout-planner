@@ -237,11 +237,11 @@ export function moonwalkVals(ctx: Ctx) {
 
     // The pouch, opened.
     pouchOpen: !!pouch,
-    pouchTitle: pouch ? (pouch.finds.length ? 'Your pouch opened' : 'Your pouch was empty') : '',
+    pouchTitle: pouch ? (pouch.finds.length ? 'Your pouch opened' : 'No stars this time') : '',
     pouchNote: pouch
       ? pouch.finds.length
         ? milesText(pouch.miles) + ' mi · ' + pouch.finds.length + (pouch.finds.length === 1 ? ' star' : ' stars') + ' · ' + pouch.finds.filter((f) => f.isNew).length + ' new to the Starbook'
-        : 'Go a little further next time: ' + (pouch.ride ? 'a mile' : 'a quarter mile') + ' earns the first star.'
+        : 'Stars start at ' + (pouch.ride ? 'a mile' : 'a quarter mile') + ', so a little longer opens your first.'
       : '',
     pouchFinds: pouch ? pouch.finds.map((f, i) => ({ ...tile(f.id), name: FINDS[f.id].name, key: f.id + '-' + i, isNew: f.isNew })) : [],
     closePouch: () => logic.s({ pouch: null }),
