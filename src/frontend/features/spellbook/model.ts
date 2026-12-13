@@ -8,6 +8,8 @@ import { countsOk, digitsOnly, editTemplatePatch, exerciseDraftDirty, exLine, is
 import type { Ctx } from '../planner/store/types';
 import { kitOf } from '@/frontend/shared/equipment';
 import { historyFor } from '../session/setLog';
+import { lastOffers, type LastOffer } from '@/frontend/shared/lastNumbers';
+import { lastAskVals } from '@/frontend/shared/lastAsk';
 import { areaOfMuscle, muscleChoice } from '@/shared/muscles';
 import { areaToggles, draftBand, plainExercise, DRAFT_CLEARED, draftClash, draftItem, draftOpened, draftReady, equipmentToggles } from '@/frontend/shared/exerciseDraft';
 import { bandLevelOf, bandWeight, takesWeight, usesBand, type BandLevel } from '@/frontend/shared/bands';
@@ -633,6 +635,12 @@ export function arsenalVals(ctx: Ctx) {
   const programNote = byProgram.length
     ? ' “' + chosen.name + '” is already on ' + dayNames(Array.from(new Set(byProgram.map((x) => new Date(Y, x.m, x.d).getDay())))).replace(/day\b/g, 'days') + ' in ' + byProgram[0].av.program!.name + '.'
     : '';
+  // The lifts' last numbers, where they differ from the plan: not for a ride, nor a day gone by logged as done.
+  const schedLifts =
+    !chosen || chosen.kind === 'ride'
+      ? []
+      : (mine ? logic.model.EX[mine.name] : chosenBuiltin ? chosenBuiltin.list : logic.model.EX[chosen.name]) || [];
+  const schedOffers = sched && !logPast ? lastOffers(schedLifts, logic.model.entries, st.setLog, isoOf(new Date())) : [];
   const scheduleCalendar = {
     open: !!sched,
     title: chosen ? 'Add “' + chosen.name + '” to the calendar' : '',
@@ -667,40 +675,6 @@ export function arsenalVals(ctx: Ctx) {
     setLogDone: (on) => logic.s({ tplSchedule: { ...sched, logDone: !!on } }),
     canAdd: plan.dates.length > 0 && !logic.busy('schedule'),
     cancel: () => logic.s({ tplSchedule: null }),
-    // Afterwards it stays here and says where the workout went, with a way to go and see that day.
-    add: () => {
-      if (!chosen || !schedDate) return;
-      if (!plan.dates.length) return;
-      const dates = plan.dates.map(isoOf);
-      const when = firstWhen;
-      const then = repeatText;
-      // A built-in workout goes on the calendar as one of the person's own: theirs by that name, or a new copy.
-      const saving = builtin && !mine;
-      logic.saveOnce(
-        'schedule',
-        () =>
-          (chosenBuiltin ? db.ownCopyOfBuiltin(chosenBuiltin).then((c) => c.workoutId) : Promise.resolve(chosen.id)).then((id) =>
-            db.scheduleWorkout(
-              id,
-              dates,
-              sched && sched.repeat ? schedDays : [],
-              logPast ? { exercises: chosen.kind === 'ride' ? [] : chosen.exercises } : undefined,
-            ),
-          ),
-        (r) => ({
-          tplSchedule: null,
-          tplScheduled: {
-            templateId: chosen.id,
-            text:
-              (saving ? 'Saved to your workouts. ' : '') +
-              (logPast ? 'Logged as done: ' : 'On the calendar: ') + when + (then ? ', then ' + then + '.' : '.'),
-            ...monthPatch(relM(first)),
-            day: first.getDate(),
-            entryId: r && r.entryId,
-          },
-        }),
-      );
-    },
     // The confirmation belongs to the workout it was added from.
     done: chosen && st.tplScheduled && st.tplScheduled.templateId === chosen.id ? st.tplScheduled.text : '',
     viewDay: () => {
@@ -708,7 +682,64 @@ export function arsenalVals(ctx: Ctx) {
       if (!t) return;
       logic.nav({ screen: 'day', seg: 'Day', monthOpen: false, month: t.month, yOff: t.yOff || 0, day: t.day, entryId: t.entryId, tplScheduled: null });
     },
+    // Afterwards it stays here and says where the workout went, with a way to go and see that day. Lifts that were
+    // different last time ask "Pick up where you left off?" first.
+    add: () => {
+      if (!chosen || !schedDate || !plan.dates.length) return;
+      if (schedOffers.length) logic.s({ lastAsk: { from: 'spellbook', name: chosen.name, more: false } });
+      else addToCalendar([]);
+    },
   };
+  // Puts the chosen workout on its days; with `offers`, on a copy of its own that starts from them.
+  const addToCalendar = (offers: LastOffer[]) => {
+    if (!chosen || !schedDate || !plan.dates.length) return;
+    const dates = plan.dates.map(isoOf);
+    const when = firstWhen;
+    const then = repeatText;
+    // A built-in workout goes on the calendar as one of the person's own: theirs by that name, or a new copy.
+    const saving = builtin && !mine;
+    logic.saveOnce(
+      'schedule',
+      () =>
+        (chosenBuiltin ? db.ownCopyOfBuiltin(chosenBuiltin).then((c) => c.workoutId) : Promise.resolve(chosen.id))
+          .then((id) => (offers.length ? db.copyWithNumbers(id, offers) : id))
+          .then((id) =>
+          db.scheduleWorkout(
+            id,
+            dates,
+            sched && sched.repeat ? schedDays : [],
+            logPast ? { exercises: chosen.kind === 'ride' ? [] : chosen.exercises } : undefined,
+          ),
+        ),
+      (r) => ({
+        tplSchedule: null,
+        lastAsk: null,
+        tplScheduled: {
+          templateId: chosen.id,
+          text:
+            (saving ? 'Saved to your workouts. ' : '') +
+            (logPast ? 'Logged as done: ' : 'On the calendar: ') + when + (then ? ', then ' + then : '') +
+            (offers.length ? ', starting from your last numbers ✨' : '.'),
+          ...monthPatch(relM(first)),
+          day: first.getDate(),
+          entryId: r && r.entryId,
+        },
+      }),
+    );
+  };
+  // "Pick up where you left off?" for the workout being added.
+  const schedAsk = st.lastAsk && st.lastAsk.from === 'spellbook' && sched ? st.lastAsk : null;
+  const tplLastAsk = schedAsk
+    ? lastAskVals(schedOffers, {
+        program: false,
+        more: !!schedAsk.more,
+        showMore: () => logic.s({ lastAsk: { ...schedAsk, more: true } }),
+        use: () => addToCalendar(schedOffers),
+        keep: () => addToCalendar([]),
+        close: () => logic.s({ lastAsk: null }),
+        busy: logic.busy('schedule'),
+      })
+    : null;
 
   // ---- "Add to workout". Opened from a workout's "Browse the full Spellbook", it goes into that workout and returns
   // there; opened any other way, it asks which workout: a saved one (opened in the editor with it added) or a new one.
@@ -895,6 +926,7 @@ export function arsenalVals(ctx: Ctx) {
     addToDialog,
     template,
     scheduleCalendar,
+    tplLastAsk,
     arsenalView: view,
     setArsenalView: (next) => logic.s({ arsenalView: next, arsenalAdd: false }),
     showArsenalWorkouts: view === 'workouts',

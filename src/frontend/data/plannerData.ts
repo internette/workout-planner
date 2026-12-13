@@ -3,7 +3,7 @@
 
 export type { Exercise, LoggedSet, SetLog, Ride, Entry, DiaryEntry, WorkoutSummary, BuiltinWorkout, Model, Program, ProgramBlock, ProgramWorkout, ProgramRun, BuiltinProgram, Profile, FoundRow, CharmRow, NewWorkout, WorkoutEdit, TemplateEditResult } from './planner/types';
 export { loadModel, fetchPlanRows, buildModel, type PlanRows } from './planner/read';
-export { setExercisesDone, setRideDone, finishSession, reopenSession, saveDiary, deleteDiary, deletePlanEntries, endSeries, scheduleWorkout, upcomingOfWorkout, countUpcoming, sessionScope, copySession } from './planner/sessions';
+export { setExercisesDone, setRideDone, finishSession, reopenSession, saveDiary, deleteDiary, deletePlanEntries, endSeries, scheduleWorkout, upcomingOfWorkout, countUpcoming, sessionScope, copySession, copyWithNumbers } from './planner/sessions';
 export { ownCopyOfBuiltin, createWorkout, updateWorkout, archiveWorkout } from './planner/workouts';
 export { updateWorkoutTemplate } from './planner/workoutTemplate';
 export { setSessionExercises } from './planner/swap';
@@ -15,6 +15,6 @@ export { deleteLibraryExercise, createLibraryExercise, updateLibraryExercise } f
 export { latestPlanDraft, discardPlanDraft, addPlanDraft } from './planner/drafts';
 export { estimateMinutes } from './planner/convert';
 export { programSnapshot, copiesSnapshot, entryCopy, weekBlock, myShare, shareProgram, stopSharing, copySharedProgram, type MyShare, type ShareTarget } from './planner/share';
-export { createProgram, createProgramFrom, createProgramFromDraft, copyBuiltinProgram, builtinCopy, updateProgram, updateBlock, addBlock, deleteBlock, addWorkoutToDay, removeWorkoutFromDay, setBlockByWeek, setBlockWeeks, moveProgramDays, startProgram, moveRun, endRun, deleteProgram, programFromCalendar, type WorkoutCopy, type RunKeep } from './planner/programs';
+export { createProgram, createProgramFrom, createProgramFromDraft, copyBuiltinProgram, builtinCopy, updateProgram, updateBlock, addBlock, deleteBlock, addWorkoutToDay, removeWorkoutFromDay, setBlockByWeek, setBlockWeeks, moveProgramDays, setLiftNumbers, startProgram, moveRun, endRun, deleteProgram, programFromCalendar, type WorkoutCopy, type RunKeep } from './planner/programs';
 export { saveProfile } from './planner/profile';
 export { savePouch, saveGlimmer, craftCharm, applyCharm, unapplyCharm, pickRecipe, applyMakingCharm, saveBossLoot } from './planner/moonwalk';

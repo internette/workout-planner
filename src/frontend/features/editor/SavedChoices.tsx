@@ -4,6 +4,7 @@ import { SectionLabel, Text } from '@moonshot/design-system/typography';
 import { ListRow } from '@moonshot/design-system/list-row';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { KindTag, kindOf } from '@/frontend/components/KindTag';
+import { LastNumbersDialog } from '@/frontend/components/LastNumbersDialog';
 
 /** Picking a workout already in the Spellbook instead of making a new one. */
 export function SavedChoices({ v }: { v: PlannerVals }) {
@@ -35,6 +36,7 @@ export function SavedChoices({ v }: { v: PlannerVals }) {
           </div>
         ))}
       </div>
+      <LastNumbersDialog ask={v.dayLastAsk} />
     </>
   );
 }

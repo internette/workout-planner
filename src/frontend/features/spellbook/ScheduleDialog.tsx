@@ -5,6 +5,7 @@ import { Dialog } from '@moonshot/design-system/dialog';
 import { TextField } from '@moonshot/design-system/text-field';
 import { Text } from '@moonshot/design-system/typography';
 import { RepeatWeekly } from '@/frontend/components/RepeatWeekly';
+import { LastNumbersDialog } from '@/frontend/components/LastNumbersDialog';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 
 /** A saved workout’s “Add to calendar”: the day it starts on, the weekdays, and repeating them. */
@@ -61,6 +62,8 @@ export function ScheduleDialog({ v }: { v: PlannerVals }) {
           {v.scheduleCalendar?.note}
         </Text>
       </div>
+      {/* "Pick up where you left off?", over this one, once Add is pressed. */}
+      <LastNumbersDialog ask={v.tplLastAsk} />
     </Dialog>
   );
 }

@@ -10,6 +10,8 @@ import { setsFor, setsIn, withStart } from '../session/sets';
 import { swapFor } from '../session/swap';
 import { muscleChoice, musclesKnown } from '@/shared/muscles';
 import { doneLine, lastTimeLine, planSet } from '../session/setLog';
+import { lastOffers, type LastOffer } from '@/frontend/shared/lastNumbers';
+import { lastAskVals } from '@/frontend/shared/lastAsk';
 import { bestIn } from '../session/bests';
 import { editedMinutes, setChangeMinutes } from './length';
 import { kindOf } from '@/frontend/components/KindTag';
@@ -278,6 +280,43 @@ export function editVals(ctx: Ctx) {
     .sort((a, b) => a.name.localeCompare(b.name));
   const areaWords = (list) =>
     list.length === 1 ? list[0] : list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1];
+  // "Pick up where you left off?": a lift's last numbers, where they differ from its plan. Not for a ride, nor for a
+  // workout logged as done on a day gone by (that's what was done, not a plan).
+  const liftsOf = (w: WorkoutSummary | BuiltinWorkout, builtinOne: boolean) =>
+    w.kind === 'ride' ? [] : builtinOne ? (w as BuiltinWorkout).list || [] : logic.model.EX[w.name] || [];
+  const offersOf = (w: WorkoutSummary | BuiltinWorkout, builtinOne: boolean) =>
+    logDoneOn ? [] : lastOffers(liftsOf(w, builtinOne), logic.model.entries, st.setLog, isoOf(new Date()));
+  // Puts a workout on this day; with `offers`, on a copy of its own that starts from them.
+  const addChoice = (w: WorkoutSummary | BuiltinWorkout, builtinOne: boolean, offers: LastOffer[]) =>
+    logic.saveOnce(
+      'workout',
+      () =>
+        (builtinOne ? db.ownCopyOfBuiltin(w as BuiltinWorkout).then((c) => c.workoutId) : Promise.resolve(w.id))
+          .then((id) => (offers.length ? db.copyWithNumbers(id, offers) : id))
+          .then((id) =>
+            db.scheduleWorkout(
+              id,
+              [isoOf(new Date(Y, mi, selDay))],
+              [],
+              logDoneOn ? { exercises: w.kind === 'ride' ? [] : w.exercises } : undefined,
+            ),
+          ),
+      (r) =>
+        Object.assign(
+          { screen: 'day', seg: 'Day', lastAsk: null, ...NEW_WORKOUT_CLEARED },
+          EDIT_OVERLAYS,
+          {
+            hist: (st.hist || []).slice(0, -1),
+            ...noticePatch(
+              '“' + w.name + '” ' + (builtinOne ? 'saved to your workouts and ' : '') +
+                (logDoneOn ? 'logged as done on ' : 'added to ') + monDay(selDate) +
+                (offers.length ? ', starting from your last numbers ✨' : '.'),
+              'day',
+            ),
+          },
+          r && r.entryId ? { entryId: r.entryId } : {},
+        ),
+    );
   // "Or one from your Spellbook": the person's own workouts, then the built-in ones they don't have yet (theirs by that
   // name is already listed), grouped as the Spellbook groups them. Picking one puts it on this day; a built-in one is
   // saved to their workouts first, since a session needs a workout of their own.
@@ -293,33 +332,11 @@ export function editVals(ctx: Ctx) {
           : plural(w.exercises.length, 'exercise') + ' · ' + w.time) +
         // Already on this day: tapping it adds a second one, so say so first.
         (logic.model.entries.some((x) => x.m === mi && x.d === selDay && x.av.name === w.name) ? ' · Already on this day' : ''),
-      pick: () =>
-        logic.saveOnce(
-          'workout',
-          () =>
-            (builtinOne ? db.ownCopyOfBuiltin(w as BuiltinWorkout).then((c) => c.workoutId) : Promise.resolve(w.id)).then((id) =>
-              db.scheduleWorkout(
-                id,
-                [isoOf(new Date(Y, mi, selDay))],
-                [],
-                logDoneOn ? { exercises: w.kind === 'ride' ? [] : w.exercises } : undefined,
-              ),
-            ),
-          (r) =>
-            Object.assign(
-              { screen: 'day', seg: 'Day', ...NEW_WORKOUT_CLEARED },
-              EDIT_OVERLAYS,
-              {
-                hist: (st.hist || []).slice(0, -1),
-                ...noticePatch(
-                  '“' + w.name + '” ' + (builtinOne ? 'saved to your workouts and ' : '') +
-                    (logDoneOn ? 'logged as done on ' : 'added to ') + monDay(selDate) + '.',
-                  'day',
-                ),
-              },
-              r && r.entryId ? { entryId: r.entryId } : {},
-            ),
-        ),
+      pick: () => {
+        const offers = offersOf(w, builtinOne);
+        if (offers.length) logic.s({ lastAsk: { from: 'day', name: w.name, builtin: builtinOne, more: false } });
+        else addChoice(w, builtinOne, []);
+      },
   });
   const ownNames = new Set(logic.model.workouts.map((w) => w.name.trim().toLowerCase()));
   const builtinChoices = (logic.model.builtinWorkouts || []).filter((w) => !ownNames.has(w.name.trim().toLowerCase()));
@@ -465,6 +482,25 @@ export function editVals(ctx: Ctx) {
     logDoneOn,
     setLogDone: (on) => logic.s({ logDone: !!on }),
     savedChoiceGroups,
+    // "Pick up where you left off?" for the workout picked from the Spellbook list.
+    dayLastAsk: (() => {
+      const ask = st.lastAsk;
+      if (!ask || ask.from !== 'day') return null;
+      const w = ask.builtin
+        ? (logic.model.builtinWorkouts || []).find((x) => x.name === ask.name)
+        : logic.model.workouts.find((x) => x.name === ask.name);
+      if (!w) return null;
+      const offers = offersOf(w, !!ask.builtin);
+      return lastAskVals(offers, {
+        program: false,
+        more: !!ask.more,
+        showMore: () => logic.s({ lastAsk: { ...ask, more: true } }),
+        use: () => addChoice(w, !!ask.builtin, offers),
+        keep: () => addChoice(w, !!ask.builtin, []),
+        close: () => logic.s({ lastAsk: null }),
+        busy: logic.busy('workout'),
+      });
+    })(),
     // The type picked on "What kind of workout?": lifting, cycling, stretching, yoga or run/walk. For a new workout it
     // sets whether it's a ride (a run or walk is one too), its kind, and its icon (the type's own, unless one was
     // chosen). For one being edited, its kind: a lift can become a stretch or yoga and back, and a ride a run or walk
