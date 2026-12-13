@@ -18,7 +18,7 @@ Building a new workout, or changing one: its type, name, exercises and their set
 1. A new workout starts with **What kind of workout?**: **Lifting**, **Cycling**, **Run/Walk**, **Stretching** or **Yoga**. The type sets the default icon (unless one was picked by hand).
 2. A lift can later become a stretch or yoga and back, and a ride a run or walk and back, from the type chip beside its length. A lift can't become a ride (a ride has a plan instead of exercises).
 3. A **warm-up** is a switch of its own, on any kind.
-4. From a calendar day, **Or one from your Spellbook** lists saved and built-in workouts to put on that day instead of building one. A built-in one is saved to the person's own workouts first. One already on that day says so before adding a second.
+4. From a calendar day, **Or one from your Spellbook** lists saved and built-in workouts to put on that day instead of building one. A built-in one is saved to the person's own workouts first. One already on that day says so before adding a second. If any of its lifts were different last time, it asks **Pick up where you left off?** first (see "Your last numbers" below).
 5. A new workout needs a name, and a lift at least one exercise, before Save works. Pressing Save while it can't says what's missing.
 6. **Names are unique** among saved workouts (ignoring case). Creating for the calendar under a taken name offers the saved workout of that name instead.
 
@@ -49,13 +49,21 @@ Building a new workout, or changing one: its type, name, exercises and their set
 23. A weekly series' chip opens a panel saying when it repeats, with **End series** (asks first). A program's session repeats as the program does, so it can't also be a weekly series.
 24. **Copy to other days** (a session being edited only): a switch, then a week strip with a dot for each workout already on each day. Pick any days but the session's own, past days too; the copies are saved with the edit, start not done, and aren't part of a program.
 
+### Your last numbers
+
+25. Putting a workout on the calendar (a calendar day's **Or one from your Spellbook**, or **Add to calendar** in the Spellbook) or starting a program (see the Programs spec) asks **Pick up where you left off?** when any of its lifts were different last time.
+26. **Last time** is the latest session, today or before, that logged that lift by its exact name (so Left and Right count on their own): how many sets were done, and the heaviest set's weight and reps ("45 × 8, 45 × 8, 40 × 6" is 3 × 8 at 45 lb). With no weight logged (bodyweight or a band), it's the set with the most reps, and the weight stays as planned.
+27. Only lifts whose last time differs from the plan are asked about, each once. Timed sets keep the plan (a set's time isn't logged). Rides, runs and walks, and a workout logged as done on a day gone by, are never asked.
+28. The question lists each lift with the plan's numbers and last time's ("Plan 3 × 10 · 90 lb", "Last time 3 × 10 · 110 lb"): the first three, then **Show N more**. **Use my last numbers** changes them all; **Keep the plan's** adds it as planned. Closing it adds nothing.
+29. A workout put on the calendar with its last numbers goes on its own copy, as **Only this session** does (with every day it was added on sharing that copy), so the saved workout and its other sessions stay as they are. The note afterwards ends "starting from your last numbers ✨".
+
 ### Saving: how far a change goes
 
-25. **A session on the calendar:** its date, the ride logged and repeating belong to that session and save without asking. A change to the workout itself (name, icon, notes, ride plan, exercises) asks: **Only this session** (the default; the session gets its own copy) or **This session and the saved workout** (sessions still ahead follow).
-26. **A program's session:** asks **Only this session** or **This session and the rest of the plan**. Weights go to every later workout in the plan with the same exercise; other changes go to the workout's later sessions.
-27. **A saved workout (Spellbook):** asks **Update this workout** (with "Also update upcoming sessions" when there are any) or **Save as a new workout** (the name typed if new, else "… (copy)").
-28. Past and completed sessions never change.
-29. **Cancel** is the same as Back: it asks **Keep your changes?** (or **Keep this workout?** for a new one) with **Save changes** or **Discard changes** if anything would be lost. Closing that question without choosing means stay. Deleting a session is its own button, apart from Cancel.
+30. **A session on the calendar:** its date, the ride logged and repeating belong to that session and save without asking. A change to the workout itself (name, icon, notes, ride plan, exercises) asks: **Only this session** (the default; the session gets its own copy) or **This session and the saved workout** (sessions still ahead follow).
+31. **A program's session:** asks **Only this session** or **This session and the rest of the plan**. Weights go to every later workout in the plan with the same exercise; other changes go to the workout's later sessions.
+32. **A saved workout (Spellbook):** asks **Update this workout** (with "Also update upcoming sessions" when there are any) or **Save as a new workout** (the name typed if new, else "… (copy)").
+33. Past and completed sessions never change.
+34. **Cancel** is the same as Back: it asks **Keep your changes?** (or **Keep this workout?** for a new one) with **Save changes** or **Discard changes** if anything would be lost. Closing that question without choosing means stay. Deleting a session is its own button, apart from Cancel.
 
 ## Words on screen
 
@@ -67,6 +75,7 @@ Building a new workout, or changing one: its type, name, exercises and their set
 | Save questions | "Only this session", "This session and the saved workout", "This session and the rest of the plan", "Update this workout", "Save as a new workout" |
 | Days | "Repeat weekly", "Weeks to repeat for", "Copy to other days", "End series", "End this weekly series?" |
 | Sides | "Same for both sides" |
+| Last numbers | "Pick up where you left off?", "Plan 3 × 10 · 90 lb", "Last time 3 × 10 · 110 lb", "Show 3 more", "Use my last numbers", "Keep the plan's" |
 
 ## Decisions and why
 
@@ -77,6 +86,7 @@ Building a new workout, or changing one: its type, name, exercises and their set
 - **2026-11-10, PR #260:** Copy to other days, only in the session editor (option A). PR #261 allowed past days.
 - **2026-12-07, PR #291:** a program session's save dialog offers "the rest of the plan" for weights (option A).
 - **2026-12-11, PRs #331–#333:** From a photo as a third tab in Add exercise (option B).
+- **2026-12-12:** Pick up where you left off? when adding a workout: ask each time, with plan vs last time (option A of the mockup). Closing the question adds nothing, rather than adding as planned.
 
 ## Not doing
 
@@ -87,10 +97,12 @@ Building a new workout, or changing one: its type, name, exercises and their set
 ## Not yet checked
 
 - From a photo hasn't been tried on a phone or with the real coach.
+- Pick up where you left off? hasn't been tried on a phone.
 
 ## For developers
 
 - Screens: `src/frontend/features/editor/` (EditorScreen, TypePickerScreen, TypeChoiceCards, EditorHeader, EditorExerciseItem, AddExercisePanel, PhotoAdd, CopyToDays, SavedChoices, RidePlanFields, LeaveEditorDialog); values in `editor/model.ts`; selected workout in `session/derive.ts`.
+- Last numbers: `shared/lastNumbers.ts` (what last time was, what it changes), `shared/lastAsk.ts` and `components/LastNumbersDialog.tsx` (the question), `copyWithNumbers` in `data/planner/sessions.ts`.
 - Weight steps: `shared/weightSteps.ts`, `components/WeightStepper.tsx`. Sides: `shared/sides.ts`; compare by `splitSide(name).base`; adds and removes through `putIn` / `takeOut`.
 - Saving: `data/planner/workoutTemplate.ts`; plan weights `planWeights.ts`; copies `copySession` in `data/planner/sessions.ts`. Repeat weeks `REPEAT_WEEKS` in `shared/schedule.ts`.
 - Photo: `shared/photo.ts` (shrink), `shared/usePhotoScan.ts`, `POST /api/coach/scan`.

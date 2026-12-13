@@ -45,7 +45,7 @@ const unreachable = (e: unknown) =>
   /failed to fetch|network|load failed|fetch failed/i.test(e instanceof Error ? e.message : String(e));
 
 // Dialogs that start a save and wait on it: how to save a change, finishing a workout, moving a session or a program,
-// starting a program, adding a workout to a program's day.
+// starting a program, adding a workout to a program's day, "Pick up where you left off?".
 const SAVE_DIALOGS_CLOSED: Partial<PlannerState> = {
   tplConfirm: null,
   finish: null,
@@ -53,6 +53,7 @@ const SAVE_DIALOGS_CLOSED: Partial<PlannerState> = {
   programMove: null,
   programStart: null,
   programPick: null,
+  lastAsk: null,
 };
 
 export class PlannerLogic extends DCLogic<PlannerState> {

@@ -2,7 +2,7 @@
 
 import { supabase } from '../supabase';
 import { isoWeekday, seriesWeekdays } from '@/frontend/shared/helpers';
-import { numOrNull, completionCols } from './convert';
+import { numOrNull, completionCols, exerciseRow, toExercise } from './convert';
 import type { SetLog } from './types';
 import { ok, workoutById, isAhead, untouchedIds, SESSION_COLS, savedWorkoutOf } from './db';
 
@@ -124,6 +124,33 @@ export async function scheduleWorkout(
       .select('id, scheduled_date'),
   );
   return { entryId: rows.find((r) => r.scheduled_date === dates[0])?.id ?? null };
+}
+
+/**
+ * A copy of a workout for sessions of their own, with some lifts' sets and weight changed (matched by name): "Use my
+ * last numbers" when it goes on the calendar. The copy is archived, like a session saved on its own from Edit, so the
+ * saved workout and its other sessions stay as they are. Returns the copy's id.
+ */
+export async function copyWithNumbers(workoutId: string, changes: { name: string; sets: string; weight: string }[]) {
+  const old = await workoutById(workoutId);
+  const rows: any[] = await ok(supabase.from('workout_exercises').select('*').eq('workout_id', workoutId).order('order_index'));
+  const { id: _id, created_at: _created, ...rest } = old;
+  const lineage = 'source_workout_id' in old ? { source_workout_id: old.source_workout_id || old.id } : {};
+  const [copy]: any[] = await ok(
+    supabase.from('workouts').insert({ ...rest, ...lineage, archived: true, repeat_enabled: false }).select('id'),
+  );
+  const byName = new Map(changes.map((c) => [c.name.trim().toLowerCase(), c]));
+  if (rows.length)
+    await ok(
+      supabase.from('workout_exercises').insert(
+        rows.map(({ id: _i, created_at: _c, workout_id: _w, ...r }) => {
+          const c = byName.get(String(r.name).trim().toLowerCase());
+          const changed = c ? exerciseRow({ ...toExercise(r), sets: c.sets, weight: c.weight }) : {};
+          return { ...r, ...changed, workout_id: copy.id };
+        }),
+      ),
+    );
+  return copy.id as string;
 }
 
 // Copies a session onto other days: a new session of the workout it is on now (so with an edit just saved), on each

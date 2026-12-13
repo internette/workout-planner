@@ -14,6 +14,8 @@ import { vendorOn } from '@/shared/vendors';
 import type { ProgramDraft } from '@/shared/programDraft';
 import { STORY_MIN, sessionsFrom, trainingStory } from '@/frontend/shared/trainingStory';
 import type { Ctx } from '../planner/store/types';
+import { lastOffers, programChanges, programLifts, type LastOffer } from '@/frontend/shared/lastNumbers';
+import { lastAskVals } from '@/frontend/shared/lastAsk';
 
 export const BUILTIN = 'builtin:';
 
@@ -424,6 +426,43 @@ export function programVals(ctx: Ctx) {
           const names = overlap.map(({ p }) => '“' + p.name + '”').join(' and ');
           const shortNames = overlap.map(({ p }) => p.name).join(' and ');
           const setSt = (patch: Partial<NonNullable<typeof startSt>>) => logic.s({ programStart: { ...startSt, ...patch } });
+          // Its lifts as they'd run from that block, and the ones that were different last time. A built-in one's
+          // come from the catalog's workouts.
+          const liftBlocks = ownProgram
+            ? ownProgram.blocks
+            : (shown?.blocks || []).map((b) => ({
+                workouts: b.workouts.map((w) => ({ week: w.week, list: catalog.find((c) => c.name === w.name)?.list || [] })),
+              }));
+          const startOffers = lastOffers(programLifts(liftBlocks, block), model.entries, st.setLog, todayIso);
+          const asking = st.lastAsk && st.lastAsk.from === 'program' && st.lastAsk.name === st.programId ? st.lastAsk : null;
+          // Starts it; with `offers`, its lifts start from them.
+          const begin = (offers: LastOffer[]) =>
+            logic.saveOnce('startProgram', async () => {
+              // A built-in one: its copy first, read back with its workouts, then that copy starts.
+              let own = ownProgram
+                ? ownProgram
+                : await db.copyBuiltinProgram(builtinProgram!, catalog).then(async (id) => (await db.loadModel(today)).programs!.find((p) => p.id === id)!);
+              // Its lifts from their last numbers, when that was the answer.
+              if (offers.length) own = await db.setLiftNumbers(own, programChanges(own.blocks, block, offers));
+              // Moved off the days another program has: onto the days picked, then started there.
+              if (moving) own = await db.moveProgramDays(own, chosen);
+              const r = await db.startProgram(own, date, block, todayIso, { name: own.name, snapshot: db.programSnapshot(own, { notes: true, by: null }) });
+              return { ...r, id: own.id, name: own.name };
+            }, (r: { first: string | null; count: number; id: string; name: string }) => {
+              const at = r.first ? fromIso(r.first) : fromIso(date);
+              return {
+                programStart: null,
+                lastAsk: null,
+                programId: r.id,
+                screen: 'day',
+                seg: 'Week',
+                month: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][at.getMonth()],
+                yOff: at.getFullYear() - today.getFullYear(),
+                day: at.getDate(),
+                hist: [],
+                ...noticePatch('“' + r.name + '” begins: ' + plural(r.count, 'session') + ' on your calendar from ' + shortDate(at) + (offers.length ? ', starting from your last numbers ✨' : '.'), 'day'),
+              };
+            });
           return {
             open: true,
             title: 'Start ' + startable.name,
@@ -486,29 +525,21 @@ export function programVals(ctx: Ctx) {
             start: () =>
               !sessions || (moving && !fits)
                 ? logic.s({ announce: !sessions ? 'Add workouts to it first: it has nothing to put on the calendar.' : 'It needs ' + plural(needs, 'day') + ' a week: pick ' + (needs - chosen.length) + ' more.' })
-                : logic.saveOnce('startProgram', async () => {
-                // A built-in one: its copy first, read back with its workouts, then that copy starts.
-                let own = ownProgram
-                  ? ownProgram
-                  : await db.copyBuiltinProgram(builtinProgram!, catalog).then(async (id) => (await db.loadModel(today)).programs!.find((p) => p.id === id)!);
-                // Moved off the days another program has: onto the days picked, then started there.
-                if (moving) own = await db.moveProgramDays(own, chosen);
-                const r = await db.startProgram(own, date, block, todayIso, { name: own.name, snapshot: db.programSnapshot(own, { notes: true, by: null }) });
-                return { ...r, id: own.id, name: own.name };
-              }, (r: { first: string | null; count: number; id: string; name: string }) => {
-                const at = r.first ? fromIso(r.first) : fromIso(date);
-                return {
-                  programStart: null,
-                  programId: r.id,
-                  screen: 'day',
-                  seg: 'Week',
-                  month: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][at.getMonth()],
-                  yOff: at.getFullYear() - today.getFullYear(),
-                  day: at.getDate(),
-                  hist: [],
-                  ...noticePatch('“' + r.name + '” begins: ' + plural(r.count, 'session') + ' on your calendar from ' + shortDate(at) + '.', 'day'),
-                };
-              }),
+                : startOffers.length
+                  ? logic.s({ lastAsk: { from: 'program', name: st.programId || '', more: false } })
+                  : begin([]),
+            // "Pick up where you left off?", once Start program is pressed, when its lifts were different last time.
+            ask: asking
+              ? lastAskVals(startOffers, {
+                  program: true,
+                  more: !!asking.more,
+                  showMore: () => logic.s({ lastAsk: { ...asking, more: true } }),
+                  use: () => begin(startOffers),
+                  keep: () => begin([]),
+                  close: () => logic.s({ lastAsk: null }),
+                  busy: logic.busy('startProgram'),
+                })
+              : null,
           };
         })()
       : null;

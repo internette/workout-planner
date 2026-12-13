@@ -349,6 +349,9 @@ export interface PlannerState {
   /** The next set's weight and reps saved with "Save set" before it's done, per session + '|' + exercise: which set
    * (1 for the first) and, with `only`, for that set alone (the one after goes back to where it would have started). */
   setSaved?: Record<string, { set: number; w: number | null; r: number | null; only: boolean }>;
+  /** "Pick up where you left off?": a workout being put on a day (`day`, `spellbook`) or a program starting
+   * (`program`, by its id) whose lifts were different last time. `more` shows every lift. */
+  lastAsk?: { from: 'day' | 'spellbook' | 'program'; name: string; builtin?: boolean; more?: boolean } | null;
   /** "Save set" asking how far the change goes: this set only, or the rest of its sets too. */
   saveSetAsk?: { choice: 'only' | 'rest' } | null;
   /** The rest between sets, counting down. */

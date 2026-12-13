@@ -36,7 +36,7 @@ The library: every saved workout, program and exercise, the person's own and the
 ### A workout's page
 
 14. Read-only, with no date: its exercises (or ride plan), target areas and notes.
-15. **Add to calendar:** pick a day this year, the weekdays, and optionally repeat for 4, 8 or 12 weeks. It warns about a day that already has it or a day gone by (logged as done unless switched off), and says if a running program already puts it on the calendar. Afterwards the page says where it went, with a link to that day.
+15. **Add to calendar:** pick a day this year, the weekdays, and optionally repeat for 4, 8 or 12 weeks. It warns about a day that already has it or a day gone by (logged as done unless switched off), and says if a running program already puts it on the calendar. If any of its lifts were different last time, Add asks **Pick up where you left off?** first (see the Workout editor spec). Afterwards the page says where it went, with a link to that day.
 16. **Edit** opens the workout editor with no date and nothing to tick off (see the Workout editor spec for how saving asks).
 17. A built-in workout can't be changed: it's copied to the person's own to edit, or opened once it's theirs. Adding a built-in to the calendar uses theirs by that name, or makes a copy.
 18. **Delete workout** takes it out of the Spellbook. Past sessions stay in history; sessions still ahead come off the calendar unless the switch in the dialog is turned off. Exercises made only in that workout are kept as the person's own.

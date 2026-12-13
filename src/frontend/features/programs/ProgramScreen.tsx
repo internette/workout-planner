@@ -16,6 +16,7 @@ import { ProgressBar } from '@moonshot/design-system/progress-bar';
 import { WeekStrip } from '@moonshot/design-system/week-strip';
 import { Fragment } from 'react';
 import { ShareProgramDialog } from './ShareProgramDialog';
+import { LastNumbersDialog } from '@/frontend/components/LastNumbersDialog';
 
 /** Starting a program: when, from which block, and, with another program running then, the week the two make. */
 export function StartDialog({ v }: { v: PlannerVals }) {
@@ -102,6 +103,8 @@ export function StartDialog({ v }: { v: PlannerVals }) {
           ) : null}
         </Card>
       </div>
+      {/* "Pick up where you left off?", over this one, once Start program is pressed. */}
+      <LastNumbersDialog ask={s.ask} />
     </Dialog>
   );
 }
