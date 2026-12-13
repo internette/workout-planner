@@ -120,6 +120,8 @@ An AI coach (Claude) that reads the last four weeks of training and suggests a f
 - **2026-12-11:** recommended from your training. Antoinette first picked building on one past program (option A of three), then changed it to looking at every workout done and recommending a program. Antoinette also asked that it still ask what equipment is available, and that the coach may swap free weights and machines either way. Counted in the app, so the numbers are free and the coach request is only for the writing. No migration.
 - **2026-12-12:** a suggestion leaves the check-in once it's done, whether made from the card or already true of the plan (Antoinette asked). Changes made from the card keep Undo until leaving Progress. No migration: done is worked out from the plan and the changes kept on the device.
 
+- **2026-12-13:** the coach writes for beginners: it starts with a win, says "lighter week" (never "deload"), skips gym shorthand, never makes a missed session sound like a failure, and names program blocks in plain words. The magical-girl voice stays in the app, not in the coach's own words.
+
 ## Not doing
 
 - A coach chat (option C, not picked).
