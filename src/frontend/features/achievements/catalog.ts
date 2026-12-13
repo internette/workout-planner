@@ -150,14 +150,14 @@ export const FAMILIES: Family[] = [
   {
     key: 'bosses',
     group: 'bosses',
-    title: 'Bosses felled',
+    title: 'Bosses beaten',
     stat: 'bosses',
     ladder: upTo(BOSS_COUNT),
     name: (n) => bossName(n - 1).replace(/^The /, '') + ' felled',
     how: (n) => 'Beat the rank ' + n * 5 + ' boss',
   },
-  counted('clean', 'bosses', 'Clean kills', 'clean', upTo(BOSS_COUNT), 'Clean kill', (n) => 'Beat ' + times(n, 'boss', 'bosses') + ' before they get away'),
-  counted('swift', 'bosses', 'Swift wins', 'swift', upTo(BOSS_COUNT), 'Swift blade', (n) => 'Beat ' + times(n, 'boss', 'bosses') + ' within 3 days'),
+  counted('clean', 'bosses', 'Flawless wins', 'clean', upTo(BOSS_COUNT), 'Flawless win', (n) => 'Beat ' + times(n, 'boss', 'bosses') + ' before they get away'),
+  counted('swift', 'bosses', 'Swift wins', 'swift', upTo(BOSS_COUNT), 'Quick win', (n) => 'Beat ' + times(n, 'boss', 'bosses') + ' within 3 days'),
 ];
 
 export const ACHIEVEMENTS: Achievement[] = FAMILIES.flatMap((family) =>

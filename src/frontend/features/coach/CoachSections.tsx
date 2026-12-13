@@ -55,7 +55,7 @@ function MuscleRow({ m, onOpen }: { m: CoachMuscle; onOpen: () => void }) {
     <button
       type="button"
       onClick={onOpen}
-      aria-label={`${m.name}: ${m.perWeek} sets a week${m.low ? ', low' : ''}${m.climbing ? ', plus climbing' : ''}`}
+      aria-label={`${m.name}: ${m.perWeek} sets a week${m.low ? ', could use more' : ''}${m.climbing ? ', plus climbing' : ''}`}
       style={{
         display: 'grid',
         gridTemplateColumns: 'minmax(84px, 7.5em) 1fr 2.5em',
@@ -291,7 +291,7 @@ function Muscles({ c, v }: { c: Coach; v: PlannerVals }) {
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2) var(--space-4)', marginTop: 'var(--space-3)', alignItems: 'center' }}>
             <Text variant="small" tone="muted">
               <span aria-hidden="true" style={{ display: 'inline-block', width: '14px', height: '8px', borderRadius: '3px', marginRight: '5px', boxShadow: 'inset 0 0 0 1.5px var(--color-accent)', background: 'var(--color-accent-tint)' }} />
-              Low: under 3 sets a week
+              Could use more: under 3 sets a week
             </Text>
             {c.climbs ? (
               <Text variant="small" tone="muted">
