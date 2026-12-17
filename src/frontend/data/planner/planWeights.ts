@@ -4,7 +4,7 @@
 
 import { supabase } from '../supabase';
 import type { WorkoutEdit } from './types';
-import { nameKey } from './convert';
+import { nameKey, toExercise } from './convert';
 import { ok, isFinished, SESSION_COLS } from './db';
 import { updateWorkout } from './workouts';
 import { updateWorkoutTemplate } from './workoutTemplate';
@@ -24,6 +24,17 @@ const sameExercise = (a: string, b: string) => {
 
 const changeFor = (changes: WeightChange[], name: string) => changes.find((c) => sameExercise(c.name, name));
 
+/**
+ * The weight patches for one workout's exercise rows (as stored: weight_value + weight_unit). Rows whose exercise
+ * isn't in the changes, or that already have the new weight, are left alone.
+ */
+export function weightPatches(rows: any[], changes: WeightChange[]) {
+  return rows
+    .map((r) => ({ r, c: changeFor(changes, r.name) }))
+    .filter(({ r, c }) => c && (toExercise(r).weight || '') !== c.weight)
+    .map(({ r, c }) => ({ id: r.id as string, patch: { weight: c!.weight } }));
+}
+
 /** The run's sessions after this one (from today on, not done), and the exercises of the workouts they're on. */
 async function laterSessions(runId: string, entryId: string, todayIso: string) {
   const [me]: any[] = await ok(supabase.from('plan_entries').select('scheduled_date').eq('id', entryId));
@@ -34,7 +45,7 @@ async function laterSessions(runId: string, entryId: string, todayIso: string) {
   const later = rows.filter((r) => r.id !== entryId && !isFinished(r));
   const ids = [...new Set(later.map((r) => r.workout_id as string))];
   const exercises: any[] = ids.length
-    ? await ok(supabase.from('workout_exercises').select('id, workout_id, name, weight').in('workout_id', ids))
+    ? await ok(supabase.from('workout_exercises').select('*').in('workout_id', ids))
     : [];
   return { later, exercises };
 }
@@ -57,11 +68,10 @@ export async function spreadPlanWeights(runId: string, entryId: string, todayIso
   const { later, exercises } = await laterSessions(runId, entryId, todayIso);
   const follows = new Set(later.map((r) => r.id as string));
   for (const workoutId of [...new Set(later.map((r) => r.workout_id as string))]) {
-    const update = exercises
-      .filter((x) => x.workout_id === workoutId)
-      .map((x) => ({ x, c: changeFor(changes, x.name) }))
-      .filter(({ x, c }) => c && (x.weight || '') !== c.weight)
-      .map(({ x, c }) => ({ id: x.id as string, patch: { weight: c!.weight } }));
+    const update = weightPatches(
+      exercises.filter((x) => x.workout_id === workoutId),
+      changes,
+    );
     if (!update.length) continue;
     const edit: WorkoutEdit = {
       entryId: '',
