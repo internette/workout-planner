@@ -1,5 +1,5 @@
 jest.mock('../supabase', () => ({ supabase: {} }));
-import { weightPatches } from './planWeights';
+import { setPatches, weightPatches } from './planWeights';
 import { withSide } from '@/frontend/shared/sides';
 
 // docs/specs/workout-editor.md rule 31: "This session and the rest of the plan" gives every later workout in the
@@ -65,5 +65,57 @@ describe('weightPatches', () => {
         [{ name: 'Squat', weight: '20 lb' }],
       ),
     ).toHaveLength(1);
+  });
+});
+
+// docs/specs/live-workout.md rule 28b: Save set's "Use in later workouts too" moves each later workout's exercise by
+// the same amount the set moved from its plan: every set's reps and the weight, the number of sets kept.
+describe('setPatches', () => {
+  const change = (to: { w: number | null; r: number | null }, from = { w: 90, r: 8 }, name = 'Squat') => [{ name, from, to }];
+
+  it('gives a flat plan the new weight and reps, keeping the number of sets', () => {
+    expect(setPatches([row({})], change({ w: 95, r: 6 }))).toEqual([{ id: 'r1', patch: { weight: '95 lb', sets: '3 × 6' } }]);
+  });
+
+  it('moves a week planned heavier by the same amount', () => {
+    expect(setPatches([row({ weight_value: 100, reps: 10 })], change({ w: 95, r: 6 }))).toEqual([
+      { id: 'r1', patch: { weight: '105 lb', sets: '3 × 8' } },
+    ]);
+  });
+
+  it('changes only what moved', () => {
+    expect(setPatches([row({})], change({ w: 95, r: 8 }))).toEqual([{ id: 'r1', patch: { weight: '95 lb' } }]);
+    expect(setPatches([row({})], change({ w: 90, r: 10 }))).toEqual([{ id: 'r1', patch: { sets: '3 × 10' } }]);
+  });
+
+  it('leaves a workout already there alone', () => {
+    expect(setPatches([row({ weight_value: 95, reps: 6 })], change({ w: 95, r: 6 }, { w: 95, r: 6 }))).toEqual([]);
+  });
+
+  it('never goes below 1 rep or below no weight', () => {
+    expect(setPatches([row({ weight_value: 10, reps: 3 })], change({ w: 60, r: 2 }))).toEqual([
+      { id: 'r1', patch: { weight: '0 lb', sets: '3 × 1' } },
+    ]);
+  });
+
+  it('changes a weight only where the later workout has one in pounds', () => {
+    expect(setPatches([row({ weight_value: null, weight_unit: 'body' })], change({ w: 95, r: 8 }))).toEqual([]);
+    expect(setPatches([row({ weight_unit: 'kg' })], change({ w: 95, r: 8 }))).toEqual([]);
+  });
+
+  it('leaves a timed set\'s time alone', () => {
+    expect(setPatches([row({ reps: null, hold_seconds: 45, weight_value: null, weight_unit: 'body' })], change({ w: null, r: 10 }))).toEqual([]);
+  });
+
+  it('takes the new numbers as they are when the plan had none', () => {
+    expect(setPatches([row({})], change({ w: 100, r: 5 }, { w: null, r: null } as any))).toEqual([
+      { id: 'r1', patch: { weight: '100 lb', sets: '3 × 5' } },
+    ]);
+  });
+
+  it('leaves other exercises alone and keeps each side apart', () => {
+    expect(setPatches([row({ name: 'Deadlift' })], change({ w: 95, r: 6 }))).toEqual([]);
+    const rows = [row({ id: 'l', name: withSide('Lunge', 'Left') }), row({ id: 'r', name: withSide('Lunge', 'Right') })];
+    expect(setPatches(rows, change({ w: 95, r: 8 }, { w: 90, r: 8 }, withSide('Lunge', 'Left'))).map((p) => p.id)).toEqual(['l']);
   });
 });

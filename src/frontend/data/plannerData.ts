@@ -7,7 +7,8 @@ export { setExercisesDone, setRideDone, finishSession, reopenSession, saveDiary,
 export { ownCopyOfBuiltin, createWorkout, updateWorkout, archiveWorkout } from './planner/workouts';
 export { updateWorkoutTemplate } from './planner/workoutTemplate';
 export { setSessionExercises } from './planner/swap';
-export { planWeightScope, spreadPlanWeights } from './planner/planWeights';
+export { planWeightScope, spreadPlanWeights, spreadPlanSets } from './planner/planWeights';
+export type { SetChange } from './planner/planWeights';
 export { upcomingWithExercise, patchSessions, moveSession, sessionOn, upcomingOfWorkoutNamed, spellbookExercise, addToSessions, removeFromSessions, type ExercisePatch, type Hit } from './planner/coachChanges';
 export { lighterPlan, lighterPatches, lighterUndo, patchLighter, markLighterWeek, unmarkLighterWeek, lighterWeeks, type LighterPlan, type LighterMode, type LighterPatches, type LighterMark } from './planner/lighterWeek';
 export { listGoals, addGoal, removeGoal, markGoalReached, checkInGoal, type NewGoal } from './planner/goals';
