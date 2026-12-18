@@ -9,6 +9,7 @@ import { Dialog } from '@moonshot/design-system/dialog';
 import { ChoiceCard, ChoiceGroup } from '@moonshot/design-system/choice-card';
 import { SegmentedControl } from '@moonshot/design-system/segmented-control';
 import { TextField, Label } from '@moonshot/design-system/text-field';
+import { Stepper } from '@moonshot/design-system/stepper';
 import { Text } from '@moonshot/design-system/typography';
 import { Calendar, ChevronDown, Copy, Pencil, Repeat } from '@moonshot/design-system/icons';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
@@ -109,7 +110,7 @@ export function StartDialog({ v }: { v: PlannerVals }) {
   );
 }
 
-/** Pushing what's left of a run back a week: where from, this week and next as they'll look, and what moves. */
+/** Pushing what's left of a run back 1 to 4 weeks: how long, where from, this week and the week it lands in, and what moves. */
 function PushDialog({ v }: { v: PlannerVals }) {
   const m = v.programPush;
   if (!m) return null;
@@ -125,18 +126,34 @@ function PushDialog({ v }: { v: PlannerVals }) {
             Cancel
           </Button>
           <Button tone="primary" size="md" onClick={m.save} aria-disabled={!m.canSave || m.busy || undefined}>
-            {m.busy ? 'Pushing back…' : 'Push back a week'}
+            {m.busy ? 'Pushing back…' : m.saveLabel}
           </Button>
         </>
       }
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)', marginTop: 'var(--space-4)' }}>
+        <div>
+          <Label tone="slate" aria-hidden="true">
+            How long
+          </Label>
+          <Stepper
+            value={m.weeks}
+            onChange={m.setWeeksText}
+            onLess={m.fewerWeeks}
+            onMore={m.moreWeeks}
+            label="How many weeks to push it back"
+            lessLabel="One week less"
+            moreLabel="One week more"
+            unit={m.weeksUnit}
+            inputMode="numeric"
+          />
+        </div>
         <ChoiceGroup label="Start from">
           {m.choices.map((c) => (
             <ChoiceCard key={c.value} name="pushFrom" value={c.value} checked={m.choice === c.value} onChange={m.setChoice} title={c.title} description={c.note} />
           ))}
         </ChoiceGroup>
-        {m.weeks.map((w) => (
+        {m.strips.map((w) => (
           <div key={w.key}>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 'var(--space-2)' }}>
               <Text variant="micro" tone="slate" as="div">
@@ -260,7 +277,7 @@ export function ProgramScreen({ v }: { v: PlannerVals }) {
           </Button>
           {p.runs[0].push ? (
             <Button tone="secondary" variant="link" size="sm" onClick={p.runs[0].push} style={{ minHeight: '44px' }}>
-              Push back a week
+              Push it back
             </Button>
           ) : null}
         </div>
@@ -299,7 +316,7 @@ export function ProgramScreen({ v }: { v: PlannerVals }) {
             </Button>
             {r.push ? (
               <Button tone="neutral" variant="ghost" size="sm" onClick={r.push}>
-                Push back a week
+                Push it back
               </Button>
             ) : null}
             {/* Two running at once: each can be ended on its own; with one, it's the button above. */}

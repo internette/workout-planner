@@ -42,16 +42,16 @@ Multi-week training plans: blocks of weeks with workouts on set weekdays, which 
 13. If another program runs then too, the sheet shows both weeks together with shared days ringed. On shared days the new one **moves to the free days** (enough to fit, keeping its own days when there aren't enough), unless the person chooses to keep both on the same days. Without shared days it just says the other runs then too.
 14. **Add a program** on Your programs opens a picker (own programs not running, then built-in), each with its days and how they sit with what's running, then the same Start sheet.
 
-### Pushing it back a week
+### Pushing it back
 
-15. **Push back a week**, beside Change start once a run has begun, moves what's left of it a week later, instead of moving workouts one by one or the whole run from its start.
-16. It asks where to start from: **What I missed this week** (only when one of its workouts in the last six days wasn't done), **Today**, or **Next week** (the run's next week; this week stays as it is, and next week is free). The first one there is picked to begin with.
-17. Only workouts still to do move: from that day on, those not done, not started and not written about. Each moves exactly 7 days, so it keeps its weekday, and changes made to it go with it. Done ones stay on their day. Workouts copied to other days aren't part of the run and stay put.
-18. Its place in the program holds: a pushed workout keeps its "Build, week 3 of 4", a Week by week workout keeps its week, and the run ends a week later.
+15. **Push it back**, beside Change start once a run has begun, moves what's left of it 1 to 4 weeks later (**How long**, a − / + that starts at 1 week), instead of moving workouts one by one or the whole run from its start.
+16. It asks where to start from: **What I missed this week** (only when one of its workouts in the last six days wasn't done), **Today**, or **Next week** (the run's next week; this week stays as it is, and the weeks after it are free). The first one there is picked to begin with.
+17. Only workouts still to do move: from that day on, those not done, not started and not written about. Each moves by whole weeks, so it keeps its weekday, and changes made to it go with it. Done ones stay on their day. Workouts copied to other days aren't part of the run and stay put.
+18. Its place in the program holds: a pushed workout keeps its "Build, week 3 of 4", a Week by week workout keeps its week, and the run ends as many weeks later.
 19. A missed workout that's pushed is on its new day, so it no longer counts as missed.
-20. The sheet shows this week and next as they'll look, with the workouts that moved there ringed, how many move, the first one's new day, and the new end. If one would land on a day another running program has a workout, it says so; the other program doesn't move.
-21. Saving says "“…” is a week later now. Next up: Push on Wed, Dec 23." with **Undo**, which puts the moved workouts back on their days.
-22. Pushing again pushes another week. **Change start** lays the whole run out again from its new start, so the weeks pushed no longer apply.
+20. The sheet shows this week and the week the first of them lands in, as they'll look, with the days workouts moved to ringed, how many move, the first one's new day, and the new end. If one would land on a day another running program has a workout, it says so; the other program doesn't move. Its button says how far: **Push back a week**, **Push back 2 weeks**.
+21. Saving says "“…” is a week later now. Next up: Push on Wed, Dec 23." (or "2 weeks later") with **Undo**, which puts the moved workouts back on their days.
+22. Pushing again pushes it further. **Change start** lays the whole run out again from its new start, so the weeks pushed no longer apply.
 
 ### Editing
 
@@ -79,8 +79,8 @@ Multi-week training plans: blocks of weeks with workouts on set weekdays, which 
 
 | Where | Words |
 |-------|-------|
-| Program page | "Start program", "Change start", "Move it", "Push back a week", "End program", "Share", "Save as PDF" |
-| Pushing it back | "What I missed this week", "Today", "Next week", "Undo" |
+| Program page | "Start program", "Change start", "Move it", "Push it back", "End program", "Share", "Save as PDF" |
+| Pushing it back | "How long", "What I missed this week", "Today", "Next week", "Push back a week", "Push back 2 weeks", "Undo" |
 | Blocks | "Same every week", "Week by week" |
 | Profile | "Your programs", "Add a program" |
 | From the calendar | "Save as program", "Make it a program", "Keep them, as this program", "Start it fresh instead" |
@@ -95,7 +95,7 @@ Multi-week training plans: blocks of weeks with workouts on set weekdays, which 
 - **2026-11-09, PR #259:** built-in Beginner Lifting 2 (keeps Leg Extension, Straight-Arm Pulldown instead of negative pull-ups).
 - **2026-12-07, PR #291:** a program session's weight change can go to the rest of the plan.
 - **2026-12-12:** Start program asks Pick up where you left off? (option A).
-- **2026-12-18:** Push back a week moves only what's left of a run (option B of the mockup; this step is the program page, a workout's Move it comes next). No migration: each push is a note in the coach's table.
+- **2026-12-18:** Pushing a run back moves only what's left of it, 1 to 4 weeks (option C of the mockup; this step is the program page, a workout's Move it comes next). No migration: each push is a note in the coach's table.
 
 ## Not doing
 
@@ -103,11 +103,11 @@ Multi-week training plans: blocks of weeks with workouts on set weekdays, which 
 
 ## Not yet checked
 
-- Phone-tested through PR #313 (2026-12-10). Pick up where you left off? on Start and Push back a week haven't been tried on a phone.
+- Phone-tested through PR #313 (2026-12-10). Pick up where you left off? on Start and Push it back haven't been tried on a phone.
 
 ## For developers
 
 - Last numbers on Start: `programLifts` / `programChanges` in `shared/lastNumbers.ts`, `setLiftNumbers` in `data/planner/programs.ts`.
 - Screens: `src/frontend/features/programs/` (ProgramList, ProgramScreen, ProgramEditScreen, ProgramRunScreen, ProgramRunsScreen, ProgramScanScreen, ShareProgramDialog); values in `programs/model.ts`, `history.model.ts`, `scan.model.ts`. Public page: `features/share/ProgramPage.tsx`, `app/p/[id]`.
-- Calendar maths: `shared/programs.ts`. Pushes: `runPlace` and `runEnd` take a run's pushes (`unpushed` maps a date back), `pushMoves` and `pushStarts` work out a push; `pushRun` / `undoPush` in `data/planner/programs.ts` save it as a `coach_checkins` row with `result.kind = 'push_back'` (`runId`, `from`, `ids`), read into `ProgramRun.pushes`. Shared snapshot: `shared/sharedProgram.ts` (read back as untrusted). PDF: `shared/programPdf.ts`.
+- Calendar maths: `shared/programs.ts`. Pushes: `runPlace` and `runEnd` take a run's pushes (`unpushed` maps a date back), `pushMoves` and `pushStarts` work out a push; `pushRun` / `undoPush` in `data/planner/programs.ts` save it as a `coach_checkins` row with `result.kind = 'push_back'` (`runId`, `from`, `weeks`, `ids`; no `weeks` means 1), read into `ProgramRun.pushes`. Shared snapshot: `shared/sharedProgram.ts` (read back as untrusted). PDF: `shared/programPdf.ts`.
 - Data: `program_blocks.by_week`, `workouts.program_week` (`weeksReady`), `plan_entries.program_run_id`; programs only once `programsReady`.

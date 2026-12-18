@@ -3,7 +3,7 @@
 import { DOW3, DOWFULL, MON3 } from '@/frontend/shared/constants';
 import { isoOf, minText, noticePatch, plural, editTemplatePatch, dayAbbr } from '@/frontend/shared/helpers';
 import { iconSvg } from '@/frontend/shared/icons';
-import { blockDays, blockOnDays, blockSessions, pushMoves, pushStarts, runBlockDates, runPlace, runWeeks } from '@/frontend/shared/programs';
+import { blockDays, blockOnDays, blockSessions, PUSH_WEEKS, pushMoves, pushStarts, runBlockDates, runPlace, runWeeks } from '@/frontend/shared/programs';
 import { displayName } from '@/shared/auth';
 import { EQUIPMENT } from '@/frontend/shared/constants';
 import { kitChip, kitOfAll } from '@/frontend/shared/equipment';
@@ -579,7 +579,7 @@ export function programVals(ctx: Ctx) {
         })()
       : null;
 
-  // ---- Pushing what's left of a run back a week (docs/specs/programs.md, Pushing it back a week)
+  // ---- Pushing what's left of a run back 1 to 4 weeks (docs/specs/programs.md, Pushing it back)
   const pushSt = st.programPush || null;
   const pushing = ownProgram && pushSt ? myRuns.find((r) => r.id === pushSt.runId) || null : null;
   const programPush =
@@ -596,13 +596,15 @@ export function programVals(ctx: Ctx) {
               ? [{ value: 'missed' as const, title: 'What I missed this week', note: (open.find((e) => e.iso === starts.missed)?.av.name || 'Its workout') + ' on ' + dateText(starts.missed) + ', and everything after it', from: starts.missed }]
               : []),
             { value: 'today' as const, title: 'Today', note: 'Everything still to do from ' + dateText(todayIso) + ' on', from: starts.today },
-            { value: 'next' as const, title: 'Next week', note: 'This week stays as it is; next week is free', from: starts.next },
+            { value: 'next' as const, title: 'Next week', note: 'This week stays as it is; the weeks after it are free', from: starts.next },
           ];
           const choice = choices.find((c) => c.value === pushSt.from) || choices[0];
-          const moves = pushMoves(open.map((e) => ({ id: e.av.id, iso: e.iso })), choice.from);
+          const weeks = Math.min(PUSH_WEEKS.max, Math.max(PUSH_WEEKS.min, pushSt.weeks || 1));
+          const weeksText = weeks === 1 ? 'a week' : plural(weeks, 'week');
+          const moves = pushMoves(open.map((e) => ({ id: e.av.id, iso: e.iso })), choice.from, weeks);
           const moved = new Map(moves.map((m) => [m.id, m.to]));
           const after = mine.map((e) => ({ e, iso: moved.get(e.av.id) || e.iso, moved: moved.has(e.av.id) }));
-          const newEnd = isoOf(new Date(fromIso(pushing.end).getFullYear(), fromIso(pushing.end).getMonth(), fromIso(pushing.end).getDate() + 7));
+          const newEnd = isoOf(new Date(fromIso(pushing.end).getFullYear(), fromIso(pushing.end).getMonth(), fromIso(pushing.end).getDate() + weeks * 7));
           // This week and next of the run, as they'll look: each day's workouts, the ones moved there ringed.
           const days0 = Math.round((fromIso(todayIso).getTime() - fromIso(pushing.start).getTime()) / 86400000);
           const weekStart = fromIso(todayIso);
@@ -629,29 +631,37 @@ export function programVals(ctx: Ctx) {
           const shared = model.entries.filter((e) => e.av.program && e.av.program.runId !== pushing.id && landing.has(e.iso));
           const first = moves[0] ? mine.find((e) => e.av.id === moves[0].id) : null;
           const save = () =>
-            logic.saveOnce('pushRun', () => db.pushRun(pushing.id, choice.from), (r: { pushId: string | null; ids: string[]; count: number; first: string | null }) => {
+            logic.saveOnce('pushRun', () => db.pushRun(pushing.id, choice.from, weeks), (r: { pushId: string | null; ids: string[]; count: number; first: string | null }) => {
               if (!r.pushId) return { programPush: null, ...noticePatch('Nothing of “' + name + '” is left to push from then, so nothing moved.', 'program') };
               const pushId = r.pushId;
               const next = r.first ? mine.find((e) => e.av.id === r.ids[0]) : null;
-              const text = '“' + name + '” is a week later now.' + (next && r.first ? ' Next up: ' + next.av.name + ' on ' + dateText(r.first) + '.' : '');
+              const text = '“' + name + '” is ' + weeksText + ' later now.' + (next && r.first ? ' Next up: ' + next.av.name + ' on ' + dateText(r.first) + '.' : '');
               return {
                 programPush: null,
                 ...noticePatch(text, 'program'),
                 // Undo puts the moved workouts back on their days.
-                notice: { text, screen: 'program' as const, undo: () => logic.saveOnce('pushRun', () => db.undoPush(pushId, r.ids), noticePatch('“' + name + '” is back on its days.', 'program')) },
+                notice: { text, screen: 'program' as const, undo: () => logic.saveOnce('pushRun', () => db.undoPush(pushId, r.ids, weeks), noticePatch('“' + name + '” is back on its days.', 'program')) },
               };
             });
+          const setWeeks = (n: number) => logic.s({ programPush: { ...pushSt, weeks: Math.min(PUSH_WEEKS.max, Math.max(PUSH_WEEKS.min, n)) } });
           return {
             open: true,
-            title: 'Push back a week',
+            title: 'Push it back',
+            weeks: String(weeks),
+            weeksUnit: weeks === 1 ? 'week' : 'weeks',
+            setWeeksText: (t: string) => (/^[1-4]$/.test(t) ? setWeeks(Number(t)) : undefined),
+            fewerWeeks: () => setWeeks(weeks - 1),
+            moreWeeks: () => setWeeks(weeks + 1),
+            saveLabel: 'Push back ' + weeksText,
             choices: choices.map((c) => ({ value: c.value, title: c.title, note: c.note })),
             choice: choice.value,
             setChoice: (v: string) => logic.s({ programPush: { ...pushSt, from: v as 'missed' | 'today' | 'next' } }),
-            weeks: [
+            // This week, and the week the first of them lands in (next week for one week).
+            strips: [
               { key: 'this', label: 'This week', range: range(0), days: weekOf(0) },
-              { key: 'next', label: 'Next week', range: range(1), days: weekOf(1) },
+              { key: 'later', label: weeks === 1 ? 'Next week' : 'In ' + plural(weeks, 'week'), range: range(weeks), days: weekOf(weeks) },
             ],
-            summary: moves.length ? plural(moves.length, 'workout') + (moves.length === 1 ? ' moves' : ' move') + ' a week later.' : 'Nothing left to move from then.',
+            summary: moves.length ? plural(moves.length, 'workout') + (moves.length === 1 ? ' moves ' : ' move ') + weeksText + ' later.' : 'Nothing left to move from then.',
             detail: moves.length
               ? (first ? first.av.name + ' is now ' + dateText(moves[0].to) + '. ' : '') + 'Ends ' + dateText(newEnd) + ' instead of ' + shortDate(fromIso(pushing.end)) + '.'
               : '',

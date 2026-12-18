@@ -114,10 +114,12 @@ describe('labels', () => {
   });
 });
 
-// docs/specs/programs.md, Pushing it back a week (rules 15–22). The run below starts Sunday 2026-12-13: Base is
+// docs/specs/programs.md, Pushing it back (rules 15–22). The run below starts Sunday 2026-12-13: Base is
 // Dec 13–26 (legs on Mondays and Thursdays), Build Dec 27 – Jan 2.
-describe('pushing a run back a week', () => {
-  it('moves only what is still to do, from the day it starts from, exactly 7 days (rule 17)', () => {
+const wk = (from: string, weeks = 1) => ({ from, weeks });
+
+describe('pushing a run back', () => {
+  it('moves only what is still to do, from the day it starts from, by whole weeks (rule 17)', () => {
     const open = [
       { id: 'thu', iso: '2026-12-17' },
       { id: 'mon-missed', iso: '2026-12-14' },
@@ -140,7 +142,7 @@ describe('pushing a run back a week', () => {
   });
 
   it('keeps a pushed workout in its week of the program (rule 18)', () => {
-    const pushes = ['2026-12-17'];
+    const pushes = [{ from: '2026-12-17', weeks: 1 }];
     // Thursday of week 1, now a week later.
     expect(runPlace(blocks, '2026-12-13', 0, '2026-12-24', pushes)).toMatchObject({ name: 'Base', week: 1 });
     // Monday of week 2, now a week later.
@@ -150,20 +152,28 @@ describe('pushing a run back a week', () => {
   });
 
   it('leaves done workouts before the push where they were in the program (rule 17)', () => {
-    expect(runPlace(blocks, '2026-12-13', 0, '2026-12-14', ['2026-12-17'])).toMatchObject({ name: 'Base', week: 1 });
+    expect(runPlace(blocks, '2026-12-13', 0, '2026-12-14', [wk('2026-12-17')])).toMatchObject({ name: 'Base', week: 1 });
   });
 
   it('maps the freed week to itself, and later days back a week per push', () => {
-    expect(unpushed('2026-12-20', ['2026-12-17'])).toBe('2026-12-20');
-    expect(unpushed('2026-12-24', ['2026-12-17'])).toBe('2026-12-17');
+    expect(unpushed('2026-12-20', [wk('2026-12-17')])).toBe('2026-12-20');
+    expect(unpushed('2026-12-24', [wk('2026-12-17')])).toBe('2026-12-17');
     // Pushed twice: Thursday of week 1 is now two weeks later.
-    expect(unpushed('2026-12-31', ['2026-12-17', '2026-12-24'])).toBe('2026-12-17');
-    expect(runPlace(blocks, '2026-12-13', 0, '2026-12-31', ['2026-12-17', '2026-12-24'])).toMatchObject({ name: 'Base', week: 1 });
+    expect(unpushed('2026-12-31', [wk('2026-12-17'), wk('2026-12-24')])).toBe('2026-12-17');
+    expect(runPlace(blocks, '2026-12-13', 0, '2026-12-31', [wk('2026-12-17'), wk('2026-12-24')])).toMatchObject({ name: 'Base', week: 1 });
+  });
+
+  it('moves them as many weeks as picked, 1 to 4 (rule 15)', () => {
+    expect(pushMoves([{ id: 'thu', iso: '2026-12-17' }], '2026-12-17', 3)).toEqual([{ id: 'thu', from: '2026-12-17', to: '2027-01-07' }]);
+    // Thursday of week 1, pushed 3 weeks: still Base, week 1; the run ends 3 weeks later.
+    expect(runPlace(blocks, '2026-12-13', 0, '2027-01-07', [wk('2026-12-17', 3)])).toMatchObject({ name: 'Base', week: 1 });
+    expect(unpushed('2027-01-06', [wk('2026-12-17', 3)])).toBe('2027-01-06');
+    expect(runEnd(blocks, '2026-12-13', 0, [wk('2026-12-17', 3)])).toBe('2027-01-23');
   });
 
   it('ends a week later for each push (rules 18 and 22)', () => {
-    expect(runEnd(blocks, '2026-12-13', 0, ['2026-12-17'])).toBe('2027-01-09');
-    expect(runEnd(blocks, '2026-12-13', 0, ['2026-12-17', '2026-12-24'])).toBe('2027-01-16');
+    expect(runEnd(blocks, '2026-12-13', 0, [wk('2026-12-17')])).toBe('2027-01-09');
+    expect(runEnd(blocks, '2026-12-13', 0, [wk('2026-12-17'), wk('2026-12-24')])).toBe('2027-01-16');
   });
 
   it('offers what was missed in the last six days, today, and the next week of the run (rule 16)', () => {
@@ -178,11 +188,12 @@ describe('pushing a run back a week', () => {
   it('reads each run’s pushes, oldest first, and skips notes that aren’t pushes', () => {
     expect(
       pushesByRun([
-        { result: { kind: 'push_back', runId: 'r', from: '2026-12-24' }, created_at: '2026-12-24T10:00:00Z' },
+        { result: { kind: 'push_back', runId: 'r', from: '2026-12-24', weeks: 1 }, created_at: '2026-12-24T10:00:00Z' },
         { result: { kind: 'push_back', runId: 'r', from: '2026-12-17' }, created_at: '2026-12-17T10:00:00Z' },
         { result: { kind: 'push_back', runId: 's', from: 'not a date' }, created_at: '2026-12-17T10:00:00Z' },
+        { result: { kind: 'push_back', runId: 's', from: '2026-12-17', weeks: 9 }, created_at: '2026-12-17T10:00:00Z' },
         { result: null },
       ]),
-    ).toEqual({ r: ['2026-12-17', '2026-12-24'] });
+    ).toEqual({ r: [wk('2026-12-17'), wk('2026-12-24')] });
   });
 });
