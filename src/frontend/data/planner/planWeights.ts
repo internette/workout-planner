@@ -4,11 +4,11 @@
 
 import { supabase } from '../supabase';
 import type { WorkoutEdit } from './types';
-import { nameKey, toExercise } from './convert';
+import { parseSets, toExercise } from './convert';
 import { ok, isFinished, SESSION_COLS } from './db';
 import { updateWorkout } from './workouts';
 import { updateWorkoutTemplate } from './workoutTemplate';
-import { splitSide } from '@/frontend/shared/sides';
+import { sameExercise } from '@/frontend/shared/sides';
 
 /** An exercise's new weight, by its name in the session. */
 export interface WeightChange {
@@ -16,13 +16,7 @@ export interface WeightChange {
   weight: string;
 }
 
-const sameExercise = (a: string, b: string) => {
-  const x = splitSide(a);
-  const y = splitSide(b);
-  return nameKey(x.base) === nameKey(y.base) && (x.side === y.side || !x.side || !y.side);
-};
-
-const changeFor = (changes: WeightChange[], name: string) => changes.find((c) => sameExercise(c.name, name));
+const changeFor = <T extends { name: string }>(changes: T[], name: string) => changes.find((c) => sameExercise(c.name, name));
 
 /**
  * The weight patches for one workout's exercise rows (as stored: weight_value + weight_unit). Rows whose exercise
@@ -33,6 +27,44 @@ export function weightPatches(rows: any[], changes: WeightChange[]) {
     .map((r) => ({ r, c: changeFor(changes, r.name) }))
     .filter(({ r, c }) => c && (toExercise(r).weight || '') !== c.weight)
     .map(({ r, c }) => ({ id: r.id as string, patch: { weight: c!.weight } }));
+}
+
+/** A set's weight and reps changed mid-workout: from what the plan said (`from`) to what was saved (`to`). Pounds
+ * (null for none) and reps (null for none). */
+export interface SetChange {
+  name: string;
+  from: { w: number | null; r: number | null };
+  to: { w: number | null; r: number | null };
+}
+
+const round = (n: number) => Math.round(n * 100) / 100;
+
+/**
+ * The patches that carry a set's change to one later workout's exercise rows (as stored). Each matching exercise moves
+ * by the same amount as the set did from its plan, so a week planned heavier stays heavier by as much (a flat plan
+ * just takes the new numbers): every set's reps, and the weight. A weight changes only where the row has one in
+ * pounds, reps only where it has reps (not a timed set); reps never go below 1 nor weight below nothing. Rows already
+ * there, or for other exercises, are left alone.
+ */
+export function setPatches(rows: any[], changes: SetChange[]) {
+  const out: { id: string; patch: { weight?: string; sets?: string } }[] = [];
+  for (const r of rows) {
+    const c = changeFor(changes, r.name);
+    if (!c) continue;
+    const patch: { weight?: string; sets?: string } = {};
+    const lb = r.weight_unit == null || r.weight_unit === 'lb';
+    if (c.to.w != null && r.weight_value != null && lb) {
+      const w = Math.max(0, round(c.from.w != null ? r.weight_value + (c.to.w - c.from.w) : c.to.w));
+      if (w !== r.weight_value) patch.weight = w + ' lb';
+    }
+    const sets = parseSets(toExercise(r).sets);
+    if (c.to.r != null && sets && sets.reps != null && sets.hold == null) {
+      const reps = Math.max(1, c.from.r != null ? sets.reps + (c.to.r - c.from.r) : c.to.r);
+      if (reps !== sets.reps) patch.sets = (sets.sets || 1) + ' × ' + reps;
+    }
+    if (Object.keys(patch).length) out.push({ id: r.id as string, patch });
+  }
+  return out;
 }
 
 /** The run's sessions after this one (from today on, not done), and the exercises of the workouts they're on. */
@@ -59,20 +91,18 @@ export async function planWeightScope(runId: string, entryId: string, todayIso: 
 }
 
 /**
- * Gives the run's later sessions the new weights. A workout only those sessions use is changed in place; one shared
- * with other sessions (done ones, earlier ones) is changed the way a saved workout is, with those others moved onto
- * a copy that keeps the old weight.
+ * Gives the run's later sessions the changes `patchesOf` makes to each workout's exercise rows. A workout only those
+ * sessions use is changed in place; one shared with other sessions (done ones, earlier ones) is changed the way a saved
+ * workout is, with those others moved onto a copy that keeps what it had. Returns how many sessions changed.
  */
-export async function spreadPlanWeights(runId: string, entryId: string, todayIso: string, changes: WeightChange[]) {
-  if (!changes.length) return;
+async function spreadPlan(runId: string, entryId: string, todayIso: string, patchesOf: (rows: any[]) => WorkoutEdit['exercises']['update']) {
   const { later, exercises } = await laterSessions(runId, entryId, todayIso);
   const follows = new Set(later.map((r) => r.id as string));
+  let changed = 0;
   for (const workoutId of [...new Set(later.map((r) => r.workout_id as string))]) {
-    const update = weightPatches(
-      exercises.filter((x) => x.workout_id === workoutId),
-      changes,
-    );
+    const update = patchesOf(exercises.filter((x) => x.workout_id === workoutId));
     if (!update.length) continue;
+    changed += later.filter((r) => r.workout_id === workoutId).length;
     const edit: WorkoutEdit = {
       entryId: '',
       workoutId,
@@ -85,4 +115,17 @@ export async function spreadPlanWeights(runId: string, entryId: string, todayIso
     if (sharers.every((r) => follows.has(r.id))) await updateWorkout(edit);
     else await updateWorkoutTemplate(edit, { mode: 'update', updateUpcoming: true, todayIso, follows });
   }
+  return changed;
+}
+
+/** Gives the run's later sessions the new weights (from the workout editor's "This session and the rest of the plan"). */
+export async function spreadPlanWeights(runId: string, entryId: string, todayIso: string, changes: WeightChange[]) {
+  if (!changes.length) return;
+  await spreadPlan(runId, entryId, todayIso, (rows) => weightPatches(rows, changes));
+}
+
+/** Carries a set's change (Save set's "Use in later workouts too") to the run's later sessions. Returns how many changed. */
+export async function spreadPlanSets(runId: string, entryId: string, todayIso: string, changes: SetChange[]) {
+  if (!changes.length) return 0;
+  return spreadPlan(runId, entryId, todayIso, (rows) => setPatches(rows, changes));
 }

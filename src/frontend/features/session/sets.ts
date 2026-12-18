@@ -1,4 +1,5 @@
-import { exLine, formatElapsed, idOf, isTimed, plural, splitSetsReps } from '@/frontend/shared/helpers';
+import { exLine, formatElapsed, idOf, isoOf, isTimed, noticePatch, plural, splitSetsReps } from '@/frontend/shared/helpers';
+import { laterWorkouts } from './laterWorkouts';
 import type { Ctx } from '../planner/store/types';
 import type { PlannerState } from '../planner/store/state';
 import type { Entry, Exercise, LoggedSet, SetLog } from '@/frontend/data/plannerData';
@@ -441,8 +442,16 @@ export function setsFor(ctx: Ctx) {
     if (logic.model.setLogReady)
       logic.saveTicks(d.id, names, names.length === exercisesOf(at.av).length || actualMinutes(at.av) > 0, log);
   };
-  /** Keeps the next set's weight and reps as changed, for it alone (`only`) or the sets after it too, and closes it. */
-  const saveNext = (choice: 'only' | 'rest') => {
+  /** The program's later workouts that have this exercise, for Save set's "Use in later workouts too" (none for a
+   * timed set, or a session outside a program). */
+  const laterOf = (id: string, e: Exercise) => {
+    const at = entry(id);
+    if (!at || timeIn(e)) return { count: 0, last: null };
+    return laterWorkouts(logic.model.entries, (k) => logic.model.EXV[k] || [], at, e.name, isoOf(new Date()));
+  };
+  /** Keeps the next set's weight and reps as changed, for it alone (`only`) or the sets after it too, and closes it.
+   * With `later`, the program's later workouts take the change too (by as much as it moved from the plan). */
+  const saveNext = (choice: 'only' | 'rest', later = false) => {
     const d = logic.state.setDraft;
     if (!d || d.set != null) return logic.s({ saveSetAsk: null });
     const at = entry(d.id);
@@ -456,17 +465,33 @@ export function setsFor(ctx: Ctx) {
       saveSetAsk: null,
       announce: 'Set ' + set + ' saved' + (setLabel(now) ? ' at ' + setLabel(now) : '') + '.',
     });
+    const run = at && at.av.program ? at.av.program.runId : null;
+    if (later && run && at) {
+      const change = { name: e.name, from: planSet(e), to: { w: now.w, r: now.r } };
+      logic.save(
+        // Loaded when used, so the set logic (and its tests) doesn't pull in the database client.
+        () => import('@/frontend/data/plannerData').then((db) => db.spreadPlanSets(run, at.av.id, isoOf(new Date()), [change])),
+        (n: number) =>
+          noticePatch(
+            n
+              ? splitSide(e.name).base + ' updated in ' + plural(n, 'later workout') + '.'
+              : 'Your later workouts already have ' + (setLabel(now) || 'these numbers') + '.',
+            'detail',
+          ),
+      );
+    }
   };
-  /** "Save set" on the next set opened to change: asks whether it's for this set only or the rest of its sets too,
-   * unless it's the last set, which has none after it. */
+  /** "Save set" on the next set opened to change: asks whether it's for this set only or the rest of its sets too.
+   * The last set has none after it, so it only asks when the program has later workouts it could go to. */
   const askSave = () => {
     const d = logic.state.setDraft;
     if (!d || d.set != null) return;
     const at = entry(d.id);
     const e = at ? exercisesOf(at.av).find((x) => x.name === d.name) : null;
     if (!e) return logic.s({ setDraft: null });
-    if (setsDoneOf(d.id, d.name) + 1 >= setsIn(e)) return saveNext('rest');
-    logic.s({ saveSetAsk: { choice: 'only' } });
+    const last = setsDoneOf(d.id, d.name) + 1 >= setsIn(e);
+    if (last && !laterOf(d.id, e).count) return saveNext('rest');
+    logic.s({ saveSetAsk: { choice: last ? 'rest' : 'only', later: false, last } });
   };
   /** Types into the open set's weight (`w`) or reps (`r`) box. */
   const typeDraft = (key: 'w' | 'r', text: string) => {
@@ -515,6 +540,7 @@ export function setsFor(ctx: Ctx) {
     baseOf,
     askSave,
     saveNext,
+    laterOf,
     typeDraft,
     stepDraft,
     holdNow,

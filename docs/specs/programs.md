@@ -57,7 +57,7 @@ Multi-week training plans: blocks of weeks with workouts on set weekdays, which 
 
 23. Edit changes a block's weeks one at a time; taking a week off a Week by week block asks first, since its workouts go with it.
 24. Picking a workout for a day: one of the person's own or a built-in one, copied into the block (Monday until another day is picked).
-25. A weight changed in a program session can go to the rest of the plan (see the Workout editor spec).
+25. A weight changed in a program session can go to the rest of the plan (see the Workout editor spec). So can a set's weight and reps changed mid-workout, from Save set (see the Live workout spec, rule 28b).
 
 ### Making one from the calendar
 

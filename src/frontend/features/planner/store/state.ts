@@ -354,8 +354,9 @@ export interface PlannerState {
   /** "Pick up where you left off?": a workout being put on a day (`day`, `spellbook`) or a program starting
    * (`program`, by its id) whose lifts were different last time. `more` shows every lift. */
   lastAsk?: { from: 'day' | 'spellbook' | 'program'; name: string; builtin?: boolean; more?: boolean } | null;
-  /** "Save set" asking how far the change goes: this set only, or the rest of its sets too. */
-  saveSetAsk?: { choice: 'only' | 'rest' } | null;
+  /** "Save set" asking how far the change goes: this set only, or the rest of its sets too; and with `later`, the
+   * program's later workouts as well. `last`: the exercise's last set, asked only about later workouts. */
+  saveSetAsk?: { choice: 'only' | 'rest'; later?: boolean; last?: boolean } | null;
   /** The rest between sets, counting down. */
   rest?: RestState | null;
   hold?: HoldState | null;

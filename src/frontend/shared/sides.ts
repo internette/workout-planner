@@ -15,6 +15,14 @@ export function splitSide(name: string): { base: string; side: Side | null } {
 
 export const withSide = (base: string, side: Side) => base + SEP + side;
 
+/** Whether two names are the same exercise, whatever their case, on the same side when both have one. */
+export function sameExercise(a: string, b: string) {
+  const x = splitSide(a);
+  const y = splitSide(b);
+  const key = (n: string) => n.trim().toLowerCase();
+  return key(x.base) === key(y.base) && (x.side === y.side || !x.side || !y.side);
+}
+
 export const otherSide = (side: Side): Side => (side === 'Left' ? 'Right' : 'Left');
 
 // Exercises done one side at a time, going by the name: one-arm and single-leg moves, lunges, kickbacks, the
