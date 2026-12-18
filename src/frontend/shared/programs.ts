@@ -16,13 +16,24 @@ const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), 
 export const runWeeks = (blocks: Blocks, startBlock: number) =>
   blocks.slice(startBlock).reduce((sum, b) => sum + b.weeks, 0);
 
-/** A run's last day. */
-export const runEnd = (blocks: Blocks, startIso: string, startBlock: number) =>
-  isoOf(addDays(fromIso(startIso), Math.max(1, runWeeks(blocks, startBlock)) * 7 - 1));
+/** A run's last day: a week later for each time it was pushed back. */
+export const runEnd = (blocks: Blocks, startIso: string, startBlock: number, pushes: string[] = []) =>
+  isoOf(addDays(fromIso(startIso), (Math.max(1, runWeeks(blocks, startBlock)) + pushes.length) * 7 - 1));
 
-/** Where a date falls in a run: its block, and the week within it (1 = the first). Null outside the run. */
-export function runPlace(blocks: Blocks, startIso: string, startBlock: number, iso: string) {
-  const days = Math.round((fromIso(iso).getTime() - fromIso(startIso).getTime()) / 86400000);
+/**
+ * A run's day as it was before it was pushed back. Each push, from the day it started from (`pushes`, oldest first),
+ * moved everything still to do from that day on 7 days later, so a day a week or more after it maps a week back. The
+ * week it left free, and anything done that stayed there, map to themselves.
+ */
+export function unpushed(iso: string, pushes: string[] = []) {
+  let d = fromIso(iso);
+  for (let i = pushes.length - 1; i >= 0; i--) if (isoOf(d) >= isoOf(addDays(fromIso(pushes[i]), 7))) d = addDays(d, -7);
+  return isoOf(d);
+}
+
+/** Where a date falls in a run (pushed back by `pushes`): its block, and the week within it (1 = the first). Null outside the run. */
+export function runPlace(blocks: Blocks, startIso: string, startBlock: number, iso: string, pushes: string[] = []) {
+  const days = Math.round((fromIso(unpushed(iso, pushes)).getTime() - fromIso(startIso).getTime()) / 86400000);
   if (days < 0) return null;
   let week = Math.floor(days / 7);
   for (let b = startBlock; b < blocks.length; b++) {
@@ -65,6 +76,39 @@ export function runSessions(blocks: Blocks, startIso: string, startBlock: number
     week0 = addDays(week0, blocks[b].weeks * 7);
   }
   return out.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+}
+
+/** Pushing a run back a week: each of its sessions still to do (`open`), from `from` on, moves 7 days later. */
+export function pushMoves(open: { id: string; iso: string }[], from: string) {
+  return open
+    .filter((s) => s.iso >= from)
+    .sort((a, b) => (a.iso < b.iso ? -1 : a.iso > b.iso ? 1 : 0))
+    .map((s) => ({ id: s.id, from: s.iso, to: isoOf(addDays(fromIso(s.iso), 7)) }));
+}
+
+/**
+ * Where a push can start from, on `todayIso` for a run that started on `startIso`: the first of its workouts missed in
+ * the last six days (`missed`: days of its sessions gone by and not done), or null; today; and the start of its next
+ * week (pushes move whole weeks, so its weeks still start on the weekday it started on).
+ */
+export function pushStarts(startIso: string, todayIso: string, missed: string[]) {
+  const weekAgo = isoOf(addDays(fromIso(todayIso), -6));
+  const first = missed.filter((d) => d >= weekAgo && d < todayIso && d >= startIso).sort()[0] ?? null;
+  const days = Math.round((fromIso(todayIso).getTime() - fromIso(startIso).getTime()) / 86400000);
+  const next = isoOf(addDays(fromIso(todayIso), days < 0 ? -days : 7 - (days % 7)));
+  return { missed: first, today: todayIso, next };
+}
+
+/** The pushes noted in these rows (coach_checkins, kind "push_back"), by run: the days they pushed from, oldest first. */
+export function pushesByRun(rows: { result?: any; created_at?: string }[]): Record<string, string[]> {
+  const out: Record<string, string[]> = {};
+  [...rows]
+    .sort((a, b) => ((a.created_at || '') < (b.created_at || '') ? -1 : (a.created_at || '') > (b.created_at || '') ? 1 : 0))
+    .forEach((r) => {
+      const { runId, from } = r.result || {};
+      if (typeof runId === 'string' && typeof from === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(from)) (out[runId] = out[runId] || []).push(from);
+    });
+  return out;
 }
 
 /** How many days a week a block has a workout on. */

@@ -3,7 +3,7 @@
 import { DOW3, DOWFULL, MON3 } from '@/frontend/shared/constants';
 import { isoOf, minText, noticePatch, plural, editTemplatePatch, dayAbbr } from '@/frontend/shared/helpers';
 import { iconSvg } from '@/frontend/shared/icons';
-import { blockDays, blockOnDays, blockSessions, runBlockDates, runPlace, runWeeks } from '@/frontend/shared/programs';
+import { blockDays, blockOnDays, blockSessions, pushMoves, pushStarts, runBlockDates, runPlace, runWeeks } from '@/frontend/shared/programs';
 import { displayName } from '@/shared/auth';
 import { EQUIPMENT } from '@/frontend/shared/constants';
 import { kitChip, kitOfAll } from '@/frontend/shared/equipment';
@@ -155,7 +155,7 @@ export function programVals(ctx: Ctx) {
   // Where a run is today: "Build · week 2 of 3", or when it starts.
   const where = (p: Program, r: ProgramRun) => {
     if (r.start > todayIso) return 'Starts ' + shortDate(fromIso(r.start));
-    const at = runPlace(p.blocks, r.start, r.startBlock, todayIso);
+    const at = runPlace(p.blocks, r.start, r.startBlock, todayIso, r.pushes);
     if (!at) return '';
     return (p.blocks.length > 1 ? blockLabel(p.blocks[at.block], at.block) + ' · ' : '') + 'week ' + at.week + ' of ' + at.weeks;
   };
@@ -163,7 +163,7 @@ export function programVals(ctx: Ctx) {
   // A running program's weekdays on and after `iso` (or its start, if later): each day's workouts, in the block it's at
   // then; every block's, when it has ended by then.
   const daysThen = (p: Program, r: ProgramRun, iso: string) => {
-    const at = runPlace(p.blocks, r.start, r.startBlock, iso > r.start ? iso : r.start);
+    const at = runPlace(p.blocks, r.start, r.startBlock, iso > r.start ? iso : r.start, r.pushes);
     const map = new Map<number, Program['blocks'][number]['workouts']>();
     for (const b of at ? [p.blocks[at.block]] : p.blocks)
       for (const w of b.workouts.filter((x) => x.week == null || x.week === (at?.week ?? 1)))
@@ -365,6 +365,8 @@ export function programVals(ctx: Ctx) {
               label: 'Running · ' + where(ownProgram, r),
               dates: shortDate(fromIso(r.start)) + ' – ' + shortDate(fromIso(r.end)),
               move: () => logic.s({ programMove: { runId: r.id, date: r.start } }),
+              // Once it has begun: before then, Change start does the same.
+              push: r.start <= todayIso ? () => logic.s({ programPush: { runId: r.id, from: null } }) : null,
               end: () =>
                 logic.setState({
                   confirm: {
@@ -573,6 +575,93 @@ export function programVals(ctx: Ctx) {
                   'program',
                 ),
               })),
+          };
+        })()
+      : null;
+
+  // ---- Pushing what's left of a run back a week (docs/specs/programs.md, Pushing it back a week)
+  const pushSt = st.programPush || null;
+  const pushing = ownProgram && pushSt ? myRuns.find((r) => r.id === pushSt.runId) || null : null;
+  const programPush =
+    ownProgram && pushSt && pushing
+      ? (() => {
+          const name = ownProgram.name;
+          const dateText = (iso: string) => DOW3[fromIso(iso).getDay()].charAt(0) + DOW3[fromIso(iso).getDay()].slice(1).toLowerCase() + ', ' + shortDate(fromIso(iso));
+          const mine = model.entries.filter((e) => e.av.program?.runId === pushing.id);
+          // Still to do: not done. (Whether one was started or written about, the save checks; those stay.)
+          const open = mine.filter((e) => e.av.s !== 'c');
+          const starts = pushStarts(pushing.start, todayIso, open.filter((e) => e.iso < todayIso).map((e) => e.iso));
+          const choices = [
+            ...(starts.missed
+              ? [{ value: 'missed' as const, title: 'What I missed this week', note: (open.find((e) => e.iso === starts.missed)?.av.name || 'Its workout') + ' on ' + dateText(starts.missed) + ', and everything after it', from: starts.missed }]
+              : []),
+            { value: 'today' as const, title: 'Today', note: 'Everything still to do from ' + dateText(todayIso) + ' on', from: starts.today },
+            { value: 'next' as const, title: 'Next week', note: 'This week stays as it is; next week is free', from: starts.next },
+          ];
+          const choice = choices.find((c) => c.value === pushSt.from) || choices[0];
+          const moves = pushMoves(open.map((e) => ({ id: e.av.id, iso: e.iso })), choice.from);
+          const moved = new Map(moves.map((m) => [m.id, m.to]));
+          const after = mine.map((e) => ({ e, iso: moved.get(e.av.id) || e.iso, moved: moved.has(e.av.id) }));
+          const newEnd = isoOf(new Date(fromIso(pushing.end).getFullYear(), fromIso(pushing.end).getMonth(), fromIso(pushing.end).getDate() + 7));
+          // This week and next of the run, as they'll look: each day's workouts, the ones moved there ringed.
+          const days0 = Math.round((fromIso(todayIso).getTime() - fromIso(pushing.start).getTime()) / 86400000);
+          const weekStart = fromIso(todayIso);
+          weekStart.setDate(weekStart.getDate() - (((days0 % 7) + 7) % 7));
+          const weekOf = (k: number) =>
+            Array.from({ length: 7 }, (_, i) => {
+              const d = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + k * 7 + i);
+              const iso = isoOf(d);
+              const here = after.filter((a) => a.iso === iso);
+              const names = here.map((a) => a.e.av.name + (a.moved ? ', moved here' : a.e.av.s === 'c' ? ', done' : '')).join(' and ');
+              return {
+                letter: DOW3[d.getDay()].charAt(0),
+                label: DOWFULL[d.getDay()] + ', ' + shortDate(d) + ': ' + (names || 'free'),
+                icons: here.slice(0, 2).map((a) => iconSvg(a.e.av.icon || 'h', a.e.av.iconColor || undefined)),
+                flag: here.some((a) => a.moved),
+              };
+            });
+          const range = (k: number) => {
+            const a = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + k * 7);
+            return shortDate(a) + ' – ' + shortDate(new Date(a.getFullYear(), a.getMonth(), a.getDate() + 6));
+          };
+          // Another running program with a workout on a day one moves to: said, not moved.
+          const landing = new Set(moves.map((m) => m.to));
+          const shared = model.entries.filter((e) => e.av.program && e.av.program.runId !== pushing.id && landing.has(e.iso));
+          const first = moves[0] ? mine.find((e) => e.av.id === moves[0].id) : null;
+          const save = () =>
+            logic.saveOnce('pushRun', () => db.pushRun(pushing.id, choice.from), (r: { pushId: string | null; ids: string[]; count: number; first: string | null }) => {
+              if (!r.pushId) return { programPush: null, ...noticePatch('Nothing of “' + name + '” is left to push from then, so nothing moved.', 'program') };
+              const pushId = r.pushId;
+              const next = r.first ? mine.find((e) => e.av.id === r.ids[0]) : null;
+              const text = '“' + name + '” is a week later now.' + (next && r.first ? ' Next up: ' + next.av.name + ' on ' + dateText(r.first) + '.' : '');
+              return {
+                programPush: null,
+                ...noticePatch(text, 'program'),
+                // Undo puts the moved workouts back on their days.
+                notice: { text, screen: 'program' as const, undo: () => logic.saveOnce('pushRun', () => db.undoPush(pushId, r.ids), noticePatch('“' + name + '” is back on its days.', 'program')) },
+              };
+            });
+          return {
+            open: true,
+            title: 'Push back a week',
+            choices: choices.map((c) => ({ value: c.value, title: c.title, note: c.note })),
+            choice: choice.value,
+            setChoice: (v: string) => logic.s({ programPush: { ...pushSt, from: v as 'missed' | 'today' | 'next' } }),
+            weeks: [
+              { key: 'this', label: 'This week', range: range(0), days: weekOf(0) },
+              { key: 'next', label: 'Next week', range: range(1), days: weekOf(1) },
+            ],
+            summary: moves.length ? plural(moves.length, 'workout') + (moves.length === 1 ? ' moves' : ' move') + ' a week later.' : 'Nothing left to move from then.',
+            detail: moves.length
+              ? (first ? first.av.name + ' is now ' + dateText(moves[0].to) + '. ' : '') + 'Ends ' + dateText(newEnd) + ' instead of ' + shortDate(fromIso(pushing.end)) + '.'
+              : '',
+            shared: shared.length
+              ? dayList([...new Set(shared.map((e) => fromIso(e.iso).getDay()))].sort((a, b) => a - b)) + ' will also have ' + [...new Set(shared.map((e) => e.av.program!.name))].map((n) => '“' + n + '”').join(' and ') + ', which stays where it is.'
+              : '',
+            canSave: moves.length > 0,
+            busy: logic.busy('pushRun'),
+            cancel: () => logic.s({ programPush: null }),
+            save: () => (moves.length ? save() : logic.s({ announce: 'Nothing left to move from then.' })),
           };
         })()
       : null;
@@ -806,6 +895,7 @@ export function programVals(ctx: Ctx) {
     programStart,
     programAdd,
     programMove,
+    programPush,
     isProgramEdit: st.screen === 'programEdit',
     programEdit,
     programPicker,
