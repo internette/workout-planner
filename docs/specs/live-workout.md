@@ -59,6 +59,12 @@ Doing a workout on its own page, set by set: the clock runs, each set is logged 
 
 27. Each Done set logs what that set was: as changed on the card, else where it started. A set starts from the last one done in this session, else from the plan, so a lighter first set carries on.
 28. **Save set** on a changed next set asks how far the change goes: **Only this set**, or **This set and the rest of its sets**. The last set of an exercise doesn't ask. A set saved off the plan shows what the plan was. Once saved, the set card, **Up next** in the rest and the exercise's line in the list show the saved weight and reps instead of the plan's (the same goes for a set carried on from the last one done).
+28b. **Later workouts too:** in a program's workout, Save set's sheet also has a switch, **Use in later workouts too**, with how many later workouts of the program have that exercise and the date of the last ("Bench Press in 5 later workouts, through Jan 15."). It's off each time the sheet opens, and it only shows when there are later workouts the change would reach. It adds to "Only this set" or "the rest of its sets", which work as before; it doesn't replace them. Turned on, Save also changes that exercise in each later workout of the program that isn't done yet, the same side for one done a side at a time:
+    - every one of its sets takes the new weight and reps; the number of sets stays the same;
+    - the change is by the same amount as from the plan (40 lb × 8 to 45 lb × 6 is 5 lb more and 2 reps fewer), so a week planned heavier stays heavier by as much. A flat plan simply takes the new numbers. Reps never go below 1, weight never below nothing;
+    - a weight is only changed where the later workout has one, and reps only where it has them;
+    - done workouts, earlier ones and other sets today stay as they are. A notice says how many were updated.
+    The last set of an exercise, which doesn't ask otherwise, opens the sheet with just the switch when there are later workouts. Timed sets, workouts outside a program, and days gone by don't offer it. It needs a connection; offline it fails with the usual banner and the set is still saved.
 29. Ticking a whole exercise logs the sets still to do as they'd go, and shows a note with **Undo**. Unticking clears its sets and their log, also with Undo.
 30. A set already done can be reopened to change its weight or reps.
 
@@ -95,7 +101,7 @@ Doing a workout on its own page, set by set: the clock runs, each set is logged 
 | Set card | "Set 2 of 3", "Done set", "Start set", "Resume", "Save set" |
 | Rest | "Rest", "Rest · Paused", "Up next", "+30 sec", "Rest's over" |
 | Timed set | "Get ready", "Set 2 of 3 · Paused", "Time's up, set done" |
-| Save set question | "Only this set", "This set and the rest of its sets" |
+| Save set question | "Only this set", "This set and the rest of its sets", "Use in later workouts too" |
 | Last time | "Last time, Nov 28: 45 × 8, 45 × 8, 40 × 6" |
 | New best | "New best", "was 45 lb", "2 new bests" |
 | Swap sheet | "Swap it", "Search the Spellbook", "Scan another machine", "Takes its 3 × 10." |
@@ -126,6 +132,7 @@ Don't invent new verbs for the same actions (for example "Start hold" or "Done e
 - **2026-12-10, PR #312:** Save set with "Only this set" or "the rest of its sets" (option B).
 - **2026-12-11, PR #334:** "Scan another machine" in the swap sheet.
 - **2026-12-12:** Save set takes Done set's place while a set is open to change, instead of both showing; a saved change shows in place of the plan.
+- **2026-12-18:** Save set can also update the program's later workouts (option A of the "Update later workouts" mockup: a switch in the Save set sheet, picked over a card in the rest or ticks on the Finish sheet). Program workouts only for now.
 
 ## Not doing
 
