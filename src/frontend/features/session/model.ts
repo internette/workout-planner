@@ -537,30 +537,46 @@ export function workoutVals(ctx: Ctx) {
       // Open: keep the change for this set without doing it yet, or put it back as it was.
       save: d ? sets.askSave : undefined,
       cancel: d ? () => logic.s({ setDraft: null, saveSetAsk: null }) : undefined,
-      // "Save set" asking how far the change goes: this set alone, or the sets after it too.
+      // "Save set" asking how far the change goes: this set alone, or the sets after it too (not asked for the last
+      // set); and, in a program, whether its later workouts take the change as well.
       ask:
         d && st.saveSetAsk
-          ? {
-              title: 'Save ' + (setLabel(typed) || 'set ' + n.set),
-              choice: st.saveSetAsk.choice,
-              setChoice: (v: string) => logic.s({ saveSetAsk: { choice: v === 'rest' ? 'rest' : 'only' } }),
-              options: [
-                {
-                  value: 'only' as const,
-                  title: 'Only this set',
-                  description: setLabel(sets.baseOf(listKey, e))
-                    ? 'Set ' + (n.set + 1) + ' goes back to ' + setLabel(sets.baseOf(listKey, e)) + '.'
-                    : 'The sets after it stay as they are.',
-                },
-                {
-                  value: 'rest' as const,
-                  title: 'This set and the rest of its sets',
-                  description: setLabel(typed) ? 'Set ' + (n.set + 1) + ' starts at ' + setLabel(typed) + ' too.' : 'The sets after it start here too.',
-                },
-              ],
-              save: () => sets.saveNext(st.saveSetAsk ? st.saveSetAsk.choice : 'only'),
-              cancel: () => logic.s({ saveSetAsk: null }),
-            }
+          ? (() => {
+              const ask = st.saveSetAsk;
+              const later = sets.laterOf(listKey, e);
+              return {
+                title: 'Save ' + (setLabel(typed) || 'set ' + n.set),
+                choice: ask.choice,
+                setChoice: (v: string) => logic.s({ saveSetAsk: { ...ask, choice: v === 'rest' ? 'rest' : 'only' } }),
+                options: ask.last
+                  ? []
+                  : [
+                      {
+                        value: 'only' as const,
+                        title: 'Only this set',
+                        description: setLabel(sets.baseOf(listKey, e))
+                          ? 'Set ' + (n.set + 1) + ' goes back to ' + setLabel(sets.baseOf(listKey, e)) + '.'
+                          : 'The sets after it stay as they are.',
+                      },
+                      {
+                        value: 'rest' as const,
+                        title: 'This set and the rest of its sets',
+                        description: setLabel(typed) ? 'Set ' + (n.set + 1) + ' starts at ' + setLabel(typed) + ' too.' : 'The sets after it start here too.',
+                      },
+                    ],
+                later: later.count
+                  ? {
+                      on: !!ask.later,
+                      set: (on: boolean) => logic.s({ saveSetAsk: { ...ask, later: on } }),
+                      description:
+                        splitSide(e.name).base + ' in ' + plural(later.count, 'later workout') +
+                        (later.last ? ', through ' + monDay(new Date(later.last + 'T00:00')) : '') + '.',
+                    }
+                  : null,
+                save: () => sets.saveNext(ask.choice, !!ask.later && later.count > 0),
+                cancel: () => logic.s({ saveSetAsk: null }),
+              };
+            })()
           : null,
       // Far off the plan, likely a typo: said before "Done set", which still works if it's right.
       check: d && offPlan(typed, plan) ? offPlan(typed, plan) + ' Check it’s right before you save.' : '',

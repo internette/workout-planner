@@ -3,6 +3,7 @@ import { Button, Pressable } from '@moonshot/design-system/buttons';
 import { Callout } from '@moonshot/design-system/callout';
 import { Card } from '@moonshot/design-system/card';
 import { Dialog } from '@moonshot/design-system/dialog';
+import { Checkbox } from '@moonshot/design-system/checkbox';
 import { ChoiceCard, ChoiceGroup } from '@moonshot/design-system/choice-card';
 import { Check, ChevronRight, Pencil, Repeat, Sparkle, Swap } from '@moonshot/design-system/icons';
 import { Stepper } from '@moonshot/design-system/stepper';
@@ -223,7 +224,7 @@ function NextSet({ now }: { now: NonNullable<PlannerVals['setNow']> }) {
 
 type SaveAsk = NonNullable<NonNullable<NonNullable<PlannerVals['setNow']>['log']>['ask']>;
 
-/** "Save set": for this set only, or the rest of its sets too. */
+/** "Save set": for this set only, or the rest of its sets too; and, in a program, its later workouts as well. */
 function SaveSetDialog({ ask }: { ask: SaveAsk }) {
   return (
     <Dialog
@@ -242,21 +243,30 @@ function SaveSetDialog({ ask }: { ask: SaveAsk }) {
         </>
       }
     >
-      <div style={{ marginTop: 'var(--space-4)' }}>
-        <ChoiceGroup label="How far the change goes">
-          {ask.options.map((o) => (
-            <ChoiceCard
-              key={o.value}
-              name="saveSetChoice"
-              value={o.value}
-              checked={ask.choice === o.value}
-              onChange={ask.setChoice}
-              title={o.title}
-              description={o.description}
-            />
-          ))}
-        </ChoiceGroup>
-      </div>
+      {ask.options.length ? (
+        <div style={{ marginTop: 'var(--space-4)' }}>
+          <ChoiceGroup label="How far the change goes">
+            {ask.options.map((o) => (
+              <ChoiceCard
+                key={o.value}
+                name="saveSetChoice"
+                value={o.value}
+                checked={ask.choice === o.value}
+                onChange={ask.setChoice}
+                title={o.title}
+                description={o.description}
+              />
+            ))}
+          </ChoiceGroup>
+        </div>
+      ) : null}
+      {ask.later ? (
+        <div style={{ marginTop: 'var(--space-4)' }}>
+          <Checkbox switch checked={ask.later.on} onChange={ask.later.set} description={ask.later.description}>
+            Use in later workouts too
+          </Checkbox>
+        </div>
+      ) : null}
     </Dialog>
   );
 }
