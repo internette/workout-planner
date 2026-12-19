@@ -62,6 +62,12 @@ export interface Check {
   reachedOn?: string;
   /** Not today (or Not yet on the Finish sheet): Move up is next offered on a workout after this day. */
   askAfter?: string;
+  /** A Trial waiting on the calendar (rule 27): its session and day. */
+  trial?: { entryId: string; iso: string };
+  /** The day of the last Trial finished. */
+  lastTrial?: string;
+  /** Signs passed in a Trial, by sign id, with the day (rule 28). */
+  passes?: Record<string, string>;
 }
 
 export const MAX_CHECKS = 6;
@@ -134,8 +140,10 @@ function tryDose(
   return { ok: setsAt >= d.sets, best, setsAt, topW };
 }
 
-function didView(s: Extract<Sign, { kind: 'did' }>, f: ReadinessFacts): SignView {
+function didView(s: Extract<Sign, { kind: 'did' }>, f: ReadinessFacts, passed?: string): SignView {
   const base = { id: s.id, title: signTitle(s), from: signFrom(s) };
+  // Passed in a Trial: counts as the two workouts, for two weeks from that day (rule 28).
+  if (passed && dayNo(passed) <= dayNo(f.today) && dayNo(f.today) - dayNo(passed) < WINDOW) return { ...base, met: true, where: 'Passed in your Trial (' + shortDate(passed) + ')' };
   const from = dayNo(f.today) - (WINDOW - 1);
   const recent = f.workouts
     .filter((w) => dayNo(w.iso) >= from && dayNo(w.iso) <= dayNo(f.today))
@@ -220,7 +228,7 @@ function quickView(s: Extract<Sign, { kind: 'check' }>, c: Check): SignView {
 export function signView(s: Sign, c: Check, f: ReadinessFacts, stepName?: string): SignView {
   switch (s.kind) {
     case 'did':
-      return didView(s, f);
+      return didView(s, f, c.passes?.[s.id]);
     case 'often':
       return oftenView(s, f);
     case 'streak':

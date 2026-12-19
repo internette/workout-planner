@@ -128,6 +128,43 @@ export function ReadinessCard({ v }: { v: PlannerVals }) {
 
 /** One check opened (rule 21): its signs and where you are on each, To get there, what changes when you move up and
  * the skill's steps, with Remove. */
+/** A Trial waiting on the calendar (rule 27): its day, which can be moved, or the Trial taken off. */
+function TrialRow({ v, checkId, trial, onProblem }: { v: PlannerVals; checkId: string; trial: { line: string; iso: string }; onProblem: (p: string) => void }) {
+  const [moving, setMoving] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const today = isoOf(new Date());
+  const run = async (go: () => Promise<boolean>) => {
+    setBusy(true);
+    const ok = await go();
+    setBusy(false);
+    onProblem(ok ? '' : SAVE_FAILED);
+    if (ok) setMoving(false);
+  };
+  return (
+    <Card variant="tint" pad="sm" aria-label={trial.line}>
+      <Text variant="strong" as="p" tone="ink" style={{ margin: 0 }}>
+        {trial.line}
+      </Text>
+      <Text variant="small" as="p" tone="slate" style={{ margin: 'var(--space-1) 0 0' }}>
+        A short test, about 15 min. Give each set your best, and the signs you pass count as met.
+      </Text>
+      {moving ? (
+        <div style={{ marginTop: 'var(--space-3)' }}>
+          <TextField label="Move it to" type="date" value={trial.iso} min={today} onChange={(e) => { const iso = e.target.value; if (iso && iso >= today) void run(() => v.moveTrial(checkId, iso)); }} />
+        </div>
+      ) : null}
+      <span style={{ display: 'flex', gap: 'var(--space-2)', marginTop: 'var(--space-3)' }}>
+        <Button tone="secondary" variant="ghost" size="sm" onClick={() => setMoving(!moving)} disabled={busy}>
+          {moving ? 'Keep this day' : 'Move it'}
+        </Button>
+        <Button tone="neutral" variant="ghost" size="sm" onClick={() => void run(() => v.removeTrial(checkId))} disabled={busy}>
+          Take it off
+        </Button>
+      </span>
+    </Card>
+  );
+}
+
 function CheckSheet({ v, check, onClose }: { v: PlannerVals; check: CheckRow | null; onClose: () => void }) {
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState('');
@@ -227,6 +264,7 @@ function CheckSheet({ v, check, onClose }: { v: PlannerVals; check: CheckRow | n
               ))}
             </div>
           ) : null}
+          {c.trial ? <TrialRow v={v} checkId={c.id} trial={c.trial} onProblem={setProblem} /> : null}
           {v.coachOn && c.prepDays.length && !added ? (
             look ? (
               <Card variant="tint" pad="sm" aria-label="Your prep">

@@ -41,10 +41,16 @@ export function toCheck(r: any): Check | null {
     readyOn: str(x.readyOn),
     reachedOn: str(x.reachedOn),
     askAfter: str(x.askAfter),
+    lastTrial: str(x.lastTrial),
   };
   Object.entries(keep).forEach(([k, v]) => v !== undefined && ((c as any)[k] = v));
   if (Array.isArray(x.signs)) c.signs = x.signs.filter((s: any) => s && typeof s.id === 'string' && typeof s.kind === 'string');
   if (Object.keys(answers).length) c.answers = answers;
+  if (typeof x.trial?.entryId === 'string' && typeof x.trial?.iso === 'string') c.trial = { entryId: x.trial.entryId, iso: x.trial.iso };
+  if (x.passes && typeof x.passes === 'object') {
+    const passes = Object.fromEntries(Object.entries(x.passes).filter(([, d]) => typeof d === 'string')) as Record<string, string>;
+    if (Object.keys(passes).length) c.passes = passes;
+  }
   return c;
 }
 
