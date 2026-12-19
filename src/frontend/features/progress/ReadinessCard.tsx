@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Button, Pressable } from '@moonshot/design-system/buttons';
+import { Callout } from '@moonshot/design-system/callout';
 import { Card } from '@moonshot/design-system/card';
 import { Checkbox } from '@moonshot/design-system/checkbox';
 import { Checklist } from '@moonshot/design-system/checklist';
@@ -18,6 +19,9 @@ import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { weightProblem, type Check, type CheckType, type Pill } from '@/frontend/features/progress/readiness';
 import type { Sign, SkillId } from '@/frontend/shared/skills';
 import { isoOf } from '@/frontend/shared/helpers';
+import { askCoach, requestNote } from '@/frontend/features/progress/askCoach';
+import { signFrom, signTitle } from '@/frontend/features/progress/readiness';
+import type { PrepItem } from '@/frontend/features/progress/prep';
 
 const SAVE_FAILED = 'That didn’t save. Try again once you’re back online.';
 type CheckRow = NonNullable<PlannerVals['checks']>[number];
@@ -127,6 +131,44 @@ export function ReadinessCard({ v }: { v: PlannerVals }) {
 function CheckSheet({ v, check, onClose }: { v: PlannerVals; check: CheckRow | null; onClose: () => void }) {
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState('');
+  // Build my prep (coach spec, rules 42 and 43): the coach's block to look over, then what was added, for Undo.
+  const [prep, setPrep] = useState<PrepItem[] | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [coachNote, setCoachNote] = useState('');
+  const [added, setAdded] = useState<{ exercise: string; entryIds: string[] }[] | null>(null);
+  const openId = check?.id ?? null;
+  useEffect(() => {
+    setPrep(null);
+    setAdded(null);
+    setCoachNote('');
+    setProblem('');
+  }, [openId]);
+  const look = prep && check ? v.prepLook(prep, check.date) : null;
+  const buildPrep = async () => {
+    if (!check) return;
+    setAsking(true);
+    const a = await askCoach({ ask: 'prep', name: check.title, date: check.date, today: isoOf(new Date()), left: check.left, days: check.prepDays });
+    setAsking(false);
+    setCoachNote(a.problem);
+    if (a.prep) setPrep(a.prep);
+  };
+  const addPrep = async () => {
+    if (!look) return;
+    setSaving(true);
+    const ok = await v.addPrep(look.items);
+    setSaving(false);
+    if (ok) {
+      setAdded(look.items);
+      setPrep(null);
+    }
+  };
+  const undoPrep = async () => {
+    if (!added) return;
+    setSaving(true);
+    const ok = await v.undoPrep(added);
+    setSaving(false);
+    if (ok) setAdded(null);
+  };
   const remove = async () => {
     if (!check) return;
     setSaving(true);
@@ -184,6 +226,56 @@ function CheckSheet({ v, check, onClose }: { v: PlannerVals; check: CheckRow | n
                 </Text>
               ))}
             </div>
+          ) : null}
+          {v.coachOn && c.prepDays.length && !added ? (
+            look ? (
+              <Card variant="tint" pad="sm" aria-label="Your prep">
+                <Text variant="strong" as="p" tone="ink" style={{ margin: 0 }}>
+                  {look.summary}
+                </Text>
+                <ul style={{ listStyle: 'none', margin: 'var(--space-2) 0 0', padding: 0 }}>
+                  {look.lines.map((l) => (
+                    <li key={l.text} style={{ display: 'flex', justifyContent: 'space-between', gap: 'var(--space-3)', padding: 'var(--space-1) 0' }}>
+                      <Text variant="body" as="span" tone="ink" style={{ minWidth: 0 }}>
+                        {l.text}
+                      </Text>
+                      <Text variant="small" as="span" tone="muted" style={{ flex: 'none' }}>
+                        {l.days}
+                      </Text>
+                    </li>
+                  ))}
+                </ul>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-2)', marginTop: 'var(--space-3)' }}>
+                  <Button tone="neutral" variant="ghost" size="md" onClick={() => setPrep(null)} disabled={saving}>
+                    Not now
+                  </Button>
+                  <Button tone="primary" size="md" onClick={addPrep} disabled={saving || !look.workouts}>
+                    Add to my plan
+                  </Button>
+                </div>
+              </Card>
+            ) : (
+              <div>
+                <Button tone="secondary" variant="ghost" size="sm" onClick={buildPrep} disabled={asking}>
+                  {asking ? 'Asking the coach…' : 'Build my prep'}
+                </Button>
+                <Text variant="small" as="p" tone={coachNote ? 'danger' : 'muted'} role={coachNote ? 'status' : undefined} style={{ margin: 'var(--space-1) 0 0' }}>
+                  {coachNote || 'A short block for the signs still left, on the days you already train. Uses 1 coach request.'}
+                </Text>
+              </div>
+            )
+          ) : null}
+          {added ? (
+            <Callout
+              tone="success"
+              action={
+                <Button tone="secondary" variant="ghost" size="sm" onClick={undoPrep} disabled={saving}>
+                  Undo
+                </Button>
+              }
+            >
+              {'Added to ' + new Set(added.flatMap((x) => x.entryIds)).size + ' workouts.'}
+            </Callout>
           ) : null}
           {c.moveUp ? (
             <div>
@@ -294,6 +386,10 @@ function AddCheckSheet({ v, onClose }: { v: PlannerVals; onClose: () => void }) 
   const [name, setName] = useState('');
   const [date, setDate] = useState('');
   const [quick, setQuick] = useState<QuickDraft[]>([blankQuick()]);
+  // Suggest signs (coach spec, rule 41): the coach's signs, each removable.
+  const [suggested, setSuggested] = useState<Sign[]>([]);
+  const [asking, setAsking] = useState(false);
+  const [coachNote, setCoachNote] = useState('');
   const [tried, setTried] = useState(false);
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState('');
@@ -301,7 +397,10 @@ function AddCheckSheet({ v, onClose }: { v: PlannerVals; onClose: () => void }) 
   const start = v.skillStart(skill);
   const best = lift ? v.weightBest(lift) : 0;
   const reps = lift ? v.weightReps(lift) : 8;
-  const signs = quick.map(quickSign);
+  // A quick check left blank is skipped; one half written isn't.
+  const written = quick.filter((q) => q.question.trim() || q.target.trim());
+  const signs = written.map(quickSign);
+  const allSigns = [...(type === 'event' ? suggested : []), ...signs.filter((s): s is NonNullable<typeof s> => !!s)].map((s, i) => ({ ...s, id: 's' + (i + 1) }));
   const today = isoOf(new Date());
   const error = (() => {
     if (type === 'weight') return lift ? weightProblem(Number(target), best) : 'Log a lift with a weight first.';
@@ -309,6 +408,7 @@ function AddCheckSheet({ v, onClose }: { v: PlannerVals; onClose: () => void }) 
       if (!name.trim()) return type === 'event' ? 'Name it, like Ski season.' : 'Name what you’re getting ready for.';
       if (type === 'event' && (!date || date < today)) return 'Pick its date, today or later.';
       if (signs.some((s) => !s)) return 'Give each quick check a question and where it’s ready.';
+      if (!allSigns.length) return type === 'event' ? 'Add a quick check, or ask the coach to suggest signs.' : 'Add a quick check.';
     }
     return null;
   })();
@@ -322,7 +422,7 @@ function AddCheckSheet({ v, onClose }: { v: PlannerVals; onClose: () => void }) 
         ? { type, name: v.skillChoices.find((k) => k.id === skill)?.name ?? '', skill, step: start.step, stepSince: today }
         : type === 'weight'
           ? { type, name: lift, target: Number(target), weightStep: 5, reps }
-          : { type, name: name.trim(), signs: signs.filter((s): s is NonNullable<typeof s> => !!s), ...(type === 'event' ? { date } : {}) };
+          : { type, name: name.trim(), signs: allSigns, ...(type === 'event' ? { date } : {}) };
     const ok = await v.addCheck(check);
     setSaving(false);
     if (ok) onClose();
@@ -397,6 +497,50 @@ function AddCheckSheet({ v, onClose }: { v: PlannerVals; onClose: () => void }) 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
               <TextField label="What it is" value={name} maxLength={40} placeholder="Ski season" onChange={(e) => setName(e.target.value)} />
               <TextField label="Its date" type="date" value={date} min={today} onChange={(e) => setDate(e.target.value)} />
+              {v.coachOn ? (
+                <div>
+                  <Button
+                    tone="secondary"
+                    variant="ghost"
+                    size="sm"
+                    disabled={asking || !name.trim() || !date || date < today}
+                    onClick={async () => {
+                      setAsking(true);
+                      const a = await askCoach({ ask: 'signs', name: name.trim(), date, today });
+                      setAsking(false);
+                      setCoachNote(a.problem || requestNote(a.left).replace('Uses', 'Used'));
+                      if (a.signs) setSuggested(a.signs);
+                    }}
+                  >
+                    {asking ? 'Asking the coach…' : 'Suggest signs'}
+                  </Button>
+                  <Text variant="small" as="p" tone={coachNote && !coachNote.startsWith('Used') ? 'danger' : 'muted'} role={coachNote ? 'status' : undefined} style={{ margin: 'var(--space-1) 0 0' }}>
+                    {coachNote || 'Uses 1 coach request.'}
+                  </Text>
+                </div>
+              ) : null}
+              {suggested.length ? (
+                <div>
+                  {label('Suggested by the coach')}
+                  <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+                    {suggested.map((s) => (
+                      <li key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', padding: 'var(--space-2) 0', borderTop: '1px solid var(--color-line)' }}>
+                        <span style={{ flex: '1', minWidth: 0 }}>
+                          <Text variant="body" as="span" tone="ink" style={{ display: 'block' }}>
+                            {signTitle(s)}
+                          </Text>
+                          <Text variant="small" as="span" tone="muted">
+                            {signFrom(s)}
+                          </Text>
+                        </span>
+                        <Button tone="neutral" variant="ghost" size="sm" onClick={() => setSuggested(suggested.filter((x) => x.id !== s.id))} aria-label={'Remove ' + signTitle(s)}>
+                          Remove
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
               <QuickChecks list={quick} onChange={setQuick} />
             </div>
           </ChoiceCard>

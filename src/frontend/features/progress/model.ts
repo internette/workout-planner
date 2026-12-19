@@ -1,7 +1,7 @@
 import { weekRow } from '@/frontend/features/progress/weekRow';
 import { stuckWith } from '@/frontend/features/progress/stuckWith';
 import { longestHolds } from '@/frontend/features/progress/holds';
-import { weekendOf } from '@/frontend/features/progress/goals';
+import { shortDate as shortDateOf, weekendOf } from '@/frontend/features/progress/goals';
 import {
   checkView,
   MAX_CHECKS,
@@ -18,6 +18,7 @@ import {
 } from '@/frontend/features/progress/readiness';
 import { plannedFrom, plannedWith, withSession, workoutsFrom } from '@/frontend/features/progress/readinessData';
 import { beforeMoveUp, finishNews, movedUp, moveUpOffers, moveUpPlan } from '@/frontend/features/progress/moveUp';
+import { daysText as prepDaysText, prepDose, prepPlan, trainDays, type PrepItem } from '@/frontend/features/progress/prep';
 import { SKILLS, skillById, type SkillId } from '@/frontend/shared/skills';
 import { newBestsIn, repeatDates, weekReview, xpIn } from '@/frontend/features/progress/weekReview';
 import { ACHIEVEMENTS } from '@/frontend/features/achievements/catalog';
@@ -285,6 +286,10 @@ export function progressVals(ctx: Ctx) {
         getThere: view.ready ? [] : toGetThere(c, view, (ex) => plannedWith(logic.model, ex, todayIso), todayIso),
         moveUp: view.pill === 'reached' ? '' : moveUpLine(c),
         steps: stepMarks(c, view.pill === 'reached'),
+        date: c.date ?? '',
+        // Build my prep (coach spec, rule 42): a dated check, not ready, its date still ahead, with days trained before it.
+        left: view.signs.filter((s) => !s.met).map((s) => s.title),
+        prepDays: c.date && !view.ready && view.pill !== 'passed' ? trainDays(plannedFrom(logic.model, todayIso), todayIso, c.date) : [],
       };
     }),
     checksFull: checkList.length >= MAX_CHECKS,
@@ -351,6 +356,18 @@ export function progressVals(ctx: Ctx) {
       const news = finishNews(checkList, f(false), f(true), plannedFrom(logic.model, todayIso).filter((p) => p.entryId !== String(id)));
       return news.ready || news.also ? news : null;
     })(),
+    // Build my prep's look-over and Add to my plan (coach spec, rules 42 and 43).
+    prepLook: (items: PrepItem[], date: string) => {
+      const plan = prepPlan(items, plannedFrom(logic.model, todayIso), todayIso, date);
+      return {
+        lines: plan.items.map((x) => ({ text: prepDose(x), days: prepDaysText(x.days) })),
+        summary: 'Adds to your ' + prepDaysText(Array.from(new Set(plan.items.flatMap((x) => x.days)))) + ' workouts through ' + shortDateOf(date) + '.',
+        workouts: plan.workouts,
+        items: plan.items.map((x) => ({ exercise: x.exercise, sets: x.sets + ' × ' + (x.seconds ? x.seconds + ' sec' : x.reps ?? 1), entryIds: x.entryIds })),
+      };
+    },
+    addPrep: (items: { exercise: string; sets: string; entryIds: string[] }[]) => logic.save(() => db.addPrep(items, todayIso)),
+    undoPrep: (items: { exercise: string; entryIds: string[] }[]) => logic.save(() => db.removePrep(items, todayIso)),
     // The weekend's quick checks, in the week in review (rule 25): the first one still to ask.
     quickCheck: (() => {
       if (!checkList.length) return null;
