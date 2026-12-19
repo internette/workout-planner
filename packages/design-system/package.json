@@ -33,6 +33,7 @@
     "./form-actions": "./src/form-actions/index.ts",
     "./icons": "./src/icons/index.ts",
     "./interaction": "./src/interaction/index.ts",
+    "./layout": "./src/layout/index.ts",
     "./list-row": "./src/list-row/index.ts",
     "./motion": "./src/motion/index.ts",
     "./page-header": "./src/page-header/index.ts",
