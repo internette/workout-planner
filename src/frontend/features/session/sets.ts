@@ -115,6 +115,30 @@ export const changedNote = (name: string, set: number, of: number, label: string
   );
 };
 
+/** "Set 1 fixed.", "Sets 1 and 3 fixed.", "Sets 1, 2 and 3 fixed.": done sets fixed (`changed`, 1 for the first). */
+export const fixedPart = (changed: number[]) => {
+  if (!changed.length) return '';
+  if (changed.length === 1) return 'Set ' + changed[0] + ' fixed.';
+  return 'Sets ' + changed.slice(0, -1).join(', ') + ' and ' + changed[changed.length - 1] + ' fixed.';
+};
+
+/** The notice after fixing a finished exercise's sets (rule 30): "Bench Press set 2 fixed: 40 lb × 7.", or
+ * "Bench Press: sets 1 and 2 fixed." for more than one. */
+export const fixedNote = (name: string, changed: number[], label: string) => {
+  const { base, side } = splitSide(name);
+  const who = base + (side ? ' (' + side + ')' : '');
+  if (changed.length === 1) return who + ' set ' + changed[0] + ' fixed' + (label ? ': ' + label : '') + '.';
+  return who + ': ' + fixedPart(changed).charAt(0).toLowerCase() + fixedPart(changed).slice(1);
+};
+
+/** Done sets as fixed (`typed`, one per set logged): each set takes what was typed, a set saved for itself alone stays
+ * so. Which changed, 1 for the first. */
+export const fixLog = (logged: LoggedSet[], typed: { w: string; r: string }[]) => {
+  const sets = logged.map((x, i) => (typed[i] ? (x.only ? { ...typedSet(x, typed[i].w, typed[i].r), only: true } : typedSet(x, typed[i].w, typed[i].r)) : x));
+  const changed = sets.map((x, i) => (x.w !== logged[i].w || x.r !== logged[i].r ? i + 1 : 0)).filter(Boolean);
+  return { sets, changed };
+};
+
 /** "Sets and rest · 3 sets, 90 sec rest", the folded line in the sheet. */
 export const setsRestLine = (sets: number, rest: number) =>
   'Sets and rest · ' + plural(sets, 'set') + (rest > 0 ? ', ' + rest + ' sec rest' : ', no rest');
@@ -434,13 +458,15 @@ export function setsFor(ctx: Ctx) {
         setSaved: u.saved.setSaved,
         liveEx: u.saved.liveEx,
         ...(u.saved.ticked ? { done: u.prev.done } : {}),
+        ...(u.saved.fixed ? { setLog: u.prev.setLog } : {}),
         tickUndo: null,
         announce: 'Put back.',
       });
       const back = entry(u.key);
-      if (u.saved.ticked && back) {
-        const names = (u.prev.done || {})[u.key] || [];
-        logic.saveTicks(u.key, names, completedOf(back, names, exercisesOf(back.av)), (st.setLog || {})[u.key]);
+      if ((u.saved.ticked || u.saved.fixed) && back) {
+        const names = ((u.saved.ticked ? u.prev.done : st.done) || {})[u.key] || [];
+        const log = ((u.saved.fixed ? u.prev.setLog : st.setLog) || {})[u.key];
+        logic.saveTicks(u.key, names, completedOf(back, names, exercisesOf(back.av)), log);
       }
       if (later)
         logic.save(() =>
@@ -579,6 +605,7 @@ export function setsFor(ctx: Ctx) {
         t: timeIn(e) ? String(timeIn(e)) : '',
         more: false,
       },
+      pastDraft: null,
     });
   };
   /** Opens a set already done (`set`, 0 for its first) to change its weight or reps, starting from what was logged. */
@@ -624,6 +651,32 @@ export function setsFor(ctx: Ctx) {
     if (!o || ((st.done || {})[id] || []).indexOf(o.name) !== -1 || setsDoneOf(id, o.name) >= setsIn(o)) return null;
     return o;
   };
+  /** Opens today's done sets of an exercise to fix what was logged (rule 30): from its sheet ("Fix sets already
+   * done") or, once it's finished, its pencil in the list. Timed sets aren't logged, so there's nothing to fix. */
+  const openLogFix = (id: string, e: Exercise) => {
+    const logged = logOf(id, e.name);
+    if (!logged.length || timeIn(e)) return;
+    logic.s({ pastDraft: { id, name: e.name, fix: true, sets: logged.map((x) => ({ w: draftStr(x.w), r: draftStr(x.r) })) } });
+  };
+  /** "Save sets" on a finished exercise's done sets: fixes only what was logged, with a notice and Undo. */
+  const saveLogFix = () => {
+    const pd = logic.state.pastDraft;
+    if (!pd || !pd.fix) return;
+    const at = entry(pd.id);
+    if (!at) return logic.s({ pastDraft: null });
+    const { sets: fixedSets, changed } = fixLog(logOf(pd.id, pd.name), pd.sets);
+    if (!changed.length) return logic.s({ pastDraft: null });
+    const log = Object.assign({}, (st.setLog || {})[pd.id], { [pd.name]: fixedSets });
+    const names = (st.done || {})[pd.id] || [];
+    const text = fixedNote(pd.name, changed, changed.length === 1 ? setLabel(fixedSets[changed[0] - 1]) : '');
+    logic.s({
+      setLog: Object.assign({}, st.setLog, { [pd.id]: log }),
+      pastDraft: null,
+      tickUndo: { key: pd.id, text, prev: undoPrev() },
+      announce: text,
+    });
+    if (logic.model.setLogReady) logic.saveTicks(pd.id, names, completedOf(at, names, exercisesOf(at.av)), log);
+  };
   /** Save in the exercise's sheet (rule 28): every set still to do takes the new weight and reps (or time), never one
    * set on its own; sets already done keep their log. Sets and rest change for today; as many sets as are done finishes
    * the exercise. With "Same for both sides", the other side's sets still to do too. With "Use in later workouts too",
@@ -660,6 +713,11 @@ export function setsFor(ctx: Ctx) {
       if (xv.sets <= had && doneNow.indexOf(x.name) === -1) doneNow.push(x.name);
     }
     const ticked = doneNow.length !== ((st.done || {})[d.id] || []).length;
+    // "Fix sets already done", opened in the same sheet: those sets' log too.
+    const pd = logic.state.pastDraft;
+    const fix = pd && pd.fix && pd.id === d.id && pd.name === d.name && !timed ? fixLog(logOf(d.id, d.name), pd.sets) : null;
+    const fixed = !!fix && fix.changed.length > 0;
+    const logNow = fixed ? Object.assign({}, (st.setLog || {})[d.id], { [d.name]: fix!.sets }) : (st.setLog || {})[d.id];
     const run = at.av.program ? at.av.program.runId : null;
     const count = !timed && d.later && run ? laterOf(d.id, e).count : 0;
     const later = count > 0 && run ? { runId: run, entryId: at.av.id, changes } : null;
@@ -669,16 +727,20 @@ export function setsFor(ctx: Ctx) {
     ]
       .filter(Boolean)
       .join(', ');
-    const text = changedNote(e.name, v.sets > set - 1 ? set : v.sets + 1, v.sets, label || 'as planned', !!other, count);
+    const text =
+      changedNote(e.name, v.sets > set - 1 ? set : v.sets + 1, v.sets, label || 'as planned', !!other, count) +
+      (fixed ? ' ' + fixedPart(fix!.changed) : '');
     logic.s({
       setSaved: saved,
       liveEx: live,
       setDraft: null,
+      pastDraft: null,
+      ...(fixed ? { setLog: Object.assign({}, st.setLog, { [d.id]: logNow }) } : {}),
       ...(ticked ? { done: Object.assign({}, st.done, { [d.id]: doneNow }) } : {}),
-      tickUndo: { key: d.id, text, prev: undoPrev(), saved: { setSaved: st.setSaved || {}, liveEx: st.liveEx || {}, ticked, later } },
+      tickUndo: { key: d.id, text, prev: undoPrev(), saved: { setSaved: st.setSaved || {}, liveEx: st.liveEx || {}, ticked, fixed, later } },
       announce: text,
     });
-    if (ticked) logic.saveTicks(d.id, doneNow, completedOf(at, doneNow, list), (st.setLog || {})[d.id]);
+    if (ticked || (fixed && logic.model.setLogReady)) logic.saveTicks(d.id, doneNow, completedOf(at, doneNow, list), logNow);
     if (later)
       logic.save(
         // Loaded when used, so the set logic (and its tests) doesn't pull in the database client.
@@ -737,6 +799,8 @@ export function setsFor(ctx: Ctx) {
     stepPast,
     savePast,
     cancelPast: () => logic.s({ pastDraft: null }),
+    openLogFix,
+    saveLogFix,
     clearAll,
     undoTick,
     justDoneOf,

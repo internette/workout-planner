@@ -1,5 +1,5 @@
 import type { Exercise } from '@/frontend/data/plannerData';
-import { backChange, changedNote, liveFieldsOf, setsRestLine, sheetNumbers, justDoneIn, nextIn, nextLine, putBackSet, restIn, setCardButton, setsIn, stillToDo, timeIn, withStart } from './sets';
+import { backChange, changedNote, fixedNote, fixedPart, fixLog, liveFieldsOf, setsRestLine, sheetNumbers, justDoneIn, nextIn, nextLine, putBackSet, restIn, setCardButton, setsIn, stillToDo, timeIn, withStart } from './sets';
 
 // docs/specs/live-workout.md, "The set card" and "Which set comes next" (rules 9–17).
 
@@ -251,5 +251,31 @@ describe('the exercise sheet: sets, rest and time', () => {
   it("changes a timed set's time and sets together", () => {
     expect(liveFieldsOf(plank, { sets: 3, rest: 45, t: 60 })).toEqual({ sets: '3 × 60 sec' });
     expect(liveFieldsOf(plank, { sets: 2, rest: 45, t: 45 })).toEqual({ sets: '2 × 45 sec' });
+  });
+});
+
+// docs/specs/live-workout.md, rule 30: fixing today's done sets from the exercise list or its sheet.
+describe('fixing done sets', () => {
+  it('says which sets were fixed', () => {
+    expect(fixedPart([])).toBe('');
+    expect(fixedPart([1])).toBe('Set 1 fixed.');
+    expect(fixedPart([1, 3])).toBe('Sets 1 and 3 fixed.');
+    expect(fixedPart([1, 2, 3])).toBe('Sets 1, 2 and 3 fixed.');
+  });
+  it('names the exercise and what one set is now', () => {
+    expect(fixedNote('Bench Press', [2], '40 lb × 7')).toBe('Bench Press set 2 fixed: 40 lb × 7.');
+    expect(fixedNote('Bench Press', [1, 2], '')).toBe('Bench Press: sets 1 and 2 fixed.');
+    expect(fixedNote('Row · Right', [1], '35 lb × 10')).toBe('Row (Right) set 1 fixed: 35 lb × 10.');
+  });
+  it('fixes only what was typed differently, keeping a set saved for itself alone', () => {
+    const logged = [{ w: 40, r: 8 }, { w: 40, r: 8, only: true }, { w: 40, r: 8 }];
+    const out = fixLog(logged, [{ w: '40', r: '8' }, { w: '45', r: '8' }, { w: '40', r: '7' }]);
+    expect(out.changed).toEqual([2, 3]);
+    expect(out.sets).toEqual([{ w: 40, r: 8 }, { w: 45, r: 8, only: true }, { w: 40, r: 7 }]);
+  });
+  it('leaves a bodyweight set without a weight', () => {
+    const out = fixLog([{ w: null, r: 12 }], [{ w: '', r: '10' }]);
+    expect(out.sets).toEqual([{ w: null, r: 10 }]);
+    expect(out.changed).toEqual([1]);
   });
 });
