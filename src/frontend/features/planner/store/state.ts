@@ -3,6 +3,7 @@ import type { SetupDraft } from '@/frontend/features/setup/model';
 import type { Exercise, SetLog } from '@/frontend/data/plannerData';
 import type { Mood } from '@moonshot/design-system/icons';
 import type { Check } from '@/frontend/features/progress/readiness';
+import type { Dose } from '@/frontend/shared/skills';
 
 // The planner's UI state: which screen is open, what's selected, and every form and panel's contents until they are
 // saved. PlannerLogic holds it; the models read it as `st`. Maps keyed by "list key" belong to the workout being edited
@@ -446,6 +447,15 @@ export interface PlannerState {
   charmSkip?: string;
   /** Readiness checks on Progress: undefined until loaded, null when they couldn't be read. */
   checks?: Check[] | null;
+  /** Just moved up (Readiness, rule 24), with what Undo puts back: where it was done (a day, or the Finish sheet),
+   * the check as it was, and the workouts it changed. */
+  movedUp?: {
+    checkId: string;
+    where: string;
+    text: string;
+    before: Partial<Check>;
+    undo: { kind: 'step'; from: string[]; to: Dose[]; areas: string[]; fromIso: string } | { kind: 'weight'; exercise: string; weights: { entryId: string; weight: string }[]; fromIso: string };
+  } | null;
   ranksOpen?: boolean;
   xpInfo?: boolean;
   signOutOpen?: boolean;

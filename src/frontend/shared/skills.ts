@@ -44,6 +44,8 @@ export interface SkillStep {
 export interface Skill {
   id: SkillId;
   name: string;
+  /** The body areas its exercises work, for one the Spellbook doesn't have yet when you move up. */
+  areas: string[];
   steps: SkillStep[];
 }
 
@@ -54,6 +56,7 @@ export const SKILLS: Skill[] = [
   {
     id: 'pullup',
     name: 'Pull-up',
+    areas: ['Back', 'Arms'],
     steps: [
       { name: 'Dead hang', work: [{ exercise: 'Dead Hang', sets: 3, seconds: 20 }], signs: [did('hang', 'Dead Hang', 3, { seconds: 30 }), time(2)] },
       {
@@ -72,6 +75,7 @@ export const SKILLS: Skill[] = [
   {
     id: 'pushup',
     name: 'Push-up',
+    areas: ['Chest', 'Arms'],
     steps: [
       { name: 'Wall push-ups', work: [{ exercise: 'Wall Push-Up', sets: 3, reps: 10 }], signs: [did('wall', 'Wall Push-Up', 3, { reps: 15 }), time(2)] },
       { name: 'Incline push-ups', work: [{ exercise: 'Incline Push-Up', sets: 3, reps: 8 }], signs: [did('incline', 'Incline Push-Up', 3, { reps: 12 }), time(2)] },
@@ -82,6 +86,7 @@ export const SKILLS: Skill[] = [
   {
     id: 'splits',
     name: 'Front splits',
+    areas: ['Legs'],
     steps: [
       {
         name: 'Open the hips',
@@ -113,6 +118,7 @@ export const SKILLS: Skill[] = [
   {
     id: 'handstand',
     name: 'Handstand',
+    areas: ['Shoulders', 'Core'],
     steps: [
       { name: 'Plank', work: [{ exercise: 'Forearm Plank', sets: 3, seconds: 30 }], signs: [did('plank', 'Forearm Plank', 3, { seconds: 45 }), time(2)] },
       { name: 'Pike push-ups', work: [{ exercise: 'Pike Push-Up', sets: 3, reps: 6 }], signs: [did('pike', 'Pike Push-Up', 3, { reps: 10 }), time(3)] },

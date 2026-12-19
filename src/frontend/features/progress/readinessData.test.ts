@@ -1,5 +1,5 @@
 // docs/specs/progress.md, Readiness, rules 20 and 21: what counts as done for a sign, and the planned days for To get there.
-import { plannedWith, workoutsFrom } from './readinessData';
+import { plannedFrom, plannedWith, withSession, workoutsFrom } from './readinessData';
 
 const av = (id: string, x: Record<string, unknown> = {}) => ({ id, exKey: id, s: 'c', name: 'Pull day', time: '45 min', areas: ['Back'], warmup: false, stretch: false, yoga: false, ...x }) as any;
 const ex = (name: string, sets: string, weight = 'body') => ({ name, sets, weight, rest: '60 sec', i: '', areas: [] }) as any;
@@ -54,5 +54,23 @@ describe('plannedWith', () => {
       EXV: { a: [ex('Dead Hang', '3 × 30 sec')], b: [ex('Dead Hang · Left', '3 × 30 sec')], c: [ex('Dead Hang', '3 × 30 sec')] },
     };
     expect(plannedWith(data as any, 'dead hang', '2026-12-19')).toEqual(['2026-12-23']);
+  });
+});
+
+describe('plannedFrom and withSession', () => {
+  const data = {
+    entries: [
+      { iso: '2026-12-19', av: av('a', { s: 'p', name: 'Pull day' }) },
+      { iso: '2026-12-18', av: av('b', { s: 'p' }) },
+      { iso: '2026-12-23', av: av('c', { s: 'c' }) },
+    ],
+    EXV: { a: [ex('Dead Hang', '3 × 30 sec')], b: [], c: [] },
+  };
+  it('lists the planned workouts from today on, not done', () => {
+    expect(plannedFrom(data as any, '2026-12-19')).toEqual([{ iso: '2026-12-19', entryId: 'a', name: 'Pull day', exercises: ['Dead Hang'] }]);
+  });
+  it('counts the workout being finished as done, or leaves it out', () => {
+    expect(withSession(data as any, 'a', true).entries[0].av.s).toBe('c');
+    expect(withSession(data as any, 'c', false).entries[2].av.s).toBe('p');
   });
 });

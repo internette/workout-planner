@@ -12,6 +12,7 @@ export type { SetChange } from './planner/planWeights';
 export { upcomingWithExercise, patchSessions, moveSession, sessionOn, upcomingOfWorkoutNamed, spellbookExercise, addToSessions, removeFromSessions, type ExercisePatch, type Hit } from './planner/coachChanges';
 export { lighterPlan, lighterPatches, lighterUndo, patchLighter, markLighterWeek, unmarkLighterWeek, lighterWeeks, type LighterPlan, type LighterMode, type LighterPatches, type LighterMark } from './planner/lighterWeek';
 export { listChecks, addCheck, removeCheck, patchCheck } from './planner/readiness';
+export { swapStep, setWeight, restoreWeights } from './planner/moveUp';
 export { deleteLibraryExercise, createLibraryExercise, updateLibraryExercise } from './planner/exercises';
 export { latestPlanDraft, discardPlanDraft, addPlanDraft } from './planner/drafts';
 export { estimateMinutes } from './planner/convert';
