@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { DisclosureChevron } from '@moonshot/design-system/disclosure';
 import { Button, Pressable } from '@moonshot/design-system/buttons';
 import { Card } from '@moonshot/design-system/card';
@@ -12,9 +13,10 @@ import { SessionTags } from '@/frontend/components/SessionTags';
 import { StatusDot } from '@moonshot/design-system/status-dot';
 
 /** A session on the Day view: its exercises or ride, progress, and what to do next. Only one on the day is open at a
- * time; the others are folded to a row, which opens it. */
-export function DayWorkoutCard({ card, headingAs = 'h2' }: { card: any; headingAs?: 'h2' | 'h3' }) {
-  if (!card?.isOpen) return <FoldedCard card={card} headingAs={headingAs} />;
+ * time; the others are folded to a row, which opens it. `extra` goes inside it, above its button (Move up, which
+ * changes this workout). */
+export function DayWorkoutCard({ card, headingAs = 'h2', extra }: { card: any; headingAs?: 'h2' | 'h3'; extra?: ReactNode }) {
+  if (!card?.isOpen) return <FoldedCard card={card} headingAs={headingAs} extra={extra} />;
   return (
     <Card pad="lg" className="day-card" data-day-card={card?.key}>
         <div
@@ -141,6 +143,7 @@ export function DayWorkoutCard({ card, headingAs = 'h2' }: { card: any; headingA
             </span>
           </Button>
         ) : null}
+        {extra}
         {card?.ctaTwoButtons ? (
           // Carrying on is the one big button; starting over (which wipes the clock and ticks) is a quiet link under it.
           <>
@@ -176,7 +179,7 @@ const DOT_WORDS: Record<string, string> = { done: 'completed', partly: 'under wa
 
 /** A session folded to a row: its icon, name, where it stands, and its status dot. The whole row opens it. Its name
  * says everything the row shows: the program, the kind, the status the dot stands for, and the meta line. */
-function FoldedCard({ card, headingAs }: { card: any; headingAs: 'h2' | 'h3' }) {
+function FoldedCard({ card, headingAs, extra }: { card: any; headingAs: 'h2' | 'h3'; extra?: ReactNode }) {
   // A heading round the row, so the session is found by heading like the open one; it reads as the button does.
   const H = headingAs;
   return (
@@ -201,6 +204,7 @@ function FoldedCard({ card, headingAs }: { card: any; headingAs: 'h2' | 'h3' }) 
         <StatusDot status={card?.dot} size="md" />
       </Pressable>
       </H>
+      {extra ? <div style={{ padding: '0 var(--space-5) var(--space-4)', marginTop: 'calc(-1 * var(--space-4))' }}>{extra}</div> : null}
     </Card>
   );
 }

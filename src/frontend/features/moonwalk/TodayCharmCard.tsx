@@ -5,14 +5,17 @@ import { Text } from '@moonshot/design-system/typography';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { CharmGlyph } from './CharmGlyph';
 
-/** Today's charm on the day view: one compact row above the workouts (the charm in use, or the recommended one,
- * preselected), so the first workout starts high on a phone. Only the Streak Ward question gets a full card. One a day. */
-export function TodayCharmCard({ v }: { v: PlannerVals }) {
+/** Today's charm on the day view: one compact row (the charm in use, or the recommended one, preselected), so the
+ * first workout starts high on a phone. Only the Streak Ward question gets a full card. One a day.
+ * `place`: `card` draws either form on its own; `inline` draws only the row, without a card, for the foot of the
+ * quest or boss card; `ward` draws only the Streak Ward card. */
+export function TodayCharmCard({ v, place = 'card' }: { v: PlannerVals; place?: 'card' | 'inline' | 'ward' }) {
   if (!v.tcShow) return null;
   const rec = v.tcRec;
   const ward = v.tcWard;
-  // A Streak Ward question keeps the full card below: it is a one-time choice with a midnight deadline.
-  if (!ward) return <TodayCharmRow v={v} />;
+  // A Streak Ward question keeps the full card: it is a one-time choice with a midnight deadline.
+  if (!ward) return place === 'ward' ? null : <TodayCharmRow v={v} inline={place === 'inline'} />;
+  if (place === 'inline') return null;
   return (
     <Card as="section" aria-label="Today’s charm" style={{ marginTop: 'var(--space-4)' }}>
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 'var(--space-3)' }}>
@@ -86,8 +89,9 @@ export function TodayCharmCard({ v }: { v: PlannerVals }) {
   );
 }
 
-/** The one-row form: the charm, what it is, and Use / Change. Change opens the same picker. */
-function TodayCharmRow({ v }: { v: PlannerVals }) {
+/** The one-row form: the charm, what it is, and Use / Change. Change opens the same picker. `inline` drops the card,
+ * for a row inside another card, with a line above it. */
+function TodayCharmRow({ v, inline }: { v: PlannerVals; inline?: boolean }) {
   const used = v.tcUsed;
   const rec = v.tcRec;
   const shown = used || rec;
@@ -107,12 +111,9 @@ function TodayCharmRow({ v }: { v: PlannerVals }) {
     pressedUse.current = true;
     v.tcUse?.();
   };
-  return (
-    <Card
-      as="section"
-      aria-labelledby="today-charm-label"
-      style={{ marginTop: 'var(--space-3)', padding: 'var(--space-3)', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--space-2) var(--space-3)' }}
-    >
+  const row = { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--space-2) var(--space-3)' } as const;
+  const body = (
+    <>
       {shown ? <CharmGlyph tint={shown.tint} fill={shown.fill} stroke={shown.deep} size={36} /> : null}
       <span style={{ flex: '1 1 8rem', minWidth: 0 }}>
         <Text tabIndex={-1} variant="micro" tone="accent" as="h2" id="today-charm-label" style={{ margin: 0, outline: 'none' }}>
@@ -156,6 +157,16 @@ function TodayCharmRow({ v }: { v: PlannerVals }) {
           </Button>
         )}
       </span>
+    </>
+  );
+  // Inside another card: a section with a line above it, not a card of its own.
+  return inline ? (
+    <section aria-labelledby="today-charm-label" style={{ ...row, marginTop: 'var(--space-3)', paddingTop: 'var(--space-3)', borderTop: '1px solid var(--color-line)' }}>
+      {body}
+    </section>
+  ) : (
+    <Card as="section" aria-labelledby="today-charm-label" style={{ ...row, marginTop: 'var(--space-3)', padding: 'var(--space-3)' }}>
+      {body}
     </Card>
   );
 }

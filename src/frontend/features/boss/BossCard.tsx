@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Card } from '@moonshot/design-system/card';
 import { ProgressBar } from '@moonshot/design-system/progress-bar';
 import { Text } from '@moonshot/design-system/typography';
@@ -8,8 +8,9 @@ import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { BossGlyph } from './BossGlyph';
 import styles from './boss.module.css';
 
-/** The boss being fought: its HP, the days left, and on the session page a hit for each tick. */
-export function BossCard({ v, live = false }: { v: PlannerVals; live?: boolean }) {
+/** The boss being fought: its HP, the days left, and on the session page a hit for each tick. On the Day view the
+ * day's other lines (today's charm, the streak row) sit at its foot as `children`. */
+export function BossCard({ v, live = false, children }: { v: PlannerVals; live?: boolean; children?: ReactNode }) {
   const b = v.bossCard;
   // A tick takes HP off; the session page shows that hit rising off the bar for a moment.
   const last = useRef<number | null>(null);
@@ -58,6 +59,7 @@ export function BossCard({ v, live = false }: { v: PlannerVals; live?: boolean }
       <Text variant="body" tone="slate" as="p" style={{ margin: 'var(--space-2) 0 0' }}>
         {b.blocked}
       </Text>
+      {children}
       <span className="sr-only" aria-live="polite">
         {hit ? hit.n + ' damage. ' + b.hpLabel : ''}
       </span>
