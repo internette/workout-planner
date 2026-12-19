@@ -19,7 +19,7 @@ A diary of workouts: one entry per session saying how it felt (mood), how hard i
 3. Writing from the Chronicle starts with **Which session are you writing about?**: sessions done first, then ones only planned (today's still to do), newest first, grouped this week, last week, then earlier. Sessions that already have an entry aren't listed.
 4. Writing about a session not marked done offers to mark it done too (**Mark this workout done**, "Mark this ride done", "Mark this run done"; for a lift with some ticked, "Mark all N exercises done"), but the switch starts off: a note about a missed session is often why it was skipped. Marking a lift done ticks every exercise.
 5. After saving a new entry from a workout: an **Entry saved** screen with what was written ("Neutral · Hard effort on Upper A, Dec 12."), **Read this entry**, **Read your Chronicle**, **See your progress**, and **Up next** (the next session not done; with nothing ahead, it offers a new workout for tomorrow).
-6. **Straight from Finish:** the writing page shows what was done above its title ("9 sets in 32 min, a new best on Bench Press.") and has **Skip for now** under Save entry. It doesn't offer to mark the workout done (Finish just did). **Save entry** goes to **Workout sealed**, the workout's celebration: what was written and what was done ("Happy · Hard effort on Upper A. 9 sets in 32 min."), **Read this entry**, Up next and See your progress. **Skip for now**, or Back with nothing to lose, goes to Workout sealed without an entry, with **Write about it** in place of Read this entry. Back with something written asks first (rule 8).
+6. **Straight from Finish:** the writing page shows what was done above its title ("9 sets in 32 min, a new best on Bench Press.") and has **Skip for now** under Save entry. It doesn't offer to mark the workout done (Finish just did). **Save entry** goes to **Workout sealed**, the workout's celebration: what was written and what was done ("Happy · Hard effort on Upper A. 9 sets in 32 min."), **What you earned** when the workout earned a rank, a boss or achievements (see the Ranks and rewards spec, rule 21c), **Read this entry**, Up next and See your progress. **Skip for now**, or Back with nothing to lose, goes to Workout sealed without an entry, with **Write about it** in place of Read this entry. Back with something written asks first (rule 8).
 7. Changing an entry, or writing one from the Chronicle, returns to reading it.
 8. Leaving an unsaved entry (Back, a tab, the browser) asks first, with **Discard changes**.
 9. Entries save offline: they wait on the phone and save when the connection is back.
@@ -35,7 +35,7 @@ A diary of workouts: one entry per session saying how it felt (mood), how hard i
 | Empty | "Your story starts here" |
 | Writing | "How did it feel?", "How hard did it feel?", "Notes", "Which session are you writing about?" |
 | After saving | "Entry saved", "Read this entry", "Read your Chronicle", "See your progress", "Up next" |
-| After Finish | "Skip for now", "Workout sealed", "Write about it" |
+| After Finish | "Skip for now", "Workout sealed", "Write about it", "What you earned" |
 | Filter | "Show entries from", "All", "Week", "30 days", "Range" |
 | Reading | "Mood", "Delete entry" |
 
