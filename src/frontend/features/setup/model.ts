@@ -4,7 +4,7 @@
 // one in Settings, is kept on this device and changes as they pick it.
 import { savedAccent, setAccent, type Accent } from '@moonshot/design-system/theme';
 import { DOW3, DOWFULL, EQUIPMENT, MON3, RANKS } from '@/frontend/shared/constants';
-import { isoOf, monthPatch, noticePatch, plural, questSeed } from '@/frontend/shared/helpers';
+import { isoOf, monthPatch, noticePatch, plural, questSeed, fromIso } from '@/frontend/shared/helpers';
 import { kitChip } from '@/frontend/shared/equipment';
 import { iconSvg } from '@/frontend/shared/icons';
 import * as db from '@/frontend/data/plannerData';
@@ -54,10 +54,6 @@ const TRAINS: { value: Profile['trains'][number]; title: string; line: string }[
 ];
 const MINUTES = [20, 30, 45, 60];
 
-const fromIso = (iso: string) => {
-  const [y, m, d] = iso.split('-').map(Number);
-  return new Date(y, m - 1, d);
-};
 const shortDay = (d: Date) => DOWFULL[d.getDay()].slice(0, 3) + ', ' + MON3[d.getMonth()] + ' ' + d.getDate();
 const minutesText = (n: number) => (n === 60 ? '1 hour' : n + ' min');
 

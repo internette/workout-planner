@@ -512,4 +512,3 @@ export const sections: Section[] = [
 export const planned: { title: string; why: string }[] = [
 ];
 
-export const bySlug = (slug: string) => sections.find((s) => s.slug === slug);

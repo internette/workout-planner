@@ -3,7 +3,7 @@
 // facts and the planned workouts.
 import { skillById, type Sign } from '@/frontend/shared/skills';
 import { checkView, lastAnswer, signsOf, signTitle, type Check, type DoneWorkout, type ReadinessFacts } from './readiness';
-import { shortDate } from './goals';
+import { isoDay, plural } from '@/frontend/shared/helpers';
 import type { PlannedWorkout } from './moveUp';
 
 const GAP = 14;
@@ -18,7 +18,7 @@ const testable = (c: Check) => signsOf(c).filter((s): s is Did | Quick => s.kind
 export const trialName = (c: Check) => 'Trial of ' + (c.type === 'skill' ? 'the ' + (skillById(c.skill)?.name ?? c.name) : c.name);
 
 /** "Trial on Sat, Dec 27" */
-export const trialLine = (iso: string) => 'Trial on ' + DAY3[new Date(dayNo(iso) * 86_400_000).getUTCDay()] + ', ' + shortDate(iso);
+export const trialLine = (iso: string) => 'Trial on ' + DAY3[new Date(dayNo(iso) * 86_400_000).getUTCDay()] + ', ' + isoDay(iso);
 
 /** The Trial's exercises (rule 26): each workout target as one all-out set at its weight. Quick checks are asked at
  * the end, and time signs aren't tested. */
@@ -73,7 +73,7 @@ export function trialResults(c: Check, workout: DoneWorkout | null, answers: Rec
       return { id: s.id, title, passed: !!ex && sec >= s.seconds, line: (ex ? sec + ' sec' : 'Not done') + ' · needed ' + s.seconds };
     }
     const reps = ex ? Math.max(0, ...ex.sets.filter((x) => !s.weight || (x.w ?? 0) >= s.weight).map((x) => x.r ?? 0)) : 0;
-    return { id: s.id, title, passed: !!ex && reps >= (s.reps ?? 1), line: (ex ? reps + (reps === 1 ? ' rep' : ' reps') : 'Not done') + ' · needed ' + (s.reps ?? 1) };
+    return { id: s.id, title, passed: !!ex && reps >= (s.reps ?? 1), line: (ex ? plural(reps, 'rep') : 'Not done') + ' · needed ' + (s.reps ?? 1) };
   });
   const passed = tests.filter((t) => t.passed).length;
   const grow = tests.find((t) => !t.passed);

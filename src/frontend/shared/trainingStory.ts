@@ -4,6 +4,7 @@
 import { EQUIPMENT, TARGET_AREAS } from '@/shared/equipmentList';
 import { MINUTES, cleanAnswers, type CrossTraining, type ProgramAnswers, type ProgramDraft } from '@/shared/programDraft';
 import type { Model, SetLog } from '@/frontend/data/planner/types';
+import { plural } from './helpers';
 
 export type SessionKind = 'lift' | 'climb' | 'stretch' | 'yoga' | 'run' | 'ride' | 'warmup';
 
@@ -214,7 +215,7 @@ const monthDay = (iso: string) => MONTH[+iso.slice(5, 7) - 1].slice(0, 3) + ' ' 
 /** The lines on "What your training shows", in order; a line with nothing to say is left out. */
 export function storyLines(s: TrainingStory): { label: string; text: string }[] {
   const lines: { label: string; text: string }[] = [];
-  if (s.done) lines.push({ label: 'Done', text: s.done + (s.done === 1 ? ' workout' : ' workouts') + (s.since ? ' since ' + monthDay(s.since) : '') + (s.perWeekLately ? ' · about ' + s.perWeekLately + ' a week lately' : '') });
+  if (s.done) lines.push({ label: 'Done', text: plural(s.done, 'workout') + (s.since ? ' since ' + monthDay(s.since) : '') + (s.perWeekLately ? ' · about ' + s.perWeekLately + ' a week lately' : '') });
   const when = [
     s.usualDays.length ? 'Mostly ' + s.usualDays.map((d) => SHORT[d]).join(', ') : '',
     s.minutes ? 'about ' + s.minutes + ' min' : '',

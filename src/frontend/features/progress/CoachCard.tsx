@@ -6,7 +6,7 @@ import { Dialog } from '@moonshot/design-system/dialog';
 import { Card } from '@moonshot/design-system/card';
 import { Check, ChevronDown, Moon } from '@moonshot/design-system/icons';
 import { SectionLabel, Text } from '@moonshot/design-system/typography';
-import { isoOf } from '@/frontend/shared/helpers';
+import { isoOf, plural } from '@/frontend/shared/helpers';
 import * as db from '@/frontend/data/plannerData';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { LighterWeekSheet, undoLighter, type LighterApplied } from '@/frontend/features/coach/LighterWeekSheet';
@@ -257,7 +257,6 @@ const dayText = (iso: string, weekday = false) => {
   const [y, m, d] = iso.split('-').map(Number);
   return new Date(y, m - 1, d).toLocaleDateString(undefined, { ...(weekday ? { weekday: 'short' as const } : {}), month: 'short', day: 'numeric' });
 };
-const plural = (n: number, one: string) => n + ' ' + one + (n === 1 ? '' : 's');
 /** The card's button for a change that does something: what one more tap on the sheet will do. */
 const buttonFor = (p: Plan) =>
   p.kind === 'move'

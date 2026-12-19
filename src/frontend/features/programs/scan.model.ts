@@ -1,7 +1,7 @@
 // Turning what's left of the calendar's weekly repeats into a program: the Programs tab's card, what the scan found
 // (its weeks, and ticking workouts in or out), then naming it and choosing what happens to the sessions already there.
-import { DOW3, DOWFULL, MON3 } from '@/frontend/shared/constants';
-import { isoOf, noticePatch, plural } from '@/frontend/shared/helpers';
+import { DOW3, DOWFULL } from '@/frontend/shared/constants';
+import { isoOf, noticePatch, plural, fromIso, isoDay, nextSunday } from '@/frontend/shared/helpers';
 import { iconSvg, typeIcon } from '@/frontend/shared/icons';
 import { programOfWorkout } from '@/frontend/shared/programs';
 import { dayNames } from '@/frontend/shared/schedule';
@@ -12,15 +12,6 @@ import type { Ctx } from '../planner/store/types';
 
 const DISMISSED_KEY = 'moonshot.scanDismissed';
 
-const fromIso = (iso: string) => {
-  const [y, m, d] = iso.split('-').map(Number);
-  return new Date(y, m - 1, d);
-};
-const shortDate = (iso: string) => {
-  const d = fromIso(iso);
-  return MON3[d.getMonth()] + ' ' + d.getDate();
-};
-const nextSunday = (today: Date) => new Date(today.getFullYear(), today.getMonth(), today.getDate() + (7 - today.getDay()));
 const weeksLabel = (from: number, weeks: number) => (weeks === 1 ? 'Week ' + from : 'Weeks ' + from + '–' + (from + weeks - 1));
 /** "Mondays", "Tuesdays and Thursdays". */
 const daysPlural = (days: number[]) => dayNames(days).replace(/day\b/g, 'days');
@@ -76,7 +67,7 @@ export function scanVals(ctx: Ctx) {
             plural(offer.names.length, 'workout') +
             (offer.names.length === 1 ? ' repeats' : ' repeat') +
             ' every week through ' +
-            shortDate(offer.end) +
+            isoDay(offer.end) +
             ', outside any program. Turn them into one to see where you are, share it, or run it again.',
           go: open,
           notNow: () => {
@@ -164,11 +155,11 @@ export function scanVals(ctx: Ctx) {
             };
           });
           const oneOffs = scan.oneOffs.map((id) => byId[id]).filter(Boolean);
-          const listed = oneOffs.slice(0, 3).map((e) => e.av.name + ' ' + shortDate(e.iso));
+          const listed = oneOffs.slice(0, 3).map((e) => e.av.name + ' ' + isoDay(e.iso));
           return {
             title: plural(scan.weeks, 'week') + (scan.blocks.length > 1 ? ', ' + plural(scan.blocks.length, 'block') : ''),
             meta: scan.weeks
-              ? 'This week to ' + shortDate(scan.end) + ' · ' + plural(scan.sessions.length, 'session') + ' left'
+              ? 'This week to ' + isoDay(scan.end) + ' · ' + plural(scan.sessions.length, 'session') + ' left'
               : 'Nothing ticked',
             bar: scan.blocks.map((b, i) => ({ name: weeksLabel(scan.blocks.slice(0, i).reduce((s, x) => s + x.weeks, 0) + 1, b.weeks), length: b.weeks })),
             blocks,
@@ -208,7 +199,7 @@ export function scanVals(ctx: Ctx) {
           keepNote:
             (scan.sessions.length === 1 ? 'The session left becomes' : 'The ' + scan.sessions.length + ' sessions left become') +
             ' its run, through ' +
-            shortDate(scan.end) +
+            isoDay(scan.end) +
             ': tagged, and any workout ending sooner is added to the weeks it misses. Past ones stay as they are.',
           freshNote: 'The sessions left come off, and the program starts from a date you pick. Past ones stay.',
           date: f.date < todayIso ? todayIso : f.date,
@@ -256,8 +247,8 @@ export function scanVals(ctx: Ctx) {
                 ...(f.keep ? {} : { hist: [] }),
                 ...noticePatch(
                   f.keep
-                    ? 'Made “' + programName + '” from your calendar: ' + plural(r.count, 'session') + ' through ' + shortDate(scan.end) + (r.count === 1 ? ' is' : ' are') + ' part of it now.'
-                    : '“' + programName + '” begins: ' + plural(r.count, 'session') + ' on your calendar from ' + shortDate(r.first || date) + '.',
+                    ? 'Made “' + programName + '” from your calendar: ' + plural(r.count, 'session') + ' through ' + isoDay(scan.end) + (r.count === 1 ? ' is' : ' are') + ' part of it now.'
+                    : '“' + programName + '” begins: ' + plural(r.count, 'session') + ' on your calendar from ' + isoDay(r.first || date) + '.',
                   'program',
                 ),
               }),

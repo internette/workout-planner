@@ -10,6 +10,7 @@ import { COMPASS_M, NET_REACH_M, REACH_M, glimmerDay, glimmersNear, metersTo } f
 import { todayEffect } from './effects';
 import type { Effect } from './charms';
 import * as db from '@/frontend/data/plannerData';
+import { plural } from '@/frontend/shared/helpers';
 
 const look = (rarity: (typeof RARITIES)[number]['key']) => {
   const c = rarityOf(rarity).color;
@@ -184,7 +185,7 @@ export function moonwalkVals(ctx: Ctx) {
     mwNearby: !here
       ? ''
       : glimmers.length
-        ? glimmers.length + (glimmers.length === 1 ? ' glimmer' : ' glimmers') + ' nearby. The nearest, ' + rarityOf(nearest.rarity).label + ', is ' + Math.round(nearest.m) + ' m away.'
+        ? plural(glimmers.length, 'glimmer') + ' nearby. The nearest, ' + rarityOf(nearest.rarity).label + ', is ' + Math.round(nearest.m) + ' m away.'
         : 'No glimmers left nearby today. The pouch still fills as you go.',
     mwCompass:
       fx !== 'compass' || !here
@@ -212,7 +213,7 @@ export function moonwalkVals(ctx: Ctx) {
           kind: 'moonwalkStop',
           title: 'Stop collecting?',
           body:
-            (stars ? 'The ' + stars + (stars === 1 ? ' star' : ' stars') + ' in your pouch and the ' + miles + ' so far go.' : 'The ' + miles + ' so far won’t count.') +
+            (stars ? 'The ' + plural(stars, 'star') + ' in your pouch and the ' + miles + ' so far go.' : 'The ' + miles + ' so far won’t count.') +
             ' Finds you’ve picked up stay in your Starbook.',
           label: 'Stop collecting',
           cancelLabel: 'Keep collecting',
@@ -240,7 +241,7 @@ export function moonwalkVals(ctx: Ctx) {
     pouchTitle: pouch ? (pouch.finds.length ? 'Your pouch opened' : 'No stars this time') : '',
     pouchNote: pouch
       ? pouch.finds.length
-        ? milesText(pouch.miles) + ' mi · ' + pouch.finds.length + (pouch.finds.length === 1 ? ' star' : ' stars') + ' · ' + pouch.finds.filter((f) => f.isNew).length + ' new to the Starbook'
+        ? milesText(pouch.miles) + ' mi · ' + plural(pouch.finds.length, 'star') + ' · ' + pouch.finds.filter((f) => f.isNew).length + ' new to the Starbook'
         : 'Stars start at ' + (pouch.ride ? 'a mile' : 'a quarter mile') + ', so a little longer opens your first.'
       : '',
     pouchFinds: pouch ? pouch.finds.map((f, i) => ({ ...tile(f.id), name: FINDS[f.id].name, key: f.id + '-' + i, isNew: f.isNew })) : [],

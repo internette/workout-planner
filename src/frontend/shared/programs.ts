@@ -1,15 +1,11 @@
 // A program's weeks on the calendar: a run starts on a date and goes through its blocks in order, from the block it
 // started at. Its week 1 is the seven days from the start; each workout falls on its weekdays within each week.
 
-import { isoOf } from './helpers';
+import { isoOf, fromIso } from './helpers';
 
 // A workout with a week is that week's own copy (in a block that goes week by week); one without is in every week.
 type Blocks = { name: string; weeks: number; workouts?: { id: string; days: number[]; week?: number | null }[] }[];
 
-const fromIso = (iso: string) => {
-  const [y, m, d] = iso.split('-').map(Number);
-  return new Date(y, m - 1, d);
-};
 const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 
 /** How many weeks a run lasts: its blocks from `startBlock` on. */
