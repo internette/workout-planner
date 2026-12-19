@@ -29,6 +29,7 @@ import { ProgramEditScreen } from '@/frontend/features/programs/ProgramEditScree
 import { ProgramScanScreen } from '@/frontend/features/programs/ProgramScanScreen';
 import { ProgramRunsScreen } from '@/frontend/features/programs/ProgramRunsScreen';
 import { ProgramBuild } from '@/frontend/features/programs/ProgramBuild';
+import { NumbersScreen } from '@/frontend/features/progress/NumbersScreen';
 import { AchievementsScreen } from '@/frontend/features/achievements/AchievementsScreen';
 import { StarbookScreen } from '@/frontend/features/moonwalk/StarbookScreen';
 import { CharmTableScreen } from '@/frontend/features/moonwalk/CharmTableScreen';
@@ -79,6 +80,7 @@ export function PlannerView({ v }: { v: PlannerVals }) {
             {v.isProfile ? <ProfileScreen v={v} /> : null}
             {v.isSettings ? <SettingsScreen v={v} /> : null}
             {v.isSummary ? <ProgressScreen v={v} /> : null}
+            {v.isNumbers ? <NumbersScreen v={v} /> : null}
             {v.isArsenal ? <SpellbookScreen v={v} /> : null}
             {v.isExercise && v.exercise ? <ExerciseScreen v={v} /> : null}
             {(v.isTemplate && !v.template) || (v.isExercise && !v.exercise) ? <NotInSpellbook v={v} /> : null}
