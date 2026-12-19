@@ -1,32 +1,53 @@
 // A weight changed in one session of a program's run, carried to the run's later sessions: every later workout in the
-// plan that has the same exercise (the same side, for one done a side at a time) gets the new weight. Sessions done,
-// and those before this one, keep the weight they had.
+// plan that has the same exercise (the same side, for one done a side at a time) moves by the same amount, so a week
+// planned heavier stays heavier by as much (workout-editor spec, rule 31). Sessions done, and those before this one,
+// keep the weight they had.
 
 import { supabase } from '../supabase';
 import type { WorkoutEdit } from './types';
-import { parseSets, toExercise } from './convert';
+import { parseSets, parseWeight, toExercise } from './convert';
 import { ok, isFinished, SESSION_COLS } from './db';
 import { updateWorkout } from './workouts';
 import { updateWorkoutTemplate } from './workoutTemplate';
 import { sameExercise } from '@/frontend/shared/sides';
 
-/** An exercise's new weight, by its name in the session. */
+/** An exercise's new weight, by its name in the session, and the weight it had there before (`from`). */
 export interface WeightChange {
   name: string;
   weight: string;
+  from?: string;
 }
+
+const round = (n: number) => Math.round(n * 100) / 100;
 
 const changeFor = <T extends { name: string }>(changes: T[], name: string) => changes.find((c) => sameExercise(c.name, name));
 
+/** How far a change moved the weight, when both ends are weights in the same unit: 40 lb to 45 lb is +5. */
+export function weightStep(c: WeightChange): { step: number; unit: string } | null {
+  if (c.from == null) return null;
+  const a = parseWeight(c.from);
+  const b = parseWeight(c.weight);
+  return a.value != null && b.value != null && a.unit === b.unit && a.unit ? { step: b.value - a.value, unit: a.unit } : null;
+}
+
 /**
- * The weight patches for one workout's exercise rows (as stored: weight_value + weight_unit). Rows whose exercise
- * isn't in the changes, or that already have the new weight, are left alone.
+ * The weight patches for one workout's exercise rows (as stored: weight_value + weight_unit). Each matching row moves
+ * by the same amount as the session's weight did, never below nothing; a row with no weight in that unit (or a change
+ * whose step can't be measured) takes the new weight as it is. Rows whose exercise isn't in the changes, or that
+ * would stay the same, are left alone.
  */
 export function weightPatches(rows: any[], changes: WeightChange[]) {
-  return rows
-    .map((r) => ({ r, c: changeFor(changes, r.name) }))
-    .filter(({ r, c }) => c && (toExercise(r).weight || '') !== c.weight)
-    .map(({ r, c }) => ({ id: r.id as string, patch: { weight: c!.weight } }));
+  const out: { id: string; patch: { weight: string } }[] = [];
+  for (const r of rows) {
+    const c = changeFor(changes, r.name);
+    if (!c) continue;
+    const by = weightStep(c);
+    const unit = r.weight_unit || 'lb';
+    const weight =
+      by && r.weight_value != null && unit === by.unit ? Math.max(0, round(r.weight_value + by.step)) + ' ' + unit : c.weight;
+    if ((toExercise(r).weight || '') !== weight) out.push({ id: r.id as string, patch: { weight } });
+  }
+  return out;
 }
 
 /** A set's weight and reps changed mid-workout: from what the plan said (`from`) to what was saved (`to`). Pounds
@@ -36,8 +57,6 @@ export interface SetChange {
   from: { w: number | null; r: number | null };
   to: { w: number | null; r: number | null };
 }
-
-const round = (n: number) => Math.round(n * 100) / 100;
 
 /**
  * The patches that carry a set's change to one later workout's exercise rows (as stored). Each matching exercise moves
