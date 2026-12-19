@@ -1,7 +1,23 @@
 import { weekRow } from '@/frontend/features/progress/weekRow';
 import { stuckWith } from '@/frontend/features/progress/stuckWith';
 import { longestHolds } from '@/frontend/features/progress/holds';
-import { checkInsDue, checkInWords, goalNow, goalView, MAX_GOALS, ownNow, reachedIn, weekendOf, type Goal, type GoalFacts, type GoalKind } from '@/frontend/features/progress/goals';
+import { weekendOf } from '@/frontend/features/progress/goals';
+import {
+  checkView,
+  MAX_CHECKS,
+  moveUpLine,
+  quickChecksDue,
+  readyIn,
+  startingStep,
+  stepMarks,
+  stepsOf,
+  toGetThere,
+  usualReps,
+  type Check,
+  type ReadinessFacts,
+} from '@/frontend/features/progress/readiness';
+import { plannedWith, workoutsFrom } from '@/frontend/features/progress/readinessData';
+import { SKILLS, type SkillId } from '@/frontend/shared/skills';
 import { newBestsIn, repeatDates, weekReview, xpIn } from '@/frontend/features/progress/weekReview';
 import { ACHIEVEMENTS } from '@/frontend/features/achievements/catalog';
 import * as db from '@/frontend/data/plannerData';
@@ -123,7 +139,7 @@ export function progressVals(ctx: Ctx) {
       rankLine: rankProgress,
       achievements: (ctx.achievements?.unlocks ?? []).filter((u) => within(u.day)).map((u) => ACHIEVEMENTS[u.ix]?.name).filter(Boolean),
       bosses: (ctx.bossWins ?? []).filter((w) => within(w.day)).map((w) => bossName(w.k)),
-      goals: reachedIn(st.goals ?? [], isoOfDay(start), isoOfDay(end)),
+      ready: readyIn(st.checks ?? [], isoOfDay(start), isoOfDay(end)),
       endsToday: reviewIx === thisWeekIx,
     });
   })();
@@ -135,12 +151,21 @@ export function progressVals(ctx: Ctx) {
     (weekBuckets[thisWeekIx - 1]?.sessions ?? []).map((x) => ({ day: dayOfDate(x.date), id: x.av.id as string })),
     todayDay,
   );
-  // Your goals (docs/specs/progress.md): where you are now, against what each goal aims for.
-  const holdBest: Record<string, number> = {};
-  (ctx.holds ?? []).forEach((h) => (holdBest[h.name] = Math.max(holdBest[h.name] ?? 0, h.seconds)));
-  const goalFacts: GoalFacts = { lifts: bestByEx, holds: holdBest, weekDone: weekBuckets[thisWeekIx]?.done ?? 0, streak };
-  const goalList: Goal[] = st.goals ?? [];
-  const setGoals = (goals: Goal[]) => logic.s({ goals });
+  // Readiness (docs/specs/progress.md, rules 19 to 25): each check against the workouts done, counted when asked for.
+  const checkList: Check[] = st.checks ?? [];
+  const todayIso = isoOf(todayDate);
+  let facts: ReadinessFacts | null = null;
+  const readyFacts = (): ReadinessFacts =>
+    (facts ??= {
+      today: todayIso,
+      workouts: workoutsFrom({ ...logic.model, done: st.done || {}, setLog: st.setLog || logic.model.setLog || {} }),
+      streak,
+    });
+  const setChecks = (checks: Check[]) => logic.s({ checks });
+  const patchLocal = (id: string, patch: Partial<Check>) => setChecks((logic.state.checks ?? []).map((c) => (c.id === id ? { ...c, ...patch } : c)));
+  // Lifts with a logged or planned weight, for A heavier weight.
+  const weightBest: Record<string, number> = {};
+  Object.entries(bestByEx as Record<string, number>).forEach(([n, w]) => w > 0 && (weightBest[n] = w));
   return {
     // Empty states: say what will show up, instead of "0 of 0" or a bare heading.
     wkEmpty: weekAll.length === 0,
@@ -213,59 +238,89 @@ export function progressVals(ctx: Ctx) {
           : { used: true, lead: 'Shield used', rest: ' on ' + DOWFULL[new Date(shieldUsedOn * 864e5).getUTCDay()] + '. A new one comes Sunday.' }
         : null,
     weekReview: review,
-    // Your goals: undefined until loaded; the card stays hidden when they can't be read.
-    goalsLoaded: st.goals !== undefined,
-    goalsReadable: st.goals != null,
-    goals: goalList.map((g) => goalView(g, goalFacts)),
-    goalsFull: goalList.length >= MAX_GOALS,
-    goalChoices: {
-      lift: Object.keys(bestByEx).sort((a, b) => a.localeCompare(b)),
-      hold: Object.keys(holdBest).sort((a, b) => a.localeCompare(b)),
+    // Readiness: undefined until loaded; the card stays hidden when the checks can't be read.
+    checksLoaded: st.checks !== undefined,
+    checksReadable: st.checks != null,
+    checks: checkList.map((c) => {
+      const view = checkView(c, readyFacts());
+      const steps = stepsOf(c);
+      return {
+        ...view,
+        type: c.type,
+        stepLine: steps ? 'Step ' + (steps.index + 1) + ' of ' + steps.count + ': ' + steps.step.name.toLowerCase() : '',
+        getThere: view.ready ? [] : toGetThere(c, view, (ex) => plannedWith(logic.model, ex, todayIso), todayIso),
+        moveUp: view.pill === 'reached' ? '' : moveUpLine(c),
+        steps: stepMarks(c, view.pill === 'reached'),
+      };
+    }),
+    checksFull: checkList.length >= MAX_CHECKS,
+    skillChoices: SKILLS.map((k) => ({ id: k.id, name: k.name })),
+    // Where a new skill check would start (rule 22): "You're on step 3 of 5: slow lowers."
+    skillStart: (id: SkillId) => {
+      const i = startingStep(id, readyFacts());
+      const sk = SKILLS.find((k) => k.id === id)!;
+      return { step: i, count: sk.steps.length, name: sk.steps[i].name };
     },
-    goalNow: (kind: GoalKind, exercise?: string) => goalNow(kind, exercise, goalFacts),
-    loadGoals: () => db.listGoals().then((goals) => logic.s({ goals }), () => logic.s({ goals: null })),
-    addGoal: async (goal: db.NewGoal): Promise<boolean> => {
-      const saved = await db.addGoal(goal, isoOf(new Date())).catch(() => null);
-      if (saved) setGoals([...(logic.state.goals ?? []), saved]);
+    weightChoices: Object.keys(weightBest).sort((a, b) => a.localeCompare(b)),
+    weightBest: (exercise: string) => weightBest[exercise] ?? 0,
+    weightReps: (exercise: string) => usualReps(exercise, readyFacts()),
+    loadChecks: () => db.listChecks(todayIso).then((checks) => logic.s({ checks }), () => logic.s({ checks: null })),
+    addCheck: async (check: Omit<Check, 'id' | 'setOn'>): Promise<boolean> => {
+      const saved = await db.addCheck({ ...check, setOn: todayIso }, todayIso).catch(() => null);
+      if (saved) setChecks([...(logic.state.checks ?? []), saved]);
       return !!saved;
     },
-    removeGoal: async (id: string): Promise<boolean> => {
-      const ok = await db.removeGoal(id).catch(() => false);
-      if (ok) setGoals((logic.state.goals ?? []).filter((g) => g.id !== id));
+    removeCheck: async (id: string): Promise<boolean> => {
+      const ok = await db.removeCheck(id).catch(() => false);
+      if (ok) setChecks((logic.state.checks ?? []).filter((c) => c.id !== id));
       return ok;
     },
-    // The weekend check-in on own goals, in the week in review: the first one still to ask about.
-    goalCheckIn: (() => {
-      const g = checkInsDue(goalList, isoOf(todayDate))[0];
-      if (!g) return null;
+    // A check seen Ready (or its last step reached) for the first time keeps today as that day (rule 23).
+    markChecksReady: (ids: string[]) => {
+      ids.forEach((id) => {
+        const c = (logic.state.checks ?? []).find((x) => x.id === id);
+        if (!c) return;
+        const view = checkView(c, readyFacts());
+        const patch: Partial<Check> = view.pill === 'reached' ? { reachedOn: todayIso, readyOn: c.readyOn ?? todayIso } : { readyOn: todayIso };
+        patchLocal(id, patch);
+        void db.patchCheck(id, () => patch).catch(() => false);
+      });
+    },
+    // The weekend's quick checks, in the week in review (rule 25): the first one still to ask.
+    quickCheck: (() => {
+      if (!checkList.length) return null;
+      const due = quickChecksDue(checkList, readyFacts());
+      const q = due[0];
+      if (!q) return null;
+      const ofCheck = due.filter((x) => x.check.id === q.check.id).length;
+      const last = q.check.answers?.[q.sign.id]?.slice(-1)[0];
       return {
-        id: g.id,
-        ...checkInWords(g),
-        measure: g.measure ?? 'number',
-        unit: g.unit ?? '',
-        now: ownNow(g),
-        steps: g.steps ?? [],
+        checkId: q.check.id,
+        signId: q.sign.id,
+        // "Ski season · 1 of 2"
+        eyebrow: checkView(q.check, readyFacts()).title + (ofCheck > 1 ? ' · 1 of ' + ofCheck : ''),
+        question: q.sign.question,
+        last: q.last,
+        unit: q.sign.unit,
+        now: last?.value ?? 0,
+        // A check's quick checks are asked together; the weekend is marked asked once its last one is answered.
+        lastOfCheck: ofCheck === 1,
       };
     })(),
-    answerGoalCheckIn: async (id: string, value: number | null): Promise<boolean> => {
-      const today = isoOf(new Date());
-      const weekend = weekendOf(today);
+    answerQuickCheck: async (checkId: string, signId: string, value: number | null, lastOfCheck: boolean): Promise<boolean> => {
+      const weekend = weekendOf(todayIso);
       if (!weekend) return false;
-      const answer = value == null ? null : { on: today, value };
-      const ok = await db.checkInGoal(id, weekend, answer).catch(() => false);
-      if (ok)
-        setGoals(
-          (logic.state.goals ?? []).map((g) =>
-            g.id === id ? { ...g, askedFor: weekend, ...(answer ? { checks: [...(g.checks ?? []), answer] } : {}) } : g,
-          ),
-        );
+      const answer = value == null ? null : { on: todayIso, value };
+      const c = (logic.state.checks ?? []).find((x) => x.id === checkId);
+      if (!c) return false;
+      // Skip leaves the whole check for next weekend; Save keeps the answer, and the check's next quick check comes up.
+      const patch = (x: Check): Partial<Check> => ({
+        ...(answer ? { answers: { ...(x.answers ?? {}), [signId]: [...(x.answers?.[signId] ?? []), answer].slice(-52) } } : {}),
+        ...(lastOfCheck || !answer ? { askedFor: weekend } : {}),
+      });
+      const ok = await db.patchCheck(checkId, patch).catch(() => false);
+      if (ok) patchLocal(checkId, patch(c));
       return ok;
-    },
-    // A goal seen reached for the first time keeps today as the day it was reached.
-    markGoalsReached: (ids: string[]) => {
-      const today = isoOf(new Date());
-      setGoals((logic.state.goals ?? []).map((g) => (ids.includes(g.id) && !g.reachedOn ? { ...g, reachedOn: today } : g)));
-      ids.forEach((id) => void db.markGoalReached(id, today).catch(() => false));
     },
     // What you stuck with: "Dead Hang", "Since Nov 9 · 5 of 5 weeks".
     stuckWith: stuckWith(ctx.doneSessions ?? [], dayOfDate(todayDate)).map((x) => {
