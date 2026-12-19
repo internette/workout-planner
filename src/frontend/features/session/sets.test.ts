@@ -1,5 +1,5 @@
 import type { Exercise } from '@/frontend/data/plannerData';
-import { nextIn, nextLine, restIn, setCardButton, setsIn, timeIn, withStart } from './sets';
+import { justDoneIn, nextIn, nextLine, putBackSet, restIn, setCardButton, setsIn, timeIn, withStart } from './sets';
 
 // docs/specs/live-workout.md, "The set card" and "Which set comes next" (rules 9–17).
 
@@ -127,5 +127,72 @@ describe('after Save set, the saved value shows instead of the plan', () => {
   it('leaves a timed set as planned', () => {
     const plank = ex('Plank', '3 × 45 sec', '');
     expect(withStart(plank, { w: null, r: 10 })).toBe(plank);
+  });
+});
+
+// docs/specs/live-workout.md, rules 21 and 30b: Undo on the set just done.
+describe('justDoneIn: is the set just done still the one Undo would take back', () => {
+  const list = [ex('Squat'), ex('Row')];
+
+  it('is, while it is still the last set done of its exercise in this session', () => {
+    expect(justDoneIn({ id: 's1', name: 'Squat', set: 2 }, 's1', list, { Squat: 2 })).toBe(true);
+  });
+
+  it('is not once another set of it is done, or it was unticked or started over', () => {
+    expect(justDoneIn({ id: 's1', name: 'Squat', set: 2 }, 's1', list, { Squat: 3 })).toBe(false);
+    expect(justDoneIn({ id: 's1', name: 'Squat', set: 2 }, 's1', list, { Squat: 0 })).toBe(false);
+    expect(justDoneIn({ id: 's1', name: 'Squat', set: 2 }, 's1', list, {})).toBe(false);
+  });
+
+  it('is not on another session, or once the exercise has left the workout (swapped)', () => {
+    expect(justDoneIn({ id: 's1', name: 'Squat', set: 1 }, 's2', list, { Squat: 1 })).toBe(false);
+    expect(justDoneIn({ id: 's1', name: 'Press', set: 1 }, 's1', list, { Press: 1 })).toBe(false);
+    expect(justDoneIn(null, 's1', list, { Squat: 1 })).toBe(false);
+  });
+});
+
+describe('putBackSet: Undo takes the set just done back (rule 30b)', () => {
+  const squat = ex('Squat');
+
+  it('counts it as not done, and its log goes', () => {
+    const back = putBackSet(squat, [], { Squat: 2 }, [{ w: 40, r: 8 }, { w: 40, r: 8 }]);
+    expect(back?.sets.Squat).toBe(1);
+    expect(back?.logged).toEqual([{ w: 40, r: 8 }]);
+    expect(back?.was).toEqual({ w: 40, r: 8 });
+  });
+
+  it('unticks the exercise when it was its last set, and leaves the others ticked', () => {
+    const back = putBackSet(squat, ['Row', 'Squat'], { Squat: 3 }, [{ w: 40, r: 8 }, { w: 40, r: 8 }, { w: 40, r: 6 }]);
+    expect(back?.done).toEqual(['Row']);
+    expect(back?.sets.Squat).toBe(2);
+  });
+
+  it('opens the set again at what it was logged as, when that is not where it would start anyway', () => {
+    const back = putBackSet(squat, [], { Squat: 2 }, [{ w: 40, r: 8 }, { w: 45, r: 6 }]);
+    expect(back?.saved).toEqual({ set: 2, w: 45, r: 6, only: false });
+  });
+
+  it('keeps a set saved for itself alone that way', () => {
+    const back = putBackSet(squat, [], { Squat: 2 }, [{ w: 40, r: 8 }, { w: 45, r: 6, only: true }]);
+    expect(back?.saved).toEqual({ set: 2, w: 45, r: 6, only: true });
+  });
+
+  it('needs nothing kept when the set comes back where it would start anyway', () => {
+    expect(putBackSet(squat, [], { Squat: 2 }, [{ w: 40, r: 8 }, { w: 40, r: 8 }])?.saved).toBeNull();
+    // The first set starts from the plan (3 × 8 · 40 lb).
+    expect(putBackSet(squat, [], { Squat: 1 }, [{ w: 40, r: 8 }])?.saved).toBeNull();
+  });
+
+  it('takes back a timed set too, with nothing logged to keep', () => {
+    const plank = ex('Plank', '3 × 45 sec', '');
+    const back = putBackSet(plank, ['Plank'], { Plank: 3 }, []);
+    expect(back?.sets.Plank).toBe(2);
+    expect(back?.done).toEqual([]);
+    expect(back?.was).toBeNull();
+    expect(back?.saved).toBeNull();
+  });
+
+  it('does nothing when no set is done', () => {
+    expect(putBackSet(squat, [], {}, [])).toBeNull();
   });
 });

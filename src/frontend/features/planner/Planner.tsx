@@ -85,7 +85,7 @@ export default function Planner({ account = null }: { account?: Account | null }
       if (saved && typeof saved === 'object') logic.setState({ workoutTimer: saved });
       // Sets done and a rest or timed set counting down are kept the same way, beside it.
       const sets = JSON.parse(window.localStorage.getItem(setsKey) || 'null');
-      if (sets && typeof sets === 'object') logic.setState({ setsDone: sets.setsDone || {}, rest: sets.rest || null, hold: sets.hold || null });
+      if (sets && typeof sets === 'object') logic.setState({ setsDone: sets.setsDone || {}, rest: sets.rest || null, hold: sets.hold || null, justDone: sets.justDone || null });
       // Sessions Moonwalk is following, kept the same way.
       const walks = JSON.parse(window.localStorage.getItem(tracksKey()) || 'null');
       if (walks && typeof walks === 'object') logic.setState({ moonwalk: walks });
@@ -420,16 +420,16 @@ export default function Planner({ account = null }: { account?: Account | null }
       // Storage can be unavailable (private windows, blocked site data); the timer then lasts until a reload.
     }
   }, [timers, timersKey]);
-  const { setsDone, rest, hold } = logic.state;
+  const { setsDone, rest, hold, justDone } = logic.state;
   useEffect(() => {
     try {
       if ((setsDone && Object.keys(setsDone).length) || rest || hold)
-        window.localStorage.setItem(setsKey, JSON.stringify({ setsDone, rest, hold }));
+        window.localStorage.setItem(setsKey, JSON.stringify({ setsDone, rest, hold, justDone }));
       else window.localStorage.removeItem(setsKey);
     } catch {
       // Storage unavailable: sets done last until a reload, like the timer.
     }
-  }, [setsDone, rest, hold, setsKey]);
+  }, [setsDone, rest, hold, justDone, setsKey]);
   const walks = logic.state.moonwalk;
   useEffect(() => {
     try {

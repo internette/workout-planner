@@ -92,6 +92,32 @@ export const withStart = <T extends Pick<Exercise, 'sets' | 'weight'>>(e: T, sta
   };
 };
 
+/** The set just done, which the card keeps showing with Change and Undo until the next Done set (rule 21). */
+export type JustDone = { id: string; name: string; set: number };
+
+/** Whether the set just done is still the last one done of its exercise in this session (not ticked, unticked,
+ * swapped or started over since), so Undo would take back the right one. */
+export const justDoneIn = (jd: JustDone | null | undefined, id: string, list: Pick<Exercise, 'name'>[], sets: Record<string, number>): jd is JustDone =>
+  !!jd && jd.id === id && list.some((x) => x.name === jd.name) && (sets[jd.name] || 0) === jd.set && jd.set > 0;
+
+/** Takes back an exercise's last set done (rule 30b): one set fewer, unticked, and its log without it. `saved` is what
+ * the set comes back at when that isn't where it would start anyway: as it was logged, for itself alone if it was. */
+export const putBackSet = (e: Exercise, done: string[], sets: Record<string, number>, logged: LoggedSet[]) => {
+  const count = sets[e.name] || 0;
+  if (count < 1) return null;
+  const was = !timeIn(e) && logged.length >= count ? logged[count - 1] : null;
+  const left = logged.length >= count ? logged.slice(0, count - 1) : logged;
+  const base = startFrom(e, left.filter((x) => !x.only));
+  const saved = was && (was.w !== base.w || was.r !== base.r) ? { set: count, w: was.w, r: was.r, only: !!was.only } : null;
+  return {
+    done: done.filter((x) => x !== e.name),
+    sets: Object.assign({}, sets, { [e.name]: count - 1 }),
+    logged: left,
+    was,
+    saved,
+  };
+};
+
 export function setsFor(ctx: Ctx) {
   const { logic, st, instList, actualMinutes, isDoneEntry } = ctx;
   const entry = (id: string) => logic.model.entries.find((x) => x.av.id === id) || null;
@@ -221,6 +247,7 @@ export function setsFor(ctx: Ctx) {
     }
     patch.setDraft = null;
     patch.setSaved = savedWithout(id, name);
+    patch.justDone = { id, name, set: count };
     const ticked = count >= of;
     const names = ticked ? done.concat([name]) : done;
     if (ticked) patch.done = Object.assign({}, st.done, { [id]: names });
@@ -275,6 +302,7 @@ export function setsFor(ctx: Ctx) {
     const text =
       n > 0 ? 'Logged ' + plural(n, 'set') + ' of ' + name + (what ? ' at ' + what : '') + '.' : name + ' marked done.';
     patch.tickUndo = { key: id, text, prev: undoPrev() };
+    patch.justDone = null;
     patch.announce = text + ' ' + names.length + ' of ' + list.length + ' exercises done.';
     logic.s(patch);
     logic.saveTicks(id, names, completedOf(at, names, list), log);
@@ -308,6 +336,7 @@ export function setsFor(ctx: Ctx) {
       setSaved: Object.fromEntries(Object.entries(st.setSaved || {}).filter(([k]) => k.indexOf(id + '|') !== 0)),
       pastDraft: null,
       tickUndo: { key: id, text, prev: undoPrev() },
+      justDone: null,
       announce: text,
     });
     logic.saveTicks(id, names, completedOf(at, names, list), log);
@@ -331,6 +360,7 @@ export function setsFor(ctx: Ctx) {
       setLog: Object.assign({}, st.setLog, { [id]: logLeft }),
       setSaved: savedWithout(id, name),
       tickUndo: logged > 0 || setsDoneOf(id, name) > 0 ? { key: id, text, prev: undoPrev() } : null,
+      justDone: null,
       announce: text + ' ' + names.length + ' of ' + list.length + ' done.',
     });
     logic.saveTicks(id, names, completedOf(at, names, list), logLeft);
@@ -346,6 +376,7 @@ export function setsFor(ctx: Ctx) {
       ...u.prev,
       ...(back && back.exOrder ? { exOrder: { ...st.exOrder, [u.key]: back.exOrder } } : {}),
       tickUndo: null,
+      justDone: null,
       announce: 'Put back.',
     });
     if (!at) return;
@@ -409,6 +440,50 @@ export function setsFor(ctx: Ctx) {
       announce: plural(sets.length, 'set') + ' of ' + d.name + ' saved.',
     });
     logic.saveTicks(d.id, names, completedOf(at, names, list), log);
+  };
+
+  /** The set just done in a session, while it's still the last one done and the session isn't finished: its
+   * exercise, which set (1 for the first) and what it was logged as (null for a timed set). */
+  const justDoneOf = (id: string) => {
+    const jd = st.justDone;
+    const at = entry(id);
+    if (!jd || !at || at.av.ride || isDoneEntry(at.av)) return null;
+    const list = exercisesOf(at.av);
+    if (!justDoneIn(jd, id, list, (st.setsDone || {})[id] || {})) return null;
+    const e = list.find((x) => x.name === jd.name)!;
+    const was = timeIn(e) ? null : logOf(id, e.name)[jd.set - 1] || null;
+    return { id, e, set: jd.set, was };
+  };
+  /** "Undo" on the set just done: it's not done after all. The set card opens it again at what it was logged as, its
+   * rest stops, and its exercise is unticked if that was its last set. Saved with the ticks, as Done set was. */
+  const undoSet = (id: string) => {
+    const j = justDoneOf(id);
+    const at = entry(id);
+    if (!j || !at) return logic.s({ justDone: null });
+    const list = exercisesOf(at.av);
+    const done = (st.done || {})[id] || [];
+    const wasTicked = done.indexOf(j.e.name) !== -1;
+    const back = putBackSet(j.e, done, (st.setsDone || {})[id] || {}, logOf(id, j.e.name));
+    if (!back) return logic.s({ justDone: null });
+    const log = timeIn(j.e) ? undefined : Object.assign({}, (st.setLog || {})[id], { [j.e.name]: back.logged });
+    const key = id + '|' + j.e.name;
+    const { [key]: _old, ...savedLeft } = st.setSaved || {};
+    const what = back.was ? setLabel(back.was) : '';
+    const text = 'Set ' + j.set + ' of ' + splitSide(j.e.name).base + (splitSide(j.e.name).side ? ' (' + splitSide(j.e.name).side + ')' : '') + ' put back' + (what ? ', at ' + what : '') + '.';
+    logic.s({
+      done: wasTicked ? Object.assign({}, st.done, { [id]: back.done }) : st.done,
+      setsDone: Object.assign({}, st.setsDone, { [id]: back.sets }),
+      ...(log ? { setLog: Object.assign({}, st.setLog, { [id]: log }) } : {}),
+      setSaved: back.saved ? Object.assign({}, savedLeft, { [key]: back.saved }) : savedLeft,
+      setDraft: null,
+      saveSetAsk: null,
+      rest: st.rest && st.rest.id === id ? null : st.rest,
+      hold: st.hold && st.hold.id === id ? null : st.hold,
+      tickUndo: null,
+      justDone: null,
+      ...noticePatch(text, 'detail'),
+    });
+    if (wasTicked || (log && logic.model.setLogReady)) logic.saveTicks(id, back.done, completedOf(at, back.done, list), log);
   };
 
   /** Opens the next set of an exercise to change its weight or reps, starting from where it would be logged. */
@@ -527,6 +602,8 @@ export function setsFor(ctx: Ctx) {
     cancelPast: () => logic.s({ pastDraft: null }),
     clearAll,
     undoTick,
+    justDoneOf,
+    undoSet,
     startSet,
     logOf,
     startOf,
@@ -588,24 +665,34 @@ export function restVals(ctx: Ctx) {
   const s = setsFor(ctx);
   const r = s.restNow;
   const shown = !!r && ctx.st.screen === 'detail' && r.id === ctx.listKey;
-  // The set just done, while resting after it: what it was logged as, with Change to fix it before the next one.
+  // A set already done, opened to change.
   const fix = ctx.st.screen === 'detail' ? s.fixOf(ctx.listKey) : null;
+  const holdHere = !!s.holdNow && ctx.st.screen === 'detail' && s.holdNow.id === ctx.listKey;
+  // The set just done (docs/specs/live-workout.md, rules 21 and 30b): what it was logged as, with Change to fix a slip
+  // and Undo to take it back. Under the rest while resting, then at the top of the set card until the next Done set.
+  // Not during a timed set's countdown, or while a done set is open to change.
+  const jd = ctx.st.screen === 'detail' && !fix && !holdHere ? s.justDoneOf(ctx.listKey) : null;
   const lastSet = (() => {
-    if (!shown || !r || fix) return null;
-    const sets = s.logOf(r.id, r.after);
-    const last = sets[sets.length - 1];
-    const label = last ? setLabel(last) : '';
-    if (!label) return null;
-    const n = sets.length;
+    if (!jd) return null;
+    const resting = shown && !!r && r.id === jd.id;
+    const name = jd.e.name;
+    const upNext = resting ? (s.restNext ? s.restNext.e.name : '') : (s.nextSet(jd.id, name) || { e: { name: '' } }).e.name;
+    const same = upNext === name;
+    const value = jd.was ? setLabel(jd.was) : timeIn(jd.e) ? timeIn(jd.e) + ' sec' : '';
+    const which = same ? 'set ' + jd.set : name + ' set ' + jd.set;
     // A new best, when this set is this workout's best on the exercise so far: said in place of the plain line.
-    const top = bestIn(sets, ctx.setsExcept(r.id)[r.after]);
-    const best = top && top.set === n - 1 ? { was: top.was, aria: bestSpoken(top) } : null;
+    const top = resting && jd.was ? bestIn(s.logOf(jd.id, name), ctx.setsExcept(jd.id)[name]) : null;
+    const best = top && top.set === jd.set - 1 ? { was: top.was, aria: bestSpoken(top) } : null;
     return {
+      resting,
       best,
-      label: 'Set ' + n + ':',
-      value: label,
-      change: () => s.openFix(r.id, r.after, n - 1),
-      changeAria: 'Change set ' + n + ' of ' + r.after + ': ' + label,
+      label: resting ? (same ? 'Set ' + jd.set + ':' : name + ' set ' + jd.set + ':') : 'Just done, ' + which + ':',
+      value,
+      // A timed set has nothing to change, only Undo.
+      change: jd.was ? () => s.openFix(jd.id, name, jd.set - 1) : null,
+      changeAria: 'Change set ' + jd.set + ' of ' + name + (value ? ': ' + value : ''),
+      undo: () => s.undoSet(jd.id),
+      undoAria: 'Undo set ' + jd.set + ' of ' + name,
     };
   })();
   // That set opened to change: its weight and reps, each with − and + and a box to type in, then Save set.
@@ -664,7 +751,7 @@ export function restVals(ctx: Ctx) {
     restNextLine: s.restNext ? s.restNext.line : '',
     restMore: () => s.addRest(30),
     // A timed set counting down on its session's page: its time left, which set of which exercise, and its rest after.
-    holdShown: !!s.holdNow && ctx.st.screen === 'detail' && s.holdNow.id === ctx.listKey,
+    holdShown: holdHere,
     holdLabel: s.holdLabel,
     /** Getting ready after "Start set": the seconds left before its time starts (0 once it's going). */
     holdLead: s.holdLead,
