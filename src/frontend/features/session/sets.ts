@@ -139,6 +139,21 @@ export const fixLog = (logged: LoggedSet[], typed: { w: string; r: string }[]) =
   return { sets, changed };
 };
 
+/** Today's numbers for an exercise, as changes for Edit to start from (rule 28): its sets and rest as changed in the
+ * sheet (`e` has them laid over it), and the weight and reps where the next set starts (`start`), when off the plan.
+ * Only what differs from `plan` (the exercise as saved). The reps go into the sets ("4 × 6"); a timed set keeps its own. */
+export const todayFields = (plan: Pick<Exercise, 'sets' | 'weight' | 'rest'>, e: Pick<Exercise, 'sets' | 'weight' | 'rest'>, start: LoggedSet) => {
+  const out: { sets?: string; weight?: string; rest?: string } = {};
+  const p = splitSetsReps(e.sets);
+  const was = planSet(e);
+  const reps = !p.time && start.r != null && start.r !== was.r ? String(start.r) : p.reps;
+  const pp = splitSetsReps(plan.sets);
+  if (p.sets !== pp.sets || reps !== pp.reps || p.time !== pp.time) out.sets = p.time ? e.sets : p.sets + ' × ' + reps;
+  if (!p.time && start.w != null && start.w !== was.w) out.weight = start.w + ' lb';
+  if ((e.rest || '') !== (plan.rest || '')) out.rest = e.rest || '';
+  return out;
+};
+
 /** "Sets and rest · 3 sets, 90 sec rest", the folded line in the sheet. */
 export const setsRestLine = (sets: number, rest: number) =>
   'Sets and rest · ' + plural(sets, 'set') + (rest > 0 ? ', ' + rest + ' sec rest' : ', no rest');
@@ -202,12 +217,13 @@ export function setsFor(ctx: Ctx) {
   const { logic, st, instList, actualMinutes, isDoneEntry } = ctx;
   const entry = (id: string) => logic.model.entries.find((x) => x.av.id === id) || null;
   // A session's exercises in the order they were put in, with their edits.
-  const exercisesOf = (a: Entry): Exercise[] => {
+  // `live` false: without today's changes from the exercise sheet (as saved).
+  const exercisesOf = (a: Entry, live = true): Exercise[] => {
     const id = idOf(a);
     const order = (st.exOrder || {})[id] || [];
     const rank = (n: string) => (order.indexOf(n) === -1 ? order.length : order.indexOf(n));
     return instList(a.exKey, id)
-      .map((e, ix) => ({ e: Object.assign({}, e, (st.fields || {})[id + '|' + e.name] || {}, (st.liveEx || {})[id + '|' + e.name] || {}), ix }))
+      .map((e, ix) => ({ e: Object.assign({}, e, (st.fields || {})[id + '|' + e.name] || {}, (live && (st.liveEx || {})[id + '|' + e.name]) || {}), ix }))
       .sort((p, q) => rank(p.e.name) - rank(q.e.name) || p.ix - q.ix)
       .map(({ e }) => e);
   };
