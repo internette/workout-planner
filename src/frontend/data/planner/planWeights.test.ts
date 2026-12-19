@@ -119,3 +119,14 @@ describe('setPatches', () => {
     expect(setPatches(rows, change({ w: 95, r: 8 }, { w: 90, r: 8 }, withSide('Lunge', 'Left'))).map((p) => p.id)).toEqual(['l']);
   });
 });
+
+// docs/specs/live-workout.md rule 28b: Undo on the notice moves the later workouts back by the same amount.
+describe('setPatches, undone', () => {
+  it('puts a week planned heavier back where it was', () => {
+    // A later week at 100 × 10 moved by +5 lb and −2 reps, then moved back.
+    const there = setPatches([row({ weight_value: 100, reps: 10 })], [{ name: 'Squat', from: { w: 90, r: 8 }, to: { w: 95, r: 6 } }]);
+    expect(there).toEqual([{ id: 'r1', patch: { weight: '105 lb', sets: '3 × 8' } }]);
+    const back = setPatches([row({ weight_value: 105, reps: 8 })], [{ name: 'Squat', from: { w: 95, r: 6 }, to: { w: 90, r: 8 } }]);
+    expect(back).toEqual([{ id: 'r1', patch: { weight: '100 lb', sets: '3 × 10' } }]);
+  });
+});

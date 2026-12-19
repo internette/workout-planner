@@ -13,7 +13,7 @@ import { splitSide } from '@/frontend/shared/sides';
 import type { Entry, Exercise, LoggedSet } from '@/frontend/data/plannerData';
 import { weightStep } from '@/frontend/shared/weightSteps';
 import { doneLine, lastTimeLine, offPlan, planSet, setLabel, typedSet } from './setLog';
-import { setsFor, setsIn, timeIn } from './sets';
+import { setsFor, setsIn, stillToDo, timeIn } from './sets';
 import { bestIn, bestValue, bestsIn } from './bests';
 import { swapFor } from './swap';
 import { leaveRunningWorkout, pausedClock } from './leave';
@@ -495,91 +495,71 @@ export function workoutVals(ctx: Ctx) {
       continue: run('continueWorkout'),
     };
   });
-  // The next set's weight and reps on the progress card: what it'll be logged as, and, opened, a row each to change it.
+  // The next set's weight and reps on the progress card: what it'll be logged as, with the pencil; tapped, the
+  // exercise's sheet, which changes every set still to do (rule 28).
   const setLogVals = (sets: ReturnType<typeof setsFor>, e: Exercise, n: { set: number; of: number }) => {
     const start = sets.startOf(listKey, e);
     if (start.w == null && start.r == null) return null;
     const d = sets.draftOf(listKey, e.name);
-    const saved = sets.savedOf(listKey, e.name);
     const plan = planSet(e);
     const typed = d ? typedSet(start, d.w, d.r) : start;
     const step = weightStep(e);
     const label = setLabel(start);
+    const later = d ? sets.laterOf(listKey, e) : { count: 0, last: null };
+    const other = d ? sets.otherSideOf(listKey, e) : null;
     return {
       chip: label,
-      chipAria: 'Change weight and reps: ' + label,
+      chipAria: 'Change ' + splitSide(e.name).base + ': ' + label,
       open: () => sets.openDraft(listKey, e),
-      editing: !!d,
-      weight:
-        d && start.w != null
-          ? {
-              value: d.w,
-              onChange: (ev: { target: { value: string } }) => sets.typeDraft('w', ev.target.value),
-              less: () => sets.stepDraft(e, 'w', -1),
-              more: () => sets.stepDraft(e, 'w', 1),
-              lessAria: step + ' lb lighter',
-              moreAria: step + ' lb heavier',
-            }
-          : null,
-      reps:
-        d && start.r != null
-          ? {
-              value: d.r,
-              onChange: (ev: { target: { value: string } }) => sets.typeDraft('r', ev.target.value),
-              less: () => sets.stepDraft(e, 'r', -1),
-              more: () => sets.stepDraft(e, 'r', 1),
-              lessAria: 'One rep fewer',
-              moreAria: 'One rep more',
-            }
-          : null,
-      // Changed from the plan (open, or saved with "Save set"): what the plan was, so it's clear this set is different.
-      planNote: (d || saved) && (typed.w !== plan.w || typed.r !== plan.r) && setLabel(plan) ? 'Plan was ' + setLabel(plan) : '',
-      // Open: keep the change for this set without doing it yet, or put it back as it was.
-      save: d ? sets.askSave : undefined,
-      cancel: d ? () => logic.s({ setDraft: null, saveSetAsk: null }) : undefined,
-      // "Save set" asking how far the change goes: this set alone, or the sets after it too (not asked for the last
-      // set); and, in a program, whether its later workouts take the change as well.
-      ask:
-        d && st.saveSetAsk
-          ? (() => {
-              const ask = st.saveSetAsk;
-              const later = sets.laterOf(listKey, e);
-              return {
-                title: 'Save ' + (setLabel(typed) || 'set ' + n.set),
-                choice: ask.choice,
-                setChoice: (v: string) => logic.s({ saveSetAsk: { ...ask, choice: v === 'rest' ? 'rest' : 'only' } }),
-                options: ask.last
-                  ? []
-                  : [
-                      {
-                        value: 'only' as const,
-                        title: 'Only this set',
-                        description: setLabel(sets.baseOf(listKey, e))
-                          ? 'Set ' + (n.set + 1) + ' goes back to ' + setLabel(sets.baseOf(listKey, e)) + '.'
-                          : 'The sets after it stay as they are.',
-                      },
-                      {
-                        value: 'rest' as const,
-                        title: 'This set and the rest of its sets',
-                        description: setLabel(typed) ? 'Set ' + (n.set + 1) + ' starts at ' + setLabel(typed) + ' too.' : 'The sets after it start here too.',
-                      },
-                    ],
-                later: later.count
-                  ? {
-                      on: !!ask.later,
-                      set: (on: boolean) => logic.s({ saveSetAsk: { ...ask, later: on } }),
-                      description:
-                        splitSide(e.name).base + ' in ' + plural(later.count, 'later workout') +
-                        (later.last ? ', through ' + monDay(new Date(later.last + 'T00:00')) : '') + '.',
-                    }
-                  : null,
-                save: () => sets.saveNext(ask.choice, !!ask.later && later.count > 0),
-                cancel: () => logic.s({ saveSetAsk: null }),
-              };
-            })()
-          : null,
-      // Far off the plan, likely a typo: said before "Done set", which still works if it's right.
-      check: d && offPlan(typed, plan) ? offPlan(typed, plan) + ' Check it’s right before you save.' : '',
+      sheet: d
+        ? {
+            sub: stillToDo(n.set, n.of),
+            weight:
+              start.w != null
+                ? {
+                    value: d.w,
+                    onChange: (ev: { target: { value: string } }) => sets.typeDraft('w', ev.target.value),
+                    less: () => sets.stepDraft(e, 'w', -1),
+                    more: () => sets.stepDraft(e, 'w', 1),
+                    lessAria: step + ' lb lighter',
+                    moreAria: step + ' lb heavier',
+                  }
+                : null,
+            reps:
+              start.r != null
+                ? {
+                    value: d.r,
+                    onChange: (ev: { target: { value: string } }) => sets.typeDraft('r', ev.target.value),
+                    less: () => sets.stepDraft(e, 'r', -1),
+                    more: () => sets.stepDraft(e, 'r', 1),
+                    lessAria: 'One rep fewer',
+                    moreAria: 'One rep more',
+                  }
+                : null,
+            // Far off the plan, likely a typo: said before Save, which still works if it's right.
+            check: offPlan(typed, plan) ? offPlan(typed, plan) + ' Check it’s right before you save.' : '',
+            // Done one side at a time, while the other side still has sets to do.
+            both: other
+              ? {
+                  on: d.both !== false,
+                  set: (on: boolean) => sets.flagDraft('both', on),
+                  description: (splitSide(other.name).side || 'The other side') + ' takes these numbers too.',
+                }
+              : null,
+            // In a program, its later workouts can take the change as well (off each time the sheet opens).
+            later: later.count
+              ? {
+                  on: !!d.later,
+                  set: (on: boolean) => sets.flagDraft('later', on),
+                  description:
+                    splitSide(e.name).base + ' in ' + plural(later.count, 'later workout') +
+                    (later.last ? ', through ' + monDay(new Date(later.last + 'T00:00')) : '') + '.',
+                }
+              : null,
+            save: sets.saveNext,
+            cancel: () => logic.s({ setDraft: null }),
+          }
+        : null,
     };
   };
   // The set up next, on today's session page, for the progress card: the exercise the rows' sets are counting, and

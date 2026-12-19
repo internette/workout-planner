@@ -1,5 +1,5 @@
 import type { Exercise } from '@/frontend/data/plannerData';
-import { justDoneIn, nextIn, nextLine, putBackSet, restIn, setCardButton, setsIn, timeIn, withStart } from './sets';
+import { backChange, changedNote, justDoneIn, nextIn, nextLine, putBackSet, restIn, setCardButton, setsIn, stillToDo, timeIn, withStart } from './sets';
 
 // docs/specs/live-workout.md, "The set card" and "Which set comes next" (rules 9–17).
 
@@ -87,24 +87,43 @@ describe('nextIn: which set comes next', () => {
   });
 });
 
-// docs/specs/live-workout.md, "The set card" (rule 10): one big button, Save set in Done set's place while editing.
+// docs/specs/live-workout.md, "The set card" (rule 10): one big button, which the sheet never changes.
 describe('setCardButton: the set card has one big button', () => {
-  const going = { editing: false, canDone: true, canStart: false, canResume: false };
   it('shows Done set while the workout is going', () => {
-    expect(setCardButton(going)).toBe('done');
-  });
-  it('shows Save set instead of Done set while the set is open to change', () => {
-    expect(setCardButton({ ...going, editing: true })).toBe('save');
-  });
-  it('brings Done set back once the change is saved or cancelled', () => {
-    expect(setCardButton({ ...going, editing: false })).toBe('done');
+    expect(setCardButton({ canDone: true, canStart: false, canResume: false })).toBe('done');
   });
   it('shows Start set for a timed set and Resume when paused', () => {
-    expect(setCardButton({ editing: false, canDone: false, canStart: true, canResume: false })).toBe('start');
-    expect(setCardButton({ editing: false, canDone: false, canStart: false, canResume: true })).toBe('resume');
+    expect(setCardButton({ canDone: false, canStart: true, canResume: false })).toBe('start');
+    expect(setCardButton({ canDone: false, canStart: false, canResume: true })).toBe('resume');
   });
   it('shows nothing once there is nothing to do', () => {
-    expect(setCardButton({ editing: false, canDone: false, canStart: false, canResume: false })).toBeNull();
+    expect(setCardButton({ canDone: false, canStart: false, canResume: false })).toBeNull();
+  });
+});
+
+// docs/specs/live-workout.md, rule 28: the sheet changes every set still to do, and says so.
+describe('the exercise sheet: sets still to do', () => {
+  it('names the sets still to do', () => {
+    expect(stillToDo(2, 3)).toBe('Sets 2–3 still to do');
+    expect(stillToDo(1, 3)).toBe('Sets 1–3 still to do');
+    expect(stillToDo(3, 3)).toBe('Set 3 still to do');
+    expect(stillToDo(1, 1)).toBe('Set 1 still to do');
+  });
+  it('says what changed once saved', () => {
+    expect(changedNote('Bench Press', 2, 3, '45 lb × 8', false, 0)).toBe('Bench Press: sets 2–3 now 45 lb × 8.');
+    expect(changedNote('Bench Press', 3, 3, '45 lb × 8', false, 0)).toBe('Bench Press: set 3 now 45 lb × 8.');
+  });
+  it('names the side, or says both sides took it', () => {
+    expect(changedNote('Row · Left', 2, 3, '35 lb × 10', false, 0)).toBe('Row (Left): sets 2–3 now 35 lb × 10.');
+    expect(changedNote('Row · Left', 2, 3, '35 lb × 10', true, 0)).toBe('Row: sets 2–3 now 35 lb × 10, both sides.');
+  });
+  it('adds the later workouts it reached (rule 28b)', () => {
+    expect(changedNote('Bench Press', 1, 3, '45 lb × 8', false, 5)).toBe('Bench Press: sets 1–3 now 45 lb × 8. Also in 5 later workouts.');
+    expect(changedNote('Bench Press', 1, 3, '45 lb × 8', false, 1)).toBe('Bench Press: sets 1–3 now 45 lb × 8. Also in 1 later workout.');
+  });
+  it('Undo moves later workouts back by the same amount', () => {
+    const c = { name: 'Bench Press', from: { w: 40, r: 8 }, to: { w: 45, r: 6 } };
+    expect(backChange(c)).toEqual({ name: 'Bench Press', from: { w: 45, r: 6 }, to: { w: 40, r: 8 } });
   });
 });
 

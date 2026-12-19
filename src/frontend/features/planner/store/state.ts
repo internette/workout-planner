@@ -148,6 +148,9 @@ export interface SetDraft {
   w: string; // pounds as typed ('' for none)
   r: string; // reps as typed
   set?: number; // a set already done being changed (0 for its first), else the next set
+  /** The sheet's "Same for both sides" (on unless switched off) and "Use in later workouts too" (off each time). */
+  both?: boolean;
+  later?: boolean;
 }
 
 export interface RestState {
@@ -297,13 +300,20 @@ export interface PlannerState {
   historyAll?: boolean;
   /** An exercise of a past session opened to fill in its sets: each set's weight and reps as typed. */
   pastDraft?: { id: string; name: string; sets: { w: string; r: string }[] } | null;
-  /** A whole exercise just ticked off or unticked on a session's page (its sets logged or cleared), with "Undo". */
+  /** A whole exercise just ticked off or unticked on a session's page (its sets logged or cleared), or a change saved
+   * in an exercise's sheet, with "Undo". */
   tickUndo?: {
     key: string;
     text: string;
     prev: Pick<PlannerState, 'done' | 'setsDone' | 'setLog'>;
     /** After a swap: the session's exercises (and their order) to put back. */
     swapBack?: { list: Exercise[]; exOrder: string[] | null };
+    /** After a change saved in an exercise's sheet: what its sets still to do were before, and the later workouts it
+     * reached (moved back by the same amount on Undo). Only these go back; the ticks and log stay as they are. */
+    saved?: {
+      setSaved: NonNullable<PlannerState['setSaved']>;
+      later: { runId: string; entryId: string; changes: { name: string; from: { w: number | null; r: number | null }; to: { w: number | null; r: number | null } }[] } | null;
+    };
   } | null;
   /** The sheet for swapping an exercise of today's session for another: which session and exercise, the search, and
    * the one picked. */
@@ -346,8 +356,9 @@ export interface PlannerState {
   /** The set up next, opened to change its weight or reps before "Done set": which session and exercise, and the two
    * boxes as typed. */
   setDraft?: SetDraft | null;
-  /** The next set's weight and reps saved with "Save set" before it's done, per session + '|' + exercise: which set
-   * (1 for the first) and, with `only`, for that set alone (the one after goes back to where it would have started). */
+  /** An exercise's sets still to do as changed in its sheet, per session + '|' + exercise: from which set (1 for the
+   * first) and the weight and reps. Each set done after it carries them on. `only` (one set alone) is no longer saved;
+   * it's read only for a change made before that went. */
   setSaved?: Record<string, { set: number; w: number | null; r: number | null; only: boolean }>;
   /** "Pick up where you left off?": a workout being put on a day (`day`, `spellbook`) or a program starting
    * (`program`, by its id) whose lifts were different last time. `more` shows every lift. */
@@ -355,9 +366,6 @@ export interface PlannerState {
   /** The set just done (which session, exercise and set, 1 for the first), shown on the card with Change and Undo until
    * the next Done set. Kept in this browser with the sets done. */
   justDone?: { id: string; name: string; set: number } | null;
-  /** "Save set" asking how far the change goes: this set only, or the rest of its sets too; and with `later`, the
-   * program's later workouts as well. `last`: the exercise's last set, asked only about later workouts. */
-  saveSetAsk?: { choice: 'only' | 'rest'; later?: boolean; last?: boolean } | null;
   /** The rest between sets, counting down. */
   rest?: RestState | null;
   hold?: HoldState | null;

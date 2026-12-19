@@ -92,6 +92,30 @@ export const withStart = <T extends Pick<Exercise, 'sets' | 'weight'>>(e: T, sta
   };
 };
 
+/** Which sets of an exercise a change in its sheet reaches: "Sets 2–3 still to do", or "Set 3 still to do". */
+export const stillToDo = (set: number, of: number) =>
+  set >= of ? 'Set ' + of + ' still to do' : 'Sets ' + set + '–' + of + ' still to do';
+
+/** What the notice says once the sheet is saved (rule 28): "Bench Press: sets 2–3 now 45 lb × 8.", with "both sides"
+ * when the other side took it too, and how many later workouts did (rule 28b). */
+export const changedNote = (name: string, set: number, of: number, label: string, both: boolean, later: number) => {
+  const { base, side } = splitSide(name);
+  return (
+    base +
+    (side && !both ? ' (' + side + ')' : '') +
+    ': ' +
+    (set >= of ? 'set ' + of : 'sets ' + set + '–' + of) +
+    ' now ' +
+    label +
+    (both ? ', both sides' : '') +
+    '.' +
+    (later > 0 ? ' Also in ' + plural(later, 'later workout') + '.' : '')
+  );
+};
+
+/** A change to later workouts the other way round, for Undo: back by the same amount. */
+export const backChange = <T extends { from: unknown; to: unknown }>(c: T): T => ({ ...c, from: c.to, to: c.from });
+
 /** The set just done, which the card keeps showing with Change and Undo until the next Done set (rule 21). */
 export type JustDone = { id: string; name: string; set: number };
 
@@ -370,6 +394,17 @@ export function setsFor(ctx: Ctx) {
   const undoTick = () => {
     const u = logic.state.tickUndo;
     if (!u) return;
+    // A change saved in the exercise's sheet: its sets still to do go back as they were, and the later workouts it
+    // reached move back by the same amount.
+    if (u.saved) {
+      const later = u.saved.later;
+      logic.s({ setSaved: u.saved.setSaved, tickUndo: null, announce: 'Put back.' });
+      if (later)
+        logic.save(() =>
+          import('@/frontend/data/plannerData').then((db) => db.spreadPlanSets(later.runId, later.entryId, isoOf(new Date()), later.changes.map(backChange))),
+        );
+      return;
+    }
     const at = entry(u.key);
     const back = u.swapBack;
     logic.s({
@@ -476,7 +511,6 @@ export function setsFor(ctx: Ctx) {
       ...(log ? { setLog: Object.assign({}, st.setLog, { [id]: log }) } : {}),
       setSaved: back.saved ? Object.assign({}, savedLeft, { [key]: back.saved }) : savedLeft,
       setDraft: null,
-      saveSetAsk: null,
       rest: st.rest && st.rest.id === id ? null : st.rest,
       hold: st.hold && st.hold.id === id ? null : st.hold,
       tickUndo: null,
@@ -489,7 +523,7 @@ export function setsFor(ctx: Ctx) {
   /** Opens the next set of an exercise to change its weight or reps, starting from where it would be logged. */
   const openDraft = (id: string, e: Exercise) => {
     const start = startOf(id, e);
-    logic.s({ setDraft: { id, name: e.name, w: draftStr(start.w), r: draftStr(start.r) } });
+    logic.s({ setDraft: { id, name: e.name, w: draftStr(start.w), r: draftStr(start.r), later: false, both: true } });
   };
   /** Opens a set already done (`set`, 0 for its first) to change its weight or reps, starting from what was logged. */
   const openFix = (id: string, name: string, set: number) => {
@@ -524,51 +558,59 @@ export function setsFor(ctx: Ctx) {
     if (!at || timeIn(e)) return { count: 0, last: null };
     return laterWorkouts(logic.model.entries, (k) => logic.model.EXV[k] || [], at, e.name, isoOf(new Date()));
   };
-  /** Keeps the next set's weight and reps as changed, for it alone (`only`) or the sets after it too, and closes it.
-   * With `later`, the program's later workouts take the change too (by as much as it moved from the plan). */
-  const saveNext = (choice: 'only' | 'rest', later = false) => {
-    const d = logic.state.setDraft;
-    if (!d || d.set != null) return logic.s({ saveSetAsk: null });
-    const at = entry(d.id);
-    const e = at ? exercisesOf(at.av).find((x) => x.name === d.name) : null;
-    if (!e) return logic.s({ setDraft: null, saveSetAsk: null });
-    const now = typedSet(startOf(d.id, e), d.w, d.r);
-    const set = setsDoneOf(d.id, d.name) + 1;
-    logic.s({
-      setSaved: Object.assign({}, st.setSaved, { [d.id + '|' + d.name]: { set, w: now.w, r: now.r, only: choice === 'only' } }),
-      setDraft: null,
-      saveSetAsk: null,
-      announce: 'Set ' + set + ' saved' + (setLabel(now) ? ' at ' + setLabel(now) : '') + '.',
-    });
-    const run = at && at.av.program ? at.av.program.runId : null;
-    if (later && run && at) {
-      const change = { name: e.name, from: planSet(e), to: { w: now.w, r: now.r } };
-      logic.save(
-        // Loaded when used, so the set logic (and its tests) doesn't pull in the database client.
-        () => import('@/frontend/data/plannerData').then((db) => db.spreadPlanSets(run, at.av.id, isoOf(new Date()), [change])),
-        (n: number) =>
-          noticePatch(
-            n
-              ? splitSide(e.name).base + ' updated in ' + plural(n, 'later workout') + '.'
-              : 'Your later workouts already have ' + (setLabel(now) || 'these numbers') + '.',
-            'detail',
-          ),
-      );
-    }
+  /** The other side of an exercise done one side at a time, while it still has sets to do (for "Same for both
+   * sides" in the sheet). */
+  const otherSideOf = (id: string, e: Exercise) => {
+    const at = entry(id);
+    const pair = pairName(e.name);
+    if (!at || !pair) return null;
+    const o = exercisesOf(at.av).find((x) => x.name === pair);
+    if (!o || ((st.done || {})[id] || []).indexOf(o.name) !== -1 || setsDoneOf(id, o.name) >= setsIn(o)) return null;
+    return o;
   };
-  /** "Save set" on the next set opened to change: asks whether it's for this set only or the rest of its sets too.
-   * The last set has none after it, so it only asks when the program has later workouts it could go to. */
-  const askSave = () => {
+  /** Save in the exercise's sheet (rule 28): every set still to do takes the new weight and reps, never one set on its
+   * own; sets already done keep their log. With "Same for both sides", the other side's sets still to do too. With
+   * "Use in later workouts too", the program's later workouts take the change (by as much as it moved from the plan).
+   * A notice says what changed, with Undo. */
+  const saveNext = () => {
     const d = logic.state.setDraft;
     if (!d || d.set != null) return;
     const at = entry(d.id);
     const e = at ? exercisesOf(at.av).find((x) => x.name === d.name) : null;
-    if (!e) return logic.s({ setDraft: null });
-    const last = setsDoneOf(d.id, d.name) + 1 >= setsIn(e);
-    if (last && !laterOf(d.id, e).count) return saveNext('rest');
-    logic.s({ saveSetAsk: { choice: last ? 'rest' : 'only', later: false, last } });
+    if (!at || !e) return logic.s({ setDraft: null });
+    const now = typedSet(startOf(d.id, e), d.w, d.r);
+    const set = setsDoneOf(d.id, d.name) + 1;
+    const saved = Object.assign({}, st.setSaved, { [d.id + '|' + d.name]: { set, w: now.w, r: now.r, only: false } });
+    const changes = [{ name: e.name, from: planSet(e), to: { w: now.w, r: now.r } }];
+    const other = d.both === false ? null : otherSideOf(d.id, e);
+    if (other) {
+      const os = startOf(d.id, other);
+      const to = { w: os.w == null ? null : now.w, r: os.r == null ? null : now.r };
+      saved[d.id + '|' + other.name] = { set: setsDoneOf(d.id, other.name) + 1, ...to, only: false };
+      changes.push({ name: other.name, from: planSet(other), to });
+    }
+    const run = at.av.program ? at.av.program.runId : null;
+    const count = d.later && run ? laterOf(d.id, e).count : 0;
+    const later = count > 0 && run ? { runId: run, entryId: at.av.id, changes } : null;
+    const text = changedNote(e.name, set, setsIn(e), setLabel(now) || 'as planned', !!other, count);
+    logic.s({
+      setSaved: saved,
+      setDraft: null,
+      tickUndo: { key: d.id, text, prev: undoPrev(), saved: { setSaved: st.setSaved || {}, later } },
+      announce: text,
+    });
+    if (later)
+      logic.save(
+        // Loaded when used, so the set logic (and its tests) doesn't pull in the database client.
+        () => import('@/frontend/data/plannerData').then((db) => db.spreadPlanSets(later.runId, later.entryId, isoOf(new Date()), later.changes)),
+      );
   };
   /** Types into the open set's weight (`w`) or reps (`r`) box. */
+  /** The sheet's switches: "Same for both sides" and "Use in later workouts too". */
+  const flagDraft = (key: 'both' | 'later', on: boolean) => {
+    const d = logic.state.setDraft;
+    if (d) logic.s({ setDraft: { ...d, [key]: on } });
+  };
   const typeDraft = (key: 'w' | 'r', text: string) => {
     const d = logic.state.setDraft;
     if (d) logic.s({ setDraft: { ...d, [key]: key === 'w' ? text.replace(/[^0-9.]/g, '') : text.replace(/[^0-9]/g, '') } });
@@ -615,9 +657,10 @@ export function setsFor(ctx: Ctx) {
     cancelFix: () => logic.s({ setDraft: null }),
     savedOf,
     baseOf,
-    askSave,
     saveNext,
     laterOf,
+    otherSideOf,
+    flagDraft,
     typeDraft,
     stepDraft,
     holdNow,
@@ -786,12 +829,11 @@ export function restVals(ctx: Ctx) {
   };
 }
 
-/** The set card's one big button, in the spot under the set (docs/specs/live-workout.md, rule 10): "Save set" while
- * the set's weight and reps are open to change, else "Done set", "Start set" for a timed set, or "Resume" when paused.
- * Never two at once, so Done set comes back once the change is saved or cancelled. */
-export type SetCardButton = 'save' | 'done' | 'start' | 'resume' | null;
-export function setCardButton(s: { editing: boolean; canDone: boolean; canStart: boolean; canResume: boolean }): SetCardButton {
-  if (s.editing && s.canDone) return 'save';
+/** The set card's one big button, in the spot under the set (docs/specs/live-workout.md, rule 10): "Done set", "Start
+ * set" for a timed set, or "Resume" when paused. Never two at once. Changing the numbers happens in the exercise's
+ * sheet, so this button doesn't change while it's open. */
+export type SetCardButton = 'done' | 'start' | 'resume' | null;
+export function setCardButton(s: { canDone: boolean; canStart: boolean; canResume: boolean }): SetCardButton {
   if (s.canDone) return 'done';
   if (s.canStart) return 'start';
   if (s.canResume) return 'resume';
