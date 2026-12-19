@@ -159,7 +159,7 @@ Each step works on its exercises at a lighter dose than its sign (Dead Hang 3 ×
 - The Calendar row hasn't been tried on a phone.
 - The week in review and planning a week haven't been tried on a phone.
 - What you stuck with and the longest holds haven't been tried on a phone.
-- Readiness is being built in steps (from 2026-12-19). Built: the checks on Progress, opening one, Add (without the coach's Suggest signs yet), the weekend quick checks, the Ready tile, goals turned into checks, the Finish sheet's news and Move up on the Day view, with Undo. Still to come: Build my prep and Suggest signs, then Trials. Not tried on a phone.
+- Readiness is being built in steps (from 2026-12-19). Built: the checks on Progress, opening one, Add, the weekend quick checks, the Ready tile, goals turned into checks, the Finish sheet's news and Move up on the Day view, with Undo, and the coach's Suggest signs and Build my prep (coach spec, rules 41 to 44). Still to come: Trials. Not tried on a phone.
 
 ## For developers
 

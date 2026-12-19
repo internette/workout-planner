@@ -96,6 +96,15 @@ An AI coach (Claude) that reads the last four weeks of training and suggests a f
 39. **Recommend my program** ("Uses 1 coach request · N left today") sends the answers and the training lines to the coach, which recommends a program that starts from where they are: heavier where they've gone up, a change for what's stuck or skipped, more for what's least worked, and lighter if it's felt harder lately. It may swap free weights for machines, or machines for free weights, for the same movement when that fits better, as long as the equipment picked has it. The same checks as rule 28 apply; the training lines are told to the coach, which the app can't check.
 40. The look-over adds **From your training**: worked out in the app by comparing the draft with what they've done: up to three exercises that start heavier than their latest logged weight, exercises that are new to them, often-skipped ones left out, and how many they do often that were kept.
 
+### Readiness
+
+The coach helps with readiness checks that have a date (see the Progress spec, Readiness, rules 22 and 24). Both are one coach request each, against the same daily limit, counted only once the coach has answered. Neither shows while the coach is off.
+
+41. **Suggest signs**, on a season or event in **Add something to get ready for**, sends its name and date with the Spellbook and recent training, and asks for two to four signs that say they're ready: workout targets (an exercise from the Spellbook, sets and reps or seconds, done twice in two weeks), how often (workouts of a kind or body area, so many times a week for so many weeks), or quick checks (a question, its unit, where it's ready, and whether lower is better). The coach picks what a beginner could get to by the date. They're listed with where each comes from, each with **Remove**; quick checks of their own can be added beside them. The app keeps only what it can count: Spellbook exercises, known kinds and areas, and sensible numbers.
+42. **Build my prep**, on a dated check that isn't Ready and whose date hasn't passed, sends the signs still left, the weekdays they already train (from their planned workouts through the date) and the Spellbook, and asks for a short block: up to four exercises, each with its sets and the training weekdays it goes on. It's shown first to look over: "Adds to your Tue and Thu workouts through Jan 10", each exercise with its sets and days, with **Add to my plan** and **Not now**.
+43. **Add to my plan** adds each exercise to the end of the planned workouts on its weekdays from today through the date, where it isn't there already, and says "Added to 6 workouts." with **Undo** until the check is closed. Done and earlier workouts keep what they had.
+44. If the coach can't help (busy, no requests left, refused, offline), it says so in plain words, as the photo reading does, and nothing is counted.
+
 ## Words on screen
 
 | Where | Words |
@@ -105,6 +114,7 @@ An AI coach (Claude) that reads the last four weeks of training and suggests a f
 | On Progress | "Muscles", "Lifts", "Effort", "Past check-ins", "Take a lighter week" |
 | Lighter week sheet | "Which week", "How light" |
 | Program wizard | "New program", "How do you want to build it?", "Build with the coach", "Build it yourself", "What's it for?", "How long have you trained?", "When does training fit?", "What do you have on hand?", "Just me (bodyweight only)", "Heaviest dumbbell", "Do you train anything else?", "Put it on the calendar with the program", "Warm-ups and stretching", "Go easy on", "Ready to write it?", "Write my program", "How should the coach start?", "From my training", "Start fresh", "What your training shows", "Ready to recommend one?", "Recommend my program", "Uses 1 coach request · N left today" |
+| Readiness | "Suggest signs", "Suggested by the coach", "Build my prep", "Add to my plan", "Not now", "Added to N workouts.", "Undo" |
 | Look-over | "Draft · not saved yet", "New to you", "Start program", "Save for later", "Change something", "Ask the coach", "Don’t keep it", "From your training" |
 
 ## Decisions and why
@@ -120,6 +130,8 @@ An AI coach (Claude) that reads the last four weeks of training and suggests a f
 - **2026-12-11:** recommended from your training. Antoinette first picked building on one past program (option A of three), then changed it to looking at every workout done and recommending a program. Antoinette also asked that it still ask what equipment is available, and that the coach may swap free weights and machines either way. Counted in the app, so the numbers are free and the coach request is only for the writing. No migration.
 - **2026-12-12:** a suggestion leaves the check-in once it's done, whether made from the card or already true of the plan (Antoinette asked). Changes made from the card keep Undo until leaving Progress. No migration: done is worked out from the plan and the changes kept on the device.
 
+- **2026-12-19, readiness (option C of the readiness mockup):** the coach suggests signs for a season or event and builds a prep block for a dated check, each one request; signs it suggests are limited to what the app can count. No migration.
+
 - **2026-12-13:** the coach writes for beginners: it starts with a win, says "lighter week" (never "deload"), skips gym shorthand, never makes a missed session sound like a failure, and names program blocks in plain words. The magical-girl voice stays in the app, not in the coach's own words.
 
 ## Not doing
@@ -134,10 +146,11 @@ An AI coach (Claude) that reads the last four weeks of training and suggests a f
 
 - Not run against the real Claude since the muscle, lighter-week and photo additions; none of those phone-tested.
 - The program wizard: not run against the real Claude.
+- Readiness's Suggest signs and Build my prep: not run against the real Claude, not phone-tested.
 
 ## For developers
 
-- Server: `src/backend/coach/` (`access.ts` limits and settings, `gather.ts`, `balance.ts`, `claude.ts` with `SUGGESTION_KINDS`, `scan.ts`); routes `/api/coach` (GET saved, `?past=1`, POST new), `/api/coach/scan`, and `/api/coach/program` (GET the waiting draft, POST write or change, PATCH saved or faded). Program wizard: `backend/coach/program.ts` (the request), `shared/programDraft.ts` (answers and draft shapes, and the checks in rule 28). From your training: `frontend/shared/trainingStory.ts` counts rule 37 from the loaded sessions; its lines ride to the server as the answers' `fromTraining`.
+- Server: `src/backend/coach/` (`access.ts` limits and settings, `gather.ts`, `balance.ts`, `claude.ts` with `SUGGESTION_KINDS`, `scan.ts`); routes `/api/coach` (GET saved, `?past=1`, POST new), `/api/coach/scan`, `/api/coach/readiness` (POST `ask: "signs"` or `"prep"`, `backend/coach/readiness.ts`), and `/api/coach/program` (GET the waiting draft, POST write or change, PATCH saved or faded). Program wizard: `backend/coach/program.ts` (the request), `shared/programDraft.ts` (answers and draft shapes, and the checks in rule 28). From your training: `frontend/shared/trainingStory.ts` counts rule 37 from the loaded sessions; its lines ride to the server as the answers' `fromTraining`.
 - Settings: `ANTHROPIC_API_KEY`, `COACH_DAILY_LIMIT` (default 5), `COACH_USERS`, `COACH_MODEL` (default claude-opus-5-5); `vendors.config.ts` switch `coach`.
 - Screens: `features/progress/CoachCard.tsx` (which suggestions show: `features/progress/coachDone.ts`), `features/coach/` (CoachSections, LighterWeekSheet, model.ts). Changes: `data/planner/coachChanges.ts`, `data/planner/lighterWeek.ts`; counting in `shared/muscleBalance.ts`.
 - Data: `coach_checkins` (lighter weeks and program drafts are rows whose result has a `kind`; a draft's result is `{ kind: "program", status, answers, draft }`), `coach_usage`, `coach_take` rpc. Not now and lighter weeks cached in localStorage.

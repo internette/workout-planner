@@ -5,7 +5,7 @@
 import type { Dose } from '@/frontend/shared/skills';
 import { doseSets, moveUpEdit } from '@/frontend/features/progress/moveUp';
 import type { Exercise } from './types';
-import { editSessions, patchSessions, spellbookExercise, upcomingWithExercise } from './coachChanges';
+import { addToSessions, editSessions, patchSessions, removeFromSessions, spellbookExercise, upcomingWithExercise } from './coachChanges';
 import { createLibraryExercise } from './exercises';
 
 /** The sessions from `fromIso` on, not done, holding any of these exercises. */
@@ -67,4 +67,20 @@ export async function setWeight(exercise: string, pounds: number, fromIso: strin
 /** Undo for setWeight: each session's weight as it was. */
 export async function restoreWeights(exercise: string, before: { entryId: string; weight: string }[], fromIso: string) {
   await patchSessions(exercise, before.map((b) => ({ entryId: b.entryId, patch: { weight: b.weight } })), fromIso);
+}
+
+/** Build my prep's Add to my plan (coach spec, rule 43): each exercise, from the Spellbook with the coach's sets, put at
+ * the end of its planned workouts where it isn't there already. */
+export async function addPrep(items: { exercise: string; sets: string; entryIds: string[] }[], todayIso: string) {
+  for (const x of items) {
+    if (!x.entryIds.length) continue;
+    const found = await spellbookExercise(x.exercise);
+    const ex: Exercise = found ? { ...found, sets: x.sets } : { name: x.exercise, sets: x.sets, weight: 'body', rest: '60 sec', i: 'h', areas: [] };
+    await addToSessions(ex, x.entryIds, todayIso);
+  }
+}
+
+/** Undo for addPrep. */
+export async function removePrep(items: { exercise: string; entryIds: string[] }[], todayIso: string) {
+  for (const x of items) if (x.entryIds.length) await removeFromSessions(x.exercise, x.entryIds, todayIso);
 }
