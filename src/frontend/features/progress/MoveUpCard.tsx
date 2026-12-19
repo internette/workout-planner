@@ -4,7 +4,9 @@ import { useEffect, useState } from 'react';
 import { Button } from '@moonshot/design-system/buttons';
 import { Callout } from '@moonshot/design-system/callout';
 import { Card } from '@moonshot/design-system/card';
+import { Checklist } from '@moonshot/design-system/checklist';
 import { Sparkle } from '@moonshot/design-system/icons';
+import { Stepper } from '@moonshot/design-system/stepper';
 import { Text } from '@moonshot/design-system/typography';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 
@@ -146,5 +148,90 @@ export function FinishReadiness({ v }: { v: PlannerVals }) {
         </Text>
       ) : null}
     </div>
+  );
+}
+
+/** A Trial's Finish sheet (rule 28): its quick checks to answer, then each test as Passed or Not yet. */
+export function FinishTrial({ v }: { v: PlannerVals }) {
+  useChecks(v);
+  const t = v.finishTrial;
+  const [values, setValues] = useState<Record<string, string>>({});
+  const [saved, setSaved] = useState<Record<string, number> | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState('');
+  if (!t) return null;
+  const textOf = (id: string, now: number) => values[id] ?? String(now);
+  const asking = t.quick.length > 0 && !saved;
+  const save = async () => {
+    const answers: Record<string, number> = {};
+    t.quick.forEach((q) => {
+      const n = Number(textOf(q.id, q.now));
+      if (Number.isFinite(n)) answers[q.id] = n;
+    });
+    setBusy(true);
+    const ok = await v.saveTrialAnswers(t.checkId, answers);
+    setBusy(false);
+    if (ok) setSaved(answers);
+    setProblem(ok ? '' : 'That didn’t save. Try again once you’re back online.');
+  };
+  const r = t.results(saved ?? {});
+  return (
+    <Card variant="tint" pad="sm" aria-label={t.name} style={{ marginTop: 'var(--space-4)' }}>
+      <Text variant="micro" as="div" tone="accent">
+        {t.name}
+      </Text>
+      {asking ? (
+        <>
+          <Text variant="small" as="p" tone="slate" style={{ margin: 'var(--space-1) 0 var(--space-3)' }}>
+            {'One last part: how did ' + (t.quick.length === 1 ? 'this' : 'these') + ' go today?'}
+          </Text>
+          {t.quick.map((q) => {
+            const text = textOf(q.id, q.now);
+            const n = Number(text);
+            const step = (d: number) => setValues({ ...values, [q.id]: String(Math.max(0, Math.round(((Number.isFinite(n) ? n : 0) + d) * 10) / 10)) });
+            const unit = q.unit ? ' ' + q.unit : '';
+            return (
+              <div key={q.id} style={{ marginBottom: 'var(--space-3)' }}>
+                <Stepper
+                  value={text}
+                  onChange={(x) => setValues({ ...values, [q.id]: x.replace(/[^\d.]/g, '') })}
+                  onLess={() => step(-1)}
+                  onMore={() => step(1)}
+                  label={q.question}
+                  lessLabel={'1' + unit + ' less'}
+                  moreLabel={'1' + unit + ' more'}
+                  unit={q.unit || undefined}
+                  inputMode="decimal"
+                />
+              </div>
+            );
+          })}
+          {problem ? (
+            <Text variant="body" as="p" tone="danger" role="alert" style={{ margin: '0 0 var(--space-2)' }}>
+              {problem}
+            </Text>
+          ) : null}
+          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+            <Button tone="primary" size="md" onClick={save} disabled={busy}>
+              Save answers
+            </Button>
+          </div>
+        </>
+      ) : (
+        <>
+          <Text variant="strong" as="p" tone="ink" role="status" style={{ margin: 'var(--space-1) 0 var(--space-2)' }}>
+            {r.headline}
+          </Text>
+          <Checklist
+            variant="compact"
+            aria-label={'How ' + t.name + ' went'}
+            items={r.tests.map((x) => ({ id: x.id, state: x.passed ? 'met' : 'open', title: x.title, detail: x.line, note: x.passed ? 'Passed' : 'Not yet' }))}
+          />
+          <Text variant="small" as="p" tone="slate" style={{ margin: 'var(--space-2) 0 0' }}>
+            {r.note}
+          </Text>
+        </>
+      )}
+    </Card>
   );
 }

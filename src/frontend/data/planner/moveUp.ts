@@ -7,6 +7,9 @@ import { doseSets, moveUpEdit } from '@/frontend/features/progress/moveUp';
 import type { Exercise } from './types';
 import { addToSessions, editSessions, patchSessions, removeFromSessions, spellbookExercise, upcomingWithExercise } from './coachChanges';
 import { createLibraryExercise } from './exercises';
+import { createWorkout } from './workouts';
+import { ok } from './db';
+import { supabase } from '../supabase';
 
 /** The sessions from `fromIso` on, not done, holding any of these exercises. */
 async function sessionsWith(names: string[], fromIso: string): Promise<string[]> {
@@ -83,4 +86,28 @@ export async function addPrep(items: { exercise: string; sets: string; entryIds:
 /** Undo for addPrep. */
 export async function removePrep(items: { exercise: string; entryIds: string[] }[], todayIso: string) {
   for (const x of items) if (x.entryIds.length) await removeFromSessions(x.exercise, x.entryIds, todayIso);
+}
+
+/** A Trial on the calendar (Progress spec, rule 27): a one-off workout of its own on that day, kept out of the
+ * Spellbook's workouts like a session's own copy. Returns its session. */
+export async function scheduleTrial(name: string, exercises: { name: string; sets: string; weight: string }[], iso: string): Promise<string | null> {
+  const list: Exercise[] = [];
+  for (const e of exercises) {
+    const found = await spellbookExercise(e.name);
+    list.push(found ? { ...found, sets: e.sets, weight: e.weight } : { name: e.name, sets: e.sets, weight: e.weight, rest: '90 sec', i: 'h', areas: [] });
+  }
+  const { entryId, workoutId } = await createWorkout({
+    name,
+    isRide: false,
+    durationMinutes: 15,
+    ride: null,
+    icon: null,
+    iconColor: null,
+    exercises: list,
+    dates: [iso],
+    repeatDays: [],
+    notes: 'A short test: give each set your best. Quick checks are asked when you finish.',
+  });
+  await ok(supabase.from('workouts').update({ archived: true }).eq('id', workoutId));
+  return entryId;
 }

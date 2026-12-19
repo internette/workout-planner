@@ -4,10 +4,12 @@ import { longestHolds } from '@/frontend/features/progress/holds';
 import { shortDate as shortDateOf, weekendOf } from '@/frontend/features/progress/goals';
 import {
   checkView,
+  lastAnswer,
   MAX_CHECKS,
   moveUpLine,
   quickChecksDue,
   readyIn,
+  signsOf,
   startingStep,
   stepMarks,
   stepsOf,
@@ -18,6 +20,7 @@ import {
 } from '@/frontend/features/progress/readiness';
 import { plannedFrom, plannedWith, withSession, workoutsFrom } from '@/frontend/features/progress/readinessData';
 import { beforeMoveUp, finishNews, movedUp, moveUpOffers, moveUpPlan } from '@/frontend/features/progress/moveUp';
+import { closeTrial, trialDue, trialExercises, trialLine, trialName, trialResults } from '@/frontend/features/progress/trials';
 import { daysText as prepDaysText, prepDose, prepPlan, trainDays, type PrepItem } from '@/frontend/features/progress/prep';
 import { SKILLS, skillById, type SkillId } from '@/frontend/shared/skills';
 import { newBestsIn, repeatDates, weekReview, xpIn } from '@/frontend/features/progress/weekReview';
@@ -167,7 +170,10 @@ export function progressVals(ctx: Ctx) {
   const patchLocal = (id: string, patch: Partial<Check>) => setChecks((logic.state.checks ?? []).map((c) => (c.id === id ? { ...c, ...patch } : c)));
   // Move up (rules 23 and 24): the data as the planner has it now, with today's ticks and logged sets.
   const liveData = () => ({ ...logic.model, done: st.done || {}, setLog: st.setLog || logic.model.setLog || {} });
-  const offers = () => moveUpOffers(checkList, readyFacts(), plannedFrom(logic.model, todayIso));
+  // A Trial waiting on the calendar is its own session: never a day for Move up or prep (rule 27).
+  const trialIds = new Set(checkList.map((c) => c.trial?.entryId).filter(Boolean));
+  const plannedNow = () => plannedFrom(logic.model, todayIso).filter((p) => !trialIds.has(p.entryId));
+  const offers = () => moveUpOffers(checkList, readyFacts(), plannedNow());
   /** Moves a check up: swaps its step's exercises (or sets its weight) from `fromIso` on, saves the next step, and
    * keeps what Undo needs. */
   const moveUp = async (checkId: string, fromIso: string, where: string): Promise<boolean> => {
@@ -197,6 +203,32 @@ export function progressVals(ctx: Ctx) {
   const notToday = (checkId: string, iso: string) => {
     patchLocal(checkId, { askAfter: iso });
     void db.patchCheck(checkId, () => ({ askAfter: iso })).catch(() => false);
+  };
+  // Trials (rules 26 to 28). Closes a Trial once its session is done (or gone), then puts the next one due on the
+  // calendar. Run when the checks load.
+  const syncTrials = async () => {
+    const entries = logic.model.entries;
+    if (!entries.length) return;
+    for (const c of logic.state.checks ?? []) {
+      if (!c.trial) continue;
+      const e = entries.find((x) => String(x.av.id) === c.trial!.entryId);
+      if (e && e.av.s !== 'c') continue;
+      const workout = e ? (workoutsFrom({ ...liveData(), entries: [e] })[0] ?? null) : null;
+      const patch: Partial<Check> = e ? closeTrial(c, workout) : { trial: undefined };
+      if (await db.patchCheck(c.id, () => patch).catch(() => false)) patchLocal(c.id, patch);
+    }
+    const checks = logic.state.checks ?? [];
+    const due = trialDue(checks, { ...readyFacts(), today: todayIso }, plannedFrom(logic.model, todayIso));
+    const c = due && checks.find((x) => x.id === due.checkId);
+    if (!due || !c) return;
+    let trial: Check['trial'];
+    await logic.saveOnce('trial', async () => {
+      const entryId = await db.scheduleTrial(trialName(c), trialExercises(c), due.iso);
+      if (!entryId) return;
+      trial = { entryId, iso: due.iso };
+      if (!(await db.patchCheck(c.id, () => ({ trial })))) throw new Error('That didn’t save. Try again once you’re back online.');
+    });
+    if (trial) patchLocal(c.id, { trial });
   };
   // Lifts with a logged or planned weight, for A heavier weight.
   const weightBest: Record<string, number> = {};
@@ -287,9 +319,10 @@ export function progressVals(ctx: Ctx) {
         moveUp: view.pill === 'reached' ? '' : moveUpLine(c),
         steps: stepMarks(c, view.pill === 'reached'),
         date: c.date ?? '',
+        trial: c.trial ? { line: trialLine(c.trial.iso), iso: c.trial.iso } : null,
         // Build my prep (coach spec, rule 42): a dated check, not ready, its date still ahead, with days trained before it.
         left: view.signs.filter((s) => !s.met).map((s) => s.title),
-        prepDays: c.date && !view.ready && view.pill !== 'passed' ? trainDays(plannedFrom(logic.model, todayIso), todayIso, c.date) : [],
+        prepDays: c.date && !view.ready && view.pill !== 'passed' ? trainDays(plannedNow(), todayIso, c.date) : [],
       };
     }),
     checksFull: checkList.length >= MAX_CHECKS,
@@ -303,7 +336,61 @@ export function progressVals(ctx: Ctx) {
     weightChoices: Object.keys(weightBest).sort((a, b) => a.localeCompare(b)),
     weightBest: (exercise: string) => weightBest[exercise] ?? 0,
     weightReps: (exercise: string) => usualReps(exercise, readyFacts()),
-    loadChecks: () => db.listChecks(todayIso).then((checks) => logic.s({ checks }), () => logic.s({ checks: null })),
+    loadChecks: () =>
+      db.listChecks(todayIso).then(
+        (checks) => {
+          logic.s({ checks });
+          void syncTrials().catch(() => undefined);
+        },
+        () => logic.s({ checks: null }),
+      ),
+    // A waiting Trial moved to another day, or taken off (rule 27). Taken off, the next comes two weeks on.
+    moveTrial: async (checkId: string, iso: string): Promise<boolean> => {
+      const c = (logic.state.checks ?? []).find((x) => x.id === checkId);
+      if (!c?.trial || !iso) return false;
+      const trial = { entryId: c.trial.entryId, iso };
+      const ok = await logic.save(async () => {
+        await db.moveSession(c.trial!.entryId, iso);
+        if (!(await db.patchCheck(checkId, () => ({ trial })))) throw new Error('That didn’t save. Try again once you’re back online.');
+      });
+      if (ok) patchLocal(checkId, { trial });
+      return ok;
+    },
+    removeTrial: async (checkId: string): Promise<boolean> => {
+      const c = (logic.state.checks ?? []).find((x) => x.id === checkId);
+      if (!c?.trial) return false;
+      const patch: Partial<Check> = { trial: undefined, lastTrial: todayIso };
+      const ok = await logic.save(async () => {
+        await db.deletePlanEntries([c.trial!.entryId]);
+        if (!(await db.patchCheck(checkId, () => patch))) throw new Error('That didn’t save. Try again once you’re back online.');
+      });
+      if (ok) patchLocal(checkId, patch);
+      return ok;
+    },
+    // The Finish sheet of a Trial (rule 28): its quick checks to answer, and how it went counted with this workout.
+    finishTrial: (() => {
+      const id = st.entryId;
+      if (!st.finish || st.finish.correcting || !id) return null;
+      const c = checkList.find((x) => x.trial?.entryId === String(id));
+      if (!c) return null;
+      const data = withSession(liveData(), String(id), true);
+      const e = data.entries.find((x) => String(x.av.id) === String(id));
+      const workout = e ? (workoutsFrom({ ...data, entries: [e] })[0] ?? null) : null;
+      const quick = signsOf(c).flatMap((s) => (s.kind === 'check' ? [{ id: s.id, question: s.question, unit: s.unit ?? '', now: lastAnswer(c, s.id)?.value ?? 0 }] : []));
+      return { checkId: c.id, name: trialName(c), quick, results: (answers: Record<string, number | undefined>) => trialResults(c, workout, answers) };
+    })(),
+    saveTrialAnswers: async (checkId: string, answers: Record<string, number>): Promise<boolean> => {
+      const c = (logic.state.checks ?? []).find((x) => x.id === checkId);
+      if (!c) return false;
+      const patch = (x: Check): Partial<Check> => {
+        const all = { ...(x.answers ?? {}) };
+        Object.entries(answers).forEach(([k, v]) => (all[k] = [...(all[k] ?? []), { on: todayIso, value: v }].slice(-52)));
+        return { answers: all };
+      };
+      const ok = await db.patchCheck(checkId, patch).catch(() => false);
+      if (ok) patchLocal(checkId, patch(c));
+      return ok;
+    },
     addCheck: async (check: Omit<Check, 'id' | 'setOn'>): Promise<boolean> => {
       const saved = await db.addCheck({ ...check, setOn: todayIso }, todayIso).catch(() => null);
       if (saved) setChecks([...(logic.state.checks ?? []), saved]);
@@ -353,12 +440,12 @@ export function progressVals(ctx: Ctx) {
       if (!checkList.length || !st.finish || st.finish.correcting || !id) return null;
       const data = liveData();
       const f = (done: boolean): ReadinessFacts => ({ today: todayIso, workouts: workoutsFrom(withSession(data, String(id), done)), streak });
-      const news = finishNews(checkList, f(false), f(true), plannedFrom(logic.model, todayIso).filter((p) => p.entryId !== String(id)));
+      const news = finishNews(checkList, f(false), f(true), plannedNow().filter((p) => p.entryId !== String(id)));
       return news.ready || news.also ? news : null;
     })(),
     // Build my prep's look-over and Add to my plan (coach spec, rules 42 and 43).
     prepLook: (items: PrepItem[], date: string) => {
-      const plan = prepPlan(items, plannedFrom(logic.model, todayIso), todayIso, date);
+      const plan = prepPlan(items, plannedNow(), todayIso, date);
       return {
         lines: plan.items.map((x) => ({ text: prepDose(x), days: prepDaysText(x.days) })),
         summary: 'Adds to your ' + prepDaysText(Array.from(new Set(plan.items.flatMap((x) => x.days)))) + ' workouts through ' + shortDateOf(date) + '.',

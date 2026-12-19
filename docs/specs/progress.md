@@ -92,7 +92,7 @@ Each step works on its exercises at a lighter dose than its sign (Dead Hang 3 ×
 ### Trials
 
 26. A **Trial** is a short test workout (about 15 minutes) for one check: each workout-target sign as one all-out set (as many reps as you can, or your longest hold, at the sign's weight), and each quick check as a test you answer at the end. Time signs aren't tested; they still have to be met.
-27. When a skill or own check turns **Almost**, and its last Trial was at least two weeks ago, a Trial is put on the next day you already train, as a one-off session after that day's workout: "Trial of the Pull-up · about 15 min". It's shown on the check too ("Trial on Sat, Dec 27"), where it can be moved to another day or taken off. Only one Trial waits at a time.
+27. When a skill or own check turns **Almost**, and its last Trial was at least two weeks ago, a Trial is put on the next day you already train, as a one-off session after that day's workout: "Trial of the Pull-up · about 15 min". It's shown on the check too ("Trial on Sat, Dec 27"), where it can be moved to another day or taken off (taken off, the next comes two weeks on). Only one Trial waits at a time, and it's never the day Move up or prep lands on. Its quick checks are asked on its Finish sheet.
 28. Finishing a Trial shows each test as **Passed** or **Not yet** with what was needed ("58 sec · needed 45"). A passed test counts its sign as met from that day (a set of the sign's reps or time, or more, counts as the two workouts). All passed: "Trial passed!" and the check turns Ready, as in rule 23. Not all: "So close! 2 of 3", naming the one to grow, and the next Trial comes two weeks on. A Trial earns XP like any workout and counts toward the streak.
 
 ### Your goals, before readiness
@@ -159,13 +159,13 @@ Each step works on its exercises at a lighter dose than its sign (Dead Hang 3 ×
 - The Calendar row hasn't been tried on a phone.
 - The week in review and planning a week haven't been tried on a phone.
 - What you stuck with and the longest holds haven't been tried on a phone.
-- Readiness is being built in steps (from 2026-12-19). Built: the checks on Progress, opening one, Add, the weekend quick checks, the Ready tile, goals turned into checks, the Finish sheet's news and Move up on the Day view, with Undo, and the coach's Suggest signs and Build my prep (coach spec, rules 41 to 44). Still to come: Trials. Not tried on a phone.
+- Readiness is being built in steps (from 2026-12-19). Built: the checks on Progress, opening one, Add, the weekend quick checks, the Ready tile, goals turned into checks, the Finish sheet's news and Move up on the Day view, with Undo, the coach's Suggest signs and Build my prep (coach spec, rules 41 to 44), and Trials. Not tried on a phone, and the coach parts not tried with the real coach.
 
 ## For developers
 
 - Coach numbers: `features/coach/CoachSections.tsx`.
 - Screens: `src/frontend/features/progress/` (ProgressScreen, StreakBanner, ThisWeekCard, CoachCard, SessionsPerWeekCard, AllTimeCard, PersonalBestsCard, CountCard, RanksDialog); values in `progress/model.ts`.
-- Readiness: `progress/readiness.ts` (signs and checks, tested) and `shared/skills.ts` (the built-in skills, tested). The workouts it reads: `progress/readinessData.ts` (tested). On screen: `progress/ReadinessCard.tsx` (the card, a check opened, Add, and the weekend quick check) and `progress/MoveUpCard.tsx` (Move up on the Day view, and the Finish sheet's news). What Move up changes: `progress/moveUp.ts` (tested), saved by `data/planner/moveUp.ts`. Saved by `data/planner/readiness.ts` in `coach_checkins` (kind "readiness"), which also turns old goal rows (kind "goal", read by `progress/goals.ts`) into checks in place.
+- Readiness: `progress/readiness.ts` (signs and checks, tested) and `shared/skills.ts` (the built-in skills, tested). The workouts it reads: `progress/readinessData.ts` (tested). On screen: `progress/ReadinessCard.tsx` (the card, a check opened, Add, and the weekend quick check) and `progress/MoveUpCard.tsx` (Move up on the Day view, and the Finish sheet's news). What Move up changes: `progress/moveUp.ts` (tested), saved by `data/planner/moveUp.ts`. Trials: `progress/trials.ts` (which check, on which day, how it went; tested), put on the calendar by `data/planner/moveUp.ts` and shown in the check and on the Finish sheet (`FinishTrial` in `progress/MoveUpCard.tsx`). Saved by `data/planner/readiness.ts` in `coach_checkins` (kind "readiness"), which also turns old goal rows (kind "goal", read by `progress/goals.ts`) into checks in place.
 - What you stuck with: `progress/stuckWith.ts` (tested), card `StuckWithCard`. Longest holds: `progress/holds.ts` (tested).
 - Week in review and its new bests: `progress/weekReview.ts` (tested); cards `WeekReviewCard`, `PlanWeekCard`.
 - The Calendar row's words: `progress/weekRow.ts` (tested), shown by `calendar/CalendarScreen.tsx`.
