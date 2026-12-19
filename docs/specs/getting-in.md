@@ -49,7 +49,9 @@ Everything around reaching the app: the landing page and sign-in, staying signed
 | Where | Words |
 |-------|-------|
 | Landing | "First transformation", "Begin your ritual", "Plan your workouts, follow them set by set, and level up as you train.", "First time here?", "Get started", "Already sworn in?", "Sign in", "Welcome back" |
-| Setup | "Customize your experience", "Use defaults", "Who answers the call?", "What will you train?", "What do you have on hand?", "When does training fit?", "Here's where to begin", "Start this program", "Start with one workout", "Build with the coach" |
+| Setup | "Customize your experience", "Use defaults", "Who answers the call?", "What will you train?", "What do you have on hand?", "When does training fit?", "Your first program", "Here's where to begin", "Start this program", "Start with one workout", "Build with the coach" |
+| Tour | "Or follow a program", "Every exercise you finish moves it on. Settings are behind the gear." |
+| Setup, last step | "Every exercise you finish moves you toward …" |
 | Install | "Install Moonshot", "Not now", "Add Moonshot back?", "Add it back" |
 | Offline | "Offline · 4 waiting", "Saved", "This needs a connection" |
 

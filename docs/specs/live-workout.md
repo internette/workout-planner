@@ -122,6 +122,8 @@ Doing a workout on its own page, set by set: the clock runs, each set is logged 
 | Finish | "Finish workout", "Took 35 min", "Keep going", "Save" |
 | After Finish | "How did that feel?", "Save entry", "Skip for now", "Workout sealed" |
 | Live bar | "In progress", "Paused" |
+| Workout page | "3 done, 2 to go.", "One left. You’ve got this." |
+| Missed workout | "Not done", "Not done yet · planned for Tuesday, Dec 15.", "I did it" |
 
 Don't invent new verbs for the same actions (for example "Start hold" or "Done early").
 

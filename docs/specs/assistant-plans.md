@@ -27,7 +27,8 @@ Letting an outside assistant (Claude, or ChatGPT) plan workouts for you: with Mo
 
 | Where | Words |
 |-------|-------|
-| Plan card | "Add 6 workouts", "Ask Claude for changes", "Don’t keep it" |
+| Plan card | "Claude sent you a new program", "Add 6 workouts", "Ask Claude for changes", "Don’t keep it" |
+| After adding | "Your new program is on the calendar: 6 workouts, starting Dec 21." |
 | Errors | "That didn't go through. Try again in a moment." |
 
 ## Decisions and why

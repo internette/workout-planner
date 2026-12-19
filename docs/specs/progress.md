@@ -18,7 +18,7 @@ The page runs top to bottom: streak, the week in review (Saturday and Sunday), T
 ### Streak
 
 1. The streak counts **days with something planned** in a row where every workout was done. Rest days (nothing planned) neither add to it nor break it.
-2. The streak card says "3 day streak" and a line: "Today is cleared.", "Today's quest is waiting. Finish it to reach 4.", "Rest day — the streak holds." or "Finish everything planned for a day to start one."
+2. The streak card says "3 day streak" and a line: "Today is done.", "Today's quest is waiting. Finish it to reach 4.", "Rest day — the streak holds." or "Finish everything planned for a day to start one."
 3. It shows a dot for each of the last seven training days, as the calendar draws them (done, partly done, missed, today still to do), with a key naming only the dots showing.
 
 ### Streak shields
@@ -125,7 +125,7 @@ Each step works on its exercises at a lighter dose than its sign (Dead Hang 3 ×
 
 | Where | Words |
 |-------|-------|
-| Streak | "3 day streak", "Today is cleared.", "Rest day — the streak holds.", "Last 7 training days" |
+| Streak | "3 day streak", "Today is done.", "Rest day — the streak holds.", "Last 7 training days" |
 | Shield | "Shield ready.", "Shield used on Tuesday. A new one comes Sunday." |
 | Week in review | "Your week", "Last week", "6 of 7 sessions done", "2 new bests", "was 55 lb", "+340 XP", "3 achievements", "Boss beaten", "Every session counts. A new week starts tomorrow." |
 | Readiness | "Readiness", "Add something to get ready for", "Pick something to get ready for, and Progress tells you when you are.", "What do you want to be ready for?", "The next step of a skill", "A heavier weight", "A season or event", "Something of my own", "Ready", "Almost", "Not yet", "On track", "Behind", "Reached Dec 9", "2 of 3 signs", "From your logs", "Time", "Quick check", "To get there", "What changes when you move up", "Suggest signs", "Build my prep", "You're ready for slow lowers", "Move up next pull day", "Not yet", "Move up to slow lowers?", "Move up", "Not today", "Moved up to slow lowers.", "Undo", "Jan 10 · 3 weeks to go", "Remove", "Skip", "Save" |
