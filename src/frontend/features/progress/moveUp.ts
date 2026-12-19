@@ -148,3 +148,15 @@ export function finishNews(
   });
   return { ready, also };
 }
+
+/** Where Move up shows on the Day view (calendar spec rule 3a): inside the workout it changes. Its place is the day's
+ * key + '@' + that workout, so leaving the day (its key) also ends the Undo shown inside one of its workouts. */
+export const moveUpPlace = (day: string, entryId: string) => day + '@' + entryId;
+
+/** Whether a workout card shows Move up: an offer for it, or its Undo just after moving up. */
+export const showsMoveUp = (offers: Pick<Offer, 'entryId'>[], undoWhere: string | null | undefined, day: string, entryId: string) =>
+  undoWhere === moveUpPlace(day, entryId) || offers.some((o) => o.entryId === entryId);
+
+/** Whether leaving `where` (a day, or the Finish sheet) ends the Undo kept at `undoWhere`. */
+export const endsUndo = (undoWhere: string | null | undefined, where: string) =>
+  !!undoWhere && (undoWhere === where || undoWhere.startsWith(where + '@'));

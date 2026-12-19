@@ -1,17 +1,17 @@
+import type { ReactNode } from 'react';
 import { vars } from '@moonshot/design-system/colors';
 import { Check, Sparkle } from '@moonshot/design-system/icons';
 import { Text } from '@moonshot/design-system/typography';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 
-/** The Day view’s quest for the day: all of it, kept compact so the workouts start close under it. */
-export function QuestCard({ v }: { v: PlannerVals }) {
+/** The Day view’s quest for the day: all of it, kept compact so the workouts start close under it. The day's other
+ * lines (today's charm, the streak row) sit at its foot as `children`, so the day is one card. */
+export function QuestCard({ v, children }: { v: PlannerVals; children?: ReactNode }) {
   return (
-    <div
+    <section
+      aria-label="Today’s quest"
       style={{
         position: 'relative',
-        display: 'flex',
-        alignItems: 'flex-start',
-        gap: 'var(--space-3)',
         marginTop: 'var(--space-4)',
         padding: 'var(--space-3) var(--space-4)',
         borderRadius: 'var(--radius-lg)',
@@ -20,6 +20,7 @@ export function QuestCard({ v }: { v: PlannerVals }) {
         overflow: 'hidden',
       }}
     >
+      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--space-3)' }}>
       <span
         style={{
           position: 'absolute',
@@ -74,6 +75,8 @@ export function QuestCard({ v }: { v: PlannerVals }) {
           {v.questNote}
         </Text>
       </div>
-    </div>
+      </div>
+      {children}
+    </section>
   );
 }

@@ -18,7 +18,7 @@ import {
   type ReadinessFacts,
 } from '@/frontend/features/progress/readiness';
 import { plannedFrom, plannedWith, withSession, workoutsFrom } from '@/frontend/features/progress/readinessData';
-import { beforeMoveUp, finishNews, movedUp, moveUpOffers, moveUpPlan } from '@/frontend/features/progress/moveUp';
+import { beforeMoveUp, endsUndo, finishNews, movedUp, moveUpOffers, moveUpPlan } from '@/frontend/features/progress/moveUp';
 import { closeTrial, trialDue, trialExercises, trialLine, trialName, trialResults } from '@/frontend/features/progress/trials';
 import { daysText as prepDaysText, prepDose, prepPlan, trainDays, type PrepItem } from '@/frontend/features/progress/prep';
 import { SKILLS, skillById, type SkillId } from '@/frontend/shared/skills';
@@ -432,7 +432,8 @@ export function progressVals(ctx: Ctx) {
       return ok;
     },
     // Undo lasts until you leave where it was done (the day, or the Finish sheet).
-    clearMovedUp: (where: string) => logic.state.movedUp?.where === where && logic.s({ movedUp: null }),
+    // A day's key also clears the Undo shown inside one of its workouts (day + '@' + the workout).
+    clearMovedUp: (where: string) => endsUndo(logic.state.movedUp?.where, where) && logic.s({ movedUp: null }),
     // The Finish sheet (rule 23): what finishing this workout does to your checks, counted with it and without it.
     finishReadiness: (() => {
       const id = st.entryId;

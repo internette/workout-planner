@@ -9,6 +9,7 @@ import { Sparkle } from '@moonshot/design-system/icons';
 import { Stepper } from '@moonshot/design-system/stepper';
 import { Text } from '@moonshot/design-system/typography';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
+import { moveUpPlace, showsMoveUp } from './moveUp';
 
 /** Readiness is read once per visit wherever Move up can show, so the Day view and the Finish sheet don't wait for
  * Progress to be opened. */
@@ -44,23 +45,32 @@ function MovedUp({ v }: { v: PlannerVals }) {
   );
 }
 
-/**
- * The Day view's Move up (docs/specs/progress.md, Readiness, rule 24): on the next workout that holds a ready step,
- * what changes, with Move up and Not today. After Move up, the change with Undo, until you leave the day.
- * `entryIds` are the day's workouts.
- */
-export function MoveUpCard({ v, entryIds }: { v: PlannerVals; entryIds: string[] }) {
+/** The Day view's key for Move up and its Undo: the day's workouts. Undo lasts until you leave the day, so leaving it
+ * (the workouts change) clears it. */
+export function useMoveUpDay(v: PlannerVals, entryIds: string[]) {
   useChecks(v);
-  const iso = 'day:' + entryIds.join('|');
+  const day = 'day:' + entryIds.join('|');
+  useEffect(() => () => void v.clearMovedUp(day), [day]); // eslint-disable-line react-hooks/exhaustive-deps
+  return day;
+}
+
+/** Whether a workout has Move up (or its Undo) to show, so its card only makes room when it does. */
+export const hasMoveUp = (v: PlannerVals, day: string, entryId: string) => showsMoveUp(v.moveUpOffers ?? [], v.movedUp?.where, day, entryId);
+
+/**
+ * Move up inside the workout it changes (docs/specs/progress.md, Readiness, rule 24): on the next workout that holds a
+ * ready step, what changes, with Move up and Not today. After Move up, the change with Undo, until you leave the day.
+ * `day` comes from useMoveUpDay; `entryId` is this workout.
+ */
+export function MoveUpInline({ v, day, entryId }: { v: PlannerVals; day: string; entryId: string }) {
   const [busy, setBusy] = useState(false);
-  // Undo lasts until you leave the day.
-  useEffect(() => () => void v.clearMovedUp(iso), [iso]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (v.movedUp && v.movedUp.where === iso) return <div style={{ marginTop: 'var(--space-4)' }}><MovedUp v={v} /></div>;
-  const offer = (v.moveUpOffers ?? []).find((o) => entryIds.includes(o.entryId));
+  const where = moveUpPlace(day, entryId);
+  if (v.movedUp && v.movedUp.where === where) return <div style={{ marginTop: 'var(--space-4)' }}><MovedUp v={v} /></div>;
+  const offer = (v.moveUpOffers ?? []).find((o) => o.entryId === entryId);
   if (!offer) return null;
   const go = async () => {
     setBusy(true);
-    await v.moveUp(offer.checkId, offer.iso, iso);
+    await v.moveUp(offer.checkId, offer.iso, where);
     setBusy(false);
   };
   return (
@@ -68,7 +78,7 @@ export function MoveUpCard({ v, entryIds }: { v: PlannerVals; entryIds: string[]
       <Text variant="micro" as="div" tone="accent">
         Readiness
       </Text>
-      <Text variant="strong" as="h2" tone="ink" style={{ margin: 'var(--space-1) 0 0' }}>
+      <Text variant="strong" as="h3" tone="ink" style={{ margin: 'var(--space-1) 0 0' }}>
         {offer.title}
       </Text>
       <Text variant="small" as="p" tone="slate" style={{ margin: 'var(--space-1) 0 var(--space-3)' }}>
