@@ -1,6 +1,6 @@
 # Live workout
 
-_Last checked against the code: 2026-12-11 (main after PR #334)._
+_Last checked against the code: 2026-12-19 (main after PR #380)._
 
 ## What it's for
 
@@ -45,7 +45,7 @@ Doing a workout on its own page, set by set: the clock runs, each set is logged 
 18. After a set, that exercise's rest counts down (unless nothing is left), with **Up next** showing the next set.
 19. **+30 sec** adds time; **Done set** under the rest ends it early.
 20. When a rest runs out, the card glows for 3 seconds and says **"Rest's over"**, and a soft two-note chime plays.
-21. While resting, the set just done shows what it was logged as, with **Change** to fix a slip before the next set. If it's a new best, it says so there instead (see New bests).
+21. The set just done shows what it was logged as ("Set 1: 40 lb × 8", or "45 sec" for a timed set), with **Change** to fix a slip and **Undo** to take it back (see rule 30b). It shows under the rest, and once the rest is over (or skipped, or there wasn't one) it stays at the top of the set card as "Just done, set 1: 40 lb × 8", until the next Done set. When the set up next is another exercise, it names the one just done ("Just done, Bench Press set 3: 40 lb × 6"). A timed set has Undo only, nothing to change. If the set is a new best, the rest says so instead (see New bests), still with Change and Undo. It isn't shown during a timed set's countdown, while a done set is open to change, or once the workout is finished.
 
 ### Timed sets (planks, dead hangs)
 
@@ -67,6 +67,7 @@ Doing a workout on its own page, set by set: the clock runs, each set is logged 
     The last set of an exercise, which doesn't ask otherwise, opens the sheet with just the switch when there are later workouts. Timed sets, workouts outside a program, and days gone by don't offer it. It needs a connection; offline it fails with the usual banner and the set is still saved.
 29. Ticking a whole exercise logs the sets still to do as they'd go, and shows a note with **Undo**. Unticking clears its sets and their log, also with Undo.
 30. A set already done can be reopened to change its weight or reps.
+30b. **Undo** on the set just done takes it back: it counts as not done, what it was logged as goes, and the set card opens that set again at the weight and reps it was logged at (as if kept with Save set, for that set alone if it was saved that way), so nothing needs retyping. The rest after it stops; the clock keeps going. If it was the exercise's last set, the exercise is unticked too, and a new best it made goes with it. A notice says so ("Set 1 of Bench Press put back, at 40 lb × 8."). Only the set just done can be undone. Ticking, unticking or swapping a whole exercise has its own Undo note instead, so the "Just done" line goes then.
 
 ### Swap an exercise
 
@@ -98,7 +99,7 @@ Doing a workout on its own page, set by set: the clock runs, each set is logged 
 
 | Where | Words |
 |-------|-------|
-| Set card | "Set 2 of 3", "Done set", "Start set", "Resume", "Save set" |
+| Set card | "Set 2 of 3", "Done set", "Start set", "Resume", "Save set", "Just done", "Change", "Undo" |
 | Rest | "Rest", "Rest · Paused", "Up next", "+30 sec", "Rest's over" |
 | Timed set | "Get ready", "Set 2 of 3 · Paused", "Time's up, set done" |
 | Save set question | "Only this set", "This set and the rest of its sets", "Use in later workouts too" |
@@ -133,6 +134,7 @@ Don't invent new verbs for the same actions (for example "Start hold" or "Done e
 - **2026-12-11, PR #334:** "Scan another machine" in the swap sheet.
 - **2026-12-12:** Save set takes Done set's place while a set is open to change, instead of both showing; a saved change shows in place of the plan.
 - **2026-12-18:** Save set can also update the program's later workouts (option A of the "Update later workouts" mockup: a switch in the Save set sheet, picked over a card in the rest or ticks on the Finish sheet). Program workouts only for now.
+- **2026-12-19:** Undo for one set (option B of the "Undo a set marked as done" mockup: the set just done stays on the card with Change and Undo until the next Done set), picked over Undo only during the rest, and over also opening done sets from the exercise list.
 
 ## Not doing
 
