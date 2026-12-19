@@ -5,7 +5,7 @@ import { Text } from '@moonshot/design-system/typography';
 import { Pips } from '@moonshot/design-system/status-dot';
 import { ExerciseName } from '@/frontend/components/ExerciseName';
 import { Button, IconButton, Pressable } from '@moonshot/design-system/buttons';
-import { ChevronDown, Swap } from '@moonshot/design-system/icons';
+import { ChevronDown, Pencil, Swap } from '@moonshot/design-system/icons';
 import { Stepper } from '@moonshot/design-system/stepper';
 import logStyles from './setlog.module.css';
 
@@ -45,9 +45,15 @@ export function SessionExerciseRow({ exercise }: { exercise: any }) {
       ) : (
         <span style={{ minWidth: '0', flex: '1 1 0' }}>{head}</span>
       )}
+      {/* Today: change it in its sheet, or fix its done sets once finished. The numbers are in the line above. */}
+      {exercise?.edit ? (
+        <IconButton label={exercise.edit.aria} size="md" onClick={exercise.edit.open} style={{ marginLeft: 'auto', flex: 'none' }}>
+          <Pencil color="var(--color-accent-deep)" size={18} />
+        </IconButton>
+      ) : null}
       {/* Not done yet, today: swap it for another exercise (its machine is taken). */}
       {exercise?.swap ? (
-        <IconButton label={exercise.swapAria} size="md" onClick={exercise.swap} style={{ marginLeft: 'auto', flex: 'none' }}>
+        <IconButton label={exercise.swapAria} size="md" onClick={exercise.swap} style={{ marginLeft: exercise?.edit ? undefined : 'auto', flex: 'none' }}>
           <Swap color="var(--color-accent-deep)" size={18} />
         </IconButton>
       ) : null}

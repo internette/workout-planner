@@ -304,7 +304,8 @@ export interface PlannerState {
   /** The exercise page's History opened to every session, not just the latest few. */
   historyAll?: boolean;
   /** An exercise of a past session opened to fill in its sets: each set's weight and reps as typed. */
-  pastDraft?: { id: string; name: string; sets: { w: string; r: string }[] } | null;
+  /** `fix`: today's done sets opened from the exercise list or its sheet, to fix what was logged (rule 30). */
+  pastDraft?: { id: string; name: string; sets: { w: string; r: string }[]; fix?: boolean } | null;
   /** A whole exercise just ticked off or unticked on a session's page (its sets logged or cleared), or a change saved
    * in an exercise's sheet, with "Undo". */
   tickUndo?: {
@@ -320,6 +321,8 @@ export interface PlannerState {
       liveEx: NonNullable<PlannerState['liveEx']>;
       /** It finished an exercise, so Undo unticks it (the ticks go back to `prev.done`). */
       ticked: boolean;
+      /** It fixed sets already done, so Undo puts the log back too (`prev.setLog`). */
+      fixed?: boolean;
       later: { runId: string; entryId: string; changes: { name: string; from: { w: number | null; r: number | null }; to: { w: number | null; r: number | null } }[] } | null;
     };
   } | null;

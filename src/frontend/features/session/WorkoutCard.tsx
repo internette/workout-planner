@@ -17,6 +17,7 @@ import { endCue } from '@/frontend/features/live/cue';
 import styles from './hold.module.css';
 import logStyles from './setlog.module.css';
 import { setCardButton } from './sets';
+import { LogRow } from './ExerciseSheet';
 import bestStyles from './best.module.css';
 
 const divider: CSSProperties = { border: 0, borderTop: '1px solid var(--color-line)', margin: 'var(--space-4) 0' };
@@ -185,102 +186,6 @@ function NextSet({ now }: { now: NonNullable<PlannerVals['setNow']> }) {
           Resume
         </Button>
       ) : null}
-      {log && log.sheet ? <ExerciseSheet name={now.name} lastTime={now.lastTime} sheet={log.sheet} /> : null}
-    </div>
-  );
-}
-
-type Sheet = NonNullable<NonNullable<NonNullable<PlannerVals['setNow']>['log']>['sheet']>;
-
-/** An exercise's sheet (rule 28): its sets still to do, Weight and Reps, Last time, and Save, which changes every set
- * still to do; with "Same for both sides" for an exercise done a side at a time, and, in a program, "Use in later
- * workouts too". */
-function ExerciseSheet({ name, lastTime, sheet }: { name: string; lastTime: string; sheet: Sheet }) {
-  const moreId = useId();
-  return (
-    <Dialog
-      open
-      variant="sheet"
-      size="md"
-      onClose={sheet.cancel}
-      title={name}
-      description={sheet.sub}
-      actions={
-        <>
-          <Button tone="neutral" variant="ghost" size="md" onClick={sheet.cancel}>
-            Cancel
-          </Button>
-          <Button tone="primary" size="md" onClick={sheet.save}>
-            Save
-          </Button>
-        </>
-      }
-    >
-      <div className={logStyles.rows}>
-        {sheet.time ? <LogRow label="Time" unit="sec" inputMode="numeric" f={sheet.time} /> : null}
-        {sheet.weight ? <LogRow label="Weight" unit="lb" inputMode="decimal" f={sheet.weight} /> : null}
-        {sheet.reps ? <LogRow label="Reps" inputMode="numeric" f={sheet.reps} /> : null}
-      </div>
-      {/* How many sets and the rest: one line until opened, since they change less often. */}
-      <DisclosureRow open={sheet.more.open} onToggle={sheet.more.toggle} controls={moreId} variant="divided" style={{ marginTop: 'var(--space-2)' }}>
-        <Text variant="body" tone="slate">
-          {sheet.more.line}
-        </Text>
-      </DisclosureRow>
-      {sheet.more.open ? (
-        <div id={moreId} className={logStyles.rows}>
-          {sheet.more.sets ? <LogRow label="Sets" inputMode="numeric" f={sheet.more.sets} /> : null}
-          {sheet.more.rest ? <LogRow label="Rest" unit="sec" inputMode="numeric" f={sheet.more.rest} /> : null}
-        </div>
-      ) : null}
-      {sheet.check ? (
-        <Callout tone="warning" style={{ marginTop: 'var(--space-4)' }}>
-          {sheet.check}
-        </Callout>
-      ) : null}
-      {lastTime ? (
-        <Text variant="body" tone="muted" as="p" style={{ margin: 'var(--space-4) 0 0', fontVariantNumeric: 'tabular-nums' }}>
-          {lastTime}
-        </Text>
-      ) : null}
-      {sheet.both ? (
-        <div style={{ marginTop: 'var(--space-4)' }}>
-          <Checkbox switch checked={sheet.both.on} onChange={sheet.both.set} description={sheet.both.description}>
-            Same for both sides
-          </Checkbox>
-        </div>
-      ) : null}
-      {sheet.later ? (
-        <div style={{ marginTop: 'var(--space-4)' }}>
-          <Checkbox switch checked={sheet.later.on} onChange={sheet.later.set} description={sheet.later.description}>
-            Use in later workouts too
-          </Checkbox>
-        </div>
-      ) : null}
-    </Dialog>
-  );
-}
-
-type LogField = NonNullable<Sheet['weight']>;
-
-/** The next set's weight or reps: its name, then − , the number to tap and type in, and +. */
-function LogRow({ label, unit, inputMode, f }: { label: string; unit?: string; inputMode: 'decimal' | 'numeric'; f: LogField | NonNullable<Sheet['time']> }) {
-  return (
-    <div className={logStyles.row}>
-      <Text variant="body" tone="slate">
-        {label}
-      </Text>
-      <Stepper
-        value={f.value}
-        onChange={(value) => f.onChange({ target: { value } } as ChangeEvent<HTMLInputElement>)}
-        onLess={f.less}
-        onMore={f.more}
-        label={label + (unit === 'lb' ? ' in pounds' : unit === 'sec' ? ' in seconds' : '')}
-        lessLabel={f.lessAria}
-        moreLabel={f.moreAria}
-        unit={unit}
-        inputMode={inputMode}
-      />
     </div>
   );
 }

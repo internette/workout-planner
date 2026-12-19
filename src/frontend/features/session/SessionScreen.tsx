@@ -21,6 +21,7 @@ import { RideSessionCard } from '@/frontend/features/session/RideSessionCard';
 import { MoonwalkCard } from '@/frontend/features/moonwalk/MoonwalkCard';
 import { SessionExerciseRow } from '@/frontend/features/session/SessionExerciseRow';
 import { WorkoutCard } from '@/frontend/features/session/WorkoutCard';
+import { ExerciseSheet, LogSheet } from '@/frontend/features/session/ExerciseSheet';
 import { RestartDialog } from '@/frontend/features/calendar/RestartDialog';
 import { BossCard } from '@/frontend/features/boss/BossCard';
 
@@ -261,6 +262,8 @@ export function SessionScreen({ v }: { v: PlannerVals }) {
         </div>
       ) : null}
       {v.liveLayout ? <div style={{ marginTop: 'var(--space-4)' }}>{details}</div> : null}
+      {v.exSheet ? <ExerciseSheet sheet={v.exSheet} /> : null}
+      {v.logSheet ? <LogSheet sheet={v.logSheet} /> : null}
       {/* Edit is in the top bar; down here, only writing about it. */}
       {!v.isFuture && v.showCta && !v.writeInCard ? (
         <FormActions>

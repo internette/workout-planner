@@ -580,11 +580,69 @@ export function workoutVals(ctx: Ctx) {
                 }
               : null,
             save: sets.saveNext,
-            cancel: () => logic.s({ setDraft: null }),
+            cancel: () => logic.s({ setDraft: null, pastDraft: null }),
           }
         : null,
     };
   };
+  // Today's done sets of an exercise, opened to fix what was logged: a weight and reps row for each (rule 30).
+  const fixRows = (sets: ReturnType<typeof setsFor>, e: Exercise, pd: { sets: { w: string; r: string }[] }) => {
+    const logged = sets.logOf(listKey, e.name);
+    const field = (i: number, key: 'w' | 'r', value: string) => ({
+      value,
+      onChange: (text: string) => sets.typePast(i, key, text),
+      less: () => sets.stepPast(e, i, key, -1),
+      more: () => sets.stepPast(e, i, key, 1),
+      label: 'Set ' + (i + 1) + (key === 'w' ? ' weight in pounds' : ' reps'),
+      lessAria: key === 'w' ? weightStep(e) + ' lb lighter' : 'One rep fewer',
+      moreAria: key === 'w' ? weightStep(e) + ' lb heavier' : 'One rep more',
+    });
+    return pd.sets.map((x, i) => ({
+      label: 'Set ' + (i + 1),
+      weight: logged[i] && logged[i].w != null ? field(i, 'w', x.w) : null,
+      reps: logged[i] && logged[i].r != null ? field(i, 'r', x.r) : null,
+    }));
+  };
+  const fixDraft = (name: string) => {
+    const pd = st.pastDraft;
+    return pd && pd.fix && pd.id === listKey && pd.name === name ? pd : null;
+  };
+  // The sheet of the exercise opened from its pencil, on the set card or in the list (rules 28 and 30): its sets still
+  // to do, and for one already started, "Fix sets already done".
+  const exSheet = (() => {
+    const d = st.setDraft;
+    if (st.screen !== 'detail' || !selAct || !d || d.set != null || d.id !== listKey) return null;
+    const sets = setsFor(ctx);
+    const e = sets.exercisesOf(selAct).find((x) => x.name === d.name);
+    if (!e) return null;
+    const of = setsIn(e);
+    const v = setLogVals(sets, e, { set: Math.min(of, sets.setsDoneOf(listKey, e.name) + 1), of });
+    if (!v || !v.sheet) return null;
+    const logged = timeIn(e) ? [] : sets.logOf(listKey, e.name);
+    const pd = fixDraft(e.name);
+    return {
+      ...v.sheet,
+      name: e.name,
+      lastTime: lastTimeLine(logic.model.entries, st.setLog, listKey, e.name, isoOf(new Date())),
+      fix: logged.length
+        ? {
+            label: 'Fix sets already done (' + logged.length + ')',
+            open: !!pd,
+            toggle: () => (pd ? logic.s({ pastDraft: null }) : sets.openLogFix(listKey, e)),
+            rows: pd ? fixRows(sets, e, pd) : [],
+          }
+        : null,
+    };
+  })();
+  // A finished exercise's done sets, opened from its pencil in the list: "Save sets" fixes only what was logged.
+  const logSheet = (() => {
+    const pd = st.pastDraft;
+    if (st.screen !== 'detail' || !selAct || !pd || !pd.fix || pd.id !== listKey || st.setDraft) return null;
+    const sets = setsFor(ctx);
+    const e = sets.exercisesOf(selAct).find((x) => x.name === pd.name);
+    if (!e) return null;
+    return { name: e.name, sub: 'Fixes what you logged. The plan stays as it is.', rows: fixRows(sets, e, pd), save: sets.saveLogFix, cancel: sets.cancelPast };
+  })();
   // The set up next, on today's session page, for the progress card: the exercise the rows' sets are counting, and
   // "Done set" for it until the workout is finished. A timed set has "Start set" instead, which counts its time down;
   // it's done when the time is up. Before the clock is started, either one starts it too, so a session opened without
@@ -626,6 +684,8 @@ export function workoutVals(ctx: Ctx) {
   })();
   return {
     setNow,
+    exSheet,
+    logSheet,
     // A whole exercise just ticked off or unticked here: what happened to its sets, with "Undo".
     tickUndoNote: st.tickUndo && st.tickUndo.key === listKey && st.screen === 'detail' ? st.tickUndo.text : '',
     undoTick: () => setsFor(ctx).undoTick(),

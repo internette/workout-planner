@@ -78,6 +78,15 @@ export function editVals(ctx: Ctx) {
     tplMode,
   } = ctx;
   const sets = setsFor(ctx);
+  // Today's workout on its page: the exercise list's pencils (rule 30), and which exercise is on the set card.
+  const liveEdit =
+    st.screen === 'detail' && !creating && !tplMode && !isCycleView && !selRide && !!selAct && mi * 100 + selDay === ctx.TK
+      ? (() => {
+          const finished = ctx.actualMinutes(selAct) > 0 || ctx.doneSel;
+          const n = finished ? null : sets.nextSet(listKey);
+          return { finished, card: n ? n.e.name : '' };
+        })()
+      : null;
   const swapper = swapFor(ctx);
   // A program's workout for one of its weeks says which: "Build, week 2 of 3".
   const tplProgram = tplMode && st.editTemplate ? programOfWorkout(logic.model, st.editTemplate) : null;
@@ -1528,7 +1537,27 @@ export function editVals(ctx: Ctx) {
         icoSvg: iconSvg(cur),
         // On a session's page, with sets logged, what they were after the plan: "… · did 40 × 8, 35 × 8".
         // On today's session, its weight and reps as its next set will go (saved with "Save set", or carried on), not the plan's.
-        detail: [exLine(st.screen === 'detail' && !creating && !tplMode && !isCycleView && mi * 100 + selDay === ctx.TK && !doneSet[e.name] ? withStart(e, sets.startOf(listKey, e)) : e, true), st.screen === 'detail' ? doneLine(((st.setLog || {})[listKey] || {})[e.name]) : ''].filter(Boolean).join(' · '),
+        detail: [
+          exLine(st.screen === 'detail' && !creating && !tplMode && !isCycleView && mi * 100 + selDay === ctx.TK && !doneSet[e.name] ? withStart(e, sets.startOf(listKey, e)) : e, true),
+          st.screen === 'detail' ? doneLine(((st.setLog || {})[listKey] || {})[e.name]) : '',
+          // The exercise on the set card has its pencil there, not here (rule 30).
+          liveEdit && liveEdit.card === e.name ? 'on the card above' : '',
+        ]
+          .filter(Boolean)
+          .join(' · '),
+        // Today's workout: the pencil opens the exercise's sheet (its sets still to do), or, finished, its done sets
+        // to fix what was logged (rule 30). None on the set card's exercise, nor a finished timed one.
+        edit: (() => {
+          if (!liveEdit || liveEdit.card === e.name) return null;
+          const base = splitSide(e.name).base + (splitSide(e.name).side ? ' (' + splitSide(e.name).side + ')' : '');
+          if (doneSet[e.name])
+            return !isTimed(e.sets) && sets.logOf(listKey, e.name).length
+              ? { open: () => sets.openLogFix(listKey, e), aria: 'Fix the sets done of ' + base }
+              : null;
+          if (liveEdit.finished) return null;
+          const plan = planSet(e);
+          return isTimed(e.sets) || plan.w != null || plan.r != null ? { open: () => sets.openDraft(listKey, e), aria: 'Change ' + base } : null;
+        })(),
         // A new best among those sets, against every session before this one (session/bests.ts).
         bestNote:
           st.screen === 'detail' && bestIn(((st.setLog || {})[listKey] || {})[e.name], ctx.setsExcept(listKey)[e.name]) ? 'New best' : '',
