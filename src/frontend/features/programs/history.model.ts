@@ -1,7 +1,7 @@
 // Programs on the Profile: the one running (or the last one run), the list of every program run, and each run's page,
 // with the program as it was when it ran. From there it can be shared, or added to the person's programs again.
-import { DOW3, DOWFULL, MON3 } from '@/frontend/shared/constants';
-import { exLine, isoOf, minText, noticePatch, plural, dayAbbr } from '@/frontend/shared/helpers';
+import { DOW3, DOWFULL } from '@/frontend/shared/constants';
+import { exLine, isoOf, minText, noticePatch, plural, dayAbbr, fromIso, isoDay, nextSunday } from '@/frontend/shared/helpers';
 import { iconSvg } from '@/frontend/shared/icons';
 import { runPlace, runWeeks } from '@/frontend/shared/programs';
 import { blockWorkouts, daysOf, programWeeks, trainingDays, type SharedProgram } from '@/frontend/shared/sharedProgram';
@@ -10,15 +10,6 @@ import * as db from '@/frontend/data/plannerData';
 import type { Program, ProgramRun } from '@/frontend/data/plannerData';
 import type { Ctx } from '../planner/store/types';
 
-const fromIso = (iso: string) => {
-  const [y, m, d] = iso.split('-').map(Number);
-  return new Date(y, m - 1, d);
-};
-const shortDate = (iso: string) => {
-  const d = fromIso(iso);
-  return MON3[d.getMonth()] + ' ' + d.getDate();
-};
-const nextSunday = (today: Date) => isoOf(new Date(today.getFullYear(), today.getMonth(), today.getDate() + (7 - today.getDay())));
 const blockLabel = (b: { name: string }, i: number) => b.name || 'Block ' + (i + 1);
 const DAY = 86400000;
 
@@ -44,7 +35,7 @@ export function historyVals(ctx: Ctx) {
   const totalOf = (r: ProgramRun, p: SharedProgram) => p.blocks.slice(r.startBlock).reduce((n, b) => n + b.weeks * b.days.flat().length, 0);
   const running = (r: ProgramRun) => !r.ended && r.end >= todayIso;
   const where = (r: ProgramRun, p: SharedProgram) => {
-    if (r.start > todayIso) return 'Starts ' + shortDate(r.start);
+    if (r.start > todayIso) return 'Starts ' + isoDay(r.start);
     const at = runPlace(p.blocks, r.start, r.startBlock, todayIso, r.pushes);
     if (!at) return '';
     return (p.blocks.length > 1 ? blockLabel(p.blocks[at.block], at.block) + ' · ' : '') + 'week ' + at.week + ' of ' + at.weeks;
@@ -101,7 +92,7 @@ export function historyVals(ctx: Ctx) {
           done,
           total,
           pct: total ? Math.round((done / total) * 100) : 0,
-          next: next ? 'Sessions done · next: ' + next.av.name + ', ' + dayAbbr(fromIso(next.iso).getDay()) + ' ' + shortDate(next.iso) : 'Sessions done',
+          next: next ? 'Sessions done · next: ' + next.av.name + ', ' + dayAbbr(fromIso(next.iso).getDay()) + ' ' + isoDay(next.iso) : 'Sessions done',
           count: runs.length,
           openAll,
         };
@@ -117,7 +108,7 @@ export function historyVals(ctx: Ctx) {
               r.name +
               ', ' +
               (statusOf(r, shown) === 'finished' ? 'finished ' : 'ended ') +
-              shortDate(endOf(r)) +
+              isoDay(endOf(r)) +
               ' (' +
               doneOf(r.id) +
               ' of ' +
@@ -125,8 +116,8 @@ export function historyVals(ctx: Ctx) {
               ').',
             // Again: its Start sheet, on the program if it's still there, else on a copy of it as it ran.
             runAgain: own
-              ? () => logic.nav({ screen: 'program', programId: own.id, programOpenBlocks: {}, programShareOpen: false, programStart: { date: nextSunday(today), block: 0 } })
-              : () => addCopy(r, shown, { programStart: { date: nextSunday(today), block: 0 } }, '“' + r.name + '” is in your programs again. Pick when it starts.'),
+              ? () => logic.nav({ screen: 'program', programId: own.id, programOpenBlocks: {}, programShareOpen: false, programStart: { date: isoOf(nextSunday(today)), block: 0 } })
+              : () => addCopy(r, shown, { programStart: { date: isoOf(nextSunday(today)), block: 0 } }, '“' + r.name + '” is in your programs again. Pick when it starts.'),
             busy: logic.busy('addRun'),
             find: () => logic.nav({ screen: 'arsenal', arsenalView: 'programs' }),
             count: runs.length,
@@ -147,9 +138,9 @@ export function historyVals(ctx: Ctx) {
       status: status === 'running' ? where(r, shown) : status === 'finished' ? 'Arc complete' : 'Left unfinished',
       statusTone: (status === 'running' ? 'accent' : 'muted') as 'accent' | 'muted',
       dates:
-        shortDate(r.start) +
+        isoDay(r.start) +
         ' – ' +
-        shortDate(endOf(r)) +
+        isoDay(endOf(r)) +
         ' · ' +
         (status === 'ended' ? weeksRun(r, shown) + ' of ' + plural(all, 'week') : plural(all, 'week')),
       svg: iconSvg(shown.workouts[0]?.icon || 'h', shown.workouts[0]?.iconColor || undefined),
@@ -185,7 +176,7 @@ export function historyVals(ctx: Ctx) {
         let before = 0;
         return {
           // Finished, the card under the name says so: the eyebrow keeps to the dates.
-          eyebrow: (status === 'running' ? 'Running · ' : status === 'finished' ? '' : 'Left unfinished · ') + shortDate(r.start) + ' – ' + shortDate(endOf(r)),
+          eyebrow: (status === 'running' ? 'Running · ' : status === 'finished' ? '' : 'Left unfinished · ') + isoDay(r.start) + ' – ' + isoDay(endOf(r)),
           name: r.name,
           // Finished: its moment, said on its page.
           complete: status === 'finished' ? '“' + r.name + '” is done: ' + done + ' of ' + total + ' sessions. Every one of them is in you now.' : '',

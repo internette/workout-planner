@@ -3,7 +3,8 @@
 // where a new skill check starts, and which quick checks the weekend asks. Pure: pass in the workouts done.
 import type { SessionKind } from '@/frontend/shared/trainingStory';
 import { skillById, type Sign, type SkillId, type SkillStep } from '@/frontend/shared/skills';
-import { goalTitle, shortDate, weekendOf, type Goal } from './goals';
+import { goalTitle, type Goal } from './goals';
+import { isoDay, weekendOf, plural } from '@/frontend/shared/helpers';
 
 /** One exercise in a finished workout: its sets as done (a ticked exercise without logged sets brings its planned
  * sets), and a timed exercise's planned time a set. */
@@ -97,11 +98,11 @@ export function signTitle(s: Sign, stepName?: string): string {
     case 'did':
       return doseText(s) + ', twice in 2 weeks';
     case 'often':
-      return s.label + ' ' + times(s.perWeek) + ' a week for ' + s.weeks + (s.weeks === 1 ? ' week' : ' weeks');
+      return s.label + ' ' + times(s.perWeek) + ' a week for ' + plural(s.weeks, 'week');
     case 'streak':
       return 'A ' + s.days + ' day streak';
     case 'time':
-      return s.weeks + (s.weeks === 1 ? ' week' : ' weeks') + ' on ' + (stepName ? lc(stepName) : 'this step');
+      return plural(s.weeks, 'week') + ' on ' + (stepName ? lc(stepName) : 'this step');
     case 'check':
       return s.title;
   }
@@ -143,7 +144,7 @@ function tryDose(
 function didView(s: Extract<Sign, { kind: 'did' }>, f: ReadinessFacts, passed?: string): SignView {
   const base = { id: s.id, title: signTitle(s), from: signFrom(s) };
   // Passed in a Trial: counts as the two workouts, for two weeks from that day (rule 28).
-  if (passed && dayNo(passed) <= dayNo(f.today) && dayNo(f.today) - dayNo(passed) < WINDOW) return { ...base, met: true, where: 'Passed in your Trial (' + shortDate(passed) + ')' };
+  if (passed && dayNo(passed) <= dayNo(f.today) && dayNo(f.today) - dayNo(passed) < WINDOW) return { ...base, met: true, where: 'Passed in your Trial (' + isoDay(passed) + ')' };
   const from = dayNo(f.today) - (WINDOW - 1);
   const recent = f.workouts
     .filter((w) => dayNo(w.iso) >= from && dayNo(w.iso) <= dayNo(f.today))
@@ -151,15 +152,15 @@ function didView(s: Extract<Sign, { kind: 'did' }>, f: ReadinessFacts, passed?: 
     .map((w) => ({ iso: w.iso, t: tryDose(w.exercises[s.exercise], s) }))
     .filter((x) => x.t);
   const hits = recent.filter((x) => x.t!.ok);
-  if (hits.length >= 2) return { ...base, met: true, where: shortDate(hits[hits.length - 2].iso) + ' and ' + shortDate(hits[hits.length - 1].iso) };
-  if (hits.length === 1) return { ...base, met: false, where: 'Once so far (' + shortDate(hits[0].iso) + ')' };
+  if (hits.length >= 2) return { ...base, met: true, where: isoDay(hits[hits.length - 2].iso) + ' and ' + isoDay(hits[hits.length - 1].iso) };
+  if (hits.length === 1) return { ...base, met: false, where: 'Once so far (' + isoDay(hits[0].iso) + ')' };
   if (!recent.length) {
     const ever = f.workouts.some((w) => w.exercises[s.exercise]);
     return { ...base, met: false, where: ever ? 'Not in the last 2 weeks' : 'Not done yet' };
   }
   // The best try in the window, the latest when tied.
   const best = recent.reduce((a, b) => (b.t!.setsAt > a.t!.setsAt || (b.t!.setsAt === a.t!.setsAt && b.t!.best >= a.t!.best) ? b : a));
-  const on = ' (' + shortDate(best.iso) + ')';
+  const on = ' (' + isoDay(best.iso) + ')';
   if (s.seconds) return { ...base, met: false, where: 'Best ' + best.t!.best + ' sec' + on + '. ' + Math.max(0, s.seconds - best.t!.best) + ' sec to go.' };
   if (s.weight && best.t!.best < (s.reps ?? 1)) {
     const w = best.t!.topW;
@@ -204,9 +205,9 @@ function timeView(s: Extract<Sign, { kind: 'time' }>, since: string | undefined,
   const base = { id: s.id, title: signTitle(s, stepName), from: signFrom(s) };
   const start = since ?? f.today;
   const daysLeft = dayNo(start) + s.weeks * 7 - dayNo(f.today);
-  if (daysLeft <= 0) return { ...base, met: true, where: 'Since ' + shortDate(start), weeksNeeded: 0 };
+  if (daysLeft <= 0) return { ...base, met: true, where: 'Since ' + isoDay(start), weeksNeeded: 0 };
   const w = Math.ceil(daysLeft / 7);
-  return { ...base, met: false, where: w + (w === 1 ? ' more week' : ' more weeks'), weeksNeeded: w };
+  return { ...base, met: false, where: plural(w, 'more week'), weeksNeeded: w };
 }
 
 /** The latest answer to a quick check, or null. */
@@ -221,7 +222,7 @@ function quickView(s: Extract<Sign, { kind: 'check' }>, c: Check): SignView {
   const base = { id: s.id, title: signTitle(s), from: signFrom(s) };
   const last = lastAnswer(c, s.id);
   if (!last) return { ...base, met: false, where: 'Not asked yet' };
-  return { ...base, met: checkMet(s, last.value), where: 'Last: ' + last.value + ' ' + s.unit + ' (' + shortDate(last.on) + ')' };
+  return { ...base, met: checkMet(s, last.value), where: 'Last: ' + last.value + ' ' + s.unit + ' (' + isoDay(last.on) + ')' };
 }
 
 /** Where you are on one sign of a check. */
@@ -328,10 +329,10 @@ export function checkView(c: Check, f: ReadinessFacts): CheckView {
   const lastStep = c.type === 'skill' && !!steps && !steps.next;
   const reached = !!c.reachedOn || (lastStep && allMet);
   const base = { id: c.id, title: checkTitle(c), met, total, signs };
-  const when = c.date ? shortDate(c.date) + (dayNo(c.date) < dayNo(f.today) ? ' has passed' : ' · ' + toGo(c.date, f.today)) : '';
+  const when = c.date ? isoDay(c.date) + (dayNo(c.date) < dayNo(f.today) ? ' has passed' : ' · ' + toGo(c.date, f.today)) : '';
   if (reached) {
     const on = c.reachedOn ?? f.today;
-    return { ...base, pill: 'reached', pillText: 'Reached ' + shortDate(on), line: 'Reached ' + shortDate(on) + '. Well done!', when, ready: true, newlyReady: !c.reachedOn };
+    return { ...base, pill: 'reached', pillText: 'Reached ' + isoDay(on), line: 'Reached ' + isoDay(on) + '. Well done!', when, ready: true, newlyReady: !c.reachedOn };
   }
   const left = signs.filter((s) => !s.met);
   if (allMet) {
@@ -418,7 +419,7 @@ export function quickChecksDue(checks: Check[], f: ReadinessFacts): QuickAsk[] {
       const last = lastAnswer(c, s.id);
       if (last && (checkMet(s, last.value) || last.on >= sat)) return;
       const ready = 'Ready at ' + s.target + ' ' + s.unit + '.';
-      out.push({ check: c, sign: s, question: s.question, last: last ? 'Last time: ' + last.value + ' ' + s.unit + ' (' + shortDate(last.on) + '). ' + ready : ready });
+      out.push({ check: c, sign: s, question: s.question, last: last ? 'Last time: ' + last.value + ' ' + s.unit + ' (' + isoDay(last.on) + '). ' + ready : ready });
     });
   });
   return out;
@@ -493,7 +494,7 @@ export function daysText(isos: string[], today: string): string {
     Array.from(new Set(isos))
       .sort()
       .slice(0, 3)
-      .map((iso) => (dayNo(iso) - dayNo(today) < 7 ? DAY3[new Date(dayNo(iso) * 86_400_000).getUTCDay()] : shortDate(iso))),
+      .map((iso) => (dayNo(iso) - dayNo(today) < 7 ? DAY3[new Date(dayNo(iso) * 86_400_000).getUTCDay()] : isoDay(iso))),
   );
 }
 

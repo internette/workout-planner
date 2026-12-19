@@ -1,7 +1,7 @@
 // Programs in the Spellbook: the list, a program's page, its editor, starting it, picking workouts for it and
 // sharing it. Built-in programs open read-only; using one copies it into the person's own first.
-import { DOW3, DOWFULL, MON3 } from '@/frontend/shared/constants';
-import { isoOf, minText, noticePatch, plural, editTemplatePatch, dayAbbr } from '@/frontend/shared/helpers';
+import { DOW3, DOWFULL } from '@/frontend/shared/constants';
+import { isoOf, minText, noticePatch, plural, editTemplatePatch, dayAbbr, fromIso, monDay, nextSunday } from '@/frontend/shared/helpers';
 import { iconSvg } from '@/frontend/shared/icons';
 import { blockDays, blockOnDays, blockSessions, PUSH_WEEKS, pushMoves, pushStarts, runBlockDates, runPlace, runWeeks } from '@/frontend/shared/programs';
 import { displayName } from '@/shared/auth';
@@ -19,12 +19,6 @@ import { lastAskVals } from '@/frontend/shared/lastAsk';
 
 export const BUILTIN = 'builtin:';
 
-const shortDate = (d: Date) => MON3[d.getMonth()] + ' ' + d.getDate();
-const fromIso = (iso: string) => {
-  const [y, m, d] = iso.split('-').map(Number);
-  return new Date(y, m - 1, d);
-};
-const nextSunday = (today: Date) => new Date(today.getFullYear(), today.getMonth(), today.getDate() + (7 - today.getDay()));
 
 /**
  * A workout's main lifts and their weights, to tell one week's from the next: "Bench Press 100 lb · Barbell Row 90 lb".
@@ -154,7 +148,7 @@ export function programVals(ctx: Ctx) {
 
   // Where a run is today: "Build · week 2 of 3", or when it starts.
   const where = (p: Program, r: ProgramRun) => {
-    if (r.start > todayIso) return 'Starts ' + shortDate(fromIso(r.start));
+    if (r.start > todayIso) return 'Starts ' + monDay(fromIso(r.start));
     const at = runPlace(p.blocks, r.start, r.startBlock, todayIso, r.pushes);
     if (!at) return '';
     return (p.blocks.length > 1 ? blockLabel(p.blocks[at.block], at.block) + ' · ' : '') + 'week ' + at.week + ' of ' + at.weeks;
@@ -363,7 +357,7 @@ export function programVals(ctx: Ctx) {
           ? myRuns.filter(live).map((r) => ({
               key: r.id,
               label: 'Running · ' + where(ownProgram, r),
-              dates: shortDate(fromIso(r.start)) + ' – ' + shortDate(fromIso(r.end)),
+              dates: monDay(fromIso(r.start)) + ' – ' + monDay(fromIso(r.end)),
               move: () => logic.s({ programMove: { runId: r.id, date: r.start } }),
               // Once it has begun: before then, Change start does the same.
               push: r.start <= todayIso ? () => logic.s({ programPush: { runId: r.id, from: null } }) : null,
@@ -462,7 +456,7 @@ export function programVals(ctx: Ctx) {
                 yOff: at.getFullYear() - today.getFullYear(),
                 day: at.getDate(),
                 hist: [],
-                ...noticePatch('“' + r.name + '” begins: ' + plural(r.count, 'session') + ' on your calendar from ' + shortDate(at) + (offers.length ? ', starting from your last numbers ✨' : '.'), 'day'),
+                ...noticePatch('“' + r.name + '” begins: ' + plural(r.count, 'session') + ' on your calendar from ' + monDay(at) + (offers.length ? ', starting from your last numbers ✨' : '.'), 'day'),
               };
             });
           return {
@@ -474,8 +468,8 @@ export function programVals(ctx: Ctx) {
             blocks: base.length > 1 ? base.map((b, i) => ({ value: String(i), label: blockLabel(b, i) })) : null,
             block: String(block),
             setBlock: (v: string) => setSt({ block: Number(v) }),
-            summary: shortDate(fromIso(date)) + ' – ' + shortDate(fromIso(end)) + ' · ' + plural(runWeeks(blocks, block), 'week') + ', ' + plural(sessions, 'session'),
-            lands: lands.length > 1 ? lands.map((l) => l.name + ' ' + shortDate(l.from) + ' – ' + shortDate(l.to)).join(' · ') : '',
+            summary: monDay(fromIso(date)) + ' – ' + monDay(fromIso(end)) + ' · ' + plural(runWeeks(blocks, block), 'week') + ', ' + plural(sessions, 'session'),
+            lands: lands.length > 1 ? lands.map((l) => l.name + ' ' + monDay(l.from) + ' – ' + monDay(l.to)).join(' · ') : '',
             // No shared days: it just says the other runs then too.
             overlap: overlap.length && !shared.length ? names + (overlap.length > 1 ? ' run' : ' runs') + ' then too, on other days.' : '',
             // Its week with theirs, once another runs then: each day's workouts, a shared day ringed.
@@ -560,8 +554,8 @@ export function programVals(ctx: Ctx) {
             title: 'Change when it starts',
             date,
             setDate: (e) => logic.s({ programMove: { ...moveSt, date: e.target.value || moving.start } }),
-            summary: shortDate(fromIso(date)) + ' – ' + shortDate(fromIso(end)) + ' · ' + plural(runWeeks(ownProgram.blocks, moving.startBlock), 'week'),
-            lands: lands.length > 1 ? lands.map((l) => l.name + ' ' + shortDate(l.from) + ' – ' + shortDate(l.to)).join(' · ') : '',
+            summary: monDay(fromIso(date)) + ' – ' + monDay(fromIso(end)) + ' · ' + plural(runWeeks(ownProgram.blocks, moving.startBlock), 'week'),
+            lands: lands.length > 1 ? lands.map((l) => l.name + ' ' + monDay(l.from) + ' – ' + monDay(l.to)).join(' · ') : '',
             changed: date !== moving.start,
             busy: logic.busy('moveRun'),
             cancel: () => logic.s({ programMove: null }),
@@ -571,7 +565,7 @@ export function programVals(ctx: Ctx) {
                 : logic.saveOnce('moveRun', () => db.moveRun(ownProgram, moving, date, todayIso), (r: { first: string | null }) => ({
                 programMove: null,
                 ...noticePatch(
-                  '“' + ownProgram.name + '” starts ' + shortDate(fromIso(date)) + ' now' + (r.first ? ': its next session is ' + shortDate(fromIso(r.first)) + '.' : '.'),
+                  '“' + ownProgram.name + '” starts ' + monDay(fromIso(date)) + ' now' + (r.first ? ': its next session is ' + monDay(fromIso(r.first)) + '.' : '.'),
                   'program',
                 ),
               })),
@@ -586,7 +580,7 @@ export function programVals(ctx: Ctx) {
     ownProgram && pushSt && pushing
       ? (() => {
           const name = ownProgram.name;
-          const dateText = (iso: string) => DOW3[fromIso(iso).getDay()].charAt(0) + DOW3[fromIso(iso).getDay()].slice(1).toLowerCase() + ', ' + shortDate(fromIso(iso));
+          const dateText = (iso: string) => DOW3[fromIso(iso).getDay()].charAt(0) + DOW3[fromIso(iso).getDay()].slice(1).toLowerCase() + ', ' + monDay(fromIso(iso));
           const mine = model.entries.filter((e) => e.av.program?.runId === pushing.id);
           // Still to do: not done. (Whether one was started or written about, the save checks; those stay.)
           const open = mine.filter((e) => e.av.s !== 'c');
@@ -617,14 +611,14 @@ export function programVals(ctx: Ctx) {
               const names = here.map((a) => a.e.av.name + (a.moved ? ', moved here' : a.e.av.s === 'c' ? ', done' : '')).join(' and ');
               return {
                 letter: DOW3[d.getDay()].charAt(0),
-                label: DOWFULL[d.getDay()] + ', ' + shortDate(d) + ': ' + (names || 'free'),
+                label: DOWFULL[d.getDay()] + ', ' + monDay(d) + ': ' + (names || 'free'),
                 icons: here.slice(0, 2).map((a) => iconSvg(a.e.av.icon || 'h', a.e.av.iconColor || undefined)),
                 flag: here.some((a) => a.moved),
               };
             });
           const range = (k: number) => {
             const a = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + k * 7);
-            return shortDate(a) + ' – ' + shortDate(new Date(a.getFullYear(), a.getMonth(), a.getDate() + 6));
+            return monDay(a) + ' – ' + monDay(new Date(a.getFullYear(), a.getMonth(), a.getDate() + 6));
           };
           // Another running program with a workout on a day one moves to: said, not moved.
           const landing = new Set(moves.map((m) => m.to));
@@ -663,7 +657,7 @@ export function programVals(ctx: Ctx) {
             ],
             summary: moves.length ? plural(moves.length, 'workout') + (moves.length === 1 ? ' moves ' : ' move ') + weeksText + ' later.' : 'Nothing left to move from then.',
             detail: moves.length
-              ? (first ? first.av.name + ' is now ' + dateText(moves[0].to) + '. ' : '') + 'Ends ' + dateText(newEnd) + ' instead of ' + shortDate(fromIso(pushing.end)) + '.'
+              ? (first ? first.av.name + ' is now ' + dateText(moves[0].to) + '. ' : '') + 'Ends ' + dateText(newEnd) + ' instead of ' + monDay(fromIso(pushing.end)) + '.'
               : '',
             shared: shared.length
               ? dayList([...new Set(shared.map((e) => fromIso(e.iso).getDay()))].sort((a, b) => a - b)) + ' will also have ' + [...new Set(shared.map((e) => e.av.program!.name))].map((n) => '“' + n + '”').join(' and ') + ', which stays where it is.'

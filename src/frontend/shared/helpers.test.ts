@@ -1,4 +1,4 @@
-import { exLine, formatElapsed, isTimed, joinSetsReps, joinSetsTime, holdInName, setsDraft, setsRepsOk, splitSetsReps, plural } from './helpers';
+import { exLine, formatElapsed, isTimed, joinSetsReps, joinSetsTime, holdInName, setsDraft, setsRepsOk, splitSetsReps, plural, fromIso, isoDay, nextSunday, weekendOf } from './helpers';
 
 // Sets are one field ("4 × 8", "3 × 45 sec") everywhere but the editor's boxes (docs/specs/workout-editor.md).
 
@@ -78,5 +78,26 @@ describe('small words', () => {
 
   it('formats the clock', () => {
     expect(formatElapsed(65)).toMatch(/1:05/);
+  });
+});
+
+describe('dates shared across screens', () => {
+  it('reads an ISO day as a local date', () => {
+    const d = fromIso('2026-12-09');
+    expect([d.getFullYear(), d.getMonth(), d.getDate()]).toEqual([2026, 11, 9]);
+  });
+  it('writes an ISO day as "Dec 9"', () => {
+    expect(isoDay('2026-12-09')).toBe('Dec 9');
+    expect(isoDay('2027-01-31')).toBe('Jan 31');
+  });
+  it('finds the next Sunday, a week on from a Sunday', () => {
+    expect(nextSunday(new Date(2026, 11, 17)).getDate()).toBe(20);
+    expect(nextSunday(new Date(2026, 11, 20)).getDate()).toBe(27);
+    expect(nextSunday(new Date(2026, 11, 29)).getMonth()).toBe(0);
+  });
+  it('gives the Saturday of the weekend, or null on a weekday', () => {
+    expect(weekendOf('2026-12-12')).toBe('2026-12-12');
+    expect(weekendOf('2026-12-13')).toBe('2026-12-12');
+    expect(weekendOf('2026-12-11')).toBeNull();
   });
 });

@@ -13,7 +13,7 @@ import { ChevronRight } from '@moonshot/design-system/icons';
 import { SectionLabel, Text } from '@moonshot/design-system/typography';
 import { readApplied, readHidden } from '@/frontend/features/progress/CoachCard';
 import { vendorOn } from '@/shared/vendors';
-import { isoOf } from '@/frontend/shared/helpers';
+import { isoOf, isoDay, plural } from '@/frontend/shared/helpers';
 import * as db from '@/frontend/data/plannerData';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import type { CoachMuscle } from './model';
@@ -43,11 +43,6 @@ const LABELS: Record<string, string> = {
 const FULL = 12;
 const CLIMB = 'repeating-linear-gradient(135deg, var(--color-periwinkle) 0 3px, transparent 3px 6px)';
 
-const shortDate = (iso: string) => {
-  const [y, m, d] = iso.split('-').map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-};
-const plural = (n: number, one: string) => n + ' ' + one + (n === 1 ? '' : 's');
 
 function MuscleRow({ m, onOpen }: { m: CoachMuscle; onOpen: () => void }) {
   const pct = Math.min(100, (m.perWeek / FULL) * 100);
@@ -227,7 +222,7 @@ function MuscleSheet({ m, v, onClose }: { m: CoachMuscle | null; v: PlannerVals;
                   </label>
                 ))}
                 <Text variant="small" as="p" tone="muted" style={{ margin: 'var(--space-2) 0 0' }}>
-                  It goes at the end of {target.workout} in every upcoming one, from {shortDate(target.date)}. Workouts you’ve done keep what
+                  It goes at the end of {target.workout} in every upcoming one, from {isoDay(target.date)}. Workouts you’ve done keep what
                   they had.
                 </Text>
               </div>
@@ -506,7 +501,7 @@ function Past() {
           return (
             <li key={p.weekStart} style={{ padding: 'var(--space-3) 0', borderTop: i ? '1px solid var(--color-line)' : undefined }}>
               <Text variant="micro" as="p" tone="muted" style={{ margin: 0 }}>
-                Week of {shortDate(p.weekStart)}
+                Week of {isoDay(p.weekStart)}
               </Text>
               {p.headline ? (
                 <Text variant="strong" as="p" style={{ margin: 'var(--space-1) 0 0' }}>

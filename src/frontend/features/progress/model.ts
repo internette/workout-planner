@@ -1,7 +1,6 @@
 import { weekRow } from '@/frontend/features/progress/weekRow';
 import { stuckWith } from '@/frontend/features/progress/stuckWith';
 import { longestHolds } from '@/frontend/features/progress/holds';
-import { shortDate as shortDateOf, weekendOf } from '@/frontend/features/progress/goals';
 import {
   checkView,
   lastAnswer,
@@ -30,7 +29,7 @@ import { vendorOn } from '@/shared/vendors';
 import { DOW3, DOWFULL, MON3, MONTHS, RANKS } from '@/frontend/shared/constants';
 import { bossName, bossRank } from '../boss/bosses';
 import { displayName } from '@/shared/auth';
-import { plural, questSeed, dayAbbr, isoOf, noticePatch } from '@/frontend/shared/helpers';
+import { plural, questSeed, dayAbbr, isoOf, noticePatch, isoDay, weekendOf } from '@/frontend/shared/helpers';
 import type { Ctx } from '../planner/store/types';
 import { MOOD_COLORS, MOODS } from '@moonshot/design-system/icons';
 import { iconSvg } from '@/frontend/shared/icons';
@@ -448,7 +447,7 @@ export function progressVals(ctx: Ctx) {
       const plan = prepPlan(items, plannedNow(), todayIso, date);
       return {
         lines: plan.items.map((x) => ({ text: prepDose(x), days: prepDaysText(x.days) })),
-        summary: 'Adds to your ' + prepDaysText(Array.from(new Set(plan.items.flatMap((x) => x.days)))) + ' workouts through ' + shortDateOf(date) + '.',
+        summary: 'Adds to your ' + prepDaysText(Array.from(new Set(plan.items.flatMap((x) => x.days)))) + ' workouts through ' + isoDay(date) + '.',
         workouts: plan.workouts,
         items: plan.items.map((x) => ({ exercise: x.exercise, sets: x.sets + ' × ' + (x.seconds ? x.seconds + ' sec' : x.reps ?? 1), entryIds: x.entryIds })),
       };

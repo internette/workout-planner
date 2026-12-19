@@ -1,5 +1,5 @@
 import type { Ctx } from '../planner/store/types';
-import { idOf, isoOf, numericOnly } from '@/frontend/shared/helpers';
+import { idOf, isoOf, numericOnly, isoDay, plural } from '@/frontend/shared/helpers';
 import { heaviest } from '@/frontend/features/session/setLog';
 import { exerciseIdByName as exerciseIdOf } from '@/frontend/features/spellbook/exerciseId';
 import { MUSCLES_BY_AREA, areaOfMuscle } from '@/shared/muscles';
@@ -20,11 +20,6 @@ const mondayOf = (iso: string) => {
   const dt = new Date(y, m - 1, d);
   return isoOf(new Date(y, m - 1, d - ((dt.getDay() + 6) % 7)));
 };
-const shortDate = (iso: string) => {
-  const [y, m, d] = iso.split('-').map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-};
-const plural = (n: number, one: string) => n + ' ' + one + (n === 1 ? '' : 's');
 
 export function coachVals(ctx: Ctx) {
   const { logic, st, instList, isDoneEntry, ENTRIES, nowDate } = ctx;
@@ -155,7 +150,7 @@ export function coachVals(ctx: Ctx) {
       })
       .map(([, e]) => e.rpe as number);
     const avg = rpes.length ? Math.round((rpes.reduce((a, n) => a + n, 0) / rpes.length) * 10) / 10 : null;
-    return { label: k === 0 ? 'This week' : shortDate(start), avg, n: rpes.length };
+    return { label: k === 0 ? 'This week' : isoDay(start), avg, n: rpes.length };
   });
 
   return {

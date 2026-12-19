@@ -1,3 +1,4 @@
+import { plural } from '@/frontend/shared/helpers';
 // The week in review on Progress: what a week (Sunday to Saturday) added up to. Pure, from data the app already has.
 // See docs/specs/progress.md, Week in review.
 
@@ -73,7 +74,6 @@ export interface WeekReview {
   wins: { label: string; value: string; note: string }[];
 }
 
-const plural = (n: number, one: string, many = one + 's') => n + ' ' + (n === 1 ? one : many);
 
 /** What the week-in-review card says, or null for a week with nothing planned. */
 export function weekReview(x: WeekReviewInput): WeekReview | null {
