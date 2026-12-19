@@ -46,6 +46,9 @@ export function WorkoutCard({ v }: { v: PlannerVals }) {
               </Callout>
             </div>
           ) : null}
+          {/* The set just done, once the rest is over (or there wasn't one): still there to change or undo until the
+              next Done set. */}
+          {v.lastSet && !v.lastSet.resting && !v.holdShown && !v.restShown && !v.fixSet ? <JustDoneLine last={v.lastSet} top /> : null}
           {v.holdShown ? (
             <HoldSection v={v} />
           ) : v.restShown ? (
@@ -367,22 +370,14 @@ function RestSection({ v }: { v: PlannerVals }) {
       <Button tone="secondary" size="md" fullWidth onClick={v.restMore} style={{ marginTop: 'var(--space-2)' }}>
         +30 sec
       </Button>
-      {/* The set just done, to fix a slip (a typo, a rep miscounted) before the next one. A new best says so, in a
-          pink strip with a few sparkles that twinkle once; still under reduced motion. No sound, no buzz. */}
-      {v.lastSet?.best ? (
+      {/* The set just done, to fix a slip (a typo, a rep miscounted) or take it back before the next one. A new best
+          says so, in a pink strip with a few sparkles that twinkle once; still under reduced motion. No sound, no buzz. */}
+      {v.lastSet?.resting && v.lastSet.best ? (
         <div className={bestStyles.wrap}>
           <span aria-hidden="true" className={bestStyles.spark} style={{ left: '-4px', top: '-8px' }}>✦</span>
           <span aria-hidden="true" className={bestStyles.spark} style={{ right: '72px', top: '-10px', color: 'var(--color-periwinkle)', animationDelay: '0.25s' }}>✦</span>
           <span aria-hidden="true" className={bestStyles.spark} style={{ left: '42%', bottom: '-10px', color: 'var(--color-teal)', animationDelay: '0.5s' }}>✦</span>
-          <Callout
-            tone="success"
-            icon={<Sparkle size={16} />}
-            action={
-              <Button tone="secondary" variant="ghost" size="sm" onClick={v.lastSet.change} aria-label={v.lastSet.changeAria} style={{ marginRight: 'calc(-1 * var(--space-2))' }}>
-                Change
-              </Button>
-            }
-          >
+          <Callout tone="success" icon={<Sparkle size={16} />} action={<JustDoneActions last={v.lastSet} edge="calc(-1 * var(--space-2))" />}>
             <span className={bestStyles.sr}>{v.lastSet.best.aria}</span>
             <span aria-hidden="true">
               <Text variant="strong" weight="semibold" as="span" style={{ display: 'block', color: 'var(--color-accent-deep)' }}>
@@ -394,29 +389,8 @@ function RestSection({ v }: { v: PlannerVals }) {
             </span>
           </Callout>
         </div>
-      ) : v.lastSet ? (
-        <div
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 'var(--space-1) var(--space-3)',
-            marginTop: 'var(--space-4)',
-            paddingTop: 'var(--space-2)',
-            borderTop: '1px solid var(--color-line)',
-          }}
-        >
-          <Text variant="body" tone="slate" style={{ fontVariantNumeric: 'tabular-nums' }}>
-            {v.lastSet.label}{' '}
-            <Text variant="body" weight="semibold" tone="ink">
-              {v.lastSet.value}
-            </Text>
-          </Text>
-          <Button tone="secondary" variant="ghost" size="sm" onClick={v.lastSet.change} aria-label={v.lastSet.changeAria} style={{ marginRight: 'calc(-1 * var(--space-3))' }}>
-            Change
-          </Button>
-        </div>
+      ) : v.lastSet?.resting ? (
+        <JustDoneLine last={v.lastSet} />
       ) : null}
     </section>
   );
@@ -447,5 +421,51 @@ function FixSet({ f }: { f: NonNullable<PlannerVals['fixSet']> }) {
         </Button>
       </div>
     </section>
+  );
+}
+
+type JustDone = NonNullable<PlannerVals['lastSet']>;
+
+/** Change (not for a timed set) and Undo for the set just done. */
+function JustDoneActions({ last, edge }: { last: JustDone; edge: string }) {
+  return (
+    <span style={{ display: 'flex', gap: 'var(--space-1)', marginRight: edge }}>
+      {last.change ? (
+        <Button tone="secondary" variant="ghost" size="sm" onClick={last.change} aria-label={last.changeAria}>
+          Change
+        </Button>
+      ) : null}
+      <Button tone="secondary" variant="ghost" size="sm" onClick={last.undo} aria-label={last.undoAria}>
+        Undo
+      </Button>
+    </span>
+  );
+}
+
+/** The set just done on one line: "Set 1: 40 lb × 8" under the rest, or "Just done, set 1: 40 lb × 8" at the top of the
+ * set card (`top`), with Change and Undo. */
+function JustDoneLine({ last, top }: { last: JustDone; top?: boolean }) {
+  return (
+    <div
+      style={{
+        display: 'flex',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 'var(--space-1) var(--space-3)',
+        marginTop: 'var(--space-4)',
+        ...(top
+          ? { paddingBottom: 'var(--space-2)', borderBottom: '1px solid var(--color-line)' }
+          : { paddingTop: 'var(--space-2)', borderTop: '1px solid var(--color-line)' }),
+      }}
+    >
+      <Text variant="body" tone="slate" style={{ fontVariantNumeric: 'tabular-nums' }}>
+        {last.label}{' '}
+        <Text variant="body" weight="semibold" tone="ink">
+          {last.value}
+        </Text>
+      </Text>
+      <JustDoneActions last={last} edge="calc(-1 * var(--space-3))" />
+    </div>
   );
 }
