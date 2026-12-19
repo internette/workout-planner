@@ -876,8 +876,8 @@ export function workoutVals(ctx: Ctx) {
       ? dayCleared
         ? '“' + finale + '” is complete. Every session of it is in you now.'
         : finaleMany
-          ? 'The last sessions of “' + finale + '”. Finish them and the arc is complete.'
-          : 'The last session of “' + finale + '”. Finish it and the arc is complete.'
+          ? 'The last sessions of “' + finale + '”. Finish them and the program is complete.'
+          : 'The last session of “' + finale + '”. Finish it and the program is complete.'
       : dayCleared
         ? questSeed(selDay, mi).done
         : questSeed(selDay, mi).note,
@@ -1015,6 +1015,6 @@ export function workoutVals(ctx: Ctx) {
                 : 'All done. Write down how it felt while it\'s fresh.'
             : selList.length - doneCount === 1
               ? 'One left. You’ve got this.'
-              : doneCount + ' cleared, ' + (selList.length - doneCount) + ' to go.',
+              : doneCount + ' done, ' + (selList.length - doneCount) + ' to go.',
   };
 }

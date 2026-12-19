@@ -34,14 +34,14 @@ export const STOPS: Stop[] = [
   },
   {
     find: () => buttonWith(/^Start a program$/),
-    eyebrow: 'Or follow an arc',
+    eyebrow: 'Or follow a program',
     title: 'Start a program',
     body: 'Ready-made programs fill weeks of your calendar at once.',
   },
   { find: () => tab('/chronicle'), eyebrow: 'Chronicle', title: 'Write how it felt', body: 'After a session: a mood, an effort, a sentence. Read it all back later.' },
   { find: () => tab('/spellbook'), eyebrow: 'Spellbook', title: 'Your workouts and exercises', body: 'Yours and the built-in ones, and programs to follow.' },
   { find: () => tab('/progress'), eyebrow: 'Progress', title: 'How far you’ve come', body: 'Your streak, this week, and your personal bests.' },
-  { find: () => tab('/profile'), eyebrow: 'Profile', title: 'Your rank', body: 'Every exercise you clear moves it on. Settings are behind the gear.' },
+  { find: () => tab('/profile'), eyebrow: 'Profile', title: 'Your rank', body: 'Every exercise you finish moves it on. Settings are behind the gear.' },
 ];
 
 const SCRIM = 'color-mix(in srgb, var(--color-ink) var(--alpha-5), transparent)';
