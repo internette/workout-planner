@@ -4,7 +4,7 @@ import { splitSide, unlabeledPairs, withSide } from '@/frontend/shared/sides';
 import { supabase } from '../supabase';
 import { isoMonthDay, isoOf, isoWeekday, seriesWeekdays, splitMinutes } from '@/frontend/shared/helpers';
 import type { Exercise, Entry, WorkoutSummary, BuiltinWorkout, BuiltinProgram, Model, Program, ProgramRun, ProgramWorkout } from './types';
-import { runEnd, runPlace } from '@/frontend/shared/programs';
+import { pushesByRun, runEnd, runPlace } from '@/frontend/shared/programs';
 import { readProgram } from '@/frontend/shared/sharedProgram';
 import { toProfile } from './profile';
 import { toCharm, toFound } from './moonwalk';
@@ -15,7 +15,7 @@ import type { Mood } from '@moonshot/design-system/icons';
 /** Everything the planner shows, as the database has it: what `buildModel` makes the plan from. Plain data, so it can
  * be kept on the device (see offlinePlan.ts) and the plan built again from it with no connection. */
 export async function fetchPlanRows() {
-  const [workouts, exercises, plan, diary, library, builtins, builtinWorkoutRows, repeatDaysProbe, weeksProbe, programRows, blockRows, runRows, builtinProgramRows, profileRows, foundRows, charmRows] = await Promise.all([
+  const [workouts, exercises, plan, diary, library, builtins, builtinWorkoutRows, repeatDaysProbe, weeksProbe, programRows, blockRows, runRows, builtinProgramRows, profileRows, foundRows, charmRows, pushRows] = await Promise.all([
     ok(supabase.from('workouts').select('*')),
     ok(supabase.from('workout_exercises').select('*').order('order_index')),
     ok(supabase.from('plan_entries').select('*').order('scheduled_date').order('id')),
@@ -39,13 +39,15 @@ export async function fetchPlanRows() {
     okOr<any[] | null>(supabase.from('moonwalk_finds').select('*').order('found_at').order('slot'), null),
     // Moonwalk's charms, until their migration has run: none (and none can be crafted yet).
     okOr<any[] | null>(supabase.from('moonwalk_charms').select('*').order('created_at'), null),
+    // Programs pushed back a week (notes in the coach's table, see pushRun), until the coach migration has run: none.
+    okOr<any[]>(supabase.from('coach_checkins').select('result, created_at').eq('result->>kind', 'push_back').order('created_at'), []),
   ]);
   return {
     workouts, exercises, plan, diary, library, builtins, builtinWorkoutRows,
     // Only whether each probe worked: the rest of its answer isn't needed.
     repeatDaysProbe: { error: !!repeatDaysProbe.error },
     weeksProbe: { error: !!weeksProbe.error },
-    programRows, blockRows, runRows, builtinProgramRows, profileRows, foundRows, charmRows,
+    programRows, blockRows, runRows, builtinProgramRows, profileRows, foundRows, charmRows, pushRows,
   };
 }
 export type PlanRows = Awaited<ReturnType<typeof fetchPlanRows>>;
@@ -132,6 +134,8 @@ export function buildModel(rows: PlanRows, today: Date, live = true): Model {
   programs.forEach((p) => (programById[p.id] = p));
   // Runs, with the program as it was when each started. One from before those were kept, whose program is gone, has
   // nothing left to show and is left out.
+  // Rows kept on the device from before pushes were read have none.
+  const pushesOf = pushesByRun(rows.pushRows || []);
   const programRuns: ProgramRun[] = runRows
     .map((r: any): ProgramRun | null => {
       const prog = r.program_id ? programById[r.program_id] : undefined;
@@ -139,6 +143,7 @@ export function buildModel(rows: PlanRows, today: Date, live = true): Model {
       const blocks = prog ? prog.blocks : snapshot ? snapshot.blocks : null;
       if (!blocks) return null;
       const startBlock = Number(r.start_block) || 0;
+      const pushes = pushesOf[r.id] || [];
       return {
         id: r.id,
         programId: prog ? prog.id : null,
@@ -146,7 +151,8 @@ export function buildModel(rows: PlanRows, today: Date, live = true): Model {
         snapshot,
         start: r.start_date,
         startBlock,
-        end: runEnd(blocks, r.start_date, startBlock),
+        end: runEnd(blocks, r.start_date, startBlock, pushes),
+        pushes,
         ended: !!r.ended_at,
         endedOn: r.ended_at ? isoOf(new Date(r.ended_at)) : null,
       };
@@ -160,7 +166,7 @@ export function buildModel(rows: PlanRows, today: Date, live = true): Model {
     if (!run) return undefined;
     const prog = run.programId ? programById[run.programId] : null;
     const blocks = prog ? prog.blocks : run.snapshot ? run.snapshot.blocks : [];
-    const at = runPlace(blocks, run.start, run.startBlock, p.scheduled_date);
+    const at = runPlace(blocks, run.start, run.startBlock, p.scheduled_date, run.pushes);
     // One block: no block's name to give, only the week.
     const block = blocks.length > 1 ? at?.name || '' : '';
     return at ? { runId: run.id, programId: run.programId, name: prog ? prog.name : run.name, block, week: at.week, weeks: at.weeks } : undefined;

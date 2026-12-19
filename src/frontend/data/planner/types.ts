@@ -135,6 +135,7 @@ export interface ProgramRun {
   end: string;
   ended: boolean;
   endedOn: string | null; // the day "End program" was pressed
+  pushes: { from: string; weeks: number }[]; // each time it was pushed back: the day it pushed from and how many weeks, oldest first
 }
 // A ready-made program from the shared catalog: per block, the built-in workouts on each weekday (Sunday first).
 export interface BuiltinProgram {
