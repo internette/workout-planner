@@ -24,6 +24,7 @@ import { BossBattle } from '../boss/BossBattle';
 import type { PlannerVals } from './store/types';
 import { AchievementUnlock } from '../achievements/AchievementUnlock';
 import { PouchDialog } from '../moonwalk/PouchDialog';
+import { ceremoniesWait as waitForCeremonies } from './ceremonies';
 import { useBossLoot, useMoonwalk } from '../moonwalk/useMoonwalk';
 import { CharmPicker } from '../moonwalk/CharmPicker';
 import { setMoonwalkAccount, tracksKey } from '../moonwalk/storage';
@@ -458,10 +459,14 @@ export default function Planner({ account = null }: { account?: Account | null }
   useMoonwalk(logic, view ? view.mwWatch : null);
   // A boss beaten drops its Lunar into the satchel, saved once.
   useBossLoot(view ? view.charmLootKey : '', () => view?.charmLootSave());
+  // Ceremonies (a new rank, a boss, achievements) wait for the workout to be over (ranks-and-rewards spec, rule 21b):
+  // while one is under way (its clock running or paused, a rest or timed set counting down, the Finish sheet open) and
+  // on the writing page after Finish, so they play on Workout sealed rather than over the set card.
+  const ceremoniesWait = waitForCeremonies({ timerRunning: anyTimerRunning, workoutLive: !!view?.liveActivity, screen: logic.state.screen });
   const rank: number | null = view ? view.rankIndex : null;
   const [rankUp, setRankUp] = useState<number | null>(null);
   useEffect(() => {
-    if (rank == null) return;
+    if (rank == null || ceremoniesWait) return;
     const key = 'moonshot.rankSeen.' + (account?.email || 'local');
     try {
       const seen = window.localStorage.getItem(key);
@@ -471,7 +476,7 @@ export default function Planner({ account = null }: { account?: Account | null }
     } catch {
       // Storage can be unavailable (private windows, blocked site data); then there's just no celebration.
     }
-  }, [rank, account?.email]);
+  }, [rank, account?.email, ceremoniesWait]);
 
   // A boss's ceremonies play once each: when it first appears, and when it falls (the win first, if both are new). The
   // last of each already shown is kept per account in this browser; with nothing kept yet, the current ones are
@@ -481,7 +486,7 @@ export default function Planner({ account = null }: { account?: Account | null }
   const [bossShow, setBossShow] = useState<'appear' | 'won' | null>(null);
   useEffect(() => {
     // Closing one checks again, so a new boss can follow the win that let it appear.
-    if (!view || bossShow) return;
+    if (!view || bossShow || ceremoniesWait) return;
     const key = 'moonshot.bossSeen.' + (account?.email || 'local');
     try {
       const raw = window.localStorage.getItem(key);
@@ -499,15 +504,15 @@ export default function Planner({ account = null }: { account?: Account | null }
       // Storage can be unavailable; then the boss just shows up on its card.
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bossAppearKey, bossWinKey, account?.email, !!view, bossShow]);
+  }, [bossAppearKey, bossWinKey, account?.email, !!view, bossShow, ceremoniesWait]);
 
   // Achievements earned since the last ones shown, on a card of their own. The count already shown is kept per account
   // in this browser; with nothing kept yet, the current count is recorded quietly, so the ones earned before don't all
-  // pop up at once. While a workout's clock runs they wait, and show together once it stops.
+  // pop up at once. During a workout they wait, as the other ceremonies do, and show together once it's over.
   const achCount: number | null = view ? view.achCount : null;
   const [achShow, setAchShow] = useState<ReturnType<PlannerVals['achSince']> | null>(null);
   useEffect(() => {
-    if (achCount == null || achShow || anyTimerRunning) return;
+    if (achCount == null || achShow || ceremoniesWait) return;
     const key = 'moonshot.achSeen.' + (account?.email || 'local');
     try {
       const raw = window.localStorage.getItem(key);
@@ -516,7 +521,7 @@ export default function Planner({ account = null }: { account?: Account | null }
     } catch {
       // Storage can be unavailable; then they're just on Profile.
     }
-  }, [achCount, account?.email, achShow, anyTimerRunning]);
+  }, [achCount, account?.email, achShow, ceremoniesWait]);
 
   // A new account (nothing planned, nothing saved) is welcomed once, the first time it opens on the calendar: customize,
   // take the tour, or neither.
