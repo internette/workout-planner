@@ -101,7 +101,7 @@ export const SKILLS: Skill[] = [
         work: [{ exercise: 'Split Slide', sets: 2, reps: 8 }],
         signs: [
           did('slides', 'Split Slide', 2, { reps: 10 }),
-          { kind: 'check', id: 'low', title: 'Front hip 10 cm from the floor', question: 'In your front split, how far is your front hip from the floor?', unit: 'cm', target: 10, lower: true },
+          { kind: 'check', id: 'low', title: 'Front hip 4 in from the floor', question: 'In your front split, how far is your front hip from the floor?', unit: 'in', target: 4, lower: true },
           time(3),
         ],
       },
@@ -110,7 +110,7 @@ export const SKILLS: Skill[] = [
         work: [{ exercise: 'Front Split Hold', sets: 3, seconds: 20 }],
         signs: [
           did('hold', 'Front Split Hold', 3, { seconds: 30 }),
-          { kind: 'check', id: 'floor', title: 'Front hip on the floor', question: 'In your front split, how far is your front hip from the floor?', unit: 'cm', target: 0, lower: true },
+          { kind: 'check', id: 'floor', title: 'Front hip on the floor', question: 'In your front split, how far is your front hip from the floor?', unit: 'in', target: 0, lower: true },
         ],
       },
     ],

@@ -35,3 +35,10 @@ describe('the built-in skills (rule 22)', () => {
     SKILLS.forEach((sk) => sk.steps.forEach((st) => st.signs.forEach((s) => s.kind === 'time' && expect([2, 3]).toContain(s.weeks))));
   });
 });
+
+describe('front splits quick checks', () => {
+  it('are in inches, like the rest of the app: 4 in, then on the floor', () => {
+    const checks = skillById('splits')!.steps.flatMap((st) => st.signs.filter((x) => x.kind === 'check')) as { unit?: string; target: number }[];
+    expect(checks.map((c) => [c.unit, c.target])).toEqual([['in', 4], ['in', 0]]);
+  });
+});
