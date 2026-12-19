@@ -112,6 +112,10 @@ export class PlannerLogic extends DCLogic<PlannerState> {
       }
       // Sets done only for sessions still on the clock: a finished one's are done with.
       const setsDone = Object.fromEntries(Object.entries(this.state.setsDone || {}).filter(([k]) => workoutTimer[k]));
+      // The same for what the exercise sheet changed for today (session + '|' + exercise).
+      const onClock = ([k]: [string, unknown]) => !!workoutTimer[k.slice(0, k.indexOf('|'))];
+      const setSaved = Object.fromEntries(Object.entries(this.state.setSaved || {}).filter(onClock));
+      const liveEx = Object.fromEntries(Object.entries(this.state.liveEx || {}).filter(onClock));
       // Ticks still waiting to be saved stay ticked: the database doesn't have them yet.
       const done = { ...model.done, ...Object.fromEntries(Object.entries(this.unsaved).map(([k, t]) => [k, t.names])) };
       // What each set was, the same way: what's saved, with what's still waiting on top. Before the set log migration
@@ -123,7 +127,7 @@ export class PlannerLogic extends DCLogic<PlannerState> {
       this.stale = this.offlineAt != null;
       // Signed in again (in another tab, say): the note that it had ended goes.
       const back = this.state.signedOut && !isSignedOut() ? { signedOut: false, signedOutOpen: false } : {};
-      this.setState({ done, rideDone: model.rideDone, setLog, workoutTimer, setsDone, ...opened, ...back, ...patch });
+      this.setState({ done, rideDone: model.rideDone, setLog, workoutTimer, setsDone, setSaved, liveEx, ...opened, ...back, ...patch });
       // Changes kept from a visit that lost its connection: saved now the plan has loaded.
       if (first && this.waitingCount) void this.save(() => this.flushWaiting(), {}, true);
       // The "Today" shortcut: today's first session not yet done, as its card on the calendar opens it. With none left

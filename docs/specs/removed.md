@@ -14,6 +14,7 @@ Features that were built and taken out, and ideas that were turned down, with th
 | **Lock-screen player / any sound that ducks music** | PR #254, 2026-11-08 | It paused or lowered music from other apps. The only sound now is the end-of-rest and timed-set chime, which plays over music without changing it. |
 | **Weekly challenges** (three targets a week from the plan, with XP) | PR #240, 2026-10-24 (reverted #239 the same day) | Antoinette kept only the daily quests. The challenge XP went with them. |
 | **Alternating sides** (Left 1, Right 1, Left 2…) | PR #309, 2026-12-10 | Replaced by one side at a time: all Left sets, then all Right. |
+| **"Only this set"** when saving a set's new weight or reps | 2026-12-19 | A change is for every set still to do, never one set ahead of time. Fixing a set already done still changes only that set. |
 | **Dashed "tap to edit" chip** on a set | PR #283, 2026-12-01 | Replaced by bold "40 lb × 8" with the app's pencil icon. |
 
 ## Turned down

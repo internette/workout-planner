@@ -1,10 +1,10 @@
-import type { ChangeEvent, CSSProperties } from 'react';
+import { useId, type ChangeEvent, type CSSProperties } from 'react';
 import { Button, Pressable } from '@moonshot/design-system/buttons';
 import { Callout } from '@moonshot/design-system/callout';
 import { Card } from '@moonshot/design-system/card';
 import { Dialog } from '@moonshot/design-system/dialog';
+import { DisclosureRow } from '@moonshot/design-system/disclosure';
 import { Checkbox } from '@moonshot/design-system/checkbox';
-import { ChoiceCard, ChoiceGroup } from '@moonshot/design-system/choice-card';
 import { Check, ChevronRight, Pencil, Repeat, Sparkle, Swap } from '@moonshot/design-system/icons';
 import { Stepper } from '@moonshot/design-system/stepper';
 import { Text } from '@moonshot/design-system/typography';
@@ -17,6 +17,7 @@ import { endCue } from '@/frontend/features/live/cue';
 import styles from './hold.module.css';
 import logStyles from './setlog.module.css';
 import { setCardButton } from './sets';
+import { LogRow } from './ExerciseSheet';
 import bestStyles from './best.module.css';
 
 const divider: CSSProperties = { border: 0, borderTop: '1px solid var(--color-line)', margin: 'var(--space-4) 0' };
@@ -46,6 +47,9 @@ export function WorkoutCard({ v }: { v: PlannerVals }) {
               </Callout>
             </div>
           ) : null}
+          {/* The set just done, once the rest is over (or there wasn't one): still there to change or undo until the
+              next Done set. */}
+          {v.lastSet && !v.lastSet.resting && !v.holdShown && !v.restShown && !v.fixSet ? <JustDoneLine last={v.lastSet} top /> : null}
           {v.holdShown ? (
             <HoldSection v={v} />
           ) : v.restShown ? (
@@ -112,10 +116,9 @@ function TimerSection({ v }: { v: PlannerVals }) {
   );
 }
 
-/** The set up next: which exercise, how far through its sets, and "Done set" (full width, under it) while the workout is going. While it's
- * going, what the set will be logged as sits after "Set 2 of 3" ("40 lb × 8" and the pencil), with what was lifted last
- * time under it; tapped, its weight and reps open in
- * place, a row each, with "Save set" where "Done set" was until it's saved or cancelled. */
+/** The set up next: which exercise, how far through its sets, and "Done set" (full width, under it) while the workout
+ * is going. While it's going, what the set will be logged as sits after "Set 2 of 3" ("40 lb × 8" and the pencil),
+ * with what was lifted last time under it; tapped, the exercise's sheet opens to change every set still to do. */
 function NextSet({ now }: { now: NonNullable<PlannerVals['setNow']> }) {
   const log = now.log;
   const head = (
@@ -134,9 +137,9 @@ function NextSet({ now }: { now: NonNullable<PlannerVals['setNow']> }) {
         <Pips pips={now.pips} />
         <Text variant="body" tone="slate" style={{ fontVariantNumeric: 'tabular-nums' }}>
           {now.label}
-          {log && !log.editing ? ' ·' : ''}
+          {log ? ' ·' : ''}
         </Text>
-        {log && !log.editing ? (
+        {log ? (
           <button type="button" className={logStyles.chip} onClick={log.open} aria-label={log.chipAria}>
             {log.chip}
             <Pencil color="var(--color-accent-deep)" size={16} />
@@ -164,133 +167,25 @@ function NextSet({ now }: { now: NonNullable<PlannerVals['setNow']> }) {
       ) : null}
     </span>
   );
-  const button = setCardButton({ editing: !!log && log.editing, canDone: !!now.onDone, canStart: !!now.onStart, canResume: !!now.onResume });
-  if (log && button === 'save')
-    return (
-      <div style={{ marginTop: 'var(--space-4)' }}>
-        {head}
-        <div className={logStyles.rows}>
-          {log.weight ? <LogRow label="Weight" unit="lb" inputMode="decimal" f={log.weight} /> : null}
-          {log.reps ? <LogRow label="Reps" inputMode="numeric" f={log.reps} /> : null}
-        </div>
-        {log.check ? (
-          <Callout tone="warning" style={{ marginTop: 'var(--space-4)' }}>
-            {log.check}
-          </Callout>
-        ) : null}
-        {log.planNote ? (
-          <Text variant="body" as="p" weight="medium" style={{ margin: 'var(--space-4) 0 0', color: 'var(--color-accent-deep)' }}>
-            {log.planNote}
-          </Text>
-        ) : null}
-        {/* Save set takes Done set's place while the set is open, so there's only ever one big button; once saved
-            (or cancelled) Done set comes back in the same spot. Cancel puts the set back as it was. */}
-        <Button tone="primary" size="lg" fullWidth onClick={log.save} style={{ marginTop: 'var(--space-4)' }}>
-          Save set
-        </Button>
-        <Button tone="neutral" variant="ghost" size="md" fullWidth onClick={log.cancel} style={{ marginTop: 'var(--space-2)' }}>
-          Cancel
-        </Button>
-        {log.ask ? <SaveSetDialog ask={log.ask} /> : null}
-      </div>
-    );
-  // "Done set" (or "Start set") is always the card's full-width button under the set, open or not, so it never moves
-  // and never sits beside the "40 lb × 8" chip.
+  // "Done set" (or "Start set") is always the card's full-width button under the set, so it never moves and never
+  // sits beside the "40 lb × 8" chip. Changing the numbers happens in the sheet, over the page.
+  const button = setCardButton({ canDone: !!now.onDone, canStart: !!now.onStart, canResume: !!now.onResume });
   return (
     <div style={{ marginTop: 'var(--space-4)' }}>
       {head}
-      {/* Saved with "Save set" and off the plan: what the plan was. */}
-      {log && log.planNote ? (
-        <Text variant="body" as="p" weight="medium" style={{ margin: 'var(--space-3) 0 0', color: 'var(--color-accent-deep)' }}>
-          {log.planNote}
-        </Text>
-      ) : null}
-      {now.onDone ? (
+      {button === 'done' ? (
         <Button tone="primary" size="lg" fullWidth onClick={now.onDone} aria-label={now.doneAria} style={{ marginTop: 'var(--space-4)' }}>
           Done set
         </Button>
-      ) : now.onStart ? (
+      ) : button === 'start' ? (
         <Button tone="primary" size="lg" fullWidth onClick={now.onStart} aria-label={now.startAria} style={{ marginTop: 'var(--space-4)' }}>
           Start set
         </Button>
-      ) : now.onResume ? (
+      ) : button === 'resume' ? (
         <Button tone="primary" size="lg" fullWidth onClick={now.onResume} style={{ marginTop: 'var(--space-4)' }}>
           Resume
         </Button>
       ) : null}
-    </div>
-  );
-}
-
-type SaveAsk = NonNullable<NonNullable<NonNullable<PlannerVals['setNow']>['log']>['ask']>;
-
-/** "Save set": for this set only, or the rest of its sets too; and, in a program, its later workouts as well. */
-function SaveSetDialog({ ask }: { ask: SaveAsk }) {
-  return (
-    <Dialog
-      open
-      onClose={ask.cancel}
-      title={ask.title}
-      size="md"
-      actions={
-        <>
-          <Button tone="neutral" variant="ghost" size="md" onClick={ask.cancel}>
-            Cancel
-          </Button>
-          <Button tone="primary" size="md" onClick={ask.save}>
-            Save
-          </Button>
-        </>
-      }
-    >
-      {ask.options.length ? (
-        <div style={{ marginTop: 'var(--space-4)' }}>
-          <ChoiceGroup label="How far the change goes">
-            {ask.options.map((o) => (
-              <ChoiceCard
-                key={o.value}
-                name="saveSetChoice"
-                value={o.value}
-                checked={ask.choice === o.value}
-                onChange={ask.setChoice}
-                title={o.title}
-                description={o.description}
-              />
-            ))}
-          </ChoiceGroup>
-        </div>
-      ) : null}
-      {ask.later ? (
-        <div style={{ marginTop: 'var(--space-4)' }}>
-          <Checkbox switch checked={ask.later.on} onChange={ask.later.set} description={ask.later.description}>
-            Use in later workouts too
-          </Checkbox>
-        </div>
-      ) : null}
-    </Dialog>
-  );
-}
-
-type LogField = NonNullable<NonNullable<NonNullable<PlannerVals['setNow']>['log']>['weight']>;
-
-/** The next set's weight or reps: its name, then − , the number to tap and type in, and +. */
-function LogRow({ label, unit, inputMode, f }: { label: string; unit?: string; inputMode: 'decimal' | 'numeric'; f: LogField }) {
-  return (
-    <div className={logStyles.row}>
-      <Text variant="body" tone="slate">
-        {label}
-      </Text>
-      <Stepper
-        value={f.value}
-        onChange={(value) => f.onChange({ target: { value } } as ChangeEvent<HTMLInputElement>)}
-        onLess={f.less}
-        onMore={f.more}
-        label={label + (unit ? ' in pounds' : '')}
-        lessLabel={f.lessAria}
-        moreLabel={f.moreAria}
-        unit={unit}
-        inputMode={inputMode}
-      />
     </div>
   );
 }
@@ -367,22 +262,14 @@ function RestSection({ v }: { v: PlannerVals }) {
       <Button tone="secondary" size="md" fullWidth onClick={v.restMore} style={{ marginTop: 'var(--space-2)' }}>
         +30 sec
       </Button>
-      {/* The set just done, to fix a slip (a typo, a rep miscounted) before the next one. A new best says so, in a
-          pink strip with a few sparkles that twinkle once; still under reduced motion. No sound, no buzz. */}
-      {v.lastSet?.best ? (
+      {/* The set just done, to fix a slip (a typo, a rep miscounted) or take it back before the next one. A new best
+          says so, in a pink strip with a few sparkles that twinkle once; still under reduced motion. No sound, no buzz. */}
+      {v.lastSet?.resting && v.lastSet.best ? (
         <div className={bestStyles.wrap}>
           <span aria-hidden="true" className={bestStyles.spark} style={{ left: '-4px', top: '-8px' }}>✦</span>
           <span aria-hidden="true" className={bestStyles.spark} style={{ right: '72px', top: '-10px', color: 'var(--color-periwinkle)', animationDelay: '0.25s' }}>✦</span>
           <span aria-hidden="true" className={bestStyles.spark} style={{ left: '42%', bottom: '-10px', color: 'var(--color-teal)', animationDelay: '0.5s' }}>✦</span>
-          <Callout
-            tone="success"
-            icon={<Sparkle size={16} />}
-            action={
-              <Button tone="secondary" variant="ghost" size="sm" onClick={v.lastSet.change} aria-label={v.lastSet.changeAria} style={{ marginRight: 'calc(-1 * var(--space-2))' }}>
-                Change
-              </Button>
-            }
-          >
+          <Callout tone="success" icon={<Sparkle size={16} />} action={<JustDoneActions last={v.lastSet} edge="calc(-1 * var(--space-2))" />}>
             <span className={bestStyles.sr}>{v.lastSet.best.aria}</span>
             <span aria-hidden="true">
               <Text variant="strong" weight="semibold" as="span" style={{ display: 'block', color: 'var(--color-accent-deep)' }}>
@@ -394,29 +281,8 @@ function RestSection({ v }: { v: PlannerVals }) {
             </span>
           </Callout>
         </div>
-      ) : v.lastSet ? (
-        <div
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 'var(--space-1) var(--space-3)',
-            marginTop: 'var(--space-4)',
-            paddingTop: 'var(--space-2)',
-            borderTop: '1px solid var(--color-line)',
-          }}
-        >
-          <Text variant="body" tone="slate" style={{ fontVariantNumeric: 'tabular-nums' }}>
-            {v.lastSet.label}{' '}
-            <Text variant="body" weight="semibold" tone="ink">
-              {v.lastSet.value}
-            </Text>
-          </Text>
-          <Button tone="secondary" variant="ghost" size="sm" onClick={v.lastSet.change} aria-label={v.lastSet.changeAria} style={{ marginRight: 'calc(-1 * var(--space-3))' }}>
-            Change
-          </Button>
-        </div>
+      ) : v.lastSet?.resting ? (
+        <JustDoneLine last={v.lastSet} />
       ) : null}
     </section>
   );
@@ -447,5 +313,51 @@ function FixSet({ f }: { f: NonNullable<PlannerVals['fixSet']> }) {
         </Button>
       </div>
     </section>
+  );
+}
+
+type JustDone = NonNullable<PlannerVals['lastSet']>;
+
+/** Change (not for a timed set) and Undo for the set just done. */
+function JustDoneActions({ last, edge }: { last: JustDone; edge: string }) {
+  return (
+    <span style={{ display: 'flex', gap: 'var(--space-1)', marginRight: edge }}>
+      {last.change ? (
+        <Button tone="secondary" variant="ghost" size="sm" onClick={last.change} aria-label={last.changeAria}>
+          Change
+        </Button>
+      ) : null}
+      <Button tone="secondary" variant="ghost" size="sm" onClick={last.undo} aria-label={last.undoAria}>
+        Undo
+      </Button>
+    </span>
+  );
+}
+
+/** The set just done on one line: "Set 1: 40 lb × 8" under the rest, or "Just done, set 1: 40 lb × 8" at the top of the
+ * set card (`top`), with Change and Undo. */
+function JustDoneLine({ last, top }: { last: JustDone; top?: boolean }) {
+  return (
+    <div
+      style={{
+        display: 'flex',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 'var(--space-1) var(--space-3)',
+        marginTop: 'var(--space-4)',
+        ...(top
+          ? { paddingBottom: 'var(--space-2)', borderBottom: '1px solid var(--color-line)' }
+          : { paddingTop: 'var(--space-2)', borderTop: '1px solid var(--color-line)' }),
+      }}
+    >
+      <Text variant="body" tone="slate" style={{ fontVariantNumeric: 'tabular-nums' }}>
+        {last.label}{' '}
+        <Text variant="body" weight="semibold" tone="ink">
+          {last.value}
+        </Text>
+      </Text>
+      <JustDoneActions last={last} edge="calc(-1 * var(--space-3))" />
+    </div>
   );
 }

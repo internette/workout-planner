@@ -95,7 +95,7 @@ export function calendarVals(ctx: Ctx) {
       return logic.saveOnce('plan-draft', () => db.addPlanDraft(draft, logic.model!), {
         ...monthPatch(at.m),
         day: at.d,
-        ...noticePatch(`Your new arc is on the calendar: ${plural(w.length, 'workout')}, starting ${shortDate(first)}.`, 'day'),
+        ...noticePatch(`Your new program is on the calendar: ${plural(w.length, 'workout')}, starting ${shortDate(first)}.`, 'day'),
       });
     },
     addingPlan: logic.busy('plan-draft'),

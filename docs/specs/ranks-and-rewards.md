@@ -12,7 +12,7 @@ The game layer that makes training feel like a magical-girl story: XP from every
 - **Progress:** the rank and "N% to …" line, with a row to "Quests, bosses and achievements" on the Profile.
 - **Calendar Day view:** today's quest card, or the boss card while a fight is on.
 - **Ranks** dialog: the whole ladder.
-- Ceremonies play wherever you are: a rank-up, a boss appearing, a boss beaten, an achievement unlocked.
+- Ceremonies play wherever you are (a rank-up, a boss appearing, a boss beaten, an achievement unlocked), except during a workout: they wait until it's over (see rule 21b).
 
 ## How it works
 
@@ -50,7 +50,8 @@ The game layer that makes training feel like a magical-girl story: XP from every
 
 19. **2000 achievements** in families (workouts finished, sets, miles ridden, double days, moods and more), each a ladder of round-number tiers. The total must stay 2000 if families change.
 20. On every account, worked out from saved data, with no XP.
-21. Unlocking one shows a dialog, which waits while a workout timer runs. The Profile has a card and an achievements screen grouped by family.
+21. Unlocking one shows a dialog. The Profile has a card and an achievements screen grouped by family.
+21b. **Ceremonies wait for the workout to be over.** A rank-up, a boss appearing or beaten, and new achievements never open during a workout, since each exercise ticked earns XP. They wait while a workout is under way (its clock running or paused, a rest or timed set counting down, the Finish sheet open) and on the How did that feel? page after Finish, then play in turn (boss, then rank, then achievements), so they land on Workout sealed. Skipping the writing page plays them the same way.
 
 ### Nothing is stored
 
@@ -71,6 +72,7 @@ The game layer that makes training feel like a magical-girl story: XP from every
 - **2026-10-24, PR #238:** trophies in their rank's deep shade on its tint (over bright with an outline).
 - **2026-10–11:** per-boss art for ranks 10–30 (PRs #246, #249, #250, #253). Art from a reference image, a written spec, or Antoinette's own SVG worked; drawn-from-scratch attempts were rejected.
 - **2026-12-10, PR #310:** boss loot option B: crests and Gold and Peach themes.
+- **2026-12-19, whole-app review:** rank-up and boss ceremonies wait for the workout to be over, as achievements already did, so a Done set never opens a full-screen ceremony over the set card. The achievements' wait now covers a paused workout too.
 
 ## Not doing
 

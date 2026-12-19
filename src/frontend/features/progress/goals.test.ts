@@ -1,4 +1,5 @@
-// docs/specs/progress.md, Your goals (rules 19–25), own goals and the weekend check-in included.
+// Goals as they worked before readiness (docs/specs/progress.md, Your goals, before readiness): kept until each goal
+// is turned into a readiness check.
 import { checkInsDue, checkInWords, goalTitle, goalView, MAX_GOALS, nowLine, ownProblem, reachedIn, targetProblem, weekendOf, type Goal, type GoalFacts } from './goals';
 
 const facts: GoalFacts = { lifts: { 'Lat Pulldown': 60 }, holds: { 'Dead Hang': 45 }, weekDone: 3, streak: 12 };

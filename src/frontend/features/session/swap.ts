@@ -173,6 +173,8 @@ export function swapFor(ctx: Ctx) {
         prev: { done: st.done, setsDone: st.setsDone, setLog: st.setLog },
         swapBack: { list: list.map(({ id: _id, builtin: _b, ...e }) => e), exOrder: order || null },
       },
+      // The swap has its own Undo; the set just done can't be taken back on its own after it.
+      justDone: null,
       announce: text,
     });
     logic.queueWaiting(id, { swap: stored });

@@ -2,7 +2,8 @@ import type { Track } from '@/frontend/features/moonwalk/track';
 import type { SetupDraft } from '@/frontend/features/setup/model';
 import type { Exercise, SetLog } from '@/frontend/data/plannerData';
 import type { Mood } from '@moonshot/design-system/icons';
-import type { Goal } from '@/frontend/features/progress/goals';
+import type { Check } from '@/frontend/features/progress/readiness';
+import type { Dose } from '@/frontend/shared/skills';
 
 // The planner's UI state: which screen is open, what's selected, and every form and panel's contents until they are
 // saved. PlannerLogic holds it; the models read it as `st`. Maps keyed by "list key" belong to the workout being edited
@@ -148,6 +149,14 @@ export interface SetDraft {
   w: string; // pounds as typed ('' for none)
   r: string; // reps as typed
   set?: number; // a set already done being changed (0 for its first), else the next set
+  /** The sheet's "Same for both sides" (on unless switched off) and "Use in later workouts too" (off each time). */
+  both?: boolean;
+  later?: boolean;
+  /** The sheet's Sets, Rest (seconds) and a timed set's Time (seconds), as typed; `more`: "Sets and rest" opened. */
+  sets?: string;
+  rest?: string;
+  t?: string;
+  more?: boolean;
 }
 
 export interface RestState {
@@ -224,6 +233,8 @@ export interface PlannerState {
   // Saved exercises given a new name in the editor, by workout: a first one labeled Left when its other side is added.
   exRenames?: Record<string, Record<string, string>> | null;
   exExpanded?: Record<string, boolean>;
+  /** What the edit held when an exercise's sheet opened in Edit, for its Cancel. */
+  exSheetSnap?: { fields: PlannerState['fields'] | null; exIcons: PlannerState['exIcons'] | null; sideSplit: PlannerState['sideSplit'] | null } | null;
   exOpen?: string | null;
   editDone?: string[] | null;
   rDist?: string | null;
@@ -298,14 +309,27 @@ export interface PlannerState {
   /** The exercise page's History opened to every session, not just the latest few. */
   historyAll?: boolean;
   /** An exercise of a past session opened to fill in its sets: each set's weight and reps as typed. */
-  pastDraft?: { id: string; name: string; sets: { w: string; r: string }[] } | null;
-  /** A whole exercise just ticked off or unticked on a session's page (its sets logged or cleared), with "Undo". */
+  /** `fix`: today's done sets opened from the exercise list or its sheet, to fix what was logged (rule 30). */
+  pastDraft?: { id: string; name: string; sets: { w: string; r: string }[]; fix?: boolean } | null;
+  /** A whole exercise just ticked off or unticked on a session's page (its sets logged or cleared), or a change saved
+   * in an exercise's sheet, with "Undo". */
   tickUndo?: {
     key: string;
     text: string;
     prev: Pick<PlannerState, 'done' | 'setsDone' | 'setLog'>;
     /** After a swap: the session's exercises (and their order) to put back. */
     swapBack?: { list: Exercise[]; exOrder: string[] | null };
+    /** After a change saved in an exercise's sheet: what its sets still to do were before, and the later workouts it
+     * reached (moved back by the same amount on Undo). Only these go back; the ticks and log stay as they are. */
+    saved?: {
+      setSaved: NonNullable<PlannerState['setSaved']>;
+      liveEx: NonNullable<PlannerState['liveEx']>;
+      /** It finished an exercise, so Undo unticks it (the ticks go back to `prev.done`). */
+      ticked: boolean;
+      /** It fixed sets already done, so Undo puts the log back too (`prev.setLog`). */
+      fixed?: boolean;
+      later: { runId: string; entryId: string; changes: { name: string; from: { w: number | null; r: number | null }; to: { w: number | null; r: number | null } }[] } | null;
+    };
   } | null;
   /** The sheet for swapping an exercise of today's session for another: which session and exercise, the search, and
    * the one picked. */
@@ -348,15 +372,19 @@ export interface PlannerState {
   /** The set up next, opened to change its weight or reps before "Done set": which session and exercise, and the two
    * boxes as typed. */
   setDraft?: SetDraft | null;
-  /** The next set's weight and reps saved with "Save set" before it's done, per session + '|' + exercise: which set
-   * (1 for the first) and, with `only`, for that set alone (the one after goes back to where it would have started). */
+  /** An exercise's sets still to do as changed in its sheet, per session + '|' + exercise: from which set (1 for the
+   * first) and the weight and reps. Each set done after it carries them on. `only` (one set alone) is no longer saved;
+   * it's read only for a change made before that went. */
   setSaved?: Record<string, { set: number; w: number | null; r: number | null; only: boolean }>;
+  /** An exercise's sets ("4 × 8", "3 × 45 sec") and rest as changed in its sheet for today's workout only, per
+   * session + '|' + exercise. Laid over the session's exercise. Kept in this browser with the sets done. */
+  liveEx?: Record<string, { sets?: string; rest?: string }>;
   /** "Pick up where you left off?": a workout being put on a day (`day`, `spellbook`) or a program starting
    * (`program`, by its id) whose lifts were different last time. `more` shows every lift. */
   lastAsk?: { from: 'day' | 'spellbook' | 'program'; name: string; builtin?: boolean; more?: boolean } | null;
-  /** "Save set" asking how far the change goes: this set only, or the rest of its sets too; and with `later`, the
-   * program's later workouts as well. `last`: the exercise's last set, asked only about later workouts. */
-  saveSetAsk?: { choice: 'only' | 'rest'; later?: boolean; last?: boolean } | null;
+  /** The set just done (which session, exercise and set, 1 for the first), shown on the card with Change and Undo until
+   * the next Done set. Kept in this browser with the sets done. */
+  justDone?: { id: string; name: string; set: number } | null;
   /** The rest between sets, counting down. */
   rest?: RestState | null;
   hold?: HoldState | null;
@@ -419,8 +447,17 @@ export interface PlannerState {
   charmPick?: { key: string | null; target?: string | null; set?: number } | null;
   /** The day (YYYY-MM-DD) the Streak Ward's question was answered no. */
   charmSkip?: string;
-  /** Your goals on Progress: undefined until loaded, null when they couldn't be read. */
-  goals?: Goal[] | null;
+  /** Readiness checks on Progress: undefined until loaded, null when they couldn't be read. */
+  checks?: Check[] | null;
+  /** Just moved up (Readiness, rule 24), with what Undo puts back: where it was done (a day, or the Finish sheet),
+   * the check as it was, and the workouts it changed. */
+  movedUp?: {
+    checkId: string;
+    where: string;
+    text: string;
+    before: Partial<Check>;
+    undo: { kind: 'step'; from: string[]; to: Dose[]; areas: string[]; fromIso: string } | { kind: 'weight'; exercise: string; weights: { entryId: string; weight: string }[]; fromIso: string };
+  } | null;
   ranksOpen?: boolean;
   xpInfo?: boolean;
   signOutOpen?: boolean;

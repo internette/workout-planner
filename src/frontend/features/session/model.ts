@@ -13,7 +13,7 @@ import { splitSide } from '@/frontend/shared/sides';
 import type { Entry, Exercise, LoggedSet } from '@/frontend/data/plannerData';
 import { weightStep } from '@/frontend/shared/weightSteps';
 import { doneLine, lastTimeLine, offPlan, planSet, setLabel, typedSet } from './setLog';
-import { setsFor, setsIn, timeIn } from './sets';
+import { setsFor, setsIn, setsRestLine, sheetNumbers, stillToDo, timeIn, todayFields } from './sets';
 import { bestIn, bestValue, bestsIn } from './bests';
 import { swapFor } from './swap';
 import { leaveRunningWorkout, pausedClock } from './leave';
@@ -495,93 +495,154 @@ export function workoutVals(ctx: Ctx) {
       continue: run('continueWorkout'),
     };
   });
-  // The next set's weight and reps on the progress card: what it'll be logged as, and, opened, a row each to change it.
+  // The next set's weight and reps on the progress card: what it'll be logged as, with the pencil; tapped, the
+  // exercise's sheet, which changes every set still to do (rule 28).
   const setLogVals = (sets: ReturnType<typeof setsFor>, e: Exercise, n: { set: number; of: number }) => {
     const start = sets.startOf(listKey, e);
-    if (start.w == null && start.r == null) return null;
+    const time = timeIn(e);
+    if (!time && start.w == null && start.r == null) return null;
     const d = sets.draftOf(listKey, e.name);
-    const saved = sets.savedOf(listKey, e.name);
     const plan = planSet(e);
     const typed = d ? typedSet(start, d.w, d.r) : start;
     const step = weightStep(e);
-    const label = setLabel(start);
+    const label = time ? time + ' sec' : setLabel(start);
+    // Sets, rest and time as they'd be saved (never fewer sets than are done).
+    const nums = d ? sheetNumbers(e, n.set - 1, d) : null;
+    const field = (key: 'sets' | 'rest' | 't', less: string, more: string) =>
+      d
+        ? {
+            value: d[key] || '',
+            onChange: (ev: { target: { value: string } }) => sets.typeMore(key, ev.target.value),
+            less: () => sets.stepMore(e, key, -1),
+            more: () => sets.stepMore(e, key, 1),
+            lessAria: less,
+            moreAria: more,
+          }
+        : null;
+    const later = d ? sets.laterOf(listKey, e) : { count: 0, last: null };
+    const other = d ? sets.otherSideOf(listKey, e) : null;
     return {
       chip: label,
-      chipAria: 'Change weight and reps: ' + label,
+      chipAria: 'Change ' + splitSide(e.name).base + ': ' + label,
       open: () => sets.openDraft(listKey, e),
-      editing: !!d,
-      weight:
-        d && start.w != null
-          ? {
-              value: d.w,
-              onChange: (ev: { target: { value: string } }) => sets.typeDraft('w', ev.target.value),
-              less: () => sets.stepDraft(e, 'w', -1),
-              more: () => sets.stepDraft(e, 'w', 1),
-              lessAria: step + ' lb lighter',
-              moreAria: step + ' lb heavier',
-            }
-          : null,
-      reps:
-        d && start.r != null
-          ? {
-              value: d.r,
-              onChange: (ev: { target: { value: string } }) => sets.typeDraft('r', ev.target.value),
-              less: () => sets.stepDraft(e, 'r', -1),
-              more: () => sets.stepDraft(e, 'r', 1),
-              lessAria: 'One rep fewer',
-              moreAria: 'One rep more',
-            }
-          : null,
-      // Changed from the plan (open, or saved with "Save set"): what the plan was, so it's clear this set is different.
-      planNote: (d || saved) && (typed.w !== plan.w || typed.r !== plan.r) && setLabel(plan) ? 'Plan was ' + setLabel(plan) : '',
-      // Open: keep the change for this set without doing it yet, or put it back as it was.
-      save: d ? sets.askSave : undefined,
-      cancel: d ? () => logic.s({ setDraft: null, saveSetAsk: null }) : undefined,
-      // "Save set" asking how far the change goes: this set alone, or the sets after it too (not asked for the last
-      // set); and, in a program, whether its later workouts take the change as well.
-      ask:
-        d && st.saveSetAsk
-          ? (() => {
-              const ask = st.saveSetAsk;
-              const later = sets.laterOf(listKey, e);
-              return {
-                title: 'Save ' + (setLabel(typed) || 'set ' + n.set),
-                choice: ask.choice,
-                setChoice: (v: string) => logic.s({ saveSetAsk: { ...ask, choice: v === 'rest' ? 'rest' : 'only' } }),
-                options: ask.last
-                  ? []
-                  : [
-                      {
-                        value: 'only' as const,
-                        title: 'Only this set',
-                        description: setLabel(sets.baseOf(listKey, e))
-                          ? 'Set ' + (n.set + 1) + ' goes back to ' + setLabel(sets.baseOf(listKey, e)) + '.'
-                          : 'The sets after it stay as they are.',
-                      },
-                      {
-                        value: 'rest' as const,
-                        title: 'This set and the rest of its sets',
-                        description: setLabel(typed) ? 'Set ' + (n.set + 1) + ' starts at ' + setLabel(typed) + ' too.' : 'The sets after it start here too.',
-                      },
-                    ],
-                later: later.count
-                  ? {
-                      on: !!ask.later,
-                      set: (on: boolean) => logic.s({ saveSetAsk: { ...ask, later: on } }),
-                      description:
-                        splitSide(e.name).base + ' in ' + plural(later.count, 'later workout') +
-                        (later.last ? ', through ' + monDay(new Date(later.last + 'T00:00')) : '') + '.',
-                    }
-                  : null,
-                save: () => sets.saveNext(ask.choice, !!ask.later && later.count > 0),
-                cancel: () => logic.s({ saveSetAsk: null }),
-              };
-            })()
-          : null,
-      // Far off the plan, likely a typo: said before "Done set", which still works if it's right.
-      check: d && offPlan(typed, plan) ? offPlan(typed, plan) + ' Check it’s right before you save.' : '',
+      sheet: d
+        ? {
+            sub: stillToDo(n.set, nums ? Math.max(n.set, nums.sets) : n.of),
+            time: time ? field('t', '5 seconds less', '5 seconds more') : null,
+            weight:
+              !time && start.w != null
+                ? {
+                    value: d.w,
+                    onChange: (ev: { target: { value: string } }) => sets.typeDraft('w', ev.target.value),
+                    less: () => sets.stepDraft(e, 'w', -1),
+                    more: () => sets.stepDraft(e, 'w', 1),
+                    lessAria: step + ' lb lighter',
+                    moreAria: step + ' lb heavier',
+                  }
+                : null,
+            reps:
+              !time && start.r != null
+                ? {
+                    value: d.r,
+                    onChange: (ev: { target: { value: string } }) => sets.typeDraft('r', ev.target.value),
+                    less: () => sets.stepDraft(e, 'r', -1),
+                    more: () => sets.stepDraft(e, 'r', 1),
+                    lessAria: 'One rep fewer',
+                    moreAria: 'One rep more',
+                  }
+                : null,
+            // "Sets and rest" folded to one line until opened.
+            more: {
+              open: !!d.more,
+              toggle: () => sets.flagDraft('more', !d.more),
+              line: setsRestLine(nums ? nums.sets : n.of, nums ? nums.rest : 0),
+              sets: field('sets', 'One set fewer', 'One set more'),
+              rest: field('rest', '15 seconds less rest', '15 seconds more rest'),
+            },
+            // Far off the plan, likely a typo: said before Save, which still works if it's right.
+            check: !time && offPlan(typed, plan) ? offPlan(typed, plan) + ' Check it’s right before you save.' : '',
+            // Done one side at a time, while the other side still has sets to do.
+            both: other
+              ? {
+                  on: d.both !== false,
+                  set: (on: boolean) => sets.flagDraft('both', on),
+                  description: (splitSide(other.name).side || 'The other side') + ' takes these numbers too.',
+                }
+              : null,
+            // In a program, its later workouts can take the change as well (off each time the sheet opens).
+            later: later.count && !time
+              ? {
+                  on: !!d.later,
+                  set: (on: boolean) => sets.flagDraft('later', on),
+                  description:
+                    splitSide(e.name).base + ' in ' + plural(later.count, 'later workout') +
+                    (later.last ? ', through ' + monDay(new Date(later.last + 'T00:00')) : '') + '.',
+                }
+              : null,
+            save: sets.saveNext,
+            cancel: () => logic.s({ setDraft: null, pastDraft: null }),
+          }
+        : null,
     };
   };
+  // Today's done sets of an exercise, opened to fix what was logged: a weight and reps row for each (rule 30).
+  const fixRows = (sets: ReturnType<typeof setsFor>, e: Exercise, pd: { sets: { w: string; r: string }[] }) => {
+    const logged = sets.logOf(listKey, e.name);
+    const field = (i: number, key: 'w' | 'r', value: string) => ({
+      value,
+      onChange: (text: string) => sets.typePast(i, key, text),
+      less: () => sets.stepPast(e, i, key, -1),
+      more: () => sets.stepPast(e, i, key, 1),
+      label: 'Set ' + (i + 1) + (key === 'w' ? ' weight in pounds' : ' reps'),
+      lessAria: key === 'w' ? weightStep(e) + ' lb lighter' : 'One rep fewer',
+      moreAria: key === 'w' ? weightStep(e) + ' lb heavier' : 'One rep more',
+    });
+    return pd.sets.map((x, i) => ({
+      label: 'Set ' + (i + 1),
+      weight: logged[i] && logged[i].w != null ? field(i, 'w', x.w) : null,
+      reps: logged[i] && logged[i].r != null ? field(i, 'r', x.r) : null,
+    }));
+  };
+  const fixDraft = (name: string) => {
+    const pd = st.pastDraft;
+    return pd && pd.fix && pd.id === listKey && pd.name === name ? pd : null;
+  };
+  // The sheet of the exercise opened from its pencil, on the set card or in the list (rules 28 and 30): its sets still
+  // to do, and for one already started, "Fix sets already done".
+  const exSheet = (() => {
+    const d = st.setDraft;
+    if (st.screen !== 'detail' || !selAct || !d || d.set != null || d.id !== listKey) return null;
+    const sets = setsFor(ctx);
+    const e = sets.exercisesOf(selAct).find((x) => x.name === d.name);
+    if (!e) return null;
+    const of = setsIn(e);
+    const v = setLogVals(sets, e, { set: Math.min(of, sets.setsDoneOf(listKey, e.name) + 1), of });
+    if (!v || !v.sheet) return null;
+    const logged = timeIn(e) ? [] : sets.logOf(listKey, e.name);
+    const pd = fixDraft(e.name);
+    return {
+      ...v.sheet,
+      name: e.name,
+      lastTime: lastTimeLine(logic.model.entries, st.setLog, listKey, e.name, isoOf(new Date())),
+      fix: logged.length
+        ? {
+            label: 'Fix sets already done (' + logged.length + ')',
+            open: !!pd,
+            toggle: () => (pd ? logic.s({ pastDraft: null }) : sets.openLogFix(listKey, e)),
+            rows: pd ? fixRows(sets, e, pd) : [],
+          }
+        : null,
+    };
+  })();
+  // A finished exercise's done sets, opened from its pencil in the list: "Save sets" fixes only what was logged.
+  const logSheet = (() => {
+    const pd = st.pastDraft;
+    if (st.screen !== 'detail' || !selAct || !pd || !pd.fix || pd.id !== listKey || st.setDraft) return null;
+    const sets = setsFor(ctx);
+    const e = sets.exercisesOf(selAct).find((x) => x.name === pd.name);
+    if (!e) return null;
+    return { name: e.name, sub: 'Fixes what you logged. The plan stays as it is.', rows: fixRows(sets, e, pd), save: sets.saveLogFix, cancel: sets.cancelPast };
+  })();
   // The set up next, on today's session page, for the progress card: the exercise the rows' sets are counting, and
   // "Done set" for it until the workout is finished. A timed set has "Start set" instead, which counts its time down;
   // it's done when the time is up. Before the clock is started, either one starts it too, so a session opened without
@@ -597,7 +658,8 @@ export function workoutVals(ctx: Ctx) {
     const going = !finished && (timerRunning || !timerState);
     return {
       name: n.e.name,
-      label: (n.of > 1 ? 'Set ' + n.set + ' of ' + n.of : 'One set') + (time ? ' · ' + time + ' sec' : ''),
+      // A timed set's time is on the pencil chip while the workout is going.
+      label: (n.of > 1 ? 'Set ' + n.set + ' of ' + n.of : 'One set') + (time && !going ? ' · ' + time + ' sec' : ''),
       pips: Array.from({ length: n.of }, (_, i) => i < n.set - 1),
       // The sets logged for it in the latest session before this one: "Last time, Nov 28: 45 × 8, 45 × 8, 40 × 6".
       lastTime: lastTimeLine(logic.model.entries, st.setLog, listKey, n.e.name, isoOf(new Date())),
@@ -614,7 +676,7 @@ export function workoutVals(ctx: Ctx) {
       doneAria: 'Done: ' + n.e.name + (n.of > 1 ? ', set ' + n.set + ' of ' + n.of : ''),
       // While the workout is going, what the set will be logged as ("40 lb × 8"), to tap and change before "Done set":
       // its weight and reps open in place, each with − and + and a box to type in.
-      log: going && !time ? setLogVals(sets, n.e, n) : null,
+      log: going ? setLogVals(sets, n.e, n) : null,
       // Its machine taken: swap it for another, for today.
       swap: swapper.canSwap(n.e.name) ? () => swapper.open(n.e.name) : undefined,
       swapAria: 'Swap ' + splitSide(n.e.name).base + ' for another exercise',
@@ -622,6 +684,8 @@ export function workoutVals(ctx: Ctx) {
   })();
   return {
     setNow,
+    exSheet,
+    logSheet,
     // A whole exercise just ticked off or unticked here: what happened to its sets, with "Undo".
     tickUndoNote: st.tickUndo && st.tickUndo.key === listKey && st.screen === 'detail' ? st.tickUndo.text : '',
     undoTick: () => setsFor(ctx).undoTick(),
@@ -770,14 +834,29 @@ export function workoutVals(ctx: Ctx) {
       logic.s(Object.assign({ pausePrompt: null }, timerRunning ? pausedClock(ctx) : {}));
       if (pending && pending.proceed) pending.proceed();
     },
-    goEdit: () =>
+    // During today's workout, Edit starts from today's numbers (changed in the sheet, or carried on from the sets
+    // done), as changes, so Save asks how far they go (live-workout spec, rule 28).
+    goEdit: () => {
+      const fields: Record<string, Record<string, string>> = {};
+      if (selAct && !selRide && mi * 100 + selDay === TK && timerState && !finished) {
+        const sets = setsFor(ctx);
+        const plain = sets.exercisesOf(selAct, false);
+        sets.exercisesOf(selAct).forEach((e) => {
+          const plan = plain.find((x) => x.name === e.name);
+          if (!plan || ((st.done || {})[listKey] || []).indexOf(e.name) !== -1) return;
+          const f = todayFields(plan, e, sets.startOf(listKey, e));
+          if (Object.keys(f).length) fields[listKey + '|' + e.name] = f;
+        });
+      }
       logic.nav({
         screen: 'edit',
         editing: !!selAct,
         creating: false,
         editKey: mi + '-' + selDay,
         editId: selAct ? selAct.id : null,
-      }),
+      });
+      if (Object.keys(fields).length) logic.s({ fields: Object.assign({}, logic.state.fields, fields) });
+    },
     // A new workout always starts blank: nothing carried over from a draft that was left behind elsewhere.
     // From a day of the calendar the new workout goes on that day, and can be switched to saved-only.
     goNewWorkout: () =>
@@ -797,8 +876,8 @@ export function workoutVals(ctx: Ctx) {
       ? dayCleared
         ? '“' + finale + '” is complete. Every session of it is in you now.'
         : finaleMany
-          ? 'The last sessions of “' + finale + '”. Finish them and the arc is complete.'
-          : 'The last session of “' + finale + '”. Finish it and the arc is complete.'
+          ? 'The last sessions of “' + finale + '”. Finish them and the program is complete.'
+          : 'The last session of “' + finale + '”. Finish it and the program is complete.'
       : dayCleared
         ? questSeed(selDay, mi).done
         : questSeed(selDay, mi).note,
@@ -936,6 +1015,6 @@ export function workoutVals(ctx: Ctx) {
                 : 'All done. Write down how it felt while it\'s fresh.'
             : selList.length - doneCount === 1
               ? 'One left. You’ve got this.'
-              : doneCount + ' cleared, ' + (selList.length - doneCount) + ' to go.',
+              : doneCount + ' done, ' + (selList.length - doneCount) + ' to go.',
   };
 }

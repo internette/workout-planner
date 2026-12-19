@@ -1,4 +1,5 @@
 import { programPlace } from '@/frontend/shared/programs';
+import { stepRestText, stepSetsText } from './steps';
 import { DOW1, DOWFULL, EDIT_OVERLAYS, ICON_COLOR_NAMES, ICON_COLORS, LIFT_MINUTES, MONTHS, NEW_WORKOUT_CLEARED, RIDE_MINUTES } from '@/frontend/shared/constants';
 import { digitsOnly, exLine, holdInName, idOf, isTimed, isoOf, joinSetsReps, joinSetsTime, longDay, minText, mod12, monDay, monthPatch, needsLine, noticePatch, numericOnly, plural, rollMinutes, setsRepsOk, shortDay, splitSetsReps, toMinutes, withLb, withSec, workoutDraftDirty } from '@/frontend/shared/helpers';
 import { iconOptions, iconSvg, typeIcon } from '@/frontend/shared/icons';
@@ -78,6 +79,15 @@ export function editVals(ctx: Ctx) {
     tplMode,
   } = ctx;
   const sets = setsFor(ctx);
+  // Today's workout on its page: the exercise list's pencils (rule 30), and which exercise is on the set card.
+  const liveEdit =
+    st.screen === 'detail' && !creating && !tplMode && !isCycleView && !selRide && !!selAct && mi * 100 + selDay === ctx.TK
+      ? (() => {
+          const finished = ctx.actualMinutes(selAct) > 0 || ctx.doneSel;
+          const n = finished ? null : sets.nextSet(listKey);
+          return { finished, card: n ? n.e.name : '' };
+        })()
+      : null;
   const swapper = swapFor(ctx);
   // A program's workout for one of its weeks says which: "Build, week 2 of 3".
   const tplProgram = tplMode && st.editTemplate ? programOfWorkout(logic.model, st.editTemplate) : null;
@@ -1062,6 +1072,12 @@ export function editVals(ctx: Ctx) {
           st.pendingNav ? NAV_DESTINATIONS[st.pendingNav] : { screen: 'detail', hist: (st.hist || []).slice(0, -1) },
           cleared,
           { entryId: selAct.id, tplConfirm: null },
+          // Today's changes from the exercise sheet are in the saved workout now (Edit started from them): the set
+          // card follows what was saved.
+          {
+            setSaved: Object.fromEntries(Object.entries(st.setSaved || {}).filter(([k]) => k.indexOf(listKey + '|') !== 0)),
+            liveEx: Object.fromEntries(Object.entries(st.liveEx || {}).filter(([k]) => k.indexOf(listKey + '|') !== 0)),
+          },
           st.pendingNav
             ? {}
             : noticePatch(
@@ -1154,8 +1170,8 @@ export function editVals(ctx: Ctx) {
         }
         if (!changesWorkout) return logic.saveOnce('workout', () => db.updateWorkout(edit).then(saveTicks).then(saveCopies), after);
         const workoutName = baseName;
-        // A session of a program's run: the choice is this session or the rest of the plan. Weights changed here go to
-        // every later workout in the plan that has the same exercise; any other change goes to this workout's later
+        // A session of a program's run: the choice is this session or the rest of the plan. Weights changed here move
+        // every later workout in the plan that has the same exercise by as much; any other change goes to this workout's later
         // sessions, as for a saved workout. Done sessions, and those before this one, keep what they had.
         const plan = selAct.program;
         if (plan && plan.runId) {
@@ -1163,7 +1179,7 @@ export function editVals(ctx: Ctx) {
             .filter((k) => k.indexOf(prefix) === 0 && st.fields[k] && st.fields[k].weight != null)
             .map((k) => ({ ex: byName(k.slice(prefix.length)), weight: String(st.fields[k].weight) }))
             .filter((u) => u.ex && u.ex.id && u.weight !== (u.ex.weight || ''))
-            .map((u) => ({ name: u.ex.name, weight: u.weight }));
+            .map((u) => ({ name: u.ex.name, weight: u.weight, from: u.ex.weight || '' }));
           const otherChange =
             edit.name !== undefined ||
             edit.icon !== undefined ||
@@ -1184,13 +1200,16 @@ export function editVals(ctx: Ctx) {
             .then((scope) => {
               const names = weights.map((w) => splitSide(w.name).base).filter((n, i, a) => a.indexOf(n) === i);
               const one = weights.length === 1 || names.length === 1;
+              // "goes up 5 lb": each later week moves by as much, so a heavier week stays heavier (rule 31).
+              const by = db.weightStep(weights[0]);
+              const moves = by && by.step ? ' goes ' + (by.step > 0 ? 'up ' : 'down ') + Math.abs(by.step) + ' ' + by.unit : ' goes to ' + weights[0].weight;
               const later =
                 scope && scope.count
                   ? (one
-                      ? names[0] + ' goes to ' + weights[0].weight + ' in the ' + plural(scope.count, 'later workout') +
+                      ? names[0] + moves + ' in the ' + plural(scope.count, 'later workout') +
                         ' that ' + (scope.count === 1 ? 'has' : 'have') + ' it'
                       : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] +
-                        ' get their new weights in the ' + plural(scope.count, 'later workout') + ' that ' +
+                        ' each move by as much as you changed them in the ' + plural(scope.count, 'later workout') + ' that ' +
                         (scope.count === 1 ? 'has' : 'have') + ' them') +
                     (scope.last ? ', through ' + monDay(new Date(scope.last + 'T00:00')) : '') + '.'
                   : '';
@@ -1528,7 +1547,27 @@ export function editVals(ctx: Ctx) {
         icoSvg: iconSvg(cur),
         // On a session's page, with sets logged, what they were after the plan: "… · did 40 × 8, 35 × 8".
         // On today's session, its weight and reps as its next set will go (saved with "Save set", or carried on), not the plan's.
-        detail: [exLine(st.screen === 'detail' && !creating && !tplMode && !isCycleView && mi * 100 + selDay === ctx.TK && !doneSet[e.name] ? withStart(e, sets.startOf(listKey, e)) : e, true), st.screen === 'detail' ? doneLine(((st.setLog || {})[listKey] || {})[e.name]) : ''].filter(Boolean).join(' · '),
+        detail: [
+          exLine(st.screen === 'detail' && !creating && !tplMode && !isCycleView && mi * 100 + selDay === ctx.TK && !doneSet[e.name] ? withStart(e, sets.startOf(listKey, e)) : e, true),
+          st.screen === 'detail' ? doneLine(((st.setLog || {})[listKey] || {})[e.name]) : '',
+          // The exercise on the set card has its pencil there, not here (rule 30).
+          liveEdit && liveEdit.card === e.name ? 'on the card above' : '',
+        ]
+          .filter(Boolean)
+          .join(' · '),
+        // Today's workout: the pencil opens the exercise's sheet (its sets still to do), or, finished, its done sets
+        // to fix what was logged (rule 30). None on the set card's exercise, nor a finished timed one.
+        edit: (() => {
+          if (!liveEdit || liveEdit.card === e.name) return null;
+          const base = splitSide(e.name).base + (splitSide(e.name).side ? ' (' + splitSide(e.name).side + ')' : '');
+          if (doneSet[e.name])
+            return !isTimed(e.sets) && sets.logOf(listKey, e.name).length
+              ? { open: () => sets.openLogFix(listKey, e), aria: 'Fix the sets done of ' + base }
+              : null;
+          if (liveEdit.finished) return null;
+          const plan = planSet(e);
+          return isTimed(e.sets) || plan.w != null || plan.r != null ? { open: () => sets.openDraft(listKey, e), aria: 'Change ' + base } : null;
+        })(),
         // A new best among those sets, against every session before this one (session/bests.ts).
         bestNote:
           st.screen === 'detail' && bestIn(((st.setLog || {})[listKey] || {})[e.name], ctx.setsExcept(listKey)[e.name]) ? 'New best' : '',
@@ -1580,13 +1619,27 @@ export function editVals(ctx: Ctx) {
                 };
               })()
             : null,
-        // One line per exercise until it's opened to edit. Added ones too: they come with their sets, reps and
-        // rest already filled in, and opening each one made the page grow with every add.
+        // One line per exercise, with the pencil; the pencil opens its sheet, the same sheet as during a workout
+        // (workout-editor spec, rule 7). Its changes go into the edit as they're made; Cancel puts back what the edit
+        // held when the sheet opened, and Save keeps them for Save at the top.
         expanded: !!(st.exExpanded || {})[listKey + '|' + e.name],
-        toggleExpand: () => {
-          const k = listKey + '|' + e.name;
-          const cur = !!(st.exExpanded || {})[k];
-          logic.s({ exExpanded: Object.assign({}, st.exExpanded, { [k]: !cur }) });
+        toggleExpand: () =>
+          logic.s({
+            exExpanded: { [listKey + '|' + e.name]: true },
+            exSheetSnap: { fields: st.fields || null, exIcons: st.exIcons || null, sideSplit: st.sideSplit || null },
+          }),
+        sheetSave: () => logic.s({ exExpanded: null, exSheetSnap: null }),
+        sheetCancel: () => {
+          const snap = logic.state.exSheetSnap;
+          logic.s({ exExpanded: null, exSheetSnap: null, ...(snap ? { fields: snap.fields, exIcons: snap.exIcons, sideSplit: snap.sideSplit } : {}) });
+        },
+        editAria: 'Change ' + e.name,
+        // The sheet's − and + for reps, sets, rest and a timed set's time (rule 9).
+        steps: {
+          sets: (dir: 1 | -1) => setSets({ target: { value: stepSetsText(e.sets, 'sets', dir) } }),
+          reps: (dir: 1 | -1) => setSets({ target: { value: stepSetsText(e.sets, 'reps', dir) } }),
+          time: (dir: 1 | -1) => setSets({ target: { value: stepSetsText(e.sets, 'time', dir) } }),
+          rest: (dir: 1 | -1) => setRest({ target: { value: stepRestText(e.rest, dir) } }),
         },
         iconAria: 'Choose icon for ' + e.name,
         removeAria: partner ? 'Remove ' + splitSide(e.name).base + ', both sides' : 'Remove ' + e.name,

@@ -372,9 +372,9 @@ export function programVals(ctx: Ctx) {
                   confirm: {
                     kind: 'endProgram',
                     title: 'End “' + ownProgram.name + '” here?',
-                    body: 'The arc stops: its sessions still ahead come off your calendar. Everything you’ve cleared stays yours.',
+                    body: 'The program stops: its sessions still ahead come off your calendar. Everything you’ve done stays yours.',
                     label: 'End program',
-                    then: () => logic.save(() => db.endRun(r.id, todayIso), noticePatch('“' + ownProgram.name + '” ended. What you cleared stays yours.', 'program')),
+                    then: () => logic.save(() => db.endRun(r.id, todayIso), noticePatch('“' + ownProgram.name + '” ended. What you did stays yours.', 'program')),
                   },
                 }),
             }))

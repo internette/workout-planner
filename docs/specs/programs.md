@@ -81,6 +81,8 @@ Multi-week training plans: blocks of weeks with workouts on set weekdays, which 
 |-------|-------|
 | Program page | "Start program", "Change start", "Move it", "Push it back", "End program", "Share", "Save as PDF" |
 | Pushing it back | "How long", "What I missed this week", "Today", "Next week", "Push back a week", "Push back 2 weeks", "Undo" |
+| Ending a program | "End “…” here?", "The program stops: its sessions still ahead come off your calendar. Everything you’ve done stays yours.", "“…” ended. What you did stays yours." |
+| Last session day | "The last session of “…”. Finish it and the program is complete." |
 | Blocks | "Same every week", "Week by week" |
 | Profile | "Your programs", "Add a program" |
 | From the calendar | "Save as program", "Make it a program", "Keep them, as this program", "Start it fresh instead" |

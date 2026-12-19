@@ -17,6 +17,7 @@ import { DayWorkoutCard } from '@/frontend/features/calendar/DayWorkoutCard';
 import { MonthGrid } from '@/frontend/features/calendar/MonthGrid';
 import { MonthPicker } from '@/frontend/features/calendar/MonthPicker';
 import { QuestCard } from '@/frontend/features/calendar/QuestCard';
+import { MoveUpCard } from '@/frontend/features/progress/MoveUpCard';
 import { RestartDialog } from '@/frontend/features/calendar/RestartDialog';
 import { WeekRow } from '@/frontend/features/calendar/WeekRow';
 import { KindTag, kindOf } from '@/frontend/components/KindTag';
@@ -170,6 +171,8 @@ export function CalendarScreen({ v }: { v: PlannerVals }) {
       {v.bossOnDay ? <BossCard v={v} /> : v.showQuest ? <QuestCard v={v} /> : null}
       {/* Today's charm, for anyone holding one (Moonwalk). */}
       <TodayCharmCard v={v} />
+      {/* Readiness: Move up, on the next workout that holds a ready step. */}
+      {v.hasWorkout ? <MoveUpCard key={(v.dayCards ?? []).map((c) => c.key).join('|')} v={v} entryIds={(v.dayCards ?? []).map((c) => String(c.key))} /> : null}
       <RestartDialog v={v} />
       {v.hasWorkout ? (
         <div style={{ marginTop: 'var(--space-4)' }}>
@@ -206,7 +209,7 @@ export function CalendarScreen({ v }: { v: PlannerVals }) {
           medallion="gem"
           icon={<Gem size={40} />}
           title="The call is coming"
-          description="Put your first lift or ride on the calendar, or start a ready-made program. That day gets a quest, and every exercise you clear starts your climb from First spark."
+          description="Put your first lift or ride on the calendar, or start a ready-made program. That day gets a quest, and every exercise you finish starts your climb from First spark."
           actions={
             <>
               <Button tone="primary" size="lg" glow onClick={v.goNewWorkout}>

@@ -1,9 +1,10 @@
 jest.mock('../supabase', () => ({ supabase: {} }));
-import { setPatches, weightPatches } from './planWeights';
+import { setPatches, weightPatches, weightStep } from './planWeights';
 import { withSide } from '@/frontend/shared/sides';
 
-// docs/specs/workout-editor.md rule 31: "This session and the rest of the plan" gives every later workout in the
-// plan with the same exercise the new weight. Rows are as stored (weight_value + weight_unit), not as shown.
+// docs/specs/workout-editor.md rule 31: "This session and the rest of the plan" moves every later workout in the plan
+// with the same exercise by the same amount (a change with no "before" weight just sets the new one). Rows are as
+// stored (weight_value + weight_unit), not as shown.
 
 const row = (x: Record<string, unknown>) => ({
   id: 'r1',
@@ -117,5 +118,66 @@ describe('setPatches', () => {
     expect(setPatches([row({ name: 'Deadlift' })], change({ w: 95, r: 6 }))).toEqual([]);
     const rows = [row({ id: 'l', name: withSide('Lunge', 'Left') }), row({ id: 'r', name: withSide('Lunge', 'Right') })];
     expect(setPatches(rows, change({ w: 95, r: 8 }, { w: 90, r: 8 }, withSide('Lunge', 'Left'))).map((p) => p.id)).toEqual(['l']);
+  });
+});
+
+// docs/specs/live-workout.md rule 28b: Undo on the notice moves the later workouts back by the same amount.
+describe('setPatches, undone', () => {
+  it('puts a week planned heavier back where it was', () => {
+    // A later week at 100 × 10 moved by +5 lb and −2 reps, then moved back.
+    const there = setPatches([row({ weight_value: 100, reps: 10 })], [{ name: 'Squat', from: { w: 90, r: 8 }, to: { w: 95, r: 6 } }]);
+    expect(there).toEqual([{ id: 'r1', patch: { weight: '105 lb', sets: '3 × 8' } }]);
+    const back = setPatches([row({ weight_value: 105, reps: 8 })], [{ name: 'Squat', from: { w: 95, r: 6 }, to: { w: 90, r: 8 } }]);
+    expect(back).toEqual([{ id: 'r1', patch: { weight: '100 lb', sets: '3 × 10' } }]);
+  });
+});
+
+describe('weightPatches, by the same amount (rule 31)', () => {
+  it('keeps a week-by-week ramp: 40 to 45 lb adds 5 lb to each later week', () => {
+    const rows = [row({ id: 'w3', weight_value: 45 }), row({ id: 'w4', weight_value: 50 })];
+    expect(weightPatches(rows, [{ name: 'Squat', weight: '45 lb', from: '40 lb' }])).toEqual([
+      { id: 'w3', patch: { weight: '50 lb' } },
+      { id: 'w4', patch: { weight: '55 lb' } },
+    ]);
+  });
+
+  it('never makes a heavier week lighter', () => {
+    const [p] = weightPatches([row({ weight_value: 50 })], [{ name: 'Squat', weight: '45 lb', from: '40 lb' }]);
+    expect(p.patch.weight).toBe('55 lb');
+  });
+
+  it('a flat plan simply takes the new weight', () => {
+    expect(weightPatches([row({ weight_value: 40 })], [{ name: 'Squat', weight: '45 lb', from: '40 lb' }])).toEqual([
+      { id: 'r1', patch: { weight: '45 lb' } },
+    ]);
+  });
+
+  it('goes down by as much too, never below nothing', () => {
+    expect(weightPatches([row({ weight_value: 50 })], [{ name: 'Squat', weight: '35 lb', from: '40 lb' }])[0].patch.weight).toBe('45 lb');
+    expect(weightPatches([row({ weight_value: 5 })], [{ name: 'Squat', weight: '30 lb', from: '40 lb' }])[0].patch.weight).toBe('0 lb');
+  });
+
+  it('a later workout with no weight takes the new weight as it is', () => {
+    expect(weightPatches([row({ weight_value: null, weight_unit: null })], [{ name: 'Squat', weight: '45 lb', from: '40 lb' }])).toEqual([
+      { id: 'r1', patch: { weight: '45 lb' } },
+    ]);
+  });
+
+  it('sets the new weight when there was none before', () => {
+    expect(weightPatches([row({ weight_value: 50 })], [{ name: 'Squat', weight: '45 lb', from: '—' }])).toEqual([
+      { id: 'r1', patch: { weight: '45 lb' } },
+    ]);
+  });
+});
+
+describe('weightStep', () => {
+  it('measures the change between two weights in the same unit', () => {
+    expect(weightStep({ name: 'Squat', weight: '45 lb', from: '40 lb' })).toEqual({ step: 5, unit: 'lb' });
+    expect(weightStep({ name: 'Squat', weight: '35 lb', from: '40 lb' })).toEqual({ step: -5, unit: 'lb' });
+  });
+
+  it("can't measure without a weight before", () => {
+    expect(weightStep({ name: 'Squat', weight: '45 lb' })).toBeNull();
+    expect(weightStep({ name: 'Squat', weight: '45 lb', from: '—' })).toBeNull();
   });
 });

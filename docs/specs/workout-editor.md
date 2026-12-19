@@ -1,6 +1,6 @@
 # Workout editor
 
-_Last checked against the code: 2026-12-11 (main after PR #336)._
+_Last checked against the code: 2026-12-19 (main after PR #385)._
 
 ## What it's for
 
@@ -24,10 +24,11 @@ Building a new workout, or changing one: its type, name, exercises and their set
 
 ### Exercises and sets
 
-7. Each exercise is one line until opened. Opened: sets and reps (or a time for a timed set), weight or band level, rest, target areas and muscles, equipment, and icon.
+7. Each exercise is one line: its name, its numbers under it ("3 × 8 · 40 lb · 90 sec rest"), and the pencil. The pencil opens the exercise's sheet, the same sheet as during a workout (see the Live workout spec, rule 28): **Counted by** Reps or Time, **Weight** (or the band level), **Reps** or **Time**, **Sets** and **Rest**, each with − and + and a box to type in; **Last time**; **Same for both sides**; then target areas and muscles, the icon, and Remove.
+    - **Save** in the sheet keeps the changes in the workout being edited; they're saved with **Save** at the top, which asks how far they go as before (rules 30–32). **Cancel** puts the exercise back as it was when the sheet opened.
 8. Every exercise needs at least one set of at least one rep.
-9. **Weight − / +** beside the weight, on the closed row and in the opened exercise: 5 lb on free weights, 10 lb on machines and cables. Not on bodyweight, bands or timed sets. The number is the only sign of a change: no "Up 5 lb" tags.
-10. Opened, an exercise shows the sets logged for it last time, to raise the plan from.
+9. **Weight − / +** in the sheet: 5 lb on free weights, 10 lb on machines and cables. Not on bodyweight, bands or timed sets. The number is the only sign of a change: no "Up 5 lb" tags. Reps and sets go a step of 1 (never under 1), rest 15 seconds (never below nothing), and a time 5 seconds (never under 5).
+10. The sheet shows the sets logged for it last time, to raise the plan from.
 11. **Timed sets:** reps or a time per set ("3 × 45 sec").
 12. **Each side:** an exercise done on each side is two rows, Left and Right. They keep the same sets, weight and rest while **Same for both sides** is on; switching it back on copies this side to the other. Each side is guessed from the name until switched by hand.
 13. Exercises can be dragged into a new order by the handle, or moved with the arrow keys.
@@ -60,7 +61,7 @@ Building a new workout, or changing one: its type, name, exercises and their set
 ### Saving: how far a change goes
 
 30. **A session on the calendar:** its date, the ride logged and repeating belong to that session and save without asking. A change to the workout itself (name, icon, notes, ride plan, exercises) asks: **Only this session** (the default; the session gets its own copy) or **This session and the saved workout** (sessions still ahead follow).
-31. **A program's session:** asks **Only this session** or **This session and the rest of the plan**. Weights go to every later workout in the plan with the same exercise; other changes go to the workout's later sessions.
+31. **A program's session:** asks **Only this session** or **This session and the rest of the plan**. A weight change goes to every later workout in the plan with the same exercise **by the same amount** (40 to 45 lb adds 5 lb to each), so a week planned heavier stays heavier by as much, as the live workout's "Use in later workouts too" does. Never below nothing; a later workout with no weight takes the new weight as it is. The choice says so ("Bench Press goes up 5 lb in the 5 later workouts that have it, through Jan 15."). Other changes go to the workout's later sessions.
 32. **A saved workout (Spellbook):** asks **Update this workout** (with "Also update upcoming sessions" when there are any) or **Save as a new workout** (the name typed if new, else "… (copy)").
 33. Past and completed sessions never change.
 34. **Cancel** is the same as Back: it asks **Keep your changes?** (or **Keep this workout?** for a new one) with **Save changes** or **Discard changes** if anything would be lost. Closing that question without choosing means stay. Deleting a session is its own button, apart from Cancel.
@@ -82,16 +83,18 @@ Building a new workout, or changing one: its type, name, exercises and their set
 - **2026-10-15, PR #224:** adding and removing exercises keeps sides and saved rows straight.
 - **2026-10-24, PR #234:** Run/Walk as a workout type.
 - **2026-10-26, PR #242:** timed sets as sets with a time.
-- **2026-10-26, PR #243:** weight − / + only in Edit, never during a workout; no "Up 5 lb" tags.
+- **2026-10-26, PR #243:** weight − / + only in Edit, never during a workout; no "Up 5 lb" tags. (The first part was replaced on 2026-12-19 by one pencil sheet with − and + in Edit and during a workout; no tags still holds.)
 - **2026-11-10, PR #260:** Copy to other days, only in the session editor (option A). PR #261 allowed past days.
 - **2026-12-07, PR #291:** a program session's save dialog offers "the rest of the plan" for weights (option A).
+- **2026-12-19:** One way to change an exercise (option C of the "Changing an exercise: workout vs Edit" prototypes), step 4: Edit's pencil opens the same sheet as the workout page, with − and + for every number, and the closed row's weight − / + went. The sheet's Save keeps the change in the edit, and Save at the top saves it with its usual question (picked over saving from the sheet right away).
+- **2026-12-19, whole-app review:** "the rest of the plan" moves later workouts by the same amount instead of giving them all the same weight, which flattened week-by-week ramps (a heavier week could go down). Matches the live workout's "Use in later workouts too" and the coach's Make this change.
 - **2026-12-11, PRs #331–#333:** From a photo as a third tab in Add exercise (option B).
 - **2026-12-12:** Pick up where you left off? when adding a workout: ask each time, with plan vs last time (option A of the mockup). Closing the question adds nothing, rather than adding as planned.
 
 ## Not doing
 
 - Weight-change tags anywhere ("Up 5 lb").
-- A weight stepper on the live workout card or program page.
+- A weight stepper on the program page (weights change in the exercise sheet).
 - Changing a program's start week from Edit (dropped 2026-11-11).
 
 ## Not yet checked
