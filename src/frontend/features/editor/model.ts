@@ -1,4 +1,5 @@
 import { programPlace } from '@/frontend/shared/programs';
+import { stepRestText, stepSetsText } from './steps';
 import { DOW1, DOWFULL, EDIT_OVERLAYS, ICON_COLOR_NAMES, ICON_COLORS, LIFT_MINUTES, MONTHS, NEW_WORKOUT_CLEARED, RIDE_MINUTES } from '@/frontend/shared/constants';
 import { digitsOnly, exLine, holdInName, idOf, isTimed, isoOf, joinSetsReps, joinSetsTime, longDay, minText, mod12, monDay, monthPatch, needsLine, noticePatch, numericOnly, plural, rollMinutes, setsRepsOk, shortDay, splitSetsReps, toMinutes, withLb, withSec, workoutDraftDirty } from '@/frontend/shared/helpers';
 import { iconOptions, iconSvg, typeIcon } from '@/frontend/shared/icons';
@@ -1609,13 +1610,27 @@ export function editVals(ctx: Ctx) {
                 };
               })()
             : null,
-        // One line per exercise until it's opened to edit. Added ones too: they come with their sets, reps and
-        // rest already filled in, and opening each one made the page grow with every add.
+        // One line per exercise, with the pencil; the pencil opens its sheet, the same sheet as during a workout
+        // (workout-editor spec, rule 7). Its changes go into the edit as they're made; Cancel puts back what the edit
+        // held when the sheet opened, and Save keeps them for Save at the top.
         expanded: !!(st.exExpanded || {})[listKey + '|' + e.name],
-        toggleExpand: () => {
-          const k = listKey + '|' + e.name;
-          const cur = !!(st.exExpanded || {})[k];
-          logic.s({ exExpanded: Object.assign({}, st.exExpanded, { [k]: !cur }) });
+        toggleExpand: () =>
+          logic.s({
+            exExpanded: { [listKey + '|' + e.name]: true },
+            exSheetSnap: { fields: st.fields || null, exIcons: st.exIcons || null, sideSplit: st.sideSplit || null },
+          }),
+        sheetSave: () => logic.s({ exExpanded: null, exSheetSnap: null }),
+        sheetCancel: () => {
+          const snap = logic.state.exSheetSnap;
+          logic.s({ exExpanded: null, exSheetSnap: null, ...(snap ? { fields: snap.fields, exIcons: snap.exIcons, sideSplit: snap.sideSplit } : {}) });
+        },
+        editAria: 'Change ' + e.name,
+        // The sheet's − and + for reps, sets, rest and a timed set's time (rule 9).
+        steps: {
+          sets: (dir: 1 | -1) => setSets({ target: { value: stepSetsText(e.sets, 'sets', dir) } }),
+          reps: (dir: 1 | -1) => setSets({ target: { value: stepSetsText(e.sets, 'reps', dir) } }),
+          time: (dir: 1 | -1) => setSets({ target: { value: stepSetsText(e.sets, 'time', dir) } }),
+          rest: (dir: 1 | -1) => setRest({ target: { value: stepRestText(e.rest, dir) } }),
         },
         iconAria: 'Choose icon for ' + e.name,
         removeAria: partner ? 'Remove ' + splitSide(e.name).base + ', both sides' : 'Remove ' + e.name,

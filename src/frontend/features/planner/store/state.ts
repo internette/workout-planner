@@ -232,6 +232,8 @@ export interface PlannerState {
   // Saved exercises given a new name in the editor, by workout: a first one labeled Left when its other side is added.
   exRenames?: Record<string, Record<string, string>> | null;
   exExpanded?: Record<string, boolean>;
+  /** What the edit held when an exercise's sheet opened in Edit, for its Cancel. */
+  exSheetSnap?: { fields: PlannerState['fields'] | null; exIcons: PlannerState['exIcons'] | null; sideSplit: PlannerState['sideSplit'] | null } | null;
   exOpen?: string | null;
   editDone?: string[] | null;
   rDist?: string | null;

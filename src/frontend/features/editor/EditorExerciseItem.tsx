@@ -1,98 +1,156 @@
-import { DisclosureChevron } from '@moonshot/design-system/disclosure';
-import { type ReactNode } from 'react';
-import { Button, Pressable } from '@moonshot/design-system/buttons';
-import { Chip } from '@moonshot/design-system/chip';
+import type { ChangeEvent, ReactNode } from 'react';
+import { Button, IconButton } from '@moonshot/design-system/buttons';
+import { Chip, ChipGroup } from '@moonshot/design-system/chip';
 import { Card } from '@moonshot/design-system/card';
 import { Checkbox, TickButton } from '@moonshot/design-system/checkbox';
-import { Close } from '@moonshot/design-system/icons';
+import { Dialog } from '@moonshot/design-system/dialog';
+import { Close, Pencil } from '@moonshot/design-system/icons';
+import { SegmentedControl } from '@moonshot/design-system/segmented-control';
+import { Stepper } from '@moonshot/design-system/stepper';
+import { Label } from '@moonshot/design-system/text-field';
 import { Text } from '@moonshot/design-system/typography';
 import { AreaChoice } from '@/frontend/components/AreaChoice';
-import { SetsFields } from '@/frontend/components/SetsFields';
-import { WeightStepper } from '@/frontend/components/WeightStepper';
 import { IconPicker } from '@/frontend/components/IconPicker';
 import { ExerciseName } from '@/frontend/components/ExerciseName';
 import { t } from '@/frontend/features/planner/viewHelpers';
+import { BAND_LEVELS } from '@/frontend/shared/bands';
+import logStyles from '@/frontend/features/session/setlog.module.css';
 
-/** An exercise in the editor’s list: its icon, sets and target areas when opened, its tick, and removing it. `handle` is the drag handle from ReorderableList. */
+const COUNTED_BY = [
+  { value: 'reps' as const, label: 'Reps' },
+  { value: 'time' as const, label: 'Time' },
+];
+
+/** An exercise in the editor’s list: its name and numbers, its tick, and the pencil, which opens its sheet (the same
+ * sheet as during a workout): its numbers with − and +, Last time, both sides, target areas, icon and removing it.
+ * `handle` is the drag handle from ReorderableList. */
 export function EditorExerciseItem({ exercise, handle }: { exercise: any; handle: ReactNode }) {
-  const stepper = !exercise?.expanded && !!exercise?.weightStep && !!exercise?.weight;
   return (
     <Card pad="sm">
       <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
         {handle}
-        <Pressable
-          onClick={exercise?.toggleExpand}
-          aria-expanded={!!exercise?.expanded}
-          hit
-          style={{
-            flex: '1',
-            minWidth: '0',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 'var(--space-2)',
-          }}
-        >
-          {/* The name fills the row, so every chevron lines up in one column beside the tick and ✕. */}
-          <span style={{ flex: '1', minWidth: '0' }}>
-            <ExerciseName name={exercise?.name ?? ''} done={!!exercise?.nameDone} />
-            {/* Added while editing: it isn't in the workout until Save. */}
-            {exercise?.isNew ? (
-              <Chip size="xs" tone="soft" style={{ marginTop: 'var(--space-1)', marginLeft: 'var(--space-1)', padding: 'var(--space-1) var(--space-2)' }}>
-                New
-              </Chip>
-            ) : null}
-            {!exercise?.expanded ? (
-              <Text variant="body" tone="muted" className={stepper ? 'ex-wide' : undefined} style={{ display: 'block', marginTop: 'var(--space-1)' }}>
-                {stepper ? exercise.detailNoWeight : exercise?.detail}
-              </Text>
-            ) : null}
-          </span>
-          <DisclosureChevron open={!!exercise?.expanded} />
-        </Pressable>
-        {/* Closed, its weight can go up or down a step without opening it. Outside the row's button: a button can't
-            hold buttons. */}
-        {stepper ? (
-          <span className="ex-wide" style={{ display: 'flex', flex: 'none' }}>
-            <WeightStepper weight={exercise.weight} s={exercise.weightStep} onType={(value) => exercise.setWeight({ target: { value } })} />
-          </span>
-        ) : null}
+        <span style={{ flex: '1', minWidth: '0' }}>
+          <ExerciseName name={exercise?.name ?? ''} done={!!exercise?.nameDone} />
+          {/* Added while editing: it isn't in the workout until Save. */}
+          {exercise?.isNew ? (
+            <Chip size="xs" tone="soft" style={{ marginTop: 'var(--space-1)', marginLeft: 'var(--space-1)', padding: 'var(--space-1) var(--space-2)' }}>
+              New
+            </Chip>
+          ) : null}
+          <Text variant="body" tone="muted" style={{ display: 'block', marginTop: 'var(--space-1)' }}>
+            {exercise?.detail}
+          </Text>
+        </span>
+        <IconButton label={exercise?.editAria ?? 'Change'} size="md" onClick={exercise?.toggleExpand} style={{ flex: 'none' }}>
+          <Pencil color="var(--color-accent-deep)" size={18} />
+        </IconButton>
         {exercise?.showTick ? (
           <TickButton on={!!exercise?.isDone} onToggle={exercise?.toggleDone} label={exercise?.doneAria ?? ''} />
         ) : null}
       </div>
-      {/* On a phone the name keeps the whole first line, and its sets and the stepper go on a second, lined up with
-          the name (past the 28px handle). Only one of the two layouts is shown: the other is display: none, so a
-          screen reader meets one stepper. */}
-      {stepper ? (
-        <div
-          className="ex-narrow"
-          style={{ alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-3)', marginTop: 'var(--space-2)', paddingLeft: 'calc(28px + var(--space-3))' }}
-        >
-          <Text variant="body" tone="muted" style={{ minWidth: 0 }}>
-            {exercise.detailNoWeight}
-          </Text>
-          <WeightStepper weight={exercise.weight} s={exercise.weightStep} onType={(value) => exercise.setWeight({ target: { value } })} />
-        </div>
-      ) : null}
-      {exercise?.expanded ? (
-      <>
-      <SetsFields
-        sets={exercise?.sets ?? ''}
-        reps={exercise?.reps ?? ''}
-        weight={exercise?.weight ?? ''}
-        rest={exercise?.rest ?? ''}
-        onSets={exercise?.setSets}
-        onReps={exercise?.setReps}
-        onWeight={exercise?.setWeight}
-        onRest={exercise?.setRest}
-        band={exercise?.band}
-        weighted={exercise?.weighted}
-        time={exercise?.time}
-        noReps={!!exercise?.noReps}
-        weightStep={exercise?.weightStep}
+      {exercise?.expanded ? <EditorExerciseSheet exercise={exercise} /> : null}
+    </Card>
+  );
+}
+
+/** One number in the sheet: its name, then − , the number to tap and type in, and +. */
+function NumberRow({ label, value, unit, onType, less, more, lessLabel, moreLabel, inputMode = 'numeric' }: {
+  label: string;
+  value: string;
+  unit?: string;
+  onType: (text: string) => void;
+  less: () => void;
+  more: () => void;
+  lessLabel: string;
+  moreLabel: string;
+  inputMode?: 'numeric' | 'decimal';
+}) {
+  return (
+    <div className={logStyles.row}>
+      <Text variant="body" tone="slate">
+        {label}
+      </Text>
+      <Stepper
+        value={value}
+        onChange={onType}
+        onLess={less}
+        onMore={more}
+        label={label + (unit === 'lb' ? ' in pounds' : unit === 'sec' ? ' in seconds' : '')}
+        lessLabel={lessLabel}
+        moreLabel={moreLabel}
+        unit={unit}
+        inputMode={inputMode}
       />
+    </div>
+  );
+}
+
+const typed = (fn: ((ev: any) => void) | undefined) => (value: string) => fn?.({ target: { value } } as ChangeEvent<HTMLInputElement>);
+
+/** The exercise's sheet in Edit: the same numbers as the workout page's sheet, each with − and +. Save keeps the
+ * changes for Save at the top; Cancel puts it back as it was. */
+function EditorExerciseSheet({ exercise }: { exercise: any }) {
+  const time = exercise?.time;
+  const timed = !!time?.on;
+  const st = exercise.steps;
+  const ws = exercise.weightStep;
+  return (
+    <Dialog
+      open
+      variant="sheet"
+      size="md"
+      onClose={exercise.sheetCancel}
+      title={exercise.name}
+      actions={
+        <>
+          <Button tone="neutral" variant="ghost" size="md" onClick={exercise.sheetCancel}>
+            Cancel
+          </Button>
+          <Button tone="primary" size="md" onClick={exercise.sheetSave}>
+            Save
+          </Button>
+        </>
+      }
+    >
+      {time ? (
+        <SegmentedControl
+          label="Counted by"
+          size="sm"
+          tone="quiet"
+          fullWidth
+          equalWidth
+          options={COUNTED_BY}
+          value={timed ? 'time' : 'reps'}
+          onChange={(v) => time.onSwitch(v === 'time')}
+          style={{ marginTop: 'var(--space-4)' }}
+        />
+      ) : null}
+      <div className={logStyles.rows}>
+        {exercise.weighted && ws && !timed ? (
+          <NumberRow label="Weight" unit="lb" inputMode="decimal" value={exercise.weight ?? ''} onType={typed(exercise.setWeight)} less={ws.less} more={ws.more} lessLabel={ws.step + ' lb lighter'} moreLabel={ws.step + ' lb heavier'} />
+        ) : null}
+        {timed ? (
+          <NumberRow label="Time" unit="sec" value={time.value} onType={typed(time.onChange)} less={() => st.time(-1)} more={() => st.time(1)} lessLabel="5 seconds less" moreLabel="5 seconds more" />
+        ) : exercise.noReps ? null : (
+          <NumberRow label="Reps" value={exercise.reps ?? ''} onType={typed(exercise.setReps)} less={() => st.reps(-1)} more={() => st.reps(1)} lessLabel="One rep fewer" moreLabel="One rep more" />
+        )}
+        <NumberRow label="Sets" value={exercise.sets ?? ''} onType={typed(exercise.setSets)} less={() => st.sets(-1)} more={() => st.sets(1)} lessLabel="One set fewer" moreLabel="One set more" />
+        <NumberRow label="Rest" unit="sec" value={exercise.rest ?? ''} onType={typed(exercise.setRest)} less={() => st.rest(-1)} more={() => st.rest(1)} lessLabel="15 seconds less rest" moreLabel="15 seconds more rest" />
+      </div>
+      {exercise?.band ? (
+        <>
+          <Label style={{ margin: 'var(--space-4) 0 var(--space-2)' }}>Band</Label>
+          <ChipGroup label="Band">
+            {BAND_LEVELS.map((l) => (
+              <Chip key={l} tone="choice" size="md" selected={exercise.band.level === l} onClick={() => exercise.band.onLevel(exercise.band.level === l ? null : l)}>
+                {l}
+              </Chip>
+            ))}
+          </ChipGroup>
+        </>
+      ) : null}
       {exercise?.lastTime ? (
-        <Text variant="body" tone="muted" style={{ display: 'block', marginTop: 'var(--space-2)', fontVariantNumeric: 'tabular-nums' }}>
+        <Text variant="body" tone="muted" as="p" style={{ margin: 'var(--space-4) 0 0', fontVariantNumeric: 'tabular-nums' }}>
           {exercise.lastTime}
         </Text>
       ) : null}
@@ -105,32 +163,30 @@ export function EditorExerciseItem({ exercise, handle }: { exercise: any; handle
         </div>
       ) : null}
       <AreaChoice areas={exercise?.areas ?? []} muscles={exercise?.muscles ?? null} />
-      {/* Its icon and removing it, with the rest of its settings: the closed row keeps its room for the details. */}
+      {/* Its icon and removing it, with the rest of its settings. Removing closes the sheet (Undo is under the list). */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', marginTop: 'var(--space-4)', paddingTop: 'var(--space-3)', borderTop: '1px solid var(--color-line)' }}>
         <IconPicker
-            size="sm"
-            open={!!exercise?.open}
-            onToggle={exercise?.toggle}
-            onClose={exercise?.close}
-            current={t(exercise?.icoSvg)}
-            label={exercise?.iconAria ?? ''}
-            icons={exercise?.icons}
-          />
+          size="sm"
+          open={!!exercise?.open}
+          onToggle={exercise?.toggle}
+          onClose={exercise?.close}
+          current={t(exercise?.icoSvg)}
+          label={exercise?.iconAria ?? ''}
+          icons={exercise?.icons}
+        />
         <Text variant="body" tone="muted">Icon</Text>
         <span style={{ marginLeft: 'auto', display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 'var(--space-2)' }}>
           {exercise?.removeSideLabel ? (
-            <Button tone="neutral" variant="ghost" size="sm" onClick={exercise?.removeSide}>
+            <Button tone="neutral" variant="ghost" size="sm" onClick={() => { exercise.sheetSave(); exercise.removeSide(); }}>
               {exercise.removeSideLabel}
             </Button>
           ) : null}
-          <Button tone="danger" variant="ghost" size="sm" onClick={exercise?.remove} aria-label={exercise?.removeAria}>
+          <Button tone="danger" variant="ghost" size="sm" onClick={() => { exercise.sheetSave(); exercise.remove(); }} aria-label={exercise?.removeAria}>
             <Close color="var(--color-danger)" size={16} />
             {exercise?.removeLabel}
           </Button>
         </span>
       </div>
-      </>
-      ) : null}
-    </Card>
+    </Dialog>
   );
 }
