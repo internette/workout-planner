@@ -60,6 +60,8 @@ export interface Check {
   readyOn?: string;
   /** The day its last step or weight was reached. */
   reachedOn?: string;
+  /** Not today (or Not yet on the Finish sheet): Move up is next offered on a workout after this day. */
+  askAfter?: string;
 }
 
 export const MAX_CHECKS = 6;

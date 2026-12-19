@@ -40,6 +40,7 @@ export function toCheck(r: any): Check | null {
     askedFor: str(x.askedFor),
     readyOn: str(x.readyOn),
     reachedOn: str(x.reachedOn),
+    askAfter: str(x.askAfter),
   };
   Object.entries(keep).forEach(([k, v]) => v !== undefined && ((c as any)[k] = v));
   if (Array.isArray(x.signs)) c.signs = x.signs.filter((s: any) => s && typeof s.id === 'string' && typeof s.kind === 'string');

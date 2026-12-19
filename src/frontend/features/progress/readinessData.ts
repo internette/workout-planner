@@ -4,6 +4,7 @@ import { parseSets, parseWeight } from '@/frontend/data/planner/convert';
 import type { Exercise, Model, SetLog } from '@/frontend/data/planner/types';
 import { baseName, sessionsFrom } from '@/frontend/shared/trainingStory';
 import type { DoneExercise, DoneWorkout } from './readiness';
+import type { PlannedWorkout } from './moveUp';
 
 type Data = Pick<Model, 'entries' | 'EXV' | 'done' | 'rideDone' | 'setLog' | 'DIARY'>;
 
@@ -51,4 +52,16 @@ export function plannedWith(data: Pick<Model, 'entries' | 'EXV'>, exercise: stri
     .filter((x) => x.iso >= today && x.av.s !== 'c' && (data.EXV[x.av.exKey] || []).some((e) => baseName(e.name).trim().toLowerCase() === key))
     .map((x) => x.iso)
     .sort();
+}
+
+/** Every planned workout from today on, not done: its day, entry, name and exercises, for Move up. */
+export function plannedFrom(data: Pick<Model, 'entries' | 'EXV'>, today: string): PlannedWorkout[] {
+  return data.entries
+    .filter((x) => x.iso >= today && x.av.s !== 'c')
+    .map((x) => ({ iso: x.iso, entryId: String(x.av.id), name: x.av.name, exercises: (data.EXV[x.av.exKey] || []).map((e) => e.name) }));
+}
+
+/** The data with one session counted as done, or as not done, for what a workout being finished changes. */
+export function withSession<T extends Pick<Model, 'entries'>>(data: T, entryId: string, done: boolean): T {
+  return { ...data, entries: data.entries.map((x) => (String(x.av.id) === entryId ? { ...x, av: { ...x.av, s: done ? 'c' : x.av.s === 'c' ? 'p' : x.av.s } } : x)) };
 }

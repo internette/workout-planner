@@ -6,6 +6,7 @@ import { StatRow } from '@moonshot/design-system/stat';
 import { TextField } from '@moonshot/design-system/text-field';
 import { Text } from '@moonshot/design-system/typography';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
+import { FinishReadiness } from '@/frontend/features/progress/MoveUpCard';
 
 /**
  * Finishing a session, as a sheet: what was done (time, sets, pounds lifted, a new best) and the time in one line with
@@ -52,6 +53,8 @@ export function FinishDialog({ v }: { v: PlannerVals }) {
           </ul>
         </Callout>
       ) : null}
+      {/* Readiness: a check this workout made Ready, with Move up; or one that got closer. */}
+      {sheet ? <FinishReadiness v={v} /> : null}
       {v.finishEditTime ? (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-3)', marginTop: 'var(--space-4)' }}>
           {v.finishIsRide ? (

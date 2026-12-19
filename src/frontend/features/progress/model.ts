@@ -16,8 +16,9 @@ import {
   type Check,
   type ReadinessFacts,
 } from '@/frontend/features/progress/readiness';
-import { plannedWith, workoutsFrom } from '@/frontend/features/progress/readinessData';
-import { SKILLS, type SkillId } from '@/frontend/shared/skills';
+import { plannedFrom, plannedWith, withSession, workoutsFrom } from '@/frontend/features/progress/readinessData';
+import { beforeMoveUp, finishNews, movedUp, moveUpOffers, moveUpPlan } from '@/frontend/features/progress/moveUp';
+import { SKILLS, skillById, type SkillId } from '@/frontend/shared/skills';
 import { newBestsIn, repeatDates, weekReview, xpIn } from '@/frontend/features/progress/weekReview';
 import { ACHIEVEMENTS } from '@/frontend/features/achievements/catalog';
 import * as db from '@/frontend/data/plannerData';
@@ -163,6 +164,39 @@ export function progressVals(ctx: Ctx) {
     });
   const setChecks = (checks: Check[]) => logic.s({ checks });
   const patchLocal = (id: string, patch: Partial<Check>) => setChecks((logic.state.checks ?? []).map((c) => (c.id === id ? { ...c, ...patch } : c)));
+  // Move up (rules 23 and 24): the data as the planner has it now, with today's ticks and logged sets.
+  const liveData = () => ({ ...logic.model, done: st.done || {}, setLog: st.setLog || logic.model.setLog || {} });
+  const offers = () => moveUpOffers(checkList, readyFacts(), plannedFrom(logic.model, todayIso));
+  /** Moves a check up: swaps its step's exercises (or sets its weight) from `fromIso` on, saves the next step, and
+   * keeps what Undo needs. */
+  const moveUp = async (checkId: string, fromIso: string, where: string): Promise<boolean> => {
+    const c = (logic.state.checks ?? []).find((x) => x.id === checkId);
+    const plan = c && moveUpPlan(c);
+    if (!c || !plan) return false;
+    const skill = skillById(c.skill);
+    const after = movedUp(c, todayIso);
+    let undo: NonNullable<typeof st.movedUp>['undo'] | null = null;
+    const ok = await logic.save(async () => {
+      if (c.type === 'weight') {
+        const weights = await db.setWeight(c.name, c.target ?? 0, fromIso);
+        undo = { kind: 'weight', exercise: c.name, weights, fromIso };
+      } else {
+        await db.swapStep(plan.from, plan.to, skill?.areas ?? [], fromIso);
+        undo = { kind: 'step', from: plan.to.map((d) => d.exercise), to: stepsOf(c)?.step.work ?? [], areas: skill?.areas ?? [], fromIso };
+      }
+      if (!(await db.patchCheck(checkId, () => after))) throw new Error('That didn’t save. Try again once you’re back online.');
+    });
+    if (!ok || !undo) return false;
+    const text = c.type === 'weight' ? c.name + ' is at ' + plan.name + ' from now on.' : 'Moved up to ' + plan.name + '.';
+    patchLocal(checkId, after);
+    logic.s({ movedUp: { checkId, where, text, before: beforeMoveUp(c), undo }, announce: text });
+    return true;
+  };
+  // Not today, or Not yet: asked again on a workout after this day.
+  const notToday = (checkId: string, iso: string) => {
+    patchLocal(checkId, { askAfter: iso });
+    void db.patchCheck(checkId, () => ({ askAfter: iso })).catch(() => false);
+  };
   // Lifts with a logged or planned weight, for A heavier weight.
   const weightBest: Record<string, number> = {};
   Object.entries(bestByEx as Record<string, number>).forEach(([n, w]) => w > 0 && (weightBest[n] = w));
@@ -286,6 +320,37 @@ export function progressVals(ctx: Ctx) {
         void db.patchCheck(id, () => patch).catch(() => false);
       });
     },
+    // Move up on the Day view (rule 24): the offers, each on the next workout that holds its step.
+    moveUpOffers: checkList.length ? offers() : [],
+    moveUp,
+    notToday,
+    movedUp: st.movedUp ?? null,
+    undoMoveUp: async (): Promise<boolean> => {
+      const m = logic.state.movedUp;
+      if (!m) return false;
+      const ok = await logic.save(async () => {
+        const u = m.undo;
+        if (u.kind === 'weight') await db.restoreWeights(u.exercise, u.weights, u.fromIso);
+        else await db.swapStep(u.from, u.to, u.areas, u.fromIso, true);
+        if (!(await db.patchCheck(m.checkId, () => m.before))) throw new Error('That didn’t save. Try again once you’re back online.');
+      });
+      if (ok) {
+        patchLocal(m.checkId, m.before);
+        logic.s({ movedUp: null, announce: 'Moved back.' });
+      }
+      return ok;
+    },
+    // Undo lasts until you leave where it was done (the day, or the Finish sheet).
+    clearMovedUp: (where: string) => logic.state.movedUp?.where === where && logic.s({ movedUp: null }),
+    // The Finish sheet (rule 23): what finishing this workout does to your checks, counted with it and without it.
+    finishReadiness: (() => {
+      const id = st.entryId;
+      if (!checkList.length || !st.finish || st.finish.correcting || !id) return null;
+      const data = liveData();
+      const f = (done: boolean): ReadinessFacts => ({ today: todayIso, workouts: workoutsFrom(withSession(data, String(id), done)), streak });
+      const news = finishNews(checkList, f(false), f(true), plannedFrom(logic.model, todayIso).filter((p) => p.entryId !== String(id)));
+      return news.ready || news.also ? news : null;
+    })(),
     // The weekend's quick checks, in the week in review (rule 25): the first one still to ask.
     quickCheck: (() => {
       if (!checkList.length) return null;
