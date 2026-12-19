@@ -1,0 +1,26 @@
+/* Row and Stack: flex boxes whose gap is a step of the spacing scale. A list rendered as one drops its bullets. */
+.row,
+.stack { display: flex; min-width: 0; margin: 0; padding: 0; list-style: none; }
+.row { flex-direction: row; }
+.stack { flex-direction: column; }
+.wrap { flex-wrap: wrap; }
+
+.gap0 { gap: 0; }
+.gap1 { gap: var(--space-1); }
+.gap2 { gap: var(--space-2); }
+.gap3 { gap: var(--space-3); }
+.gap4 { gap: var(--space-4); }
+.gap5 { gap: var(--space-5); }
+.gap6 { gap: var(--space-6); }
+.gap7 { gap: var(--space-7); }
+
+.align-start { align-items: flex-start; }
+.align-center { align-items: center; }
+.align-end { align-items: flex-end; }
+.align-baseline { align-items: baseline; }
+.align-stretch { align-items: stretch; }
+
+.justify-start { justify-content: flex-start; }
+.justify-center { justify-content: center; }
+.justify-end { justify-content: flex-end; }
+.justify-between { justify-content: space-between; }
