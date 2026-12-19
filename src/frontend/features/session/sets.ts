@@ -97,12 +97,14 @@ export const stillToDo = (set: number, of: number) =>
   set >= of ? 'Set ' + of + ' still to do' : 'Sets ' + set + '–' + of + ' still to do';
 
 /** What the notice says once the sheet is saved (rule 28): "Bench Press: sets 2–3 now 45 lb × 8.", with "both sides"
- * when the other side took it too, and how many later workouts did (rule 28b). */
+ * when the other side took it too, and how many later workouts did (rule 28b). `set` past `of` means the change
+ * finished the exercise ("Bench Press finished at 2 sets."). */
 export const changedNote = (name: string, set: number, of: number, label: string, both: boolean, later: number) => {
   const { base, side } = splitSide(name);
+  const who = base + (side && !both ? ' (' + side + ')' : '');
+  if (set > of) return who + ' finished at ' + plural(of, 'set') + (both ? ', both sides' : '') + '.';
   return (
-    base +
-    (side && !both ? ' (' + side + ')' : '') +
+    who +
     ': ' +
     (set >= of ? 'set ' + of : 'sets ' + set + '–' + of) +
     ' now ' +
@@ -111,6 +113,36 @@ export const changedNote = (name: string, set: number, of: number, label: string
     '.' +
     (later > 0 ? ' Also in ' + plural(later, 'later workout') + '.' : '')
   );
+};
+
+/** "Sets and rest · 3 sets, 90 sec rest", the folded line in the sheet. */
+export const setsRestLine = (sets: number, rest: number) =>
+  'Sets and rest · ' + plural(sets, 'set') + (rest > 0 ? ', ' + rest + ' sec rest' : ', no rest');
+
+/** The sheet's Sets, Rest and Time as numbers: never fewer sets than are done (nor under one), rest never below
+ * nothing, a timed set's time never under 5 seconds. Empty or unreadable boxes keep what the exercise has. */
+export const sheetNumbers = (e: Pick<Exercise, 'sets' | 'rest'>, done: number, typed: { sets?: string; rest?: string; t?: string }) => {
+  const n = (text: string | undefined, fallback: number) => {
+    const v = parseInt(text || '', 10);
+    return isNaN(v) ? fallback : v;
+  };
+  return {
+    sets: Math.max(1, done, n(typed.sets, setsIn(e))),
+    rest: Math.max(0, n(typed.rest, restIn(e))),
+    t: timeIn(e) ? Math.max(5, n(typed.t, timeIn(e))) : 0,
+  };
+};
+
+/** What the sheet changes in an exercise for today (rule 28), laid over it: its sets string with the new number of
+ * sets (and a timed set's new time), and its rest. Only what differs from `e`; the reps stay as planned (a change to
+ * them is kept with the weight, as where the sets start). */
+export const liveFieldsOf = (e: Pick<Exercise, 'sets' | 'rest'>, v: { sets: number; rest: number; t: number }) => {
+  const out: { sets?: string; rest?: string } = {};
+  const p = splitSetsReps(e.sets);
+  if (v.sets !== setsIn(e) || (p.time && v.t !== timeIn(e)))
+    out.sets = p.time ? v.sets + ' × ' + v.t + ' sec' : p.reps ? v.sets + ' × ' + p.reps : String(v.sets);
+  if (v.rest !== restIn(e)) out.rest = v.rest > 0 ? v.rest + ' sec' : '';
+  return out;
 };
 
 /** A change to later workouts the other way round, for Undo: back by the same amount. */
@@ -151,7 +183,7 @@ export function setsFor(ctx: Ctx) {
     const order = (st.exOrder || {})[id] || [];
     const rank = (n: string) => (order.indexOf(n) === -1 ? order.length : order.indexOf(n));
     return instList(a.exKey, id)
-      .map((e, ix) => ({ e: Object.assign({}, e, (st.fields || {})[id + '|' + e.name] || {}), ix }))
+      .map((e, ix) => ({ e: Object.assign({}, e, (st.fields || {})[id + '|' + e.name] || {}, (st.liveEx || {})[id + '|' + e.name] || {}), ix }))
       .sort((p, q) => rank(p.e.name) - rank(q.e.name) || p.ix - q.ix)
       .map(({ e }) => e);
   };
@@ -398,7 +430,18 @@ export function setsFor(ctx: Ctx) {
     // reached move back by the same amount.
     if (u.saved) {
       const later = u.saved.later;
-      logic.s({ setSaved: u.saved.setSaved, tickUndo: null, announce: 'Put back.' });
+      logic.s({
+        setSaved: u.saved.setSaved,
+        liveEx: u.saved.liveEx,
+        ...(u.saved.ticked ? { done: u.prev.done } : {}),
+        tickUndo: null,
+        announce: 'Put back.',
+      });
+      const back = entry(u.key);
+      if (u.saved.ticked && back) {
+        const names = (u.prev.done || {})[u.key] || [];
+        logic.saveTicks(u.key, names, completedOf(back, names, exercisesOf(back.av)), (st.setLog || {})[u.key]);
+      }
       if (later)
         logic.save(() =>
           import('@/frontend/data/plannerData').then((db) => db.spreadPlanSets(later.runId, later.entryId, isoOf(new Date()), later.changes.map(backChange))),
@@ -523,7 +566,20 @@ export function setsFor(ctx: Ctx) {
   /** Opens the next set of an exercise to change its weight or reps, starting from where it would be logged. */
   const openDraft = (id: string, e: Exercise) => {
     const start = startOf(id, e);
-    logic.s({ setDraft: { id, name: e.name, w: draftStr(start.w), r: draftStr(start.r), later: false, both: true } });
+    logic.s({
+      setDraft: {
+        id,
+        name: e.name,
+        w: draftStr(start.w),
+        r: draftStr(start.r),
+        later: false,
+        both: true,
+        sets: String(setsIn(e)),
+        rest: String(restIn(e)),
+        t: timeIn(e) ? String(timeIn(e)) : '',
+        more: false,
+      },
+    });
   };
   /** Opens a set already done (`set`, 0 for its first) to change its weight or reps, starting from what was logged. */
   const openFix = (id: string, name: string, set: number) => {
@@ -568,49 +624,88 @@ export function setsFor(ctx: Ctx) {
     if (!o || ((st.done || {})[id] || []).indexOf(o.name) !== -1 || setsDoneOf(id, o.name) >= setsIn(o)) return null;
     return o;
   };
-  /** Save in the exercise's sheet (rule 28): every set still to do takes the new weight and reps, never one set on its
-   * own; sets already done keep their log. With "Same for both sides", the other side's sets still to do too. With
-   * "Use in later workouts too", the program's later workouts take the change (by as much as it moved from the plan).
-   * A notice says what changed, with Undo. */
+  /** Save in the exercise's sheet (rule 28): every set still to do takes the new weight and reps (or time), never one
+   * set on its own; sets already done keep their log. Sets and rest change for today; as many sets as are done finishes
+   * the exercise. With "Same for both sides", the other side's sets still to do too. With "Use in later workouts too",
+   * the program's later workouts take the weight and reps (by as much as they moved from the plan). A notice says what
+   * changed, with Undo. */
   const saveNext = () => {
     const d = logic.state.setDraft;
     if (!d || d.set != null) return;
     const at = entry(d.id);
-    const e = at ? exercisesOf(at.av).find((x) => x.name === d.name) : null;
+    const list = at ? exercisesOf(at.av) : [];
+    const e = list.find((x) => x.name === d.name);
     if (!at || !e) return logic.s({ setDraft: null });
+    const timed = !!timeIn(e);
     const now = typedSet(startOf(d.id, e), d.w, d.r);
     const set = setsDoneOf(d.id, d.name) + 1;
-    const saved = Object.assign({}, st.setSaved, { [d.id + '|' + d.name]: { set, w: now.w, r: now.r, only: false } });
-    const changes = [{ name: e.name, from: planSet(e), to: { w: now.w, r: now.r } }];
+    const v = sheetNumbers(e, set - 1, d);
     const other = d.both === false ? null : otherSideOf(d.id, e);
-    if (other) {
-      const os = startOf(d.id, other);
-      const to = { w: os.w == null ? null : now.w, r: os.r == null ? null : now.r };
-      saved[d.id + '|' + other.name] = { set: setsDoneOf(d.id, other.name) + 1, ...to, only: false };
-      changes.push({ name: other.name, from: planSet(other), to });
+    const saved = Object.assign({}, st.setSaved);
+    const live = Object.assign({}, st.liveEx);
+    const changes: { name: string; from: LoggedSet; to: LoggedSet }[] = [];
+    const doneNow = ((st.done || {})[d.id] || []).slice();
+    for (const x of other ? [e, other] : [e]) {
+      const key = d.id + '|' + x.name;
+      const had = setsDoneOf(d.id, x.name);
+      if (!timed) {
+        const xs = startOf(d.id, x);
+        const to = { w: xs.w == null ? null : now.w, r: xs.r == null ? null : now.r };
+        saved[key] = { set: had + 1, ...to, only: false };
+        changes.push({ name: x.name, from: planSet(x), to });
+      }
+      // Never fewer sets than this side has done; as many finishes it.
+      const xv = { ...v, sets: Math.max(v.sets, had) };
+      live[key] = Object.assign({}, live[key], liveFieldsOf(x, xv));
+      if (xv.sets <= had && doneNow.indexOf(x.name) === -1) doneNow.push(x.name);
     }
+    const ticked = doneNow.length !== ((st.done || {})[d.id] || []).length;
     const run = at.av.program ? at.av.program.runId : null;
-    const count = d.later && run ? laterOf(d.id, e).count : 0;
+    const count = !timed && d.later && run ? laterOf(d.id, e).count : 0;
     const later = count > 0 && run ? { runId: run, entryId: at.av.id, changes } : null;
-    const text = changedNote(e.name, set, setsIn(e), setLabel(now) || 'as planned', !!other, count);
+    const label = [
+      timed ? v.t + ' sec' : setLabel(now),
+      v.rest !== restIn(e) ? (v.rest > 0 ? v.rest + ' sec rest' : 'no rest') : '',
+    ]
+      .filter(Boolean)
+      .join(', ');
+    const text = changedNote(e.name, v.sets > set - 1 ? set : v.sets + 1, v.sets, label || 'as planned', !!other, count);
     logic.s({
       setSaved: saved,
+      liveEx: live,
       setDraft: null,
-      tickUndo: { key: d.id, text, prev: undoPrev(), saved: { setSaved: st.setSaved || {}, later } },
+      ...(ticked ? { done: Object.assign({}, st.done, { [d.id]: doneNow }) } : {}),
+      tickUndo: { key: d.id, text, prev: undoPrev(), saved: { setSaved: st.setSaved || {}, liveEx: st.liveEx || {}, ticked, later } },
       announce: text,
     });
+    if (ticked) logic.saveTicks(d.id, doneNow, completedOf(at, doneNow, list), (st.setLog || {})[d.id]);
     if (later)
       logic.save(
         // Loaded when used, so the set logic (and its tests) doesn't pull in the database client.
         () => import('@/frontend/data/plannerData').then((db) => db.spreadPlanSets(later.runId, later.entryId, isoOf(new Date()), later.changes)),
       );
   };
-  /** Types into the open set's weight (`w`) or reps (`r`) box. */
-  /** The sheet's switches: "Same for both sides" and "Use in later workouts too". */
-  const flagDraft = (key: 'both' | 'later', on: boolean) => {
+  /** The sheet's switches: "Same for both sides" and "Use in later workouts too"; and "Sets and rest" opened. */
+  const flagDraft = (key: 'both' | 'later' | 'more', on: boolean) => {
     const d = logic.state.setDraft;
     if (d) logic.s({ setDraft: { ...d, [key]: on } });
   };
+  /** A set more or fewer (never fewer than are done, nor under one), 15 seconds more or less rest (never below
+   * nothing), or 5 seconds more or less on a timed set (never under 5). */
+  const stepMore = (e: Exercise, key: 'sets' | 'rest' | 't', dir: 1 | -1) => {
+    const d = logic.state.setDraft;
+    if (!d) return;
+    const v = sheetNumbers(e, setsDoneOf(d.id, d.name), d);
+    const next = key === 'sets' ? v.sets + dir : key === 'rest' ? v.rest + dir * 15 : v.t + dir * 5;
+    const fixed = sheetNumbers(e, setsDoneOf(d.id, d.name), { ...d, [key]: String(next) });
+    logic.s({ setDraft: { ...d, [key]: String(fixed[key]) } });
+  };
+  /** Types into the sheet's Sets, Rest or Time box (whole numbers only). */
+  const typeMore = (key: 'sets' | 'rest' | 't', text: string) => {
+    const d = logic.state.setDraft;
+    if (d) logic.s({ setDraft: { ...d, [key]: text.replace(/[^0-9]/g, '') } });
+  };
+  /** Types into the open set's weight (`w`) or reps (`r`) box. */
   const typeDraft = (key: 'w' | 'r', text: string) => {
     const d = logic.state.setDraft;
     if (d) logic.s({ setDraft: { ...d, [key]: key === 'w' ? text.replace(/[^0-9.]/g, '') : text.replace(/[^0-9]/g, '') } });
@@ -661,6 +756,8 @@ export function setsFor(ctx: Ctx) {
     laterOf,
     otherSideOf,
     flagDraft,
+    stepMore,
+    typeMore,
     typeDraft,
     stepDraft,
     holdNow,

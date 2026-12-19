@@ -13,7 +13,7 @@ import { splitSide } from '@/frontend/shared/sides';
 import type { Entry, Exercise, LoggedSet } from '@/frontend/data/plannerData';
 import { weightStep } from '@/frontend/shared/weightSteps';
 import { doneLine, lastTimeLine, offPlan, planSet, setLabel, typedSet } from './setLog';
-import { setsFor, setsIn, stillToDo, timeIn } from './sets';
+import { setsFor, setsIn, setsRestLine, sheetNumbers, stillToDo, timeIn } from './sets';
 import { bestIn, bestValue, bestsIn } from './bests';
 import { swapFor } from './swap';
 import { leaveRunningWorkout, pausedClock } from './leave';
@@ -499,12 +499,26 @@ export function workoutVals(ctx: Ctx) {
   // exercise's sheet, which changes every set still to do (rule 28).
   const setLogVals = (sets: ReturnType<typeof setsFor>, e: Exercise, n: { set: number; of: number }) => {
     const start = sets.startOf(listKey, e);
-    if (start.w == null && start.r == null) return null;
+    const time = timeIn(e);
+    if (!time && start.w == null && start.r == null) return null;
     const d = sets.draftOf(listKey, e.name);
     const plan = planSet(e);
     const typed = d ? typedSet(start, d.w, d.r) : start;
     const step = weightStep(e);
-    const label = setLabel(start);
+    const label = time ? time + ' sec' : setLabel(start);
+    // Sets, rest and time as they'd be saved (never fewer sets than are done).
+    const nums = d ? sheetNumbers(e, n.set - 1, d) : null;
+    const field = (key: 'sets' | 'rest' | 't', less: string, more: string) =>
+      d
+        ? {
+            value: d[key] || '',
+            onChange: (ev: { target: { value: string } }) => sets.typeMore(key, ev.target.value),
+            less: () => sets.stepMore(e, key, -1),
+            more: () => sets.stepMore(e, key, 1),
+            lessAria: less,
+            moreAria: more,
+          }
+        : null;
     const later = d ? sets.laterOf(listKey, e) : { count: 0, last: null };
     const other = d ? sets.otherSideOf(listKey, e) : null;
     return {
@@ -513,9 +527,10 @@ export function workoutVals(ctx: Ctx) {
       open: () => sets.openDraft(listKey, e),
       sheet: d
         ? {
-            sub: stillToDo(n.set, n.of),
+            sub: stillToDo(n.set, nums ? Math.max(n.set, nums.sets) : n.of),
+            time: time ? field('t', '5 seconds less', '5 seconds more') : null,
             weight:
-              start.w != null
+              !time && start.w != null
                 ? {
                     value: d.w,
                     onChange: (ev: { target: { value: string } }) => sets.typeDraft('w', ev.target.value),
@@ -526,7 +541,7 @@ export function workoutVals(ctx: Ctx) {
                   }
                 : null,
             reps:
-              start.r != null
+              !time && start.r != null
                 ? {
                     value: d.r,
                     onChange: (ev: { target: { value: string } }) => sets.typeDraft('r', ev.target.value),
@@ -536,8 +551,16 @@ export function workoutVals(ctx: Ctx) {
                     moreAria: 'One rep more',
                   }
                 : null,
+            // "Sets and rest" folded to one line until opened.
+            more: {
+              open: !!d.more,
+              toggle: () => sets.flagDraft('more', !d.more),
+              line: setsRestLine(nums ? nums.sets : n.of, nums ? nums.rest : 0),
+              sets: field('sets', 'One set fewer', 'One set more'),
+              rest: field('rest', '15 seconds less rest', '15 seconds more rest'),
+            },
             // Far off the plan, likely a typo: said before Save, which still works if it's right.
-            check: offPlan(typed, plan) ? offPlan(typed, plan) + ' Check it’s right before you save.' : '',
+            check: !time && offPlan(typed, plan) ? offPlan(typed, plan) + ' Check it’s right before you save.' : '',
             // Done one side at a time, while the other side still has sets to do.
             both: other
               ? {
@@ -547,7 +570,7 @@ export function workoutVals(ctx: Ctx) {
                 }
               : null,
             // In a program, its later workouts can take the change as well (off each time the sheet opens).
-            later: later.count
+            later: later.count && !time
               ? {
                   on: !!d.later,
                   set: (on: boolean) => sets.flagDraft('later', on),
@@ -577,7 +600,8 @@ export function workoutVals(ctx: Ctx) {
     const going = !finished && (timerRunning || !timerState);
     return {
       name: n.e.name,
-      label: (n.of > 1 ? 'Set ' + n.set + ' of ' + n.of : 'One set') + (time ? ' · ' + time + ' sec' : ''),
+      // A timed set's time is on the pencil chip while the workout is going.
+      label: (n.of > 1 ? 'Set ' + n.set + ' of ' + n.of : 'One set') + (time && !going ? ' · ' + time + ' sec' : ''),
       pips: Array.from({ length: n.of }, (_, i) => i < n.set - 1),
       // The sets logged for it in the latest session before this one: "Last time, Nov 28: 45 × 8, 45 × 8, 40 × 6".
       lastTime: lastTimeLine(logic.model.entries, st.setLog, listKey, n.e.name, isoOf(new Date())),
@@ -594,7 +618,7 @@ export function workoutVals(ctx: Ctx) {
       doneAria: 'Done: ' + n.e.name + (n.of > 1 ? ', set ' + n.set + ' of ' + n.of : ''),
       // While the workout is going, what the set will be logged as ("40 lb × 8"), to tap and change before "Done set":
       // its weight and reps open in place, each with − and + and a box to type in.
-      log: going && !time ? setLogVals(sets, n.e, n) : null,
+      log: going ? setLogVals(sets, n.e, n) : null,
       // Its machine taken: swap it for another, for today.
       swap: swapper.canSwap(n.e.name) ? () => swapper.open(n.e.name) : undefined,
       swapAria: 'Swap ' + splitSide(n.e.name).base + ' for another exercise',
