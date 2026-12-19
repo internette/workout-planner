@@ -50,6 +50,8 @@ Moonshot is a workout planner with a magical-girl theme, built as a Next.js 14 P
 ## How Antoinette likes to work
 
 - **Mockups first.** For a new feature or any visual change, make a mockup with two or three options and a recommended one, and wait for a pick before building. Bug fixes and copy tweaks don't need one.
+- **Mockups use the design system too.** Draw every option from the design system's components and tokens (colors, spacing, radius, type), so what gets picked can be built as shown. Only draw something new when the design system truly has nothing for it, and say so on the mockup.
+- **No new font sizes,** in mockups or in code. Use the type scale in `packages/design-system/src/typography/tokens.ts` (12, 14, 16, 20, 22 and 32 px, plus the display sizes for the landing page). If nothing fits, pick the closest size; don't add one.
 - Once an option is picked, build it. "Merge it" means merge the PR.
 - Keep PRs small and about one thing. Split big work into steps that each work on their own (for example server first, then the screen).
 - Every PR description says: what changed for the user, whether it needs a migration (and which file), which tests it added, and how it was checked. Say "not phone-tested" until it's been tried on a phone.
