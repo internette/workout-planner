@@ -682,6 +682,8 @@ export function progressVals(ctx: Ctx) {
     openMonth: () =>
       logic.openDay(TODAY_M, TODAY_D, 'Month'),
     openChronicle: () => logic.nav({ screen: 'diaryList' }),
+    // The numbers behind the check-in, on their own page (spec, How it works).
+    goNumbers: () => logic.nav({ screen: 'numbers' }),
     // The weekly coach check-in: a change it suggests is saved like any other write (the plan reloads after). A swap
     // opens the next upcoming session with that exercise in Edit, with "Add exercise" open and the coach's pick
     // searched for, so the new one is a tap away (the old one is removed from its row as usual).

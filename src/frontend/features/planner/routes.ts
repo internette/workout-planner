@@ -11,6 +11,8 @@ export const TAB_PATHS = {
 
 // The old Coach page address, kept so a saved link still opens Progress.
 export const COACH_PATH = TAB_PATHS.progress + '/coach';
+// The numbers behind the check-in (Lifts, What you stuck with, Muscles, Effort, Past check-ins), a page of Progress's.
+export const NUMBERS_PATH = TAB_PATHS.progress + '/numbers';
 // Settings is a page of Profile's, with its own address under it.
 export const SETTINGS_PATH = TAB_PATHS.profile + '/settings';
 // So is the list of every program run, with a page for each.
@@ -35,6 +37,7 @@ export function pathForScreen(screen: string): string | null {
   if (ARSENAL.includes(screen)) return TAB_PATHS.arsenal;
   if (screen === 'summary') return TAB_PATHS.progress;
   if (screen === 'coach') return COACH_PATH;
+  if (screen === 'numbers') return NUMBERS_PATH;
   if (screen === 'profile') return TAB_PATHS.profile;
   if (screen === 'settings') return SETTINGS_PATH;
   if (screen === 'programRuns') return RUNS_PATH;
@@ -116,6 +119,8 @@ export function screenForPath(path: string): string | null {
     // The Coach page folded into Progress; its old address opens Progress.
     case COACH_PATH:
       return 'summary';
+    case NUMBERS_PATH:
+      return 'numbers';
     case TAB_PATHS.profile:
       return 'profile';
     case SETTINGS_PATH:
