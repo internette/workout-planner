@@ -1072,6 +1072,12 @@ export function editVals(ctx: Ctx) {
           st.pendingNav ? NAV_DESTINATIONS[st.pendingNav] : { screen: 'detail', hist: (st.hist || []).slice(0, -1) },
           cleared,
           { entryId: selAct.id, tplConfirm: null },
+          // Today's changes from the exercise sheet are in the saved workout now (Edit started from them): the set
+          // card follows what was saved.
+          {
+            setSaved: Object.fromEntries(Object.entries(st.setSaved || {}).filter(([k]) => k.indexOf(listKey + '|') !== 0)),
+            liveEx: Object.fromEntries(Object.entries(st.liveEx || {}).filter(([k]) => k.indexOf(listKey + '|') !== 0)),
+          },
           st.pendingNav
             ? {}
             : noticePatch(

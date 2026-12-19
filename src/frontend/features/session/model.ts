@@ -13,7 +13,7 @@ import { splitSide } from '@/frontend/shared/sides';
 import type { Entry, Exercise, LoggedSet } from '@/frontend/data/plannerData';
 import { weightStep } from '@/frontend/shared/weightSteps';
 import { doneLine, lastTimeLine, offPlan, planSet, setLabel, typedSet } from './setLog';
-import { setsFor, setsIn, setsRestLine, sheetNumbers, stillToDo, timeIn } from './sets';
+import { setsFor, setsIn, setsRestLine, sheetNumbers, stillToDo, timeIn, todayFields } from './sets';
 import { bestIn, bestValue, bestsIn } from './bests';
 import { swapFor } from './swap';
 import { leaveRunningWorkout, pausedClock } from './leave';
@@ -834,14 +834,29 @@ export function workoutVals(ctx: Ctx) {
       logic.s(Object.assign({ pausePrompt: null }, timerRunning ? pausedClock(ctx) : {}));
       if (pending && pending.proceed) pending.proceed();
     },
-    goEdit: () =>
+    // During today's workout, Edit starts from today's numbers (changed in the sheet, or carried on from the sets
+    // done), as changes, so Save asks how far they go (live-workout spec, rule 28).
+    goEdit: () => {
+      const fields: Record<string, Record<string, string>> = {};
+      if (selAct && !selRide && mi * 100 + selDay === TK && timerState && !finished) {
+        const sets = setsFor(ctx);
+        const plain = sets.exercisesOf(selAct, false);
+        sets.exercisesOf(selAct).forEach((e) => {
+          const plan = plain.find((x) => x.name === e.name);
+          if (!plan || ((st.done || {})[listKey] || []).indexOf(e.name) !== -1) return;
+          const f = todayFields(plan, e, sets.startOf(listKey, e));
+          if (Object.keys(f).length) fields[listKey + '|' + e.name] = f;
+        });
+      }
       logic.nav({
         screen: 'edit',
         editing: !!selAct,
         creating: false,
         editKey: mi + '-' + selDay,
         editId: selAct ? selAct.id : null,
-      }),
+      });
+      if (Object.keys(fields).length) logic.s({ fields: Object.assign({}, logic.state.fields, fields) });
+    },
     // A new workout always starts blank: nothing carried over from a draft that was left behind elsewhere.
     // From a day of the calendar the new workout goes on that day, and can be switched to saved-only.
     goNewWorkout: () =>

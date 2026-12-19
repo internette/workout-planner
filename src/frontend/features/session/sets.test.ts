@@ -1,5 +1,5 @@
 import type { Exercise } from '@/frontend/data/plannerData';
-import { backChange, changedNote, fixedNote, fixedPart, fixLog, liveFieldsOf, setsRestLine, sheetNumbers, justDoneIn, nextIn, nextLine, putBackSet, restIn, setCardButton, setsIn, stillToDo, timeIn, withStart } from './sets';
+import { backChange, changedNote, todayFields, fixedNote, fixedPart, fixLog, liveFieldsOf, setsRestLine, sheetNumbers, justDoneIn, nextIn, nextLine, putBackSet, restIn, setCardButton, setsIn, stillToDo, timeIn, withStart } from './sets';
 
 // docs/specs/live-workout.md, "The set card" and "Which set comes next" (rules 9–17).
 
@@ -277,5 +277,28 @@ describe('fixing done sets', () => {
     const out = fixLog([{ w: null, r: 12 }], [{ w: '', r: '10' }]);
     expect(out.sets).toEqual([{ w: null, r: 10 }]);
     expect(out.changed).toEqual([1]);
+  });
+});
+
+// docs/specs/live-workout.md, rule 28: Edit during the workout starts from today's numbers.
+describe("Edit starts from today's numbers", () => {
+  const plan = { ...ex('Bench', '3 × 8', '40 lb'), rest: '90 sec' };
+  it('has nothing to change when today is as planned', () => {
+    expect(todayFields(plan, plan, { w: 40, r: 8 })).toEqual({});
+  });
+  it('takes the weight and reps the next set starts at', () => {
+    expect(todayFields(plan, plan, { w: 45, r: 6 })).toEqual({ sets: '3 × 6', weight: '45 lb' });
+  });
+  it('takes the sets and rest changed in the sheet', () => {
+    const today = { ...plan, sets: '4 × 8', rest: '60 sec' };
+    expect(todayFields(plan, today, { w: 40, r: 8 })).toEqual({ sets: '4 × 8', rest: '60 sec' });
+    expect(todayFields(plan, today, { w: 40, r: 10 })).toEqual({ sets: '4 × 10', rest: '60 sec' });
+  });
+  it("keeps a timed set's own time", () => {
+    const plank = { ...ex('Plank', '3 × 45 sec', ''), rest: '45 sec' };
+    expect(todayFields(plank, { ...plank, sets: '3 × 60 sec' }, { w: null, r: null })).toEqual({ sets: '3 × 60 sec' });
+  });
+  it('reads "3x8" the same as "3 × 8"', () => {
+    expect(todayFields({ ...plan, sets: '3x8' }, { ...plan, sets: '3x8' }, { w: 40, r: 8 })).toEqual({});
   });
 });
