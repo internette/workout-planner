@@ -61,7 +61,7 @@ Building a new workout, or changing one: its type, name, exercises and their set
 ### Saving: how far a change goes
 
 30. **A session on the calendar:** its date, the ride logged and repeating belong to that session and save without asking. A change to the workout itself (name, icon, notes, ride plan, exercises) asks: **Only this session** (the default; the session gets its own copy) or **This session and the saved workout** (sessions still ahead follow).
-31. **A program's session:** asks **Only this session** or **This session and the rest of the plan**. Weights go to every later workout in the plan with the same exercise; other changes go to the workout's later sessions.
+31. **A program's session:** asks **Only this session** or **This session and the rest of the plan**. A weight change goes to every later workout in the plan with the same exercise **by the same amount** (40 to 45 lb adds 5 lb to each), so a week planned heavier stays heavier by as much, as the live workout's "Use in later workouts too" does. Never below nothing; a later workout with no weight takes the new weight as it is. The choice says so ("Bench Press goes up 5 lb in the 5 later workouts that have it, through Jan 15."). Other changes go to the workout's later sessions.
 32. **A saved workout (Spellbook):** asks **Update this workout** (with "Also update upcoming sessions" when there are any) or **Save as a new workout** (the name typed if new, else "… (copy)").
 33. Past and completed sessions never change.
 34. **Cancel** is the same as Back: it asks **Keep your changes?** (or **Keep this workout?** for a new one) with **Save changes** or **Discard changes** if anything would be lost. Closing that question without choosing means stay. Deleting a session is its own button, apart from Cancel.
@@ -87,6 +87,7 @@ Building a new workout, or changing one: its type, name, exercises and their set
 - **2026-11-10, PR #260:** Copy to other days, only in the session editor (option A). PR #261 allowed past days.
 - **2026-12-07, PR #291:** a program session's save dialog offers "the rest of the plan" for weights (option A).
 - **2026-12-19:** One way to change an exercise (option C of the "Changing an exercise: workout vs Edit" prototypes), step 4: Edit's pencil opens the same sheet as the workout page, with − and + for every number, and the closed row's weight − / + went. The sheet's Save keeps the change in the edit, and Save at the top saves it with its usual question (picked over saving from the sheet right away).
+- **2026-12-19, whole-app review:** "the rest of the plan" moves later workouts by the same amount instead of giving them all the same weight, which flattened week-by-week ramps (a heavier week could go down). Matches the live workout's "Use in later workouts too" and the coach's Make this change.
 - **2026-12-11, PRs #331–#333:** From a photo as a third tab in Add exercise (option B).
 - **2026-12-12:** Pick up where you left off? when adding a workout: ask each time, with plan vs last time (option A of the mockup). Closing the question adds nothing, rather than adding as planned.
 
