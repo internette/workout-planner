@@ -395,7 +395,7 @@ export interface QuickAsk {
 }
 
 /** The quick checks to ask today: on a weekend, for checks not yet asked this weekend and added before it, not
- * reached, and only their signs not met yet. */
+ * reached, and only their signs not met yet and not answered this weekend (a check with two is asked one at a time). */
 export function quickChecksDue(checks: Check[], f: ReadinessFacts): QuickAsk[] {
   const sat = weekendOf(f.today);
   if (!sat) return [];
@@ -406,7 +406,7 @@ export function quickChecksDue(checks: Check[], f: ReadinessFacts): QuickAsk[] {
     signsOf(c).forEach((s) => {
       if (s.kind !== 'check') return;
       const last = lastAnswer(c, s.id);
-      if (last && checkMet(s, last.value)) return;
+      if (last && (checkMet(s, last.value) || last.on >= sat)) return;
       const ready = 'Ready at ' + s.target + ' ' + s.unit + '.';
       out.push({ check: c, sign: s, question: s.question, last: last ? 'Last time: ' + last.value + ' ' + s.unit + ' (' + shortDate(last.on) + '). ' + ready : ready });
     });
@@ -470,4 +470,67 @@ export function checkFromGoal(g: Goal, today: string): Omit<Check, 'id'> {
       };
     }
   }
+}
+
+// ---- Opening a check (rule 21) and the week in review (rule 23) ----
+
+const DAY3 = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const listed = (xs: string[]) => (xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1]);
+
+/** "Wed and Fri" for days in the next week, "Dec 29" past it; the first three. */
+export function daysText(isos: string[], today: string): string {
+  return listed(
+    Array.from(new Set(isos))
+      .sort()
+      .slice(0, 3)
+      .map((iso) => (dayNo(iso) - dayNo(today) < 7 ? DAY3[new Date(dayNo(iso) * 86_400_000).getUTCDay()] : shortDate(iso))),
+  );
+}
+
+/**
+ * To get there: for each sign still left, what does it. A workout target names the planned workouts that hold its
+ * exercise ("Hollow Body Hold is on Wed and Fri."), or says to add it; time and quick checks say they come on their own.
+ * `plannedDays` gives the planned days (today on) holding an exercise.
+ */
+export function toGetThere(c: Check, v: CheckView, plannedDays: (exercise: string) => string[], today: string): string[] {
+  const left = signsOf(c).filter((s) => v.signs.some((x) => x.id === s.id && !x.met));
+  return left.map((s) => {
+    switch (s.kind) {
+      case 'did': {
+        const days = plannedDays(s.exercise);
+        return days.length ? s.exercise + ' is on ' + daysText(days, today) + '.' : 'Add ' + s.exercise + ' to a workout to start on it.';
+      }
+      case 'often':
+        return 'Keep ' + lc(s.label) + ' on your plan ' + times(s.perWeek) + ' a week.';
+      case 'streak':
+        return 'Finish what’s planned each day to keep your streak growing.';
+      case 'time': {
+        const w = v.signs.find((x) => x.id === s.id)?.weeksNeeded ?? s.weeks;
+        return 'Time does this one: ' + w + (w === 1 ? ' more week.' : ' more weeks.');
+      }
+      case 'check':
+        return 'Asked in your weekend check-in: ' + lc(s.title) + '.';
+    }
+  });
+}
+
+/** What changes when you move up: "Scapular Pull-Up 3 × 5 → Negative Pull-Up 3 × 3". Empty on the last step. */
+export function moveUpLine(c: Check): string {
+  const s = stepsOf(c);
+  if (!s?.next) return '';
+  return s.step.work.map(doseText).join(', ') + ' → ' + s.next.work.map(doseText).join(', ');
+}
+
+/** A skill's steps, done ones met, the one you're on started (or met once reached). */
+export function stepMarks(c: Check, reached: boolean): { name: string; state: 'met' | 'part' | 'open' }[] {
+  const s = stepsOf(c);
+  const skill = skillById(c.skill);
+  if (!s || !skill) return [];
+  return skill.steps.map((x, i) => ({ name: x.name, state: i < s.index || (reached && i === s.index) ? 'met' : i === s.index ? 'part' : 'open' }));
+}
+
+/** Checks that turned Ready or were reached between two days (YYYY-MM-DD, both counted), by name. */
+export function readyIn(checks: Check[], start: string, end: string): string[] {
+  const within = (d?: string) => !!d && d >= start && d <= end;
+  return checks.filter((c) => within(c.readyOn) || within(c.reachedOn)).map(checkTitle);
 }

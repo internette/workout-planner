@@ -119,14 +119,14 @@ describe('weekReview', () => {
     expect(r?.wins[0].value).toBe('1 new best');
   });
 
-  it('has a tile for a goal reached that week (rule 24)', () => {
-    const r = weekReview({ ...base, goals: ['Lat Pulldown 70 lb'] });
-    expect(r?.wins).toEqual([{ label: 'Goal reached', value: 'Lat Pulldown 70 lb', note: '' }]);
+  it('has a Ready tile for a check that turned Ready or was reached that week (rules 13 and 23)', () => {
+    const r = weekReview({ ...base, ready: ['Pull-up: slow lowers'] });
+    expect(r?.wins).toEqual([{ label: 'Ready', value: 'Pull-up: slow lowers', note: '' }]);
     expect(r?.note).toBe('');
-    expect(weekReview({ ...base, goals: ['Lat Pulldown 70 lb', '30 day streak'] })?.wins[0]).toEqual({
-      label: 'Goals reached',
-      value: '2 goals',
-      note: 'Lat Pulldown 70 lb and 1 more',
+    expect(weekReview({ ...base, ready: ['Pull-up: slow lowers', 'Lat Pulldown 70 lb'] })?.wins[0]).toEqual({
+      label: 'Ready',
+      value: '2 checks',
+      note: 'Pull-up: slow lowers and 1 more',
     });
   });
 

@@ -4,7 +4,12 @@ import {
   checkFromGoal,
   checkTitle,
   checkView,
+  daysText,
+  moveUpLine,
   quickChecksDue,
+  readyIn,
+  stepMarks,
+  toGetThere,
   signTitle,
   signView,
   startingStep,
@@ -188,6 +193,45 @@ describe('the weekend quick checks (rule 25)', () => {
     expect(quickChecksDue([c], facts([], { today: '2026-12-17' }))).toEqual([]);
     expect(quickChecksDue([{ ...c, askedFor: '2026-12-19' }], facts([], { today: '2026-12-20' }))).toEqual([]);
     expect(quickChecksDue([{ ...c, setOn: '2026-12-19' }], facts([]))).toEqual([]);
+  });
+  it('asks a check with two quick checks one at a time, leaving out one answered this weekend', () => {
+    const two = own([wall, { ...bal, target: 60 }], { answers: { bal: [{ on: '2026-12-14', value: 30 }] } });
+    expect(quickChecksDue([two], facts([])).map((d) => d.sign.id)).toEqual(['wall', 'bal']);
+    const answered = { ...two, answers: { ...two.answers, wall: [{ on: TODAY, value: 60 }] } };
+    expect(quickChecksDue([answered], facts([], { today: '2026-12-20' })).map((d) => d.sign.id)).toEqual(['bal']);
+  });
+});
+
+describe('opening a check (rule 21)', () => {
+  const pull: Check = { id: 'p', type: 'skill', name: 'Pull-up', skill: 'pullup', step: 1, stepSince: '2026-11-24', setOn: '2026-11-24' };
+  it('says what to do for each sign left, naming the planned days that hold its exercise', () => {
+    const f = facts([
+      lift('2026-12-11', { 'Scapular Pull-Up': { sets: reps(3, 8), seconds: null } }),
+      lift('2026-12-16', { 'Scapular Pull-Up': { sets: reps(3, 8), seconds: null } }),
+    ]);
+    const v = checkView(pull, f);
+    const planned = (ex: string) => (ex === 'Hollow Body Hold' ? ['2026-12-23', '2026-12-25'] : []);
+    expect(toGetThere(pull, v, planned, TODAY)).toEqual(['Hollow Body Hold is on Wed and Fri.']);
+    expect(toGetThere(pull, v, () => [], TODAY)).toEqual(['Add Hollow Body Hold to a workout to start on it.']);
+    const fresh = { ...pull, stepSince: '2026-12-12' };
+    expect(toGetThere(fresh, checkView(fresh, f), planned, TODAY)).toContain('Time does this one: 2 more weeks.');
+  });
+  it('names days in the next week by weekday and later ones by date', () => {
+    expect(daysText(['2026-12-21', '2027-01-02', '2026-12-23', '2027-01-05'], TODAY)).toBe('Mon, Wed and Jan 2');
+  });
+  it('says what changes when you move up, and ticks the steps done', () => {
+    expect(moveUpLine(pull)).toBe('Scapular Pull-Up 3 × 5, Hollow Body Hold 3 × 20 sec → Negative Pull-Up 3 × 3');
+    expect(stepMarks(pull, false).map((x) => x.state)).toEqual(['met', 'part', 'open', 'open', 'open']);
+    expect(moveUpLine({ ...pull, step: 4 })).toBe('');
+    expect(stepMarks({ ...pull, step: 4 }, true).map((x) => x.state)).toEqual(['met', 'met', 'met', 'met', 'met']);
+  });
+});
+
+describe('the week in review (rule 23)', () => {
+  it('names checks that turned Ready or were reached that week', () => {
+    const a: Check = { id: 'a', type: 'weight', name: 'Lat Pulldown', target: 70, setOn: '2026-11-01', readyOn: '2026-12-16' };
+    const b: Check = { id: 'b', type: 'own', name: 'Mine', setOn: '2026-11-01', reachedOn: '2026-12-01' };
+    expect(readyIn([a, b], '2026-12-13', '2026-12-19')).toEqual(['Lat Pulldown 70 lb']);
   });
 });
 
