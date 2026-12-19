@@ -238,6 +238,19 @@ export const sections: Section[] = [
     ],
   },
   {
+    slug: 'checklist',
+    title: 'Checklist',
+    category: 'components',
+    description: 'A read-only list of things to meet, each marked met, started or not yet, with where you are on it.',
+    anchors: [
+      { id: 'marks', title: 'Marks' },
+      { id: 'plain', title: 'In a card' },
+      { id: 'compact', title: 'Compact' },
+      { id: 'readiness', title: 'A readiness check' },
+      { id: 'accessibility', title: 'Accessibility' },
+    ],
+  },
+  {
     slug: 'status-dot',
     title: 'Status dot',
     category: 'components',

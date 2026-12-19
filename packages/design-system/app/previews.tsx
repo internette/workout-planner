@@ -6,6 +6,7 @@ import { Button } from '../src/buttons';
 import { Callout } from '../src/callout';
 import { Card } from '../src/card';
 import { Checkbox } from '../src/checkbox';
+import { Checklist } from '../src/checklist';
 import { Chip } from '../src/chip';
 import { colors } from '../src/colors';
 import { Bike, Calendar, Check, Dumbbell, DumbbellSmall, DumbbellUpright, Gem, Sparkle } from '../src/icons';
@@ -186,6 +187,19 @@ export function Preview({ slug }: { slug: string }) {
               label: letter,
               icon: i % 2 ? (i === 3 ? <DumbbellUpright color="var(--color-accent)" size={14} /> : <Dumbbell color="var(--color-accent)" size={14} />) : undefined,
             }))}
+          />
+        </div>
+      );
+    case 'checklist':
+      return (
+        <div style={{ width: 210 }}>
+          <Checklist
+            variant="compact"
+            items={[
+              { id: 'a', state: 'met', title: 'Dead hang, 30 sec' },
+              { id: 'b', state: 'part', title: 'Hollow hold, 30 sec' },
+              { id: 'c', state: 'open', title: 'Wall sit, 90 sec' },
+            ]}
           />
         </div>
       );

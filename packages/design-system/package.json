@@ -19,6 +19,7 @@
     "./celebration": "./src/celebration/index.ts",
     "./card": "./src/card/index.ts",
     "./checkbox": "./src/checkbox/index.ts",
+    "./checklist": "./src/checklist/index.ts",
     "./radio": "./src/radio/index.ts",
     "./chip": "./src/chip/index.ts",
     "./colors": "./src/colors/index.ts",
