@@ -1,12 +1,16 @@
 // After a Chronicle entry is saved: what was written, and what comes next.
 // Moved out of PlannerView as it was; it reads the `v` object built in Planner.tsx.
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
-import { Text } from '@moonshot/design-system/typography';
+import { SectionLabel, Text } from '@moonshot/design-system/typography';
 import { Button } from '@moonshot/design-system/buttons';
-import { Check, SparkleField } from '@moonshot/design-system/icons';
+import { Check, Gem, Moon, Sparkle, SparkleField } from '@moonshot/design-system/icons';
 import { ListRow } from '@moonshot/design-system/list-row';
+import type { EarnedRow } from '@/frontend/features/planner/ceremonies';
 
-export function SavedScreen({ v }: { v: PlannerVals }) {
+/** A row of What you earned, with what tapping it opens (the rank ladder, the boss's ceremony, the achievements). */
+export type EarnedItem = EarnedRow & { open: () => void };
+
+export function SavedScreen({ v, earned = [] }: { v: PlannerVals; earned?: EarnedItem[] }) {
   return (
     <div
       style={{
@@ -73,6 +77,15 @@ export function SavedScreen({ v }: { v: PlannerVals }) {
           textAlign: 'left',
         }}
       >
+        {/* What the workout earned (ranks-and-rewards rule 21c): each row opens its own ceremony or view. */}
+        {v.savedFinish && earned.length ? (
+          <section aria-label="What you earned" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', marginBottom: 'var(--space-4)' }}>
+            <SectionLabel as="h2" label="What you earned" />
+            {earned.map((r) => (
+              <ListRow key={r.key} icon={r.key === 'achievements' ? <Sparkle size={18} /> : r.key === 'boss' ? <Moon size={18} /> : <Gem size={18} />} title={r.title} meta={r.meta} onClick={r.open} />
+            ))}
+          </section>
+        ) : null}
         {v.savedFinish ? (
           <ListRow title={v.savedWriteTitle} meta={v.savedWriteMeta} onClick={v.savedWrite} />
         ) : (

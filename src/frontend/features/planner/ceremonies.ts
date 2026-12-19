@@ -15,3 +15,41 @@ export interface CeremonyMoment {
  * they play once it's over, on Workout sealed, rather than over the set card.
  */
 export const ceremoniesWait = (m: CeremonyMoment) => m.timerRunning || m.workoutLive || m.screen === 'newEntry';
+
+export type Ceremony = 'rank' | 'boss' | 'achievements';
+
+/**
+ * Whether a ceremony found now opens on its own (rule 21c). On Workout sealed, right after a workout, only a new rank
+ * plays; a boss and new achievements are listed there under What you earned instead. Anywhere else, all of them play.
+ */
+export const ceremonyPlays = (kind: Ceremony, onSealed: boolean) => kind === 'rank' || !onSealed;
+
+/** What a workout earned, kept for Workout sealed's What you earned. */
+export interface Earned {
+  rank?: boolean;
+  boss?: 'won' | 'appear';
+  achievements?: { name: string }[];
+}
+
+/** A row of What you earned: what it says, and which ceremony or view it opens. */
+export interface EarnedRow {
+  key: Ceremony;
+  title: string;
+  meta: string;
+}
+
+/** What you earned, in the order the rows show: the rank, the boss, then the achievements. */
+export function earnedRows(e: Earned, names: { rank: string; nextRank: string; boss: string }): EarnedRow[] {
+  const rows: EarnedRow[] = [];
+  if (e.rank && names.rank) rows.push({ key: 'rank', title: 'New rank: ' + names.rank, meta: names.nextRank ? 'On to ' + names.nextRank : 'See the ranks' });
+  if (e.boss && names.boss)
+    rows.push(e.boss === 'won' ? { key: 'boss', title: names.boss + ' beaten', meta: 'See your victory and loot' } : { key: 'boss', title: names.boss + ' appears', meta: 'See the battle ahead' });
+  const a = e.achievements ?? [];
+  if (a.length)
+    rows.push({
+      key: 'achievements',
+      title: a.length === 1 ? 'New achievement' : a.length + ' achievements',
+      meta: a[0].name + (a.length > 1 ? ', and ' + (a.length - 1) + ' more' : ''),
+    });
+  return rows;
+}
