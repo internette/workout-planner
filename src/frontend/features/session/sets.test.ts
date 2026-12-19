@@ -1,5 +1,5 @@
 import type { Exercise } from '@/frontend/data/plannerData';
-import { backChange, changedNote, justDoneIn, nextIn, nextLine, putBackSet, restIn, setCardButton, setsIn, stillToDo, timeIn, withStart } from './sets';
+import { backChange, changedNote, liveFieldsOf, setsRestLine, sheetNumbers, justDoneIn, nextIn, nextLine, putBackSet, restIn, setCardButton, setsIn, stillToDo, timeIn, withStart } from './sets';
 
 // docs/specs/live-workout.md, "The set card" and "Which set comes next" (rules 9–17).
 
@@ -121,6 +121,10 @@ describe('the exercise sheet: sets still to do', () => {
     expect(changedNote('Bench Press', 1, 3, '45 lb × 8', false, 5)).toBe('Bench Press: sets 1–3 now 45 lb × 8. Also in 5 later workouts.');
     expect(changedNote('Bench Press', 1, 3, '45 lb × 8', false, 1)).toBe('Bench Press: sets 1–3 now 45 lb × 8. Also in 1 later workout.');
   });
+  it('says when fewer sets finished the exercise', () => {
+    expect(changedNote('Bench Press', 3, 2, '', false, 0)).toBe('Bench Press finished at 2 sets.');
+    expect(changedNote('Row · Left', 2, 1, '', true, 0)).toBe('Row finished at 1 set, both sides.');
+  });
   it('Undo moves later workouts back by the same amount', () => {
     const c = { name: 'Bench Press', from: { w: 40, r: 8 }, to: { w: 45, r: 6 } };
     expect(backChange(c)).toEqual({ name: 'Bench Press', from: { w: 45, r: 6 }, to: { w: 40, r: 8 } });
@@ -213,5 +217,39 @@ describe('putBackSet: Undo takes the set just done back (rule 30b)', () => {
 
   it('does nothing when no set is done', () => {
     expect(putBackSet(squat, [], {}, [])).toBeNull();
+  });
+});
+
+// docs/specs/live-workout.md, rule 28: Sets and rest (and a timed set's time) in the sheet, for today only.
+describe('the exercise sheet: sets, rest and time', () => {
+  const bench = { ...ex('Bench', '3 × 8', '40 lb'), rest: '90 sec' };
+  const plank = { ...ex('Plank', '3 × 45 sec', ''), rest: '45 sec' };
+  it('folds sets and rest to one line', () => {
+    expect(setsRestLine(3, 90)).toBe('Sets and rest · 3 sets, 90 sec rest');
+    expect(setsRestLine(1, 0)).toBe('Sets and rest · 1 set, no rest');
+  });
+  it('never goes below the sets already done, nor under one set', () => {
+    expect(sheetNumbers(bench, 2, { sets: '1' }).sets).toBe(2);
+    expect(sheetNumbers(bench, 0, { sets: '0' }).sets).toBe(1);
+    expect(sheetNumbers(bench, 1, { sets: '4' }).sets).toBe(4);
+  });
+  it('keeps rest at nothing or more, and a timed set at 5 seconds or more', () => {
+    expect(sheetNumbers(bench, 0, { rest: '-15' }).rest).toBe(0);
+    expect(sheetNumbers(plank, 0, { t: '0' }).t).toBe(5);
+    expect(sheetNumbers(plank, 0, { t: '60' }).t).toBe(60);
+    expect(sheetNumbers(bench, 0, { t: '60' }).t).toBe(0);
+  });
+  it('keeps what the exercise has when a box is empty', () => {
+    expect(sheetNumbers(bench, 0, { sets: '', rest: '' })).toEqual({ sets: 3, rest: 90, t: 0 });
+  });
+  it('changes only what differs, keeping the planned reps', () => {
+    expect(liveFieldsOf(bench, { sets: 3, rest: 90, t: 0 })).toEqual({});
+    expect(liveFieldsOf(bench, { sets: 4, rest: 90, t: 0 })).toEqual({ sets: '4 × 8' });
+    expect(liveFieldsOf(bench, { sets: 3, rest: 60, t: 0 })).toEqual({ rest: '60 sec' });
+    expect(liveFieldsOf(bench, { sets: 3, rest: 0, t: 0 })).toEqual({ rest: '' });
+  });
+  it("changes a timed set's time and sets together", () => {
+    expect(liveFieldsOf(plank, { sets: 3, rest: 45, t: 60 })).toEqual({ sets: '3 × 60 sec' });
+    expect(liveFieldsOf(plank, { sets: 2, rest: 45, t: 45 })).toEqual({ sets: '2 × 45 sec' });
   });
 });

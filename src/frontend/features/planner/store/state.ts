@@ -151,6 +151,11 @@ export interface SetDraft {
   /** The sheet's "Same for both sides" (on unless switched off) and "Use in later workouts too" (off each time). */
   both?: boolean;
   later?: boolean;
+  /** The sheet's Sets, Rest (seconds) and a timed set's Time (seconds), as typed; `more`: "Sets and rest" opened. */
+  sets?: string;
+  rest?: string;
+  t?: string;
+  more?: boolean;
 }
 
 export interface RestState {
@@ -312,6 +317,9 @@ export interface PlannerState {
      * reached (moved back by the same amount on Undo). Only these go back; the ticks and log stay as they are. */
     saved?: {
       setSaved: NonNullable<PlannerState['setSaved']>;
+      liveEx: NonNullable<PlannerState['liveEx']>;
+      /** It finished an exercise, so Undo unticks it (the ticks go back to `prev.done`). */
+      ticked: boolean;
       later: { runId: string; entryId: string; changes: { name: string; from: { w: number | null; r: number | null }; to: { w: number | null; r: number | null } }[] } | null;
     };
   } | null;
@@ -360,6 +368,9 @@ export interface PlannerState {
    * first) and the weight and reps. Each set done after it carries them on. `only` (one set alone) is no longer saved;
    * it's read only for a change made before that went. */
   setSaved?: Record<string, { set: number; w: number | null; r: number | null; only: boolean }>;
+  /** An exercise's sets ("4 × 8", "3 × 45 sec") and rest as changed in its sheet for today's workout only, per
+   * session + '|' + exercise. Laid over the session's exercise. Kept in this browser with the sets done. */
+  liveEx?: Record<string, { sets?: string; rest?: string }>;
   /** "Pick up where you left off?": a workout being put on a day (`day`, `spellbook`) or a program starting
    * (`program`, by its id) whose lifts were different last time. `more` shows every lift. */
   lastAsk?: { from: 'day' | 'spellbook' | 'program'; name: string; builtin?: boolean; more?: boolean } | null;

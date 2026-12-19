@@ -1,8 +1,9 @@
-import type { ChangeEvent, CSSProperties } from 'react';
+import { useId, type ChangeEvent, type CSSProperties } from 'react';
 import { Button, Pressable } from '@moonshot/design-system/buttons';
 import { Callout } from '@moonshot/design-system/callout';
 import { Card } from '@moonshot/design-system/card';
 import { Dialog } from '@moonshot/design-system/dialog';
+import { DisclosureRow } from '@moonshot/design-system/disclosure';
 import { Checkbox } from '@moonshot/design-system/checkbox';
 import { Check, ChevronRight, Pencil, Repeat, Sparkle, Swap } from '@moonshot/design-system/icons';
 import { Stepper } from '@moonshot/design-system/stepper';
@@ -195,6 +196,7 @@ type Sheet = NonNullable<NonNullable<NonNullable<PlannerVals['setNow']>['log']>[
  * still to do; with "Same for both sides" for an exercise done a side at a time, and, in a program, "Use in later
  * workouts too". */
 function ExerciseSheet({ name, lastTime, sheet }: { name: string; lastTime: string; sheet: Sheet }) {
+  const moreId = useId();
   return (
     <Dialog
       open
@@ -215,9 +217,22 @@ function ExerciseSheet({ name, lastTime, sheet }: { name: string; lastTime: stri
       }
     >
       <div className={logStyles.rows}>
+        {sheet.time ? <LogRow label="Time" unit="sec" inputMode="numeric" f={sheet.time} /> : null}
         {sheet.weight ? <LogRow label="Weight" unit="lb" inputMode="decimal" f={sheet.weight} /> : null}
         {sheet.reps ? <LogRow label="Reps" inputMode="numeric" f={sheet.reps} /> : null}
       </div>
+      {/* How many sets and the rest: one line until opened, since they change less often. */}
+      <DisclosureRow open={sheet.more.open} onToggle={sheet.more.toggle} controls={moreId} variant="divided" style={{ marginTop: 'var(--space-2)' }}>
+        <Text variant="body" tone="slate">
+          {sheet.more.line}
+        </Text>
+      </DisclosureRow>
+      {sheet.more.open ? (
+        <div id={moreId} className={logStyles.rows}>
+          {sheet.more.sets ? <LogRow label="Sets" inputMode="numeric" f={sheet.more.sets} /> : null}
+          {sheet.more.rest ? <LogRow label="Rest" unit="sec" inputMode="numeric" f={sheet.more.rest} /> : null}
+        </div>
+      ) : null}
       {sheet.check ? (
         <Callout tone="warning" style={{ marginTop: 'var(--space-4)' }}>
           {sheet.check}
@@ -249,7 +264,7 @@ function ExerciseSheet({ name, lastTime, sheet }: { name: string; lastTime: stri
 type LogField = NonNullable<Sheet['weight']>;
 
 /** The next set's weight or reps: its name, then − , the number to tap and type in, and +. */
-function LogRow({ label, unit, inputMode, f }: { label: string; unit?: string; inputMode: 'decimal' | 'numeric'; f: LogField }) {
+function LogRow({ label, unit, inputMode, f }: { label: string; unit?: string; inputMode: 'decimal' | 'numeric'; f: LogField | NonNullable<Sheet['time']> }) {
   return (
     <div className={logStyles.row}>
       <Text variant="body" tone="slate">
@@ -260,7 +275,7 @@ function LogRow({ label, unit, inputMode, f }: { label: string; unit?: string; i
         onChange={(value) => f.onChange({ target: { value } } as ChangeEvent<HTMLInputElement>)}
         onLess={f.less}
         onMore={f.more}
-        label={label + (unit ? ' in pounds' : '')}
+        label={label + (unit === 'lb' ? ' in pounds' : unit === 'sec' ? ' in seconds' : '')}
         lessLabel={f.lessAria}
         moreLabel={f.moreAria}
         unit={unit}
