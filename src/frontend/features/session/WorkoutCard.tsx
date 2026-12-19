@@ -4,7 +4,6 @@ import { Callout } from '@moonshot/design-system/callout';
 import { Card } from '@moonshot/design-system/card';
 import { Dialog } from '@moonshot/design-system/dialog';
 import { Checkbox } from '@moonshot/design-system/checkbox';
-import { ChoiceCard, ChoiceGroup } from '@moonshot/design-system/choice-card';
 import { Check, ChevronRight, Pencil, Repeat, Sparkle, Swap } from '@moonshot/design-system/icons';
 import { Stepper } from '@moonshot/design-system/stepper';
 import { Text } from '@moonshot/design-system/typography';
@@ -115,10 +114,9 @@ function TimerSection({ v }: { v: PlannerVals }) {
   );
 }
 
-/** The set up next: which exercise, how far through its sets, and "Done set" (full width, under it) while the workout is going. While it's
- * going, what the set will be logged as sits after "Set 2 of 3" ("40 lb × 8" and the pencil), with what was lifted last
- * time under it; tapped, its weight and reps open in
- * place, a row each, with "Save set" where "Done set" was until it's saved or cancelled. */
+/** The set up next: which exercise, how far through its sets, and "Done set" (full width, under it) while the workout
+ * is going. While it's going, what the set will be logged as sits after "Set 2 of 3" ("40 lb × 8" and the pencil),
+ * with what was lifted last time under it; tapped, the exercise's sheet opens to change every set still to do. */
 function NextSet({ now }: { now: NonNullable<PlannerVals['setNow']> }) {
   const log = now.log;
   const head = (
@@ -137,9 +135,9 @@ function NextSet({ now }: { now: NonNullable<PlannerVals['setNow']> }) {
         <Pips pips={now.pips} />
         <Text variant="body" tone="slate" style={{ fontVariantNumeric: 'tabular-nums' }}>
           {now.label}
-          {log && !log.editing ? ' ·' : ''}
+          {log ? ' ·' : ''}
         </Text>
-        {log && !log.editing ? (
+        {log ? (
           <button type="button" className={logStyles.chip} onClick={log.open} aria-label={log.chipAria}>
             {log.chip}
             <Pencil color="var(--color-accent-deep)" size={16} />
@@ -167,105 +165,79 @@ function NextSet({ now }: { now: NonNullable<PlannerVals['setNow']> }) {
       ) : null}
     </span>
   );
-  const button = setCardButton({ editing: !!log && log.editing, canDone: !!now.onDone, canStart: !!now.onStart, canResume: !!now.onResume });
-  if (log && button === 'save')
-    return (
-      <div style={{ marginTop: 'var(--space-4)' }}>
-        {head}
-        <div className={logStyles.rows}>
-          {log.weight ? <LogRow label="Weight" unit="lb" inputMode="decimal" f={log.weight} /> : null}
-          {log.reps ? <LogRow label="Reps" inputMode="numeric" f={log.reps} /> : null}
-        </div>
-        {log.check ? (
-          <Callout tone="warning" style={{ marginTop: 'var(--space-4)' }}>
-            {log.check}
-          </Callout>
-        ) : null}
-        {log.planNote ? (
-          <Text variant="body" as="p" weight="medium" style={{ margin: 'var(--space-4) 0 0', color: 'var(--color-accent-deep)' }}>
-            {log.planNote}
-          </Text>
-        ) : null}
-        {/* Save set takes Done set's place while the set is open, so there's only ever one big button; once saved
-            (or cancelled) Done set comes back in the same spot. Cancel puts the set back as it was. */}
-        <Button tone="primary" size="lg" fullWidth onClick={log.save} style={{ marginTop: 'var(--space-4)' }}>
-          Save set
-        </Button>
-        <Button tone="neutral" variant="ghost" size="md" fullWidth onClick={log.cancel} style={{ marginTop: 'var(--space-2)' }}>
-          Cancel
-        </Button>
-        {log.ask ? <SaveSetDialog ask={log.ask} /> : null}
-      </div>
-    );
-  // "Done set" (or "Start set") is always the card's full-width button under the set, open or not, so it never moves
-  // and never sits beside the "40 lb × 8" chip.
+  // "Done set" (or "Start set") is always the card's full-width button under the set, so it never moves and never
+  // sits beside the "40 lb × 8" chip. Changing the numbers happens in the sheet, over the page.
+  const button = setCardButton({ canDone: !!now.onDone, canStart: !!now.onStart, canResume: !!now.onResume });
   return (
     <div style={{ marginTop: 'var(--space-4)' }}>
       {head}
-      {/* Saved with "Save set" and off the plan: what the plan was. */}
-      {log && log.planNote ? (
-        <Text variant="body" as="p" weight="medium" style={{ margin: 'var(--space-3) 0 0', color: 'var(--color-accent-deep)' }}>
-          {log.planNote}
-        </Text>
-      ) : null}
-      {now.onDone ? (
+      {button === 'done' ? (
         <Button tone="primary" size="lg" fullWidth onClick={now.onDone} aria-label={now.doneAria} style={{ marginTop: 'var(--space-4)' }}>
           Done set
         </Button>
-      ) : now.onStart ? (
+      ) : button === 'start' ? (
         <Button tone="primary" size="lg" fullWidth onClick={now.onStart} aria-label={now.startAria} style={{ marginTop: 'var(--space-4)' }}>
           Start set
         </Button>
-      ) : now.onResume ? (
+      ) : button === 'resume' ? (
         <Button tone="primary" size="lg" fullWidth onClick={now.onResume} style={{ marginTop: 'var(--space-4)' }}>
           Resume
         </Button>
       ) : null}
+      {log && log.sheet ? <ExerciseSheet name={now.name} lastTime={now.lastTime} sheet={log.sheet} /> : null}
     </div>
   );
 }
 
-type SaveAsk = NonNullable<NonNullable<NonNullable<PlannerVals['setNow']>['log']>['ask']>;
+type Sheet = NonNullable<NonNullable<NonNullable<PlannerVals['setNow']>['log']>['sheet']>;
 
-/** "Save set": for this set only, or the rest of its sets too; and, in a program, its later workouts as well. */
-function SaveSetDialog({ ask }: { ask: SaveAsk }) {
+/** An exercise's sheet (rule 28): its sets still to do, Weight and Reps, Last time, and Save, which changes every set
+ * still to do; with "Same for both sides" for an exercise done a side at a time, and, in a program, "Use in later
+ * workouts too". */
+function ExerciseSheet({ name, lastTime, sheet }: { name: string; lastTime: string; sheet: Sheet }) {
   return (
     <Dialog
       open
-      onClose={ask.cancel}
-      title={ask.title}
+      variant="sheet"
       size="md"
+      onClose={sheet.cancel}
+      title={name}
+      description={sheet.sub}
       actions={
         <>
-          <Button tone="neutral" variant="ghost" size="md" onClick={ask.cancel}>
+          <Button tone="neutral" variant="ghost" size="md" onClick={sheet.cancel}>
             Cancel
           </Button>
-          <Button tone="primary" size="md" onClick={ask.save}>
+          <Button tone="primary" size="md" onClick={sheet.save}>
             Save
           </Button>
         </>
       }
     >
-      {ask.options.length ? (
+      <div className={logStyles.rows}>
+        {sheet.weight ? <LogRow label="Weight" unit="lb" inputMode="decimal" f={sheet.weight} /> : null}
+        {sheet.reps ? <LogRow label="Reps" inputMode="numeric" f={sheet.reps} /> : null}
+      </div>
+      {sheet.check ? (
+        <Callout tone="warning" style={{ marginTop: 'var(--space-4)' }}>
+          {sheet.check}
+        </Callout>
+      ) : null}
+      {lastTime ? (
+        <Text variant="body" tone="muted" as="p" style={{ margin: 'var(--space-4) 0 0', fontVariantNumeric: 'tabular-nums' }}>
+          {lastTime}
+        </Text>
+      ) : null}
+      {sheet.both ? (
         <div style={{ marginTop: 'var(--space-4)' }}>
-          <ChoiceGroup label="How far the change goes">
-            {ask.options.map((o) => (
-              <ChoiceCard
-                key={o.value}
-                name="saveSetChoice"
-                value={o.value}
-                checked={ask.choice === o.value}
-                onChange={ask.setChoice}
-                title={o.title}
-                description={o.description}
-              />
-            ))}
-          </ChoiceGroup>
+          <Checkbox switch checked={sheet.both.on} onChange={sheet.both.set} description={sheet.both.description}>
+            Same for both sides
+          </Checkbox>
         </div>
       ) : null}
-      {ask.later ? (
+      {sheet.later ? (
         <div style={{ marginTop: 'var(--space-4)' }}>
-          <Checkbox switch checked={ask.later.on} onChange={ask.later.set} description={ask.later.description}>
+          <Checkbox switch checked={sheet.later.on} onChange={sheet.later.set} description={sheet.later.description}>
             Use in later workouts too
           </Checkbox>
         </div>
@@ -274,7 +246,7 @@ function SaveSetDialog({ ask }: { ask: SaveAsk }) {
   );
 }
 
-type LogField = NonNullable<NonNullable<NonNullable<PlannerVals['setNow']>['log']>['weight']>;
+type LogField = NonNullable<Sheet['weight']>;
 
 /** The next set's weight or reps: its name, then − , the number to tap and type in, and +. */
 function LogRow({ label, unit, inputMode, f }: { label: string; unit?: string; inputMode: 'decimal' | 'numeric'; f: LogField }) {
