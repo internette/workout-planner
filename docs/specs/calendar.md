@@ -57,6 +57,7 @@ Seeing and arranging what's planned: today's workouts and quest, the week ahead,
 
 | Where | Words |
 |-------|-------|
+| Welcome (new account) | "…That day gets a quest, and every exercise you finish starts your climb from First spark." |
 | Day card buttons | "Start workout", "Open workout", "Continue", "Resume", "Keep going", "Start over", "Write about it", "View Chronicle entry", "Do it today instead" |
 | Start over question | "Start this workout over?", "Keep going", "Start over" |
 | Day | "Add workout", "Rest day", "Plan your first workout", "Start a program" |
@@ -85,4 +86,4 @@ Seeing and arranging what's planned: today's workouts and quest, the week ahead,
 - Quests: `QUESTS` in `shared/constants.ts`, picked by `questSeed(day, month)` in `shared/helpers.ts`.
 - Shields: `features/streak/shields.ts` (`shieldsFromPlan`), worked out from the plan, nothing stored.
 - Save as program: `db.createProgramFrom` with `db.weekBlock`, only once `programsReady`.
-- Limitation: only the current year's entries show on the calendar.
+- Every year's workouts load; months are counted from January of this year and run into the next or back into the last.

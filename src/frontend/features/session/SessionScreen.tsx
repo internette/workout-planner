@@ -178,7 +178,7 @@ export function SessionScreen({ v }: { v: PlannerVals }) {
         <Card style={{ marginTop: 'var(--space-4)', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-3)' }}>
           <div style={{ flex: '1 1 180px', minWidth: 0 }}>
             <Text variant="micro" tone="slate" as="div">
-              {v.isMissed ? 'Missed' : 'Coming up'}
+              {v.isMissed ? 'Not done' : 'Coming up'}
             </Text>
             <Text variant="body" tone="ink" as="p" style={{ margin: 'var(--space-1) 0 0' }}>
               {v.isMissed ? v.missedNote : v.futureNote + ' Doing it now? Move it to today.'}

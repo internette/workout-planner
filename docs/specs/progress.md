@@ -18,7 +18,7 @@ The page runs top to bottom: streak, the week in review (Saturday and Sunday), T
 ### Streak
 
 1. The streak counts **days with something planned** in a row where every workout was done. Rest days (nothing planned) neither add to it nor break it.
-2. The streak card says "3 day streak" and a line: "Today is cleared.", "Today's quest is waiting. Finish it to reach 4.", "Rest day — the streak holds." or "Finish everything planned for a day to start one."
+2. The streak card says "3 day streak" and a line: "Today is done.", "Today's quest is waiting. Finish it to reach 4.", "Rest day — the streak holds." or "Finish everything planned for a day to start one."
 3. It shows a dot for each of the last seven training days, as the calendar draws them (done, partly done, missed, today still to do), with a key naming only the dots showing.
 
 ### Streak shields
@@ -74,7 +74,7 @@ The built-in skills. A step's exercises go into your workouts when you move up; 
 |-------|-------------------------------------------|
 | Pull-up | 1 Dead hang: Dead Hang 3 × 30 sec; 2 weeks. 2 Scapular pull-ups: Scapular Pull-Up 3 × 8, Hollow Body Hold 3 × 30 sec; 3 weeks. 3 Slow lowers: Negative Pull-Up 3 × 5; 3 weeks. 4 Assisted pull-ups: Assisted Pull-Up 3 × 8; 3 weeks. 5 Pull-up: Pull-Up 1 × 1 (reached). |
 | Push-up | 1 Wall push-ups: Wall Push-Up 3 × 15; 2 weeks. 2 Incline push-ups: Incline Push-Up 3 × 12; 2 weeks. 3 Knee push-ups: Knee Push-Up 3 × 12; 2 weeks. 4 Push-up: Push-Up 1 × 1 (reached). |
-| Front splits | 1 Open the hips: High Lunge Hold 3 × 45 sec, Couch Stretch 2 × 45 sec; 3 weeks. 2 Get lower: Split Slide 2 × 10, quick check front hip 10 cm or less from the floor; 3 weeks. 3 Hold it: Front Split Hold 3 × 30 sec, quick check front hip on the floor (reached). |
+| Front splits | 1 Open the hips: High Lunge Hold 3 × 45 sec, Couch Stretch 2 × 45 sec; 3 weeks. 2 Get lower: Split Slide 2 × 10, quick check front hip 4 in or less from the floor; 3 weeks. 3 Hold it: Front Split Hold 3 × 30 sec, quick check front hip on the floor (reached). |
 | Handstand | 1 Plank: Forearm Plank 3 × 45 sec; 2 weeks. 2 Pike push-ups: Pike Push-Up 3 × 10; 3 weeks. 3 Wall handstand: Chest-to-Wall Handstand 3 × 30 sec; 3 weeks. 4 Handstand: quick check 10 sec balanced with no wall (reached). |
 
 Each step works on its exercises at a lighter dose than its sign (Dead Hang 3 × 20 sec, Scapular Pull-Up 3 × 5, Negative Pull-Up 3 × 3 and so on).
@@ -125,7 +125,7 @@ Each step works on its exercises at a lighter dose than its sign (Dead Hang 3 ×
 
 | Where | Words |
 |-------|-------|
-| Streak | "3 day streak", "Today is cleared.", "Rest day — the streak holds.", "Last 7 training days" |
+| Streak | "3 day streak", "Today is done.", "Rest day — the streak holds.", "Last 7 training days" |
 | Shield | "Shield ready.", "Shield used on Tuesday. A new one comes Sunday." |
 | Week in review | "Your week", "Last week", "6 of 7 sessions done", "2 new bests", "was 55 lb", "+340 XP", "3 achievements", "Boss beaten", "Every session counts. A new week starts tomorrow." |
 | Readiness | "Readiness", "Add something to get ready for", "Pick something to get ready for, and Progress tells you when you are.", "What do you want to be ready for?", "The next step of a skill", "A heavier weight", "A season or event", "Something of my own", "Ready", "Almost", "Not yet", "On track", "Behind", "Reached Dec 9", "2 of 3 signs", "From your logs", "Time", "Quick check", "To get there", "What changes when you move up", "Suggest signs", "Build my prep", "You're ready for slow lowers", "Move up next pull day", "Not yet", "Move up to slow lowers?", "Move up", "Not today", "Moved up to slow lowers.", "Undo", "Jan 10 · 3 weeks to go", "Remove", "Skip", "Save" |
@@ -148,6 +148,7 @@ Each step works on its exercises at a lighter dose than its sign (Dead Hang 3 ×
 - **2026-12-11, step 3:** the Coach page's numbers moved onto Progress and the Coach page went. Lifts comes first (how far you've come), then Muscles (what you're missing), then Effort.
 - **2026-12-11, step 2:** the week in review and planning a week. "See your week" went on Week sealed but not on the Finish sheet, which is a form that saves the workout: a link there would leave before saving. Repeat last week stands in for the mockup's "Start the next block", since a finished program has no next block to start.
 - **2026-12-11, PRs #329–#330:** streak shields, option A: one free shield a week, used automatically, no migration (over earning them with perfect weeks, or asking "Use shield").
+- **2026-12-19, whole-app review:** the front split quick checks are in inches (4 in, then on the floor), not cm, to match the rest of the app.
 
 ## Not doing
 

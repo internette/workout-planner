@@ -2,7 +2,7 @@
 
 .lead {
   font-family: var(--font-heading);
-  font-size: 4.5rem;
+  font-size: var(--text-3xl);
   line-height: 1;
   font-weight: var(--font-weight-bold);
   color: var(--color-accent-deep);

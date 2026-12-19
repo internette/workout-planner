@@ -291,7 +291,7 @@ export function progressVals(ctx: Ctx) {
     // "3 day streak", like the calendar's streak pill, whatever the number.
     streakUnit: 'day',
     streakNote: todayLogged
-      ? 'Today is cleared.'
+      ? 'Today is done.'
       : streak > 0
         ? plannedByDay[todayKey]
           ? 'Today’s quest is waiting. Finish it to reach ' + (streak + 1) + '.'

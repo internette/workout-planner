@@ -83,7 +83,7 @@ Building a new workout, or changing one: its type, name, exercises and their set
 - **2026-10-15, PR #224:** adding and removing exercises keeps sides and saved rows straight.
 - **2026-10-24, PR #234:** Run/Walk as a workout type.
 - **2026-10-26, PR #242:** timed sets as sets with a time.
-- **2026-10-26, PR #243:** weight − / + only in Edit, never during a workout; no "Up 5 lb" tags.
+- **2026-10-26, PR #243:** weight − / + only in Edit, never during a workout; no "Up 5 lb" tags. (The first part was replaced on 2026-12-19 by one pencil sheet with − and + in Edit and during a workout; no tags still holds.)
 - **2026-11-10, PR #260:** Copy to other days, only in the session editor (option A). PR #261 allowed past days.
 - **2026-12-07, PR #291:** a program session's save dialog offers "the rest of the plan" for weights (option A).
 - **2026-12-19:** One way to change an exercise (option C of the "Changing an exercise: workout vs Edit" prototypes), step 4: Edit's pencil opens the same sheet as the workout page, with − and + for every number, and the closed row's weight − / + went. The sheet's Save keeps the change in the edit, and Save at the top saves it with its usual question (picked over saving from the sheet right away).

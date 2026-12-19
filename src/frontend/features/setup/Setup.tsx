@@ -204,7 +204,7 @@ export function Setup({ s }: { s: S | null }) {
     return question(
       g ? (
         <>
-          <Eyebrow>Your first arc</Eyebrow>
+          <Eyebrow>Your first program</Eyebrow>
           {heading('Here’s where to begin')}
           <Lead>Picked for what you have and your week. It goes on your calendar from the day you choose.</Lead>
           <Card style={{ marginTop: 'var(--space-5)' }}>

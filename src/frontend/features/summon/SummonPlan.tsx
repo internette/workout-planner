@@ -117,7 +117,7 @@ export function SummonPlan({ onAdd, adding }: { onAdd: (draft: PlanDraft) => Pro
           <Sparkle size={16} color={vars.accent} glow={5} />
           <div style={{ flex: '1 1 180px', minWidth: 0 }}>
             <Text variant="subheading" as="div" tone="ink">
-              {senderName(waiting.source)} sent you a new arc
+              {senderName(waiting.source)} sent you a new program
             </Text>
             <Text variant="body" as="div" tone="slate">
               {waiting.title} · {countLabel(waiting.plan.workouts.length)}

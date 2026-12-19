@@ -209,7 +209,7 @@ export function CalendarScreen({ v }: { v: PlannerVals }) {
           medallion="gem"
           icon={<Gem size={40} />}
           title="The call is coming"
-          description="Put your first lift or ride on the calendar, or start a ready-made program. That day gets a quest, and every exercise you clear starts your climb from First spark."
+          description="Put your first lift or ride on the calendar, or start a ready-made program. That day gets a quest, and every exercise you finish starts your climb from First spark."
           actions={
             <>
               <Button tone="primary" size="lg" glow onClick={v.goNewWorkout}>

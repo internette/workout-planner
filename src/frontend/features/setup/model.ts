@@ -217,7 +217,7 @@ export function setupVals(ctx: Ctx) {
       finaleLine:
         (d.started?.count
           ? (d.started.count === 1 ? '1 session is' : d.started.count + ' sessions are') + ' on your calendar. '
-          : 'Plan a workout and that day gets a quest. ') + (nextRank ? 'Every exercise you clear moves you toward ' + nextRank + '.' : ''),
+          : 'Plan a workout and that day gets a quest. ') + (nextRank ? 'Every exercise you finish moves you toward ' + nextRank + '.' : ''),
       firstQuest: first
         ? {
             when: 'Your first quest · ' + shortDay(first),
