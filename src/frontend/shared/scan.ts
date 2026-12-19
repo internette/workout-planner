@@ -3,7 +3,7 @@
 // two weeks or more. The program runs from this week to the week of the last session left, with every workout on its
 // weekdays in every week: one block. Weeks run Sunday to Saturday, as a program's do.
 
-import { isoOf } from './helpers';
+import { isoOf, fromIso } from './helpers';
 
 export interface ScanSession {
   id: string;
@@ -31,10 +31,6 @@ export interface Scan {
 }
 
 const DAY = 86400000;
-const fromIso = (iso: string) => {
-  const [y, m, d] = iso.split('-').map(Number);
-  return new Date(y, m - 1, d);
-};
 // Weeks since a fixed Sunday (Jan 4 1970), in local dates; rounding absorbs daylight-saving hours.
 const SUNDAY0 = new Date(1970, 0, 4).getTime();
 const weekOf = (iso: string) => Math.floor(Math.round((fromIso(iso).getTime() - SUNDAY0) / DAY) / 7);

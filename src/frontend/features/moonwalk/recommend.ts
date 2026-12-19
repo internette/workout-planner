@@ -121,4 +121,3 @@ export function cantUse(effect: Effect, day: Day, extra: { brightOrRare: boolean
   }
 }
 
-export { name as charmName };

@@ -90,6 +90,23 @@ export const exLine = (e: { sets?: string; weight?: string; band?: string; rest?
     .map((part) => part.replace(/ /g, '\u00a0'))
     .join(' · ');
 export const isoOf = (dt: Date) => dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2,'0') + '-' + String(dt.getDate()).padStart(2,'0');
+/** A date from an ISO day ("2026-12-09"), in local time. */
+export const fromIso = (iso: string) => {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d);
+};
+/** "Dec 9" from "2026-12-09". */
+export const isoDay = (iso: string) => MON3[Number(iso.slice(5, 7)) - 1] + ' ' + Number(iso.slice(8, 10));
+/** The Sunday after `today` (a week on, when today is Sunday). */
+export const nextSunday = (today: Date) => new Date(today.getFullYear(), today.getMonth(), today.getDate() + (7 - today.getDay()));
+/** The Saturday (YYYY-MM-DD) of the weekend today is in, or null on a weekday. */
+export function weekendOf(todayIso: string): string | null {
+  const d = new Date(todayIso + 'T00:00:00Z');
+  const wd = d.getUTCDay();
+  if (wd !== 6 && wd !== 0) return null;
+  if (wd === 0) d.setUTCDate(d.getUTCDate() - 1);
+  return d.toISOString().slice(0, 10);
+}
 
 // "1 entry" vs "3 entries" (or exercise/exercises, session/sessions, ...) without repeating the count === 1 check
 // at every call site. Pass the plural form only when it isn't just the singular plus "s".

@@ -18,7 +18,7 @@ import { SectionLabel, Text } from '@moonshot/design-system/typography';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { weightProblem, type Check, type CheckType, type Pill } from '@/frontend/features/progress/readiness';
 import type { Sign, SkillId } from '@/frontend/shared/skills';
-import { isoOf } from '@/frontend/shared/helpers';
+import { isoOf, plural } from '@/frontend/shared/helpers';
 import { askCoach, requestNote } from '@/frontend/features/progress/askCoach';
 import { signFrom, signTitle } from '@/frontend/features/progress/readiness';
 import type { PrepItem } from '@/frontend/features/progress/prep';
@@ -37,7 +37,7 @@ const PILL_TONE: Record<Pill, 'accent' | 'soft' | 'neutral'> = {
   passed: 'neutral',
 };
 
-const signsText = (c: CheckRow) => c.met + ' of ' + c.total + (c.total === 1 ? ' sign' : ' signs');
+const signsText = (c: CheckRow) => c.met + ' of ' + plural(c.total, 'sign');
 const label = (text: string) => (
   <Text variant="micro" as="div" tone="muted" style={{ marginBottom: 'var(--space-2)' }}>
     {text}

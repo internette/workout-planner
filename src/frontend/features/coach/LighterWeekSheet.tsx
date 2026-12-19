@@ -9,7 +9,7 @@ import { Callout } from '@moonshot/design-system/callout';
 import { Dialog } from '@moonshot/design-system/dialog';
 import { SegmentedControl } from '@moonshot/design-system/segmented-control';
 import { Text } from '@moonshot/design-system/typography';
-import { isoOf } from '@/frontend/shared/helpers';
+import { isoOf, plural } from '@/frontend/shared/helpers';
 import * as db from '@/frontend/data/plannerData';
 import { nextWeek, rangeText, readLighter, restOfWeek, shortDay, writeLighter } from '@/frontend/shared/lighterWeek';
 
@@ -18,7 +18,6 @@ type Which = 'rest' | 'next';
 /** What was saved, and what Undo needs to put it back. */
 export type LighterApplied = { from: string; to: string; markId: string | null; undo: db.LighterPatches; count: number };
 
-const plural = (n: number, one: string) => n + ' ' + one + (n === 1 ? '' : 's');
 
 /** Saves a lighter week's changes and notes it for the coach. False when the changes didn't save. */
 export async function saveLighter(
