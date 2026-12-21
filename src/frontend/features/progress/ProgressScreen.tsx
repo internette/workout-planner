@@ -1,9 +1,8 @@
-// Progress: your training. The streak, the week in review (Saturday and Sunday), this week, readiness, sessions per week, all time, personal bests and counts, with a
-// row to Profile, where the game is.
+// Progress: your training, in seven parts. The streak, the week in review (Saturday and Sunday), this week, readiness,
+// the check-in with See the numbers under it, personal bests, all time, and a row to Profile, where the game is.
 // Moved out of PlannerView as it was; it reads the `v` object built in Planner.tsx.
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { AllTimeCard } from '@/frontend/features/progress/AllTimeCard';
-import { CountCard } from '@/frontend/features/progress/CountCard';
 import { StreakBanner } from '@/frontend/features/progress/StreakBanner';
 import { ThisWeekCard } from '@/frontend/features/progress/ThisWeekCard';
 import { PlanWeekCard } from '@/frontend/features/progress/PlanWeekCard';
@@ -11,11 +10,8 @@ import { WeekReviewCard } from '@/frontend/features/progress/WeekReviewCard';
 import { ListRow } from '@moonshot/design-system/list-row';
 import { PageHeader } from '@moonshot/design-system/page-header';
 import { CoachCard } from '@/frontend/features/progress/CoachCard';
-import { CoachBalance, CoachLifts, PastCheckIns } from '@/frontend/features/coach/CoachSections';
 import { ReadinessCard } from '@/frontend/features/progress/ReadinessCard';
-import { StuckWithCard } from '@/frontend/features/progress/StuckWithCard';
 import { PersonalBestsCard } from '@/frontend/features/progress/PersonalBestsCard';
-import { SessionsPerWeekCard } from '@/frontend/features/progress/SessionsPerWeekCard';
 
 export function ProgressScreen({ v }: { v: PlannerVals }) {
   return (
@@ -34,22 +30,17 @@ export function ProgressScreen({ v }: { v: PlannerVals }) {
       <ReadinessCard v={v} />
       {/* The weekly coach check-in: hidden when the coach is off or not set up. */}
       <CoachCard v={v} style={{ marginTop: 'var(--space-4)' }} />
-      {/* The numbers behind the check-in, counted in the app: Lifts, then what stuck, Muscles and Effort. */}
-      <CoachLifts v={v} />
-      <StuckWithCard v={v} />
-      <CoachBalance v={v} />
-      <SessionsPerWeekCard v={v} />
+      {/* The numbers behind it, on their own page (5A of the Dec 19 review). Shown with the coach off too. */}
+      <div style={{ marginTop: 'var(--space-3)' }}>
+        <ListRow title="See the numbers" meta={v.coach ? 'Lifts, what you stuck with, muscles, effort' : 'What you stuck with'} onClick={v.goNumbers} />
+      </div>
+      <PersonalBestsCard v={v} style={{ marginTop: 'var(--space-4)' }} />
+      {/* All time, with Sessions per week and the Chronicle and month counts in it. */}
       <AllTimeCard v={v} />
       {/* The game (quests, bosses, achievements) lives on Profile; one row goes there. */}
       <div style={{ marginTop: 'var(--space-4)' }}>
         <ListRow title="Quests, bosses and achievements" meta="On your Profile" onClick={v.goProfile} />
       </div>
-      <PersonalBestsCard v={v} style={{ marginTop: 'var(--space-4)' }} />
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-3)', marginTop: 'var(--space-4)' }}>
-        <CountCard label="Chronicle" count={v.loggedCount} unit={v.loggedUnit} onClick={v.openChronicle} />
-        <CountCard label={v.monthLabel} count={v.monthDone} unit={v.monthDoneUnit} onClick={v.openMonth} />
-      </div>
-      <PastCheckIns />
     </div>
   );
 }

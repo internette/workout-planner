@@ -1,5 +1,6 @@
 // The calendar: the Day, Week and Month views and the month picker.
 // Moved out of PlannerView as it was; it reads the `v` object built in Planner.tsx.
+import type { CSSProperties } from 'react';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { Card } from '@moonshot/design-system/card';
 import { EmptyState } from '@moonshot/design-system/empty-state';
@@ -17,7 +18,7 @@ import { DayWorkoutCard } from '@/frontend/features/calendar/DayWorkoutCard';
 import { MonthGrid } from '@/frontend/features/calendar/MonthGrid';
 import { MonthPicker } from '@/frontend/features/calendar/MonthPicker';
 import { QuestCard } from '@/frontend/features/calendar/QuestCard';
-import { MoveUpCard } from '@/frontend/features/progress/MoveUpCard';
+import { MoveUpInline, hasMoveUp, useMoveUpDay } from '@/frontend/features/progress/MoveUpCard';
 import { RestartDialog } from '@/frontend/features/calendar/RestartDialog';
 import { WeekRow } from '@/frontend/features/calendar/WeekRow';
 import { KindTag, kindOf } from '@/frontend/components/KindTag';
@@ -33,6 +34,65 @@ function groupByProgram(cards: any[]) {
     else groups.push({ program: c?.programName || '', place: c?.programPlace || '', open: c?.programOpen || null, cards: [c] });
   });
   return [...groups.filter((g) => g.program), ...groups.filter((g) => !g.program)];
+}
+
+/** Today only, not on a brand-new account: the streak row, or "Your week in review" on Saturday and Sunday. */
+const weekRowShown = (v: PlannerVals) => !!(v.showDay && !v.awayFromToday && !v.firstRun && v.calendarWeekRow);
+
+/** The streak row (or Your week in review). Opens Progress. */
+function WeekReviewRow({ v, plain, style }: { v: PlannerVals; plain?: boolean; style?: CSSProperties }) {
+  const r = v.calendarWeekRow;
+  if (!r) return null;
+  return <ListRow variant={plain ? 'plain' : 'card'} eyebrow={r.eyebrow} title={r.title} meta={r.meta} icon={<Gem size={18} />} onClick={v.goSummary} style={style} />;
+}
+
+/** The foot of the day's card: today's charm, then the streak row, each under a line. */
+function DayLines({ v }: { v: PlannerVals }) {
+  return (
+    <>
+      <TodayCharmCard v={v} place="inline" />
+      {weekRowShown(v) ? (
+        <div style={{ marginTop: 'var(--space-2)', borderTop: '1px solid var(--color-line)' }}>
+          <WeekReviewRow v={v} plain />
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+/** The day's workouts, each program's under its name, then Add workout. Move up sits inside the workout it changes. */
+function DayWorkouts({ v }: { v: PlannerVals }) {
+  const cards = v.dayCards ?? [];
+  const day = useMoveUpDay(v, cards.map((c) => String(c.key)));
+  return (
+    <div style={{ marginTop: 'var(--space-4)' }}>
+      {/* A program's sessions sit together under its name, with where the day falls in it; one-offs come after. */}
+      {groupByProgram(cards).map((g, gi) => (
+        <section key={g.program || 'own'} aria-label={g.program || undefined} style={{ marginTop: gi ? 'var(--space-5)' : 0 }}>
+          {/* The program's name opens the program. */}
+          {g.program && g.open ? (
+            <Pressable onClick={g.open} aria-label={'Open ' + g.program} style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1)', width: '100%', minHeight: '44px', textAlign: 'left' }}>
+              <SectionLabel list label={g.program} note={g.place} as="span" style={{ flex: '1 1 auto', minWidth: 0 }} />
+              <ChevronRight color="var(--color-accent-deep)" strokeWidth={2.2} size={16} />
+            </Pressable>
+          ) : g.program ? (
+            <SectionLabel list label={g.program} note={g.place} />
+          ) : null}
+          {g.cards.map((c, i) => (
+            <div key={c?.key} style={{ marginTop: i ? 'var(--space-3)' : '0' }}>
+              <DayWorkoutCard card={g.program ? { ...c, programName: '' } : c} headingAs={g.program ? 'h3' : 'h2'} extra={hasMoveUp(v, day, String(c?.key)) ? <MoveUpInline v={v} day={day} entryId={String(c?.key)} /> : null} />
+            </div>
+          ))}
+        </section>
+      ))}
+      <aside style={{ display: 'flex', marginTop: 'var(--space-4)' }}>
+        <Button variant="dashed" size="md" onClick={v.goNewWorkout} style={{ flex: '1' }}>
+          <Plus color="var(--color-accent-deep)" size={17} />
+          Add workout
+        </Button>
+      </aside>
+    </div>
+  );
 }
 
 export function CalendarScreen({ v }: { v: PlannerVals }) {
@@ -156,52 +216,27 @@ export function CalendarScreen({ v }: { v: PlannerVals }) {
           ) : null}
         </>
       ) : null}
-      {/* Today only: the streak, or "Your week in review" on Saturday and Sunday. Opens Progress. */}
-      {v.showDay && !v.awayFromToday && !v.firstRun && v.calendarWeekRow ? (
-        <ListRow
-          eyebrow={v.calendarWeekRow.eyebrow}
-          title={v.calendarWeekRow.title}
-          meta={v.calendarWeekRow.meta}
-          icon={<Gem size={18} />}
-          onClick={v.goSummary}
-          style={{ marginTop: 'var(--space-4)' }}
-        />
-      ) : null}
-      {/* One card above the workouts: the boss while a fight is on (today only), else the day's quest. */}
-      {v.bossOnDay ? <BossCard v={v} /> : v.showQuest ? <QuestCard v={v} /> : null}
-      {/* Today's charm, for anyone holding one (Moonwalk). */}
-      <TodayCharmCard v={v} />
-      {/* Readiness: Move up, on the next workout that holds a ready step. */}
-      {v.hasWorkout ? <MoveUpCard key={(v.dayCards ?? []).map((c) => c.key).join('|')} v={v} entryIds={(v.dayCards ?? []).map((c) => String(c.key))} /> : null}
+      {/* One card for the day (4A of the Dec 19 review): the boss while a fight is on (today only), else the day's
+          quest, with today's charm and the streak row (or Your week in review) at its foot. Without either card, those
+          lines stand on their own. The Streak Ward question keeps a card of its own. */}
+      {v.bossOnDay ? (
+        <BossCard v={v}>
+          <DayLines v={v} />
+        </BossCard>
+      ) : v.showQuest ? (
+        <QuestCard v={v}>
+          <DayLines v={v} />
+        </QuestCard>
+      ) : (
+        <>
+          {weekRowShown(v) ? <WeekReviewRow v={v} style={{ marginTop: 'var(--space-4)' }} /> : null}
+          <TodayCharmCard v={v} />
+        </>
+      )}
+      {v.bossOnDay || v.showQuest ? <TodayCharmCard v={v} place="ward" /> : null}
       <RestartDialog v={v} />
       {v.hasWorkout ? (
-        <div style={{ marginTop: 'var(--space-4)' }}>
-          {/* A program's sessions sit together under its name, with where the day falls in it; one-offs come after. */}
-          {groupByProgram(v.dayCards ?? []).map((g, gi) => (
-            <section key={g.program || 'own'} aria-label={g.program || undefined} style={{ marginTop: gi ? 'var(--space-5)' : 0 }}>
-              {/* The program's name opens the program. */}
-              {g.program && g.open ? (
-                <Pressable onClick={g.open} aria-label={'Open ' + g.program} style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1)', width: '100%', minHeight: '44px', textAlign: 'left' }}>
-                  <SectionLabel list label={g.program} note={g.place} as="span" style={{ flex: '1 1 auto', minWidth: 0 }} />
-                  <ChevronRight color="var(--color-accent-deep)" strokeWidth={2.2} size={16} />
-                </Pressable>
-              ) : g.program ? (
-                <SectionLabel list label={g.program} note={g.place} />
-              ) : null}
-              {g.cards.map((c, i) => (
-                <div key={c?.key} style={{ marginTop: i ? 'var(--space-3)' : '0' }}>
-                  <DayWorkoutCard card={g.program ? { ...c, programName: '' } : c} headingAs={g.program ? 'h3' : 'h2'} />
-                </div>
-              ))}
-            </section>
-          ))}
-          <aside style={{ display: 'flex', marginTop: 'var(--space-4)' }}>
-            <Button variant="dashed" size="md" onClick={v.goNewWorkout} style={{ flex: '1' }}>
-              <Plus color="var(--color-accent-deep)" size={17} />
-              Add workout
-            </Button>
-          </aside>
-        </div>
+        <DayWorkouts v={v} />
       ) : null}
       {v.firstRun ? (
         <EmptyState

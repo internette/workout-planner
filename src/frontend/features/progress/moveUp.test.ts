@@ -1,5 +1,5 @@
 // docs/specs/progress.md, Readiness, rules 23 and 24: the Finish sheet's news, Move up's offer and what it changes.
-import { beforeMoveUp, doseSets, finishNews, movedUp, moveUpEdit, moveUpOffers, moveUpPlan, type PlannedWorkout } from './moveUp';
+import { beforeMoveUp, doseSets, endsUndo, finishNews, movedUp, moveUpEdit, moveUpOffers, moveUpPlace, moveUpPlan, showsMoveUp, type PlannedWorkout } from './moveUp';
 import type { Check, DoneWorkout, ReadinessFacts } from './readiness';
 
 const TODAY = '2026-12-19';
@@ -82,5 +82,23 @@ describe('Move up (rule 24)', () => {
     expect(movedUp(c, TODAY)).toEqual({ step: 2, stepSince: TODAY, readyOn: undefined, askAfter: undefined });
     expect({ ...c, ...movedUp(c, TODAY), ...beforeMoveUp(c) }).toEqual(c);
     expect(movedUp({ id: 'w', type: 'weight', name: 'Row', target: 70, setOn: TODAY }, TODAY)).toEqual({ reachedOn: TODAY });
+  });
+});
+
+describe('Move up inside its workout on the Day view (calendar rule 3a)', () => {
+  const day = 'day:a|b';
+  it('shows on the workout the offer is for, and no other', () => {
+    expect(showsMoveUp([{ entryId: 'b' }], null, day, 'b')).toBe(true);
+    expect(showsMoveUp([{ entryId: 'b' }], null, day, 'a')).toBe(false);
+  });
+  it('keeps showing its Undo on that workout after Move up', () => {
+    expect(showsMoveUp([], moveUpPlace(day, 'b'), day, 'b')).toBe(true);
+    expect(showsMoveUp([], moveUpPlace(day, 'b'), day, 'a')).toBe(false);
+  });
+  it('ends the Undo when you leave the day', () => {
+    expect(endsUndo(moveUpPlace(day, 'b'), day)).toBe(true);
+    expect(endsUndo(moveUpPlace(day, 'b'), 'day:c')).toBe(false);
+    expect(endsUndo('finish', 'finish')).toBe(true);
+    expect(endsUndo(null, day)).toBe(false);
   });
 });

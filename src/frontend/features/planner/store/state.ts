@@ -33,6 +33,7 @@ export type Screen =
   | 'programRun'
   | 'achievements'
   | 'coach'
+  | 'numbers'
   | 'starbook'
   | 'charms';
 

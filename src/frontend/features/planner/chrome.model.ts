@@ -42,8 +42,8 @@ export function chromeVals(ctx: Ctx) {
     day: calActive,
     diaryList: inChronicle,
     arsenal: arsenalActive,
-    // The old Coach page address opens Progress, so Progress stays lit for it.
-    summary: st.screen === 'summary' || st.screen === 'coach',
+    // The old Coach page address opens Progress, so Progress stays lit for it, and for its page The numbers.
+    summary: ['summary', 'coach', 'numbers'].includes(st.screen),
     // Settings is Profile's page: Profile stays lit while it's open.
     profile: ['profile', 'settings', 'programRuns', 'programRun', 'achievements', 'starbook', 'charms'].includes(st.screen),
   };
@@ -66,6 +66,7 @@ export function chromeVals(ctx: Ctx) {
     isProfile: st.screen === 'profile',
     isSettings: st.screen === 'settings',
     isSummary: st.screen === 'summary',
+    isNumbers: st.screen === 'numbers',
     isSaved: st.screen === 'saved',
     isNewEntry: st.screen === 'newEntry',
     announce: st.announce || '',
@@ -294,6 +295,7 @@ export function chromeVals(ctx: Ctx) {
         programRun: 'Program',
         achievements: 'Achievements',
         coach: 'Coach',
+        numbers: 'The numbers',
       };
       return names[prev.screen] || 'Back';
     })(),

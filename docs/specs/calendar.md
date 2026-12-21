@@ -15,9 +15,10 @@ Seeing and arranging what's planned: today's workouts and quest, the week ahead,
 
 ### Day view
 
-1. One card sits above the workouts: the **boss** while a boss fight is on (today only), otherwise the **day's quest**. Never both. On today, the **streak row** sits above it; it becomes **Your week in review** on Saturday and Sunday and opens Progress (see the Progress spec, On the Calendar).
+1. One card for the day sits above the workouts: the **boss** while a boss fight is on (today only), otherwise the **day's quest**. Never both. On today it also carries, at its foot, **today's charm** (rule 3) and then the **streak row**, which becomes **Your week in review** on Saturday and Sunday and opens Progress (see the Progress spec, On the Calendar). With neither card (a rest day), the streak row and the charm stand on their own, in that order.
 2. A day with a workout gets a quest (a themed title and line, picked by the date). The quest is cleared once **every** workout on that day is done, and its title is then struck through. A program's last session day gets the program's finale as its quest.
-3. Anyone holding a Moonwalk charm sees today's charm card.
+3. Anyone holding a Moonwalk charm sees today's charm: one line with Use and Change (or Pick a charm), inside the day's card. The **Streak Ward question** (save your streak by midnight) keeps a card of its own under the day's card.
+3a. **Move up** (see the Progress spec, Readiness) sits inside the workout it changes, above its button, not above the workouts.
 4. Each workout on the day has a card. Only one is open at a time: the one tapped last, else the one under way, else the first not done. The rest are folded to rows that open when tapped. A day with one workout always has it open.
 5. A program's sessions sit together under the program's name (which opens the program) and where the day falls in it ("Base, week 4 of 4"). One-off workouts come after.
 6. An open card's main button depends on where the workout stands:
@@ -71,6 +72,7 @@ Seeing and arranging what's planned: today's workouts and quest, the week ahead,
 - **2026-12-08, PR #292:** Do it today; Add on the Week view's rest days.
 - **2026-12-09, PRs #298–#300:** "I did it" on missed workouts (see the Live workout spec).
 - **2026-12-11, PR #330:** missed days covered by a streak shield show a shield.
+- **2026-12-19, whole-app review (option 4A):** on a busy day up to six cards sat above the workout. The quest (or boss) card now carries the charm and the streak row, and Move up moved into the workout it changes, so Start workout sits about two cards higher. Over B (workout first, quest under it), which would push the day's quest below the fold.
 
 ## Not doing
 

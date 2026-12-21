@@ -13,7 +13,9 @@ How training is going: the streak and its weekly shield, this week, the last eig
 
 ## How it works
 
-The page runs top to bottom: streak, the week in review (Saturday and Sunday), This week, **Readiness**, the coach's Weekly check-in, then **Lifts** (from the coach's numbers), **What you stuck with**, then **Muscles** and **Effort** with Take a lighter week (see the Coach spec), Sessions per week, All time, a row to "Quests, bosses and achievements" (on the Profile), Personal bests, Chronicle and this month's counts, and **Past check-ins** last.
+The page runs top to bottom, seven parts: streak, the week in review (Saturday and Sunday), This week, **Readiness**, the coach's Weekly check-in with a **See the numbers** row under it, **Personal bests**, one **All time** card, and a row to "Quests, bosses and achievements" (on the Profile).
+
+**See the numbers** opens its own page, **The numbers** (Back returns to Progress), with **Lifts** (from the coach's numbers), **What you stuck with**, **Muscles** and **Effort** with Take a lighter week (see the Coach spec), and **Past check-ins** last. The row's line names what's there ("Lifts, what you stuck with, muscles, effort"; just "What you stuck with" when the coach's numbers aren't there). It shows even when the coach is off.
 
 ### Streak
 
@@ -30,7 +32,7 @@ The page runs top to bottom: streak, the week in review (Saturday and Sunday), T
 
 ### On the Calendar
 
-8. Today's Day view has one row above the quest (or boss) card that opens Progress. It isn't shown for another day, or on a brand-new account.
+8. Today's Day view has one row that opens Progress, at the foot of the quest (or boss) card (on its own on a rest day). It isn't shown for another day, or on a brand-new account.
 9. **Saturday:** "Your week in review", with "5 of 6 sessions done" for this week, and the streak under it ("18 day streak").
 10. **Sunday** (a new week starts): "Your week in review", with "Last week: 5 of 6 sessions done", and the streak under it.
 11. **Other days**, or a Saturday or Sunday with no sessions in the week it would sum up: "18 day streak", with "Shield ready this week" or "Shield used on Tuesday" under it. With no streak, there's no row.
@@ -83,7 +85,7 @@ Each step works on its exercises at a lighter dose than its sign (Dead Hang 3 ×
     - The **Finish sheet** says so: "You're ready for slow lowers", why ("Hollow Body Hold 3 × 30 sec today. That was the last sign."), and for a skill step or a weight **Move up next pull day** (naming the next workout that holds the step's exercise) and **Not yet**. Another check that moved gets one line: "Also: Ski season, 3 of 4 signs."
     - The first day it's seen ready is saved, and the week in review gets a **Ready** tile naming it.
     - There's no phone notification (the workout notification buzzed the watch and was taken out, see removed.md).
-24. **Move up.** The next workout (today on) that holds a ready step's exercise shows **Move up to slow lowers?** at the top of its Day view: what changes ("Scapular Pull-Up 3 × 8 → Negative Pull-Up 3 × 3") with **Move up** and **Not today**.
+24. **Move up.** The next workout (today on) that holds a ready step's exercise shows **Move up to slow lowers?** inside its card on the Day view, above its button: what changes ("Scapular Pull-Up 3 × 8 → Negative Pull-Up 3 × 3") with **Move up** and **Not today**.
     - **Move up** swaps the step's exercises for the next step's in that workout and every later planned one, adds any the Spellbook doesn't have, starts the next step's time, and says "Moved up to slow lowers." with **Undo** until you leave the day. A weight check sets that weight on the exercise in those workouts and becomes Reached.
     - **Not today** asks again on the next workout that holds it. **Not yet** on the Finish sheet does the same.
     - A check with a **date** shows "Jan 10 · 3 weeks to go" and a bar of signs met. It's **On track** while every how-often and time sign can still be met by the date (the weeks it still needs are no more than the weeks left), and **Behind** otherwise, saying what to add ("Add one leg day a week"). After the date the check says "Jan 10 has passed" and stays until removed. With the coach on, **Build my prep** (one coach request) adds a short block for the signs still left to the days you already train, through the date, shown first to look over.
@@ -114,7 +116,7 @@ Each step works on its exercises at a lighter dose than its sign (Dead Hang 3 ×
 
 ### All time and personal bests
 
-37. **All time** (up to today): **Sessions** done, **Longest streak** in days, and **Average** a week.
+37. **All time** (up to today): **Sessions** done, **Longest streak** in days, and **Average** a week. The same card holds **Sessions per week** (rule 36) under them, then two rows that open what they count: the **Chronicle** ("31 entries") and this month on the calendar ("December · 18 workouts").
 38. **Personal bests**: the four heaviest lifts, the two longest holds of timed exercises ("Dead Hang 45 sec", from finished sessions as planned, since holds aren't logged), then **Longest ride** and **Longest run/walk** in miles. A lift opens its exercise page with History. Empty: "Tick off an exercise with a weight, or finish a ride, and your bests show up here."
 
 ### Rank
@@ -133,13 +135,14 @@ Each step works on its exercises at a lighter dose than its sign (Dead Hang 3 ×
 | What you stuck with | "What you stuck with", "Since Nov 9 · 5 of 5 weeks", "Something new you keep up for three weeks shows up here." |
 | Planning a week | "Nothing planned this week yet", "Repeat last week (4 sessions)", "Pick a program", "Build one with the coach", "Add a workout", "4 sessions are on this week.", "See your week" |
 | Calendar row | "Your week in review", "5 of 6 sessions done", "Last week: 5 of 6 sessions done", "18 day streak", "Shield ready this week", "Shield used on Tuesday" |
-| Cards | "This week", "Weekly check-in", "Sessions per week", "All time", "Personal bests", "Quests, bosses and achievements" |
+| Cards | "This week", "Weekly check-in", "See the numbers", "Lifts, what you stuck with, muscles, effort", "The numbers", "Sessions per week", "All time", "Personal bests", "Quests, bosses and achievements" |
 | All time | "Sessions", "Longest streak", "Average" |
 
 ## Decisions and why
 
 - **2026-12-19, readiness (option C of the readiness mockup):** goals became readiness checks. Antoinette wanted to be told when to move on (the next pull-up step, ski season) rather than track a number. Each check has a few signs, mostly counted from the logs (twice in two weeks, so one good day doesn't rush you), plus time on a step for tendons and quick checks for what the app can't see. The app says so on the Finish sheet and offers Move up on the next workout, with Undo; Trials test the rest every couple of weeks. Over A (readiness on Progress only) and B (without Trials). No notification, because of the watch. Saved in the coach's table like goals, so no migration. Built in steps.
 - **2026-12-08, PR #293:** personal bests open the exercise's page; quests moved to the Profile (option 7A).
+- **2026-12-19, whole-app review (option 5A):** Progress had grown to fourteen sections. It keeps seven: the weekly review and what you act on stay; the coach's breakdowns and What you stuck with moved behind See the numbers, and the chart, all-time numbers and counts became one All time card. Over B (two tabs), which would hide half of what should feel like one weekly review.
 - **2026-12-08, PR #296:** the coach's weekly check-in card on Progress (option B).
 - **2026-12-11, Progress review:** Progress was rarely opened: nothing led to it, and it had no moment in the week. Option B of the mockup was picked: Progress becomes a weekly review that changes with the week (the week in review on Saturday and Sunday, planning a new week, then the coach's breakdowns and goals). Built in steps; the first is the Calendar row, which is a single row rather than a separate streak strip, since the Day view's week already shows each day's dot.
 - **2026-12-12, own goals:** the second half of option B. Own goals move only by the weekend check-in, asked inside the week in review you're already looking at, so there's no reminder to turn off. One question per goal per weekend, with Skip, keeps it light.
@@ -165,8 +168,8 @@ Each step works on its exercises at a lighter dose than its sign (Dead Hang 3 ×
 ## For developers
 
 - Coach numbers: `features/coach/CoachSections.tsx`.
-- Screens: `src/frontend/features/progress/` (ProgressScreen, StreakBanner, ThisWeekCard, CoachCard, SessionsPerWeekCard, AllTimeCard, PersonalBestsCard, CountCard, RanksDialog); values in `progress/model.ts`.
-- Readiness: `progress/readiness.ts` (signs and checks, tested) and `shared/skills.ts` (the built-in skills, tested). The workouts it reads: `progress/readinessData.ts` (tested). On screen: `progress/ReadinessCard.tsx` (the card, a check opened, Add, and the weekend quick check) and `progress/MoveUpCard.tsx` (Move up on the Day view, and the Finish sheet's news). What Move up changes: `progress/moveUp.ts` (tested), saved by `data/planner/moveUp.ts`. Trials: `progress/trials.ts` (which check, on which day, how it went; tested), put on the calendar by `data/planner/moveUp.ts` and shown in the check and on the Finish sheet (`FinishTrial` in `progress/MoveUpCard.tsx`). Saved by `data/planner/readiness.ts` in `coach_checkins` (kind "readiness"), which also turns old goal rows (kind "goal", read by `progress/goals.ts`) into checks in place.
+- Screens: `src/frontend/features/progress/` (ProgressScreen, StreakBanner, ThisWeekCard, CoachCard, SessionsPerWeekCard, AllTimeCard, PersonalBestsCard, RanksDialog, NumbersScreen for The numbers at /progress/numbers); values in `progress/model.ts`.
+- Readiness: `progress/readiness.ts` (signs and checks, tested) and `shared/skills.ts` (the built-in skills, tested). The workouts it reads: `progress/readinessData.ts` (tested). On screen: `progress/ReadinessCard.tsx` (the card, a check opened, Add, and the weekend quick check) and `progress/MoveUpCard.tsx` (Move up inside a Day view workout card, and the Finish sheet's news). What Move up changes: `progress/moveUp.ts` (tested), saved by `data/planner/moveUp.ts`. Trials: `progress/trials.ts` (which check, on which day, how it went; tested), put on the calendar by `data/planner/moveUp.ts` and shown in the check and on the Finish sheet (`FinishTrial` in `progress/MoveUpCard.tsx`). Saved by `data/planner/readiness.ts` in `coach_checkins` (kind "readiness"), which also turns old goal rows (kind "goal", read by `progress/goals.ts`) into checks in place.
 - What you stuck with: `progress/stuckWith.ts` (tested), card `StuckWithCard`. Longest holds: `progress/holds.ts` (tested).
 - Week in review and its new bests: `progress/weekReview.ts` (tested); cards `WeekReviewCard`, `PlanWeekCard`.
 - The Calendar row's words: `progress/weekRow.ts` (tested), shown by `calendar/CalendarScreen.tsx`.

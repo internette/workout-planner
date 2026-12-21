@@ -8,7 +8,7 @@ An AI coach (Claude) that reads the last four weeks of training and suggests a f
 
 ## Where you find it
 
-- **Weekly check-in** card on Progress, with the numbers behind it (Muscles, Lifts, Effort, Past check-ins) further down the same page. There's no separate Coach page any more; its old address opens Progress.
+- **Weekly check-in** card on Progress, with the numbers behind it (Lifts, Muscles, Effort, Past check-ins) on **The numbers**, opened from **See the numbers** under it (address /progress/numbers). There's no separate Coach page any more; its old address opens Progress.
 - **From a photo** in Add exercise, and **Scan another machine** in the Swap sheet (see the Workout editor and Live workout specs).
 - **New program** (in **Add a program** on Your programs, and on **Spellbook → Programs**) first asks **How do you want to build it?**: **Build with the coach** opens the program wizard; **Build it yourself** makes an empty program to fill in, as before; it never asks the coach and uses no coach requests. With the coach off, New program goes straight to building it yourself.
 - **Build with the coach** also shows in Customize your experience's **Here's where to begin** when no built-in program fits.
@@ -37,11 +37,11 @@ An AI coach (Claude) that reads the last four weeks of training and suggests a f
 9. Each account gets **5 coach requests a day** (UTC), shared by check-ins and equipment photos. The card says "1 coach request left today" or "No coach requests left today" only when it's about to matter.
 10. A photo counts only once the equipment is recognised. A photo it can't read costs nothing.
 11. The Claude key stays on the server and never reaches the phone. Photos go to Claude and nowhere else; they aren't saved.
-12. The coach can be switched off entirely, limited to certain accounts, or its daily limit changed, from the server settings. When off, its card, Past check-ins and From a photo are hidden; Muscles, Lifts and Effort still show on Progress, since they never ask the coach.
+12. The coach can be switched off entirely, limited to certain accounts, or its daily limit changed, from the server settings. When off, its card, Past check-ins and From a photo are hidden; Muscles, Lifts and Effort still show on The numbers, since they never ask the coach.
 
 ### The numbers on Progress
 
-13. Progress shows, under the check-in: **Lifts**, **Muscles** and **Effort**, and at the bottom **Past check-ins** (the latest of each earlier week, up to eight). See the Progress spec for the order.
+13. **The numbers** (from See the numbers, under the check-in) shows **Lifts**, **Muscles** and **Effort**, and at the bottom **Past check-ins** (the latest of each earlier week, up to eight). See the Progress spec for the order.
 14. The numbers are counted in the app from what's already loaded, so they're always current and never use a coach request.
 15. **Muscles:** sets per muscle over the last four weeks (a full bar is 12 sets a week). Every muscle under the line is marked. Tapping one shows what worked it; a low one offers exercises to add to the next workout that fits (not a climbing day for back, biceps or grip; not a warm-up or stretch), with Undo.
 16. **Lifts:** each weighted exercise done in at least two sessions, from its first weight to its latest; the ones that moved first.

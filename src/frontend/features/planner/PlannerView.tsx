@@ -15,7 +15,7 @@ import { RanksDialog } from '@/frontend/features/progress/RanksDialog';
 import { SaveScopeDialog } from '@/frontend/features/spellbook/SaveScopeDialog';
 
 import { CalendarScreen } from '@/frontend/features/calendar/CalendarScreen';
-import { SavedScreen } from '@/frontend/features/chronicle/SavedScreen';
+import { SavedScreen, type EarnedItem } from '@/frontend/features/chronicle/SavedScreen';
 import { ProfileScreen } from '@/frontend/features/profile/ProfileScreen';
 import { SettingsScreen } from '@/frontend/features/profile/SettingsScreen';
 import { ProgressScreen } from '@/frontend/features/progress/ProgressScreen';
@@ -29,6 +29,7 @@ import { ProgramEditScreen } from '@/frontend/features/programs/ProgramEditScree
 import { ProgramScanScreen } from '@/frontend/features/programs/ProgramScanScreen';
 import { ProgramRunsScreen } from '@/frontend/features/programs/ProgramRunsScreen';
 import { ProgramBuild } from '@/frontend/features/programs/ProgramBuild';
+import { NumbersScreen } from '@/frontend/features/progress/NumbersScreen';
 import { AchievementsScreen } from '@/frontend/features/achievements/AchievementsScreen';
 import { StarbookScreen } from '@/frontend/features/moonwalk/StarbookScreen';
 import { CharmTableScreen } from '@/frontend/features/moonwalk/CharmTableScreen';
@@ -40,7 +41,7 @@ import { TypePickerScreen } from '@/frontend/features/editor/TypePickerScreen';
 import { EditorScreen } from '@/frontend/features/editor/EditorScreen';
 import { EntryScreen } from '@/frontend/features/chronicle/EntryScreen';
 
-export function PlannerView({ v }: { v: PlannerVals }) {
+export function PlannerView({ v, earned = [] }: { v: PlannerVals; earned?: EarnedItem[] }) {
   return (
     <>
       <span className="sr-only" role="status" aria-live="polite">
@@ -75,10 +76,11 @@ export function PlannerView({ v }: { v: PlannerVals }) {
             {v.syncNote ? <SyncBanner v={v} /> : null}
             {v.notice ? <NoticeBanner v={v} /> : null}
             {v.isCal ? <CalendarScreen v={v} /> : null}
-            {v.isSaved ? <SavedScreen v={v} /> : null}
+            {v.isSaved ? <SavedScreen v={v} earned={earned} /> : null}
             {v.isProfile ? <ProfileScreen v={v} /> : null}
             {v.isSettings ? <SettingsScreen v={v} /> : null}
             {v.isSummary ? <ProgressScreen v={v} /> : null}
+            {v.isNumbers ? <NumbersScreen v={v} /> : null}
             {v.isArsenal ? <SpellbookScreen v={v} /> : null}
             {v.isExercise && v.exercise ? <ExerciseScreen v={v} /> : null}
             {(v.isTemplate && !v.template) || (v.isExercise && !v.exercise) ? <NotInSpellbook v={v} /> : null}

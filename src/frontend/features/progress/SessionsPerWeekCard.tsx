@@ -5,10 +5,12 @@ import { SectionLabel, Text } from '@moonshot/design-system/typography';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { KindTag, kindOf } from '@/frontend/components/KindTag';
 
-/** Progress: sessions per week as a bar chart, and, once a week's bar is picked, that week's sessions. */
-export function SessionsPerWeekCard({ v }: { v: PlannerVals }) {
+/** Progress: sessions per week as a bar chart, and, once a week's bar is picked, that week's sessions. `bare` drops the
+ * card, for inside All time. */
+export function SessionsPerWeekCard({ v, bare }: { v: PlannerVals; bare?: boolean }) {
+  const Box = bare ? 'div' : Card;
   return (
-    <Card style={{ marginTop: 'var(--space-4)' }}>
+    <Box style={bare ? { marginTop: 'var(--space-5)', paddingTop: 'var(--space-4)', borderTop: '1px solid var(--color-line)' } : { marginTop: 'var(--space-4)' }}>
       <SectionLabel label="Sessions per week" aside={v.chartRangeLabel} />
       {v.chartCaption ? (
         <Text variant="body" as="p" tone="muted" style={{ margin: 'var(--space-2) 0 0' }}>
@@ -122,6 +124,6 @@ export function SessionsPerWeekCard({ v }: { v: PlannerVals }) {
           ) : null}
         </div>
       ) : null}
-    </Card>
+    </Box>
   );
 }

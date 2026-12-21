@@ -24,7 +24,7 @@ import { BossBattle } from '../boss/BossBattle';
 import type { PlannerVals } from './store/types';
 import { AchievementUnlock } from '../achievements/AchievementUnlock';
 import { PouchDialog } from '../moonwalk/PouchDialog';
-import { ceremoniesWait as waitForCeremonies } from './ceremonies';
+import { ceremoniesWait as waitForCeremonies, ceremonyPlays, earnedRows, type Earned } from './ceremonies';
 import { useBossLoot, useMoonwalk } from '../moonwalk/useMoonwalk';
 import { CharmPicker } from '../moonwalk/CharmPicker';
 import { setMoonwalkAccount, tracksKey } from '../moonwalk/storage';
@@ -463,6 +463,13 @@ export default function Planner({ account = null }: { account?: Account | null }
   // while one is under way (its clock running or paused, a rest or timed set counting down, the Finish sheet open) and
   // on the writing page after Finish, so they play on Workout sealed rather than over the set card.
   const ceremoniesWait = waitForCeremonies({ timerRunning: anyTimerRunning, workoutLive: !!view?.liveActivity, screen: logic.state.screen });
+  // On Workout sealed, right after a workout, a boss and new achievements are listed under What you earned instead of
+  // opening on their own (rule 21c); a new rank still plays, and is listed too. The list is cleared on leaving it.
+  const onSealed = !!view?.savedFinish;
+  const [earned, setEarned] = useState<Earned>({});
+  useEffect(() => {
+    if (!onSealed) setEarned({});
+  }, [onSealed]);
   const rank: number | null = view ? view.rankIndex : null;
   const [rankUp, setRankUp] = useState<number | null>(null);
   useEffect(() => {
@@ -472,11 +479,14 @@ export default function Planner({ account = null }: { account?: Account | null }
       const seen = window.localStorage.getItem(key);
       if (seen != null && rank <= Number(seen)) return;
       window.localStorage.setItem(key, String(rank));
-      if (seen != null) setRankUp(rank);
+      if (seen != null) {
+        setRankUp(rank);
+        if (onSealed) setEarned((e) => ({ ...e, rank: true }));
+      }
     } catch {
       // Storage can be unavailable (private windows, blocked site data); then there's just no celebration.
     }
-  }, [rank, account?.email, ceremoniesWait]);
+  }, [rank, account?.email, ceremoniesWait, onSealed]);
 
   // A boss's ceremonies play once each: when it first appears, and when it falls (the win first, if both are new). The
   // last of each already shown is kept per account in this browser; with nothing kept yet, the current ones are
@@ -495,16 +505,18 @@ export default function Planner({ account = null }: { account?: Account | null }
       if (!seen) return window.localStorage.setItem(key, JSON.stringify(next));
       if (bossWinKey != null && bossWinKey > seen.w) {
         window.localStorage.setItem(key, JSON.stringify({ ...seen, w: bossWinKey }));
-        setBossShow('won');
+        if (ceremonyPlays('boss', onSealed)) setBossShow('won');
+        else setEarned((e) => ({ ...e, boss: 'won' }));
       } else if (bossAppearKey != null && bossAppearKey > seen.a) {
         window.localStorage.setItem(key, JSON.stringify({ ...seen, a: bossAppearKey }));
-        setBossShow('appear');
+        if (ceremonyPlays('boss', onSealed)) setBossShow('appear');
+        else setEarned((e) => ({ ...e, boss: e.boss === 'won' ? 'won' : 'appear' }));
       }
     } catch {
       // Storage can be unavailable; then the boss just shows up on its card.
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bossAppearKey, bossWinKey, account?.email, !!view, bossShow, ceremoniesWait]);
+  }, [bossAppearKey, bossWinKey, account?.email, !!view, bossShow, ceremoniesWait, onSealed]);
 
   // Achievements earned since the last ones shown, on a card of their own. The count already shown is kept per account
   // in this browser; with nothing kept yet, the current count is recorded quietly, so the ones earned before don't all
@@ -516,12 +528,16 @@ export default function Planner({ account = null }: { account?: Account | null }
     const key = 'moonshot.achSeen.' + (account?.email || 'local');
     try {
       const raw = window.localStorage.getItem(key);
-      if (raw != null && achCount > Number(raw)) setAchShow(viewRef.current?.achSince(Number(raw)) ?? null);
+      if (raw != null && achCount > Number(raw)) {
+        const rows = viewRef.current?.achSince(Number(raw)) ?? null;
+        if (ceremonyPlays('achievements', onSealed)) setAchShow(rows);
+        else if (rows) setEarned((e) => ({ ...e, achievements: [...(e.achievements ?? []), ...rows] }));
+      }
       if (raw == null || achCount !== Number(raw)) window.localStorage.setItem(key, String(achCount));
     } catch {
       // Storage can be unavailable; then they're just on Profile.
     }
-  }, [achCount, account?.email, achShow, ceremoniesWait]);
+  }, [achCount, account?.email, achShow, ceremoniesWait, onSealed]);
 
   // A new account (nothing planned, nothing saved) is welcomed once, the first time it opens on the calendar: customize,
   // take the tour, or neither.
@@ -555,7 +571,18 @@ export default function Planner({ account = null }: { account?: Account | null }
   }
   return (
     <>
-      <PlannerView v={view ?? logic.renderVals()} />
+      <PlannerView
+        v={view ?? logic.renderVals()}
+        earned={earnedRows(earned, { rank: view?.rankName ?? '', nextRank: view?.rankNext ?? '', boss: (earned.boss === 'won' ? view?.bossWon?.name : view?.bossAppear?.name) ?? '' }).map((r) => ({
+          ...r,
+          open:
+            r.key === 'rank'
+              ? () => view?.openRanks()
+              : r.key === 'boss'
+                ? () => setBossShow(earned.boss ?? null)
+                : () => setAchShow((earned.achievements as ReturnType<PlannerVals['achSince']>) ?? null),
+        }))}
+      />
       <SignedOutDialog
         open={!!logic.state.signedOutOpen}
         onClose={() => logic.s({ signedOutOpen: false })}

@@ -51,7 +51,8 @@ The game layer that makes training feel like a magical-girl story: XP from every
 19. **2000 achievements** in families (workouts finished, sets, miles ridden, double days, moods and more), each a ladder of round-number tiers. The total must stay 2000 if families change.
 20. On every account, worked out from saved data, with no XP.
 21. Unlocking one shows a dialog. The Profile has a card and an achievements screen grouped by family.
-21b. **Ceremonies wait for the workout to be over.** A rank-up, a boss appearing or beaten, and new achievements never open during a workout, since each exercise ticked earns XP. They wait while a workout is under way (its clock running or paused, a rest or timed set counting down, the Finish sheet open) and on the How did that feel? page after Finish, then play in turn (boss, then rank, then achievements), so they land on Workout sealed. Skipping the writing page plays them the same way.
+21b. **Ceremonies wait for the workout to be over.** A rank-up, a boss appearing or beaten, and new achievements never open during a workout, since each exercise ticked earns XP. They wait while a workout is under way (its clock running or paused, a rest or timed set counting down, the Finish sheet open) and on the How did that feel? page after Finish, then land on Workout sealed. Skipping the writing page lands them the same way.
+21c. **Workout sealed lists what you earned.** Only a **new rank** still plays its transformation there, since it's the big moment; then it shows on Workout sealed. A boss appearing or beaten and new achievements don't pop up after a workout: Workout sealed lists them under **What you earned**, one row each ("New rank: Moonlit Adept" with "On to …", "Hollow Moon beaten" or "Hollow Moon appears", "3 achievements" naming the first), and each row opens its own ceremony or view when tapped. Away from Workout sealed (a boss appearing on a rest day, say), ceremonies play as before.
 
 ### Nothing is stored
 
@@ -66,6 +67,7 @@ The game layer that makes training feel like a magical-girl story: XP from every
 
 ## Decisions and why
 
+- **2026-12-19, whole-app review (option 6A):** once ceremonies waited for the workout to end, a big day lined up to seven screens after Finish. Workout sealed now lists what was earned; only a new rank keeps its transformation first. Over B (ceremonies replace Workout sealed), which still left up to five screens in a row.
 - **2026-10-22, PR #232:** 200 ranks (from 20), Eternal sovereign kept last, ranks 1–19 kept as they were.
 - **2026-10-24, PR #235:** boss battles every five ranks; a boss blocks ranking up (Antoinette's choice).
 - **2026-10-24, PR #236:** 2000 achievements on every account, no XP.
