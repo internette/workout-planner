@@ -39,7 +39,7 @@ describe('otherSide and pairName', () => {
 });
 
 describe('oneSided', () => {
-  it.each(['Single-Arm Row', 'One Leg Deadlift', 'Walking Lunges', 'Glute Kickback', 'Cable Hip Abduction', 'Bulgarian Split Squat', 'Pallof Press', 'Side Plank'])(
+  it.each(['Single-Arm Row', 'One Leg Deadlift', 'Walking Lunges', 'Glute Kickback', 'Cable Hip Abduction', 'Bulgarian Split Squat', 'Pallof Press', 'Side Plank', 'Side-Lying Leg Raise', 'Single-Leg Calf Raise'])(
     '%s is done a side at a time',
     (name) => expect(oneSided(name)).toBe(true),
   );

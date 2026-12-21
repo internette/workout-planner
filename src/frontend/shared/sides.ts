@@ -25,10 +25,10 @@ export function sameExercise(a: string, b: string) {
 
 export const otherSide = (side: Side): Side => (side === 'Left' ? 'Right' : 'Left');
 
-// Exercises done one side at a time, going by the name: one-arm and single-leg moves, lunges, kickbacks, the
-// anti-rotation presses and chops, and the like. Only these offer a second copy for the other side once they're in
+// Exercises done one side at a time, going by the name: one-arm and single-leg moves, lunges, kickbacks, side-lying
+// leg raises, the anti-rotation presses and chops, and the like. Only these offer a second copy for the other side once they're in
 // a workout; a Push-up is in it once.
-const ONE_SIDED = /\b(single|one)[- ](arm|leg)\b|\blunges?\b|kickbacks?\b|abductions?\b|\bstep-?ups?\b|split squat|bulgarian|pistol|side plank|suitcase|unilateral|pallof|woodchop/i;
+const ONE_SIDED = /\b(single|one)[- ](arm|leg)\b|\blunges?\b|kickbacks?\b|abductions?\b|\bstep-?ups?\b|split squat|bulgarian|side-lying|pistol|side plank|suitcase|unilateral|pallof|woodchop/i;
 
 /** Whether an exercise is done a side at a time: already labeled with a side, or named like it. */
 export const oneSided = (name: string) => !!splitSide(name).side || ONE_SIDED.test(name);
