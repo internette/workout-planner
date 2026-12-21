@@ -15,7 +15,7 @@ How training is going: the streak and its weekly shield, this week, the last eig
 
 The page runs in three named parts, in the order you think about a week:
 
-- **Your week** (how it went): the streak, then the week in review (Saturday and Sunday) and This week (or Planning a week).
+- **Your week** (how it went): the week in review (Saturday and Sunday) and This week (or Planning a week). The streak has no card of its own: it sits at the top of the first of these cards, above a line.
 - **Up next** (what to do): the coach's **Weekly check-in**, then **Readiness**. With the coach off, just Readiness.
 - **Look back** (digging deeper): one card of three rows: **The numbers**, the **Chronicle** ("31 entries") and **Quests, bosses and achievements** ("On your Profile").
 
@@ -24,13 +24,13 @@ The page runs in three named parts, in the order you think about a week:
 ### Streak
 
 1. The streak counts **days with something planned** in a row where every workout was done. Rest days (nothing planned) neither add to it nor break it.
-2. The streak card says "3 day streak" and a line: "Today is done.", "Today's quest is waiting. Finish it to reach 4.", "Rest day — the streak holds." or "Finish everything planned for a day to start one."
+2. The streak, at the top of the week card, says "3 day streak" and a line: "Today is done.", "Today's quest is waiting. Finish it to reach 4.", "Rest day — the streak holds." or "Finish everything planned for a day to start one."
 3. It shows a dot for each of the last seven training days, as the calendar draws them (done, partly done, missed, today still to do). There's no key on Progress: the Calendar's day dots are the same, and each day reads out its name and status to a screen reader.
 
 ### Streak shields
 
 4. **One free shield a week** (Sunday to Saturday). The first planned day in the week that went unfinished, and that no charm already covers, is shielded automatically: it keeps the streak going but doesn't add to it. Today never needs one, since it isn't over.
-5. Under the streak's line while there's one to keep, one short line as on the Calendar: **"Shield ready this week"** or **"Shield used on Tuesday"**.
+5. At the end of the streak's line while there's one to keep, the same words as on the Calendar: **"Shield ready this week."** or **"Shield used on Tuesday."**
 6. A shielded day shows a shield on the calendar instead of a miss.
 7. Nothing is stored: shields are worked out from the plan, so they're the same on every device. Moonwalk charms that cover a day (Streak Ward, Second Wind, Moon Shift, Bookmark Ribbon) count the same way.
 
@@ -132,7 +132,7 @@ Each step works on its exercises at a lighter dose than its sign (Dead Hang 3 ×
 | Where | Words |
 |-------|-------|
 | Streak | "3 day streak", "Today is done.", "Rest day — the streak holds.", "Last 7 training days" |
-| Shield | "Shield ready.", "Shield used on Tuesday. A new one comes Sunday." |
+| Shield | "Shield ready this week.", "Shield used on Tuesday." |
 | Week in review | "Your week", "Last week", "6 of 7 sessions done", "2 new bests", "was 55 lb", "+340 XP", "3 achievements", "Boss beaten", "Every session counts. A new week starts tomorrow." |
 | Readiness | "Readiness", "Add something to get ready for", "Pick something to get ready for, and Progress tells you when you are.", "What do you want to be ready for?", "The next step of a skill", "A heavier weight", "A season or event", "Something of my own", "Ready", "Almost", "Not yet", "On track", "Behind", "Reached Dec 9", "2 of 3 signs", "From your logs", "Time", "Quick check", "To get there", "What changes when you move up", "Suggest signs", "Build my prep", "You're ready for slow lowers", "Move up next pull day", "Not yet", "Move up to slow lowers?", "Move up", "Not today", "Moved up to slow lowers.", "Undo", "Jan 10 · 3 weeks to go", "Remove", "Skip", "Save" |
 | Trials | "Trial of the Pull-up", "about 15 min", "Trial on Sat, Dec 27", "Passed", "Not yet", "needed 45", "Trial passed!", "So close! 2 of 3" |
@@ -145,7 +145,7 @@ Each step works on its exercises at a lighter dose than its sign (Dead Hang 3 ×
 ## Decisions and why
 
 - **2026-12-19, readiness (option C of the readiness mockup):** goals became readiness checks. Antoinette wanted to be told when to move on (the next pull-up step, ski season) rather than track a number. Each check has a few signs, mostly counted from the logs (twice in two weeks, so one good day doesn't rush you), plus time on a step for tendons and quick checks for what the app can't see. The app says so on the Finish sheet and offers Move up on the next workout, with Undo; Trials test the rest every couple of weeks. Over A (readiness on Progress only) and B (without Trials). No notification, because of the watch. Saved in the coach's table like goals, so no migration. Built in steps.
-- **2026-12-20, Progress review (option B):** after the cut to seven parts the page still felt long, crowded and out of order: it jumped from today to last week, the next step, next week, then all time, and two cards summed up the week. Progress is now three named parts, Your week, Up next and Look back. Personal bests and All time moved to the top of The numbers, since they hardly change from week to week and new bests already show in the week in review and mid-workout. The streak card lost its key and its boxed shield line, and readiness rows went to two lines. Over A (trim each card, same order) and C (also hide the quick check, Not-yet checks and the check-in's suggestions behind taps).
+- **2026-12-20, Progress review (option B):** after the cut to seven parts the page still felt long, crowded and out of order: it jumped from today to last week, the next step, next week, then all time, and two cards summed up the week. Progress is now three named parts, Your week, Up next and Look back. Personal bests and All time moved to the top of The numbers, since they hardly change from week to week and new bests already show in the week in review and mid-workout. The streak joined the week card as its top lines (Antoinette's pick, since the Calendar already shows it every day), without its key or its boxed shield line, and readiness rows went to two lines. That leaves four cards: the week, the check-in, readiness and Look back. Over A (trim each card, same order) and C (also hide the quick check, Not-yet checks and the check-in's suggestions behind taps).
 - **2026-12-08, PR #293:** personal bests open the exercise's page; quests moved to the Profile (option 7A).
 - **2026-12-19, whole-app review (option 5A):** Progress had grown to fourteen sections. It keeps seven: the weekly review and what you act on stay; the coach's breakdowns and What you stuck with moved behind See the numbers, and the chart, all-time numbers and counts became one All time card. Over B (two tabs), which would hide half of what should feel like one weekly review.
 - **2026-12-08, PR #296:** the coach's weekly check-in card on Progress (option B).
