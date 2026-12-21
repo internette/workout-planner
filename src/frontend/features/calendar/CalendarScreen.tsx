@@ -20,6 +20,7 @@ import { MonthPicker } from '@/frontend/features/calendar/MonthPicker';
 import { QuestCard } from '@/frontend/features/calendar/QuestCard';
 import { MoveUpInline, hasMoveUp, useMoveUpDay } from '@/frontend/features/progress/MoveUpCard';
 import { RestartDialog } from '@/frontend/features/calendar/RestartDialog';
+import { WeekPushDialog } from '@/frontend/features/calendar/WeekPushDialog';
 import { WeekRow } from '@/frontend/features/calendar/WeekRow';
 import { KindTag, kindOf } from '@/frontend/components/KindTag';
 import { BossCard } from '@/frontend/features/boss/BossCard';
@@ -235,6 +236,7 @@ export function CalendarScreen({ v }: { v: PlannerVals }) {
       )}
       {v.bossOnDay || v.showQuest ? <TodayCharmCard v={v} place="ward" /> : null}
       <RestartDialog v={v} />
+      <WeekPushDialog v={v} />
       {v.hasWorkout ? (
         <DayWorkouts v={v} />
       ) : null}
@@ -298,10 +300,19 @@ export function CalendarScreen({ v }: { v: PlannerVals }) {
               {v.weekLabel}
             </Text>
             <StepButton dir="next" unit="week" onClick={v.nextWeek} />
-            {v.hasRows && v.saveWeek ? (
-              <Button tone="secondary" size="sm" onClick={v.saveWeek} disabled={v.savingWeek} style={{ marginLeft: 'auto', whiteSpace: 'nowrap' }}>
-                Save as program
-              </Button>
+            {v.pushWeek || (v.hasRows && v.saveWeek) ? (
+              <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'center', gap: 'var(--space-1)', marginLeft: 'auto' }}>
+                {v.pushWeek ? (
+                  <Button tone="secondary" variant="link" size="sm" onClick={v.pushWeek} style={{ minHeight: '44px', whiteSpace: 'nowrap' }}>
+                    Push this week back
+                  </Button>
+                ) : null}
+                {v.hasRows && v.saveWeek ? (
+                  <Button tone="secondary" size="sm" onClick={v.saveWeek} disabled={v.savingWeek} style={{ whiteSpace: 'nowrap' }}>
+                    Save as program
+                  </Button>
+                ) : null}
+              </div>
             ) : null}
           </div>
           {v.weekRowsKey?.length ? (

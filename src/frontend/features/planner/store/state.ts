@@ -267,6 +267,8 @@ export interface PlannerState {
   programMove?: { runId: string; date: string } | null;
   // Pushing what's left of a running program back: which run, where the push starts from, and how many weeks (1–4).
   programPush?: { runId: string; from: 'missed' | 'today' | 'next' | null; weeks?: number } | null;
+  // Pushing the Week view's week back (docs/specs/calendar.md, rules 16a–16e): how many weeks (1–4).
+  weekPush?: { weeks: number } | null;
   // Moving the session on screen to another day: the day picked so far.
   sessionMove?: { date: string } | null;
   // The app's tour: 0 is its welcome, then its stops, then its send-off (see tour/Tour); null when it isn't showing.

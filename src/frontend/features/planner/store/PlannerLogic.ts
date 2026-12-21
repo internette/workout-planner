@@ -52,6 +52,7 @@ const SAVE_DIALOGS_CLOSED: Partial<PlannerState> = {
   sessionMove: null,
   programMove: null,
   programPush: null,
+  weekPush: null,
   programStart: null,
   programPick: null,
   lastAsk: null,
