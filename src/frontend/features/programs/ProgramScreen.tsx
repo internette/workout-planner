@@ -9,6 +9,7 @@ import { Dialog } from '@moonshot/design-system/dialog';
 import { ChoiceCard, ChoiceGroup } from '@moonshot/design-system/choice-card';
 import { SegmentedControl } from '@moonshot/design-system/segmented-control';
 import { TextField, Label } from '@moonshot/design-system/text-field';
+import { Stepper } from '@moonshot/design-system/stepper';
 import { Text } from '@moonshot/design-system/typography';
 import { Calendar, ChevronDown, Copy, Pencil, Repeat } from '@moonshot/design-system/icons';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
@@ -109,6 +110,87 @@ export function StartDialog({ v }: { v: PlannerVals }) {
   );
 }
 
+/** Pushing what's left of a run back 1 to 4 weeks: how long, where from, this week and the week it lands in, and what moves. */
+function PushDialog({ v }: { v: PlannerVals }) {
+  const m = v.programPush;
+  if (!m) return null;
+  return (
+    <Dialog
+      open={m.open}
+      onClose={m.cancel}
+      title={m.title}
+      variant="sheet"
+      actions={
+        <>
+          <Button tone="neutral" variant="ghost" size="md" onClick={m.cancel}>
+            Cancel
+          </Button>
+          <Button tone="primary" size="md" onClick={m.save} aria-disabled={!m.canSave || m.busy || undefined}>
+            {m.busy ? 'Pushing back…' : m.saveLabel}
+          </Button>
+        </>
+      }
+    >
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)', marginTop: 'var(--space-4)' }}>
+        <div>
+          <Label tone="slate" aria-hidden="true">
+            How long
+          </Label>
+          <Stepper
+            value={m.weeks}
+            onChange={m.setWeeksText}
+            onLess={m.fewerWeeks}
+            onMore={m.moreWeeks}
+            label="How many weeks to push it back"
+            lessLabel="One week less"
+            moreLabel="One week more"
+            unit={m.weeksUnit}
+            inputMode="numeric"
+          />
+        </div>
+        <ChoiceGroup label="Start from">
+          {m.choices.map((c) => (
+            <ChoiceCard key={c.value} name="pushFrom" value={c.value} checked={m.choice === c.value} onChange={m.setChoice} title={c.title} description={c.note} />
+          ))}
+        </ChoiceGroup>
+        {m.strips.map((w) => (
+          <div key={w.key}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 'var(--space-2)' }}>
+              <Text variant="micro" tone="slate" as="div">
+                {w.label}
+              </Text>
+              <Text variant="micro" tone="slate" as="div">
+                {w.range}
+              </Text>
+            </div>
+            <WeekStrip
+              days={w.days.map((d) => ({ letter: d.letter, label: d.label, flag: d.flag, icon: d.icons.length ? <>{d.icons.map((icon, i) => <Fragment key={i}>{icon}</Fragment>)}</> : undefined }))}
+            />
+          </div>
+        ))}
+        <Text variant="body" tone="muted" as="p" style={{ margin: 0 }}>
+          Ringed days have a workout moved there.
+        </Text>
+        <Card pad="sm" variant="inset">
+          <Text variant="body" weight="semibold" as="p" style={{ margin: 0 }}>
+            {m.summary}
+          </Text>
+          {m.detail ? (
+            <Text variant="body" tone="muted" as="p" style={{ margin: 'var(--space-1) 0 0' }}>
+              {m.detail}
+            </Text>
+          ) : null}
+          {m.shared ? (
+            <Text variant="body" tone="muted" as="p" style={{ margin: 'var(--space-2) 0 0' }}>
+              {m.shared}
+            </Text>
+          ) : null}
+        </Card>
+      </div>
+    </Dialog>
+  );
+}
+
 function MoveDialog({ v }: { v: PlannerVals }) {
   const m = v.programMove;
   if (!m) return null;
@@ -184,7 +266,7 @@ export function ProgramScreen({ v }: { v: PlannerVals }) {
           </Text>
         </div>
       ) : null}
-      {/* One run: its dates under the bar, with changing its start as a link, rather than a card of its own. */}
+      {/* One run: its dates under the bar, with changing its start and pushing it back as links, rather than a card of its own. */}
       {p.runs.length === 1 ? (
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0 var(--space-1)', marginTop: p.progress ? '2px' : '18px' }}>
           <Text variant="body" tone="muted">
@@ -193,6 +275,11 @@ export function ProgramScreen({ v }: { v: PlannerVals }) {
           <Button tone="secondary" variant="link" size="sm" onClick={p.runs[0].move} style={{ minHeight: '44px' }}>
             Change start
           </Button>
+          {p.runs[0].push ? (
+            <Button tone="secondary" variant="link" size="sm" onClick={p.runs[0].push} style={{ minHeight: '44px' }}>
+              Push it back
+            </Button>
+          ) : null}
         </div>
       ) : null}
       {/* Running, it can be ended; otherwise started. Starting it again while it runs would double its sessions up. */}
@@ -227,6 +314,11 @@ export function ProgramScreen({ v }: { v: PlannerVals }) {
             <Button tone="neutral" variant="ghost" size="sm" onClick={r.move}>
               Change start
             </Button>
+            {r.push ? (
+              <Button tone="neutral" variant="ghost" size="sm" onClick={r.push}>
+                Push it back
+              </Button>
+            ) : null}
             {/* Two running at once: each can be ended on its own; with one, it's the button above. */}
             {p.runs.length > 1 ? (
               <Button tone="danger" variant="ghost" size="sm" onClick={r.end}>
@@ -286,6 +378,7 @@ export function ProgramScreen({ v }: { v: PlannerVals }) {
       </div>
       <StartDialog v={v} />
       <MoveDialog v={v} />
+      <PushDialog v={v} />
       {v.programShare ? <ShareProgramDialog s={v.programShare} /> : null}
     </div>
   );

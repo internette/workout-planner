@@ -73,6 +73,7 @@ export function chromeVals(ctx: Ctx) {
     // The confirmation for this screen, if there is one.
     notice: st.notice && st.notice.screen === st.screen ? st.notice.text : '',
     dismissNotice: () => logic.s({ notice: null }),
+    noticeUndo: st.notice && st.notice.screen === st.screen && st.notice.undo ? st.notice.undo : null,
     saveError: st.saveError || '',
     dismissError: () => logic.s({ saveError: null }),
     // The sign-in ending, or (with a connection) a plan that couldn't be refreshed: a note at the top of the screen.

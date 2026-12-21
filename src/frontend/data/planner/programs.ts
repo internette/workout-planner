@@ -1,11 +1,11 @@
 // Programs: making and changing them, their blocks and their own workouts, and running them on the calendar.
 
 import { supabase } from '../supabase';
-import { blockOnDays, inWeek, runPlace, runSessions } from '@/frontend/shared/programs';
+import { blockOnDays, inWeek, pushesByRun, pushMoves, runPlace, runSessions, type Push } from '@/frontend/shared/programs';
 import type { BuiltinProgram, BuiltinWorkout, Exercise, Program, RidePlan } from './types';
 import type { SharedProgram } from '@/frontend/shared/sharedProgram';
 import { freeName, nameKey, rideCols } from './convert';
-import { ok, insertExercises, isAhead, patchExercise, untouchedIds, SESSION_COLS } from './db';
+import { ok, okOr, insertExercises, isAhead, patchExercise, untouchedIds, SESSION_COLS } from './db';
 import { deletePlanEntries } from './sessions';
 import { createLibraryExercise } from './exercises';
 import { draftBlocks, draftNewExercises } from '@/frontend/shared/programFromDraft';
@@ -321,6 +321,7 @@ async function refollowRuns(programId: string, todayIso: string) {
       .filter((w) => w.program_block_id === b.id)
       .map((w) => ({ id: w.id as string, name: w.name as string, days: (w.program_days || []).map(Number), week: w.program_week ?? null })),
   }));
+  const pushes = await runPushes();
   for (const run of runs) {
     const rows: any[] = await ok(
       supabase.from('plan_entries').select(SESSION_COLS + ', workout_id').eq('program_run_id', run.id).gte('scheduled_date', todayIso),
@@ -333,7 +334,7 @@ async function refollowRuns(programId: string, todayIso: string) {
     names.forEach((w) => (nameOf[w.id] = w.name));
     const onto: Record<string, string[]> = {};
     open.forEach((r) => {
-      const at = runPlace(blocks, run.start_date, Number(run.start_block) || 0, r.scheduled_date);
+      const at = runPlace(blocks, run.start_date, Number(run.start_block) || 0, r.scheduled_date, pushes[run.id]);
       const copy =
         at && blocks[at.block].workouts.find((w) => inWeek(w, at.week) && nameKey(w.name) === nameKey(nameOf[r.workout_id] || ''));
       if (copy && copy.id !== r.workout_id) (onto[copy.id] = onto[copy.id] || []).push(r.id);
@@ -416,6 +417,8 @@ export async function moveRun(program: Runnable, run: { id: string; startBlock: 
   await deletePlanEntries([...free]);
   const kept = new Set(rows.filter((r) => !free.has(r.id)).map((r) => r.workout_id + '|' + r.scheduled_date));
   await ok(supabase.from('program_runs').update({ start_date: startIso }).eq('id', run.id));
+  // Laid out again from its new start: the weeks it was pushed back no longer apply.
+  await supabase.from('coach_checkins').delete().eq('result->>kind', PUSH).eq('result->>runId', run.id);
   const sessions = runSessions(
     program.blocks.map((b) => ({ name: b.name, weeks: b.weeks, workouts: b.workouts.map((w) => ({ id: w.id, days: w.days, week: w.week })) })),
     startIso,
@@ -428,6 +431,116 @@ export async function moveRun(program: Runnable, run: { id: string; startBlock: 
         .insert(sessions.map((s) => ({ workout_id: s.workoutId, scheduled_date: s.date, status: 'planned', program_run_id: run.id }))),
     );
   return { first: sessions[0]?.date ?? null, count: sessions.length };
+}
+
+// Pushing a run back a week (docs/specs/programs.md, Pushing it back a week). Each push is a note in coach_checkins
+// (a row whose result has kind "push_back": the run, the day it pushed from, how many weeks, and the sessions it moved), the way
+// lighter weeks are, so no migration is needed; the coach's own check-ins leave these rows out. Reading them back
+// (ProgramRun.pushes) keeps each pushed session's place in the program ("Build, week 3 of 4") and the run's end.
+const PUSH = 'push_back';
+const mondayOf = (iso: string) => {
+  const d = new Date(iso + 'T00:00:00Z');
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+  return d.toISOString().slice(0, 10);
+};
+const shiftIso = (iso: string, days: number) => {
+  const d = new Date(iso + 'T00:00:00Z');
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+};
+
+/** Each run's pushes, oldest first. None before the coach's table is there. */
+export async function runPushes(): Promise<Record<string, Push[]>> {
+  const rows: any[] = await okOr<any[]>(
+    supabase.from('coach_checkins').select('result, created_at').eq('result->>kind', PUSH).order('created_at'),
+    [],
+  );
+  return pushesByRun(rows);
+}
+
+// Moves each session to its day.
+async function shiftSessions(moves: { id: string; to: string }[]) {
+  const byDay: Record<string, string[]> = {};
+  moves.forEach((m) => (byDay[m.to] = byDay[m.to] || []).push(m.id));
+  await Promise.all(Object.entries(byDay).map(([day, ids]) => ok(supabase.from('plan_entries').update({ scheduled_date: day }).in('id', ids))));
+}
+
+/**
+ * Pushes a run back `weeks` weeks from `fromIso`: its sessions from then on that are still to do (not finished, nothing
+ * ticked off, nothing written about) move that many weeks later; the rest stay. The push is noted first, so a session never moves
+ * without it. Returns the note's id and the sessions moved (for Undo), and the first one's new day.
+ */
+export async function pushRun(runId: string, fromIso: string, weeks = 1) {
+  const rows: any[] = await ok(supabase.from('plan_entries').select(SESSION_COLS).eq('program_run_id', runId).gte('scheduled_date', fromIso));
+  const free = new Set(await untouchedIds(rows));
+  const moves = pushMoves(rows.filter((r) => free.has(r.id)).map((r) => ({ id: r.id as string, iso: r.scheduled_date as string })), fromIso, weeks);
+  if (!moves.length) return { pushId: null as string | null, ids: [] as string[], count: 0, first: null as string | null };
+  const ids = moves.map((m) => m.id);
+  const [note]: any[] = await ok(
+    supabase.from('coach_checkins').insert({ week_start: mondayOf(fromIso), result: { kind: PUSH, runId, from: fromIso, weeks, ids } }).select('id'),
+  );
+  await shiftSessions(moves);
+  return { pushId: note.id as string, ids, count: moves.length, first: moves[0].to };
+}
+
+/** Undoes a push: the sessions it moved go back by its weeks, and its note goes. */
+export async function undoPush(pushId: string, ids: string[], weeks = 1) {
+  if (ids.length) {
+    const rows: any[] = await ok(supabase.from('plan_entries').select('id, scheduled_date').in('id', ids));
+    await shiftSessions(rows.map((r) => ({ id: r.id, to: shiftIso(r.scheduled_date, -7 * weeks) })));
+  }
+  await ok(supabase.from('coach_checkins').delete().eq('id', pushId));
+}
+
+/** What a week's push did, for Undo: each program pushed, the one-off workouts moved, and the weekly repeats skipped. */
+export type WeekPushed = {
+  runs: { pushId: string; ids: string[] }[];
+  moved: string[];
+  skipped: { workout_id: string; scheduled_date: string }[];
+  count: number;
+  first: string | null;
+};
+
+/**
+ * Pushes a week back `weeks` weeks (docs/specs/calendar.md, rules 16a–16e), as weekPushPlan worked it out: each program
+ * from its first workout still to do that week (its later weeks move too), the one-off workouts still to do, and this
+ * week of each weekly repeat taken off. Anything done, started or written about stays.
+ */
+export async function pushWeek(plan: { runs: { runId: string; from: string }[]; oneOffs: string[]; skips: { id: string }[] }, weeks: number): Promise<WeekPushed> {
+  const ones: any[] = plan.oneOffs.length ? await ok(supabase.from('plan_entries').select(SESSION_COLS).in('id', plan.oneOffs)) : [];
+  const freeOnes = new Set(await untouchedIds(ones));
+  const moves = ones.filter((r) => freeOnes.has(r.id)).map((r) => ({ id: r.id as string, to: shiftIso(r.scheduled_date, 7 * weeks) }));
+  const reps: any[] = plan.skips.length
+    ? await ok(supabase.from('plan_entries').select(SESSION_COLS + ', workout_id').in('id', plan.skips.map((x) => x.id)))
+    : [];
+  const freeReps = new Set(await untouchedIds(reps));
+  const skipped = reps.filter((r) => freeReps.has(r.id));
+  const runs: WeekPushed['runs'] = [];
+  const firsts: string[] = moves.map((m) => m.to);
+  for (const r of plan.runs) {
+    const done = await pushRun(r.runId, r.from, weeks);
+    if (done.pushId) runs.push({ pushId: done.pushId, ids: done.ids });
+    if (done.first) firsts.push(done.first);
+  }
+  await shiftSessions(moves);
+  await deletePlanEntries(skipped.map((r) => r.id));
+  return {
+    runs,
+    moved: moves.map((m) => m.id),
+    skipped: skipped.map((r) => ({ workout_id: r.workout_id, scheduled_date: r.scheduled_date })),
+    count: moves.length + runs.reduce((n, r) => n + r.ids.length, 0),
+    first: firsts.sort()[0] ?? null,
+  };
+}
+
+/** Undoes a week's push: each program goes back, the one-off workouts go back by its weeks, and the repeats come back. */
+export async function undoWeekPush(p: WeekPushed, weeks: number) {
+  for (const r of p.runs) await undoPush(r.pushId, r.ids, weeks);
+  if (p.moved.length) {
+    const rows: any[] = await ok(supabase.from('plan_entries').select('id, scheduled_date').in('id', p.moved));
+    await shiftSessions(rows.map((r) => ({ id: r.id, to: shiftIso(r.scheduled_date, -7 * weeks) })));
+  }
+  if (p.skipped.length) await ok(supabase.from('plan_entries').insert(p.skipped.map((r) => ({ ...r, status: 'planned' }))));
 }
 
 /** Ends a run: its sessions still ahead come off the calendar; anything done, started or written about stays. */

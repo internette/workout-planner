@@ -72,6 +72,46 @@ describe('Save as program (rule 16)', () => {
   });
 });
 
+describe('Push this week back (rules 16a–16e)', () => {
+  // Week of Sun Dec 6, today Fri Dec 11: a missed one-off Tue, a weekly repeat Thu, a program workout Sat, one done Wed.
+  const week = [
+    { m: 11, d: 8, iso: '2026-12-08', av: { id: 'a', name: 'Legs', s: 'p' } },
+    { m: 11, d: 9, iso: '2026-12-09', av: { id: 'b', name: 'Pull', s: 'c' } },
+    { m: 11, d: 10, iso: '2026-12-10', av: { id: 'c', name: 'Yoga', s: 'p', series: 'w1' } },
+    { m: 11, d: 12, iso: '2026-12-12', av: { id: 'd', name: 'Push', s: 'p', program: { runId: 'r1' } } },
+  ];
+  const withWeek = (st: object, weekStart = new Date(2026, 11, 6)) => {
+    const ctx = ctxFor({ rows: [{ hasRow: true }], weekStart }) as any;
+    ctx.logic.model.entries = week;
+    ctx.logic.model.programRuns = [{ id: 'r1', name: 'Splits', end: '2026-12-26' }];
+    ctx.isDoneEntry = (av: { s: string }) => av.s === 'c';
+    ctx.st = { ...ctx.st, ...st };
+    return calendarVals(ctx as Ctx);
+  };
+
+  it('is offered on this week when something is still to do, not on a week gone by', () => {
+    expect(withWeek({}).pushWeek).toEqual(expect.any(Function));
+    expect(withWeek({}, new Date(2026, 10, 29)).pushWeek).toBeNull();
+  });
+
+  it('lists what moves with its new day, the program’s new end and the skipped repeat', () => {
+    const m = withWeek({ weekPush: { weeks: 1 } }).weekPushSheet!;
+    expect(m.moves.map((x) => [x.name, x.from, x.to])).toEqual([
+      ['Legs', 'Tue, Dec 8', 'Tue, Dec 15'],
+      ['Push', 'Sat, Dec 12', 'Sat, Dec 19'],
+    ]);
+    expect(m.summary).toBe('2 workouts move a week later.');
+    expect(m.programs).toEqual(['“Splits” moves its later weeks too, so it ends Sat, Jan 2 instead of Dec 26.']);
+    expect(m.skips).toBe('Yoga on Thu, Dec 10 repeats every week, so this week’s is skipped.');
+    expect(m.saveLabel).toBe('Push back a week');
+  });
+
+  it('says how far on its button, 1 to 4 weeks', () => {
+    expect(withWeek({ weekPush: { weeks: 2 } }).weekPushSheet!.saveLabel).toBe('Push back 2 weeks');
+    expect(withWeek({ weekPush: { weeks: 9 } }).weekPushSheet!.weeks).toBe('4');
+  });
+});
+
 describe('another year (rule 22)', () => {
   it('names the year in the heading and on the month arrows when it isn’t this one', () => {
     const v = calendarVals(ctxFor({ mi: 12, shownYOff: 1 }));

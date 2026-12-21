@@ -36,7 +36,7 @@ export function historyVals(ctx: Ctx) {
   const running = (r: ProgramRun) => !r.ended && r.end >= todayIso;
   const where = (r: ProgramRun, p: SharedProgram) => {
     if (r.start > todayIso) return 'Starts ' + isoDay(r.start);
-    const at = runPlace(p.blocks, r.start, r.startBlock, todayIso);
+    const at = runPlace(p.blocks, r.start, r.startBlock, todayIso, r.pushes);
     if (!at) return '';
     return (p.blocks.length > 1 ? blockLabel(p.blocks[at.block], at.block) + ' · ' : '') + 'week ' + at.week + ' of ' + at.weeks;
   };
