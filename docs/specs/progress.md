@@ -1,6 +1,6 @@
 # Progress
 
-_Last checked against the code: 2026-12-19 (main after PR #387)._
+_Last checked against the code: 2026-12-21 (main after PR #379)._
 
 ## What it's for
 
@@ -13,20 +13,24 @@ How training is going: the streak and its weekly shield, this week, the last eig
 
 ## How it works
 
-The page runs top to bottom, seven parts: streak, the week in review (Saturday and Sunday), This week, **Readiness**, the coach's Weekly check-in with a **See the numbers** row under it, **Personal bests**, one **All time** card, and a row to "Quests, bosses and achievements" (on the Profile).
+The page runs in three named parts, in the order you think about a week:
 
-**See the numbers** opens its own page, **The numbers** (Back returns to Progress), with **Lifts** (from the coach's numbers), **What you stuck with**, **Muscles** and **Effort** with Take a lighter week (see the Coach spec), and **Past check-ins** last. The row's line names what's there ("Lifts, what you stuck with, muscles, effort"; just "What you stuck with" when the coach's numbers aren't there). It shows even when the coach is off.
+- **Your week** (how it went): the streak, then the week in review (Saturday and Sunday) and This week (or Planning a week).
+- **Up next** (what to do): the coach's **Weekly check-in**, then **Readiness**. With the coach off, just Readiness.
+- **Look back** (digging deeper): one card of three rows: **The numbers**, the **Chronicle** ("31 entries") and **Quests, bosses and achievements** ("On your Profile").
+
+**The numbers** opens its own page (Back returns to Progress), with **Personal bests** and **All time** first, then **Lifts** (from the coach's numbers), **What you stuck with**, **Muscles** and **Effort** with Take a lighter week (see the Coach spec), and **Past check-ins** last. The row's line names what's there ("Bests, all time, lifts, muscles, effort"; "Bests, all time, what you stuck with" when the coach's numbers aren't there). It shows even when the coach is off.
 
 ### Streak
 
 1. The streak counts **days with something planned** in a row where every workout was done. Rest days (nothing planned) neither add to it nor break it.
 2. The streak card says "3 day streak" and a line: "Today is done.", "Today's quest is waiting. Finish it to reach 4.", "Rest day — the streak holds." or "Finish everything planned for a day to start one."
-3. It shows a dot for each of the last seven training days, as the calendar draws them (done, partly done, missed, today still to do), with a key naming only the dots showing.
+3. It shows a dot for each of the last seven training days, as the calendar draws them (done, partly done, missed, today still to do). There's no key on Progress: the Calendar's day dots are the same, and each day reads out its name and status to a screen reader.
 
 ### Streak shields
 
 4. **One free shield a week** (Sunday to Saturday). The first planned day in the week that went unfinished, and that no charm already covers, is shielded automatically: it keeps the streak going but doesn't add to it. Today never needs one, since it isn't over.
-5. Under the streak while there's one to keep: **"Shield ready. Miss one day this week and your streak holds."** or **"Shield used on Tuesday. A new one comes Sunday."**
+5. Under the streak's line while there's one to keep, one short line as on the Calendar: **"Shield ready this week"** or **"Shield used on Tuesday"**.
 6. A shielded day shows a shield on the calendar instead of a miss.
 7. Nothing is stored: shields are worked out from the plan, so they're the same on every device. Moonwalk charms that cover a day (Streak Ward, Second Wind, Moon Shift, Bookmark Ribbon) count the same way.
 
@@ -58,7 +62,7 @@ The page runs top to bottom, seven parts: streak, the week in review (Saturday a
 
 Readiness asks one question of each thing you're working toward: **am I ready for the next step?** It replaced Your goals (see Decisions).
 
-19. **Readiness** sits under This week. Each check shows its name ("Pull-up: slow lowers", "Lat Pulldown 70 lb", "Ski season"), a line saying what's next or what's left, a pill and a dot for each sign ("2 of 3 signs"). The pill says **Ready**, **Almost** (every sign met but one, when it has at least two), **Not yet**, or **Reached Dec 9** once a skill's last step or a weight is reached. A check with a date says **On track** or **Behind** instead of Almost or Not yet (rule 24). Up to six checks. With none: "Pick something to get ready for, and Progress tells you when you are." and **Add something to get ready for**. If they can't be read (offline, say), the card isn't shown.
+19. **Readiness** sits in Up next, under the Weekly check-in. Each check takes two lines: its name ("Pull-up: slow lowers", "Lat Pulldown 70 lb", "Ski season") with its pill, then one line saying what's next or what's left (for a check with a date, its date line instead, rule 24) with a dot for each sign. A screen reader also hears how many are met ("2 of 3 signs"). The pill says **Ready**, **Almost** (every sign met but one, when it has at least two), **Not yet**, or **Reached Dec 9** once a skill's last step or a weight is reached. A check with a date says **On track** or **Behind** instead of Almost or Not yet (rule 24). Up to six checks. With none: "Pick something to get ready for, and Progress tells you when you are." and **Add something to get ready for**. If they can't be read (offline, say), the card isn't shown.
 20. **Signs.** A check is **Ready** when every one of its signs is met. Each sign is one of these, and says where you are on it:
     - **From your logs**, a workout target: an exercise with sets × reps ("Scapular Pull-Up 3 × 8"), sets × time ("Dead Hang 3 × 30 sec") or a weight ("65 lb × 8"), done in **two workouts in the last 14 days**, so one great day doesn't rush you. A workout counts when it has that many sets at or over the reps (and weight). An exercise ticked without its sets logged counts its planned sets, and a timed one its planned time, since holds aren't logged. Each side of a one-side-at-a-time exercise counts as the same exercise. Where you are: "Dec 11 and Dec 16" once met; "Once so far (Dec 11)"; or your best in the last 14 days and how far to go ("Best 22 sec (Dec 16). 8 sec to go.", "Best 3 × 6 (Dec 16)").
     - **From your logs**, how often: done workouts of a kind or body area at least so many times a week for so many weeks in a row, ending last week (or this week, once this week has reached it): "Legs twice a week for 4 weeks", "Cardio (runs, walks, rides) twice a week for 3 weeks". Weeks run Sunday to Saturday. Where you are: "3 of 4 weeks" or "Once a week now". A streak of so many days ("A 30 day streak") is counted the same way, from the streak.
@@ -88,7 +92,7 @@ Each step works on its exercises at a lighter dose than its sign (Dead Hang 3 ×
 24. **Move up.** The next workout (today on) that holds a ready step's exercise shows **Move up to slow lowers?** inside its card on the Day view, above its button: what changes ("Scapular Pull-Up 3 × 8 → Negative Pull-Up 3 × 3") with **Move up** and **Not today**.
     - **Move up** swaps the step's exercises for the next step's in that workout and every later planned one, adds any the Spellbook doesn't have, starts the next step's time, and says "Moved up to slow lowers." with **Undo** until you leave the day. A weight check sets that weight on the exercise in those workouts and becomes Reached.
     - **Not today** asks again on the next workout that holds it. **Not yet** on the Finish sheet does the same.
-    - A check with a **date** shows "Jan 10 · 3 weeks to go" and a bar of signs met. It's **On track** while every how-often and time sign can still be met by the date (the weeks it still needs are no more than the weeks left), and **Behind** otherwise, saying what to add ("Add one leg day a week"). After the date the check says "Jan 10 has passed" and stays until removed. With the coach on, **Build my prep** (one coach request) adds a short block for the signs still left to the days you already train, through the date, shown first to look over.
+    - A check with a **date** shows "Jan 10 · 3 weeks to go" and its dots of signs met. It's **On track** while every how-often and time sign can still be met by the date (the weeks it still needs are no more than the weeks left), and **Behind** otherwise, saying what to add ("Add one leg day a week"). After the date the check says "Jan 10 has passed" and stays until removed. With the coach on, **Build my prep** (one coach request) adds a short block for the signs still left to the days you already train, through the date, shown first to look over.
 25. **Quick checks** are asked in the week in review on Saturday and Sunday, one at a time, after what the week did: "How long can you hold a wall sit?", "Last time: 50 sec (Dec 7). Ready at 90 sec.", a number to step or type, **Skip** and **Save**. Each check is asked once a weekend; a check added that weekend isn't asked. Signs the app can see in your logs are never asked. No reminder or notification goes with it.
 
 ### Trials
@@ -116,8 +120,8 @@ Each step works on its exercises at a lighter dose than its sign (Dead Hang 3 ×
 
 ### All time and personal bests
 
-37. **All time** (up to today): **Sessions** done, **Longest streak** in days, and **Average** a week. The same card holds **Sessions per week** (rule 36) under them, then two rows that open what they count: the **Chronicle** ("31 entries") and this month on the calendar ("December · 18 workouts").
-38. **Personal bests**: the four heaviest lifts, the two longest holds of timed exercises ("Dead Hang 45 sec", from finished sessions as planned, since holds aren't logged), then **Longest ride** and **Longest run/walk** in miles. A lift opens its exercise page with History. Empty: "Tick off an exercise with a weight, or finish a ride, and your bests show up here."
+37. **All time** (up to today), on The numbers: **Sessions** done, **Longest streak** in days, and **Average** a week. The same card holds **Sessions per week** (rule 36) under them, then a row to this month on the calendar ("December · 18 workouts"). The Chronicle's row is in Look back on Progress.
+38. **Personal bests**, first on The numbers: the four heaviest lifts, the two longest holds of timed exercises ("Dead Hang 45 sec", from finished sessions as planned, since holds aren't logged), then **Longest ride** and **Longest run/walk** in miles. A lift opens its exercise page with History. Empty: "Tick off an exercise with a weight, or finish a ride, and your bests show up here."
 
 ### Rank
 
@@ -135,12 +139,13 @@ Each step works on its exercises at a lighter dose than its sign (Dead Hang 3 ×
 | What you stuck with | "What you stuck with", "Since Nov 9 · 5 of 5 weeks", "Something new you keep up for three weeks shows up here." |
 | Planning a week | "Nothing planned this week yet", "Repeat last week (4 sessions)", "Pick a program", "Build one with the coach", "Add a workout", "4 sessions are on this week.", "See your week" |
 | Calendar row | "Your week in review", "5 of 6 sessions done", "Last week: 5 of 6 sessions done", "18 day streak", "Shield ready this week", "Shield used on Tuesday" |
-| Cards | "This week", "Weekly check-in", "See the numbers", "Lifts, what you stuck with, muscles, effort", "The numbers", "Sessions per week", "All time", "Personal bests", "Quests, bosses and achievements" |
+| Cards | "Your week", "Up next", "Look back", "This week", "Weekly check-in", "Bests, all time, lifts, muscles, effort", "The numbers", "Chronicle", "Sessions per week", "All time", "Personal bests", "Quests, bosses and achievements" |
 | All time | "Sessions", "Longest streak", "Average" |
 
 ## Decisions and why
 
 - **2026-12-19, readiness (option C of the readiness mockup):** goals became readiness checks. Antoinette wanted to be told when to move on (the next pull-up step, ski season) rather than track a number. Each check has a few signs, mostly counted from the logs (twice in two weeks, so one good day doesn't rush you), plus time on a step for tendons and quick checks for what the app can't see. The app says so on the Finish sheet and offers Move up on the next workout, with Undo; Trials test the rest every couple of weeks. Over A (readiness on Progress only) and B (without Trials). No notification, because of the watch. Saved in the coach's table like goals, so no migration. Built in steps.
+- **2026-12-20, Progress review (option B):** after the cut to seven parts the page still felt long, crowded and out of order: it jumped from today to last week, the next step, next week, then all time, and two cards summed up the week. Progress is now three named parts, Your week, Up next and Look back. Personal bests and All time moved to the top of The numbers, since they hardly change from week to week and new bests already show in the week in review and mid-workout. The streak card lost its key and its boxed shield line, and readiness rows went to two lines. Over A (trim each card, same order) and C (also hide the quick check, Not-yet checks and the check-in's suggestions behind taps).
 - **2026-12-08, PR #293:** personal bests open the exercise's page; quests moved to the Profile (option 7A).
 - **2026-12-19, whole-app review (option 5A):** Progress had grown to fourteen sections. It keeps seven: the weekly review and what you act on stay; the coach's breakdowns and What you stuck with moved behind See the numbers, and the chart, all-time numbers and counts became one All time card. Over B (two tabs), which would hide half of what should feel like one weekly review.
 - **2026-12-08, PR #296:** the coach's weekly check-in card on Progress (option B).
@@ -163,12 +168,13 @@ Each step works on its exercises at a lighter dose than its sign (Dead Hang 3 ×
 - The Calendar row hasn't been tried on a phone.
 - The week in review and planning a week haven't been tried on a phone.
 - What you stuck with and the longest holds haven't been tried on a phone.
+- The three-part page (Your week, Up next, Look back) hasn't been tried on a phone.
 - Readiness is being built in steps (from 2026-12-19). Built: the checks on Progress, opening one, Add, the weekend quick checks, the Ready tile, goals turned into checks, the Finish sheet's news and Move up on the Day view, with Undo, the coach's Suggest signs and Build my prep (coach spec, rules 41 to 44), and Trials. Not tried on a phone, and the coach parts not tried with the real coach.
 
 ## For developers
 
 - Coach numbers: `features/coach/CoachSections.tsx`.
-- Screens: `src/frontend/features/progress/` (ProgressScreen, StreakBanner, ThisWeekCard, CoachCard, SessionsPerWeekCard, AllTimeCard, PersonalBestsCard, RanksDialog, NumbersScreen for The numbers at /progress/numbers); values in `progress/model.ts`.
+- Screens: `src/frontend/features/progress/` (ProgressScreen with its three parts, StreakBanner, ThisWeekCard, CoachCard, SessionsPerWeekCard, AllTimeCard, PersonalBestsCard, RanksDialog, NumbersScreen for The numbers at /progress/numbers); values in `progress/model.ts`.
 - Readiness: `progress/readiness.ts` (signs and checks, tested) and `shared/skills.ts` (the built-in skills, tested). The workouts it reads: `progress/readinessData.ts` (tested). On screen: `progress/ReadinessCard.tsx` (the card, a check opened, Add, and the weekend quick check) and `progress/MoveUpCard.tsx` (Move up inside a Day view workout card, and the Finish sheet's news). What Move up changes: `progress/moveUp.ts` (tested), saved by `data/planner/moveUp.ts`. Trials: `progress/trials.ts` (which check, on which day, how it went; tested), put on the calendar by `data/planner/moveUp.ts` and shown in the check and on the Finish sheet (`FinishTrial` in `progress/MoveUpCard.tsx`). Saved by `data/planner/readiness.ts` in `coach_checkins` (kind "readiness"), which also turns old goal rows (kind "goal", read by `progress/goals.ts`) into checks in place.
 - What you stuck with: `progress/stuckWith.ts` (tested), card `StuckWithCard`. Longest holds: `progress/holds.ts` (tested).
 - Week in review and its new bests: `progress/weekReview.ts` (tested); cards `WeekReviewCard`, `PlanWeekCard`.
