@@ -10,7 +10,7 @@ import type { PlannerVals } from '@/frontend/features/planner/store/types';
 export function PlanWeekCard({ v, top }: { v: PlannerVals; top?: ReactNode }) {
   const n = v.repeatCount ?? 0;
   return (
-    <Card as="section" aria-label="This week" style={{ flex: '1 1 260px' }}>
+    <Card as="section" variant="gem" aria-label="This week" style={{ flex: '1 1 260px' }}>
       {top}
       <Text variant="micro" as="div" tone="muted">
         This week

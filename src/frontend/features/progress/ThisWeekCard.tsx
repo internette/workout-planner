@@ -17,7 +17,7 @@ const SEGMENT = {
  * sits above it in the same card. */
 export function ThisWeekCard({ v, top }: { v: PlannerVals; top?: ReactNode }) {
   return (
-    <Card pad="sm" style={{ flex: '1 1 260px' }}>
+    <Card pad="sm" variant="gem" style={{ flex: '1 1 260px' }}>
       {top}
       <Pressable
         onClick={v.openWeek}
