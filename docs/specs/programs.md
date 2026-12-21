@@ -44,7 +44,7 @@ Multi-week training plans: blocks of weeks with workouts on set weekdays, which 
 
 ### Pushing it back
 
-15. **Push it back**, beside Change start once a run has begun, moves what's left of it 1 to 4 weeks later (**How long**, a − / + that starts at 1 week), instead of moving workouts one by one or the whole run from its start.
+15. **Push it back**, beside Change start once a run has begun (and **Push this week back** on the Calendar's Week view, see the Calendar spec), moves what's left of it 1 to 4 weeks later (**How long**, a − / + that starts at 1 week), instead of moving workouts one by one or the whole run from its start.
 16. It asks where to start from: **What I missed this week** (only when one of its workouts in the last six days wasn't done), **Today**, or **Next week** (the run's next week; this week stays as it is, and the weeks after it are free). The first one there is picked to begin with.
 17. Only workouts still to do move: from that day on, those not done, not started and not written about. Each moves by whole weeks, so it keeps its weekday, and changes made to it go with it. Done ones stay on their day. Workouts copied to other days aren't part of the run and stay put.
 18. Its place in the program holds: a pushed workout keeps its "Build, week 3 of 4", a Week by week workout keeps its week, and the run ends as many weeks later.
@@ -97,7 +97,7 @@ Multi-week training plans: blocks of weeks with workouts on set weekdays, which 
 - **2026-11-09, PR #259:** built-in Beginner Lifting 2 (keeps Leg Extension, Straight-Arm Pulldown instead of negative pull-ups).
 - **2026-12-07, PR #291:** a program session's weight change can go to the rest of the plan.
 - **2026-12-12:** Start program asks Pick up where you left off? (option A).
-- **2026-12-18:** Pushing a run back moves only what's left of it, 1 to 4 weeks (option C of the mockup; this step is the program page, a workout's Move it comes next). No migration: each push is a note in the coach's table.
+- **2026-12-18:** Pushing a run back moves only what's left of it, 1 to 4 weeks (option C of the mockup, from the program page; the Calendar's Week view does it for a whole week, 2026-12-21). No migration: each push is a note in the coach's table.
 
 ## Not doing
 

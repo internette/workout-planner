@@ -1,6 +1,6 @@
 # Calendar
 
-_Last checked against the code: 2026-12-11 (main after PR #335)._
+_Last checked against the code: 2026-12-21._
 
 ## What it's for
 
@@ -39,6 +39,11 @@ Seeing and arranging what's planned: today's workouts and quest, the week ahead,
 14. One row per workout; a day with several shows its date once. Rest days gone by, back to back, share one line ("THU 15 – SAT 17"); a day from the other month keeps its month's name ("SUN NOV 29 – TUE 1"). Today and days ahead keep their own line, each with **Add**.
 15. A row from a program shows the program and where in it. A key under the heading names the status dots.
 16. **Save as program** turns the week into a new program (one block of 4 weeks with these workouts on their days, named "Week of …") and opens it to edit.
+16a. **Push this week back**, beside Save as program on this week or one ahead (not a week gone by), when the week has a workout still to do. It opens a sheet: **How long** (a − / + for 1 to 4 weeks, starting at 1 week) and **What moves**, each workout with its day now and its new day.
+16b. Every workout of the week still to do (not done, not started, not written about, including one missed earlier in the week) moves to the same weekday that many weeks later. Done ones stay.
+16c. A program's workouts take the rest of the program with them: its later weeks move too, so nothing doubles up and each keeps its place ("Build, week 3 of 4"); the program ends that much later (see the Programs spec, Pushing it back). A one-off workout in a later week stays where it is.
+16d. A workout that repeats every week already has next week's, so this week's is skipped (taken off), not moved.
+16e. The sheet says how many workouts move, when each program now ends, and which repeats are skipped. Its button says how far (**Push back a week**, **Push back 2 weeks**). Saving says "This week is a week later now. Next up: … on …" with **Undo**, which puts everything back where it was.
 17. With every workout of the week done: **Week sealed**, "All N sessions done. Every quest this week is cleared.", and, for the week today is in, **See your week**, which opens Progress.
 18. An empty week: "Nothing planned this week yet".
 
@@ -62,10 +67,12 @@ Seeing and arranging what's planned: today's workouts and quest, the week ahead,
 | Day card buttons | "Start workout", "Open workout", "Continue", "Resume", "Keep going", "Start over", "Write about it", "View Chronicle entry", "Do it today instead" |
 | Start over question | "Start this workout over?", "Keep going", "Start over" |
 | Day | "Add workout", "Rest day", "Plan your first workout", "Start a program" |
-| Week | "Save as program", "Week sealed", "Nothing planned this week yet" |
+| Week | "Save as program", "Push this week back", "Week sealed", "Nothing planned this week yet" |
+| Pushing the week back | "Push this week back", "How long", "What moves", "Push back a week", "Push back 2 weeks", "Undo" |
 | Picker | "Go to today", "Today" |
 
 ## Decisions and why
+
 
 - **2026-10-24, PR #240:** the Day view shows the boss card or the quest card, never both (after weekly challenges were removed).
 - **2026-11-10, PRs #260–#261:** Copy to other days lives only in the session editor, past days allowed.
@@ -73,6 +80,7 @@ Seeing and arranging what's planned: today's workouts and quest, the week ahead,
 - **2026-12-09, PRs #298–#300:** "I did it" on missed workouts (see the Live workout spec).
 - **2026-12-11, PR #330:** missed days covered by a streak shield show a shield.
 - **2026-12-19, whole-app review (option 4A):** on a busy day up to six cards sat above the workout. The quest (or boss) card now carries the charm and the streak row, and Move up moved into the workout it changes, so Start workout sits about two cards higher. Over B (workout first, quest under it), which would push the day's quest below the fold.
+- **2026-12-21:** Push this week back on the Week view (option A of the Week view mockup): everything still to do that week moves to the same weekdays later, a program's later weeks with it, weekly repeats skip the week. No migration.
 
 ## Not doing
 
