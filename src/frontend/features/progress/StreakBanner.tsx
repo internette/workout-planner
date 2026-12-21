@@ -1,6 +1,5 @@
 import { Gem } from '@moonshot/design-system/icons';
 import { Text } from '@moonshot/design-system/typography';
-import { t } from '@/frontend/features/planner/viewHelpers';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { StatusDot } from '@moonshot/design-system/status-dot';
 
@@ -15,7 +14,7 @@ export function StreakBanner({ v }: { v: PlannerVals }) {
         <Gem size={22} />
         <div style={{ flex: '1', minWidth: '0' }}>
           <Text variant="heading" as="h3" tone="ink" style={{ margin: 0 }}>
-            {v.streakCount + ' ' + t(v.streakUnit) + ' streak'}
+            {v.streakCount + ' ' + v.streakUnit + ' streak'}
           </Text>
           <Text variant="small" as="p" tone="slate" style={{ margin: 'var(--space-1) 0 0' }}>
             {v.streakNote}

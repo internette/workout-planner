@@ -11,7 +11,7 @@ export function WeekReviewCard({ v, top }: { v: PlannerVals; top?: ReactNode }) 
   const r = v.weekReview;
   if (!r) return null;
   return (
-    <Card as="section" variant="tint" aria-label={r.eyebrow}>
+    <Card as="section" variant="gem" aria-label={r.eyebrow}>
       {top}
       <Text variant="micro" as="div" tone="accent">
         {r.eyebrow}
