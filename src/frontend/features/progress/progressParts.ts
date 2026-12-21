@@ -9,3 +9,8 @@ export function numbersMeta(coach: boolean): string {
 export function checkRowLine(c: { when?: string | null; line: string }): string {
   return c.when ? c.when : c.line;
 }
+
+/** The streak's title at the top of the week card (rule 2): "18 day streak". */
+export function streakTitle(count: number, unit: string): string {
+  return count + ' ' + unit + ' streak';
+}

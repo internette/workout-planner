@@ -1,8 +1,8 @@
 import { Gem } from '@moonshot/design-system/icons';
 import { Text } from '@moonshot/design-system/typography';
-import { t } from '@/frontend/features/planner/viewHelpers';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { StatusDot } from '@moonshot/design-system/status-dot';
+import { streakTitle } from '@/frontend/features/progress/progressParts';
 
 /** Progress: the streak at the top of the week card (spec rules 2, 3 and 5): "18 day streak", its line and this week's
  * shield, then a dot for each recent training day, as the calendar draws them. No card of its own and no key: the
@@ -15,7 +15,7 @@ export function StreakBanner({ v }: { v: PlannerVals }) {
         <Gem size={22} />
         <div style={{ flex: '1', minWidth: '0' }}>
           <Text variant="heading" as="h3" tone="ink" style={{ margin: 0 }}>
-            {v.streakCount + ' ' + t(v.streakUnit) + ' streak'}
+            {streakTitle(v.streakCount ?? 0, String(v.streakUnit ?? 'day'))}
           </Text>
           <Text variant="small" as="p" tone="slate" style={{ margin: 'var(--space-1) 0 0' }}>
             {v.streakNote}
