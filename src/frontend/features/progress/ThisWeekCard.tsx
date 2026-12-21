@@ -1,6 +1,8 @@
+import type { ReactNode } from 'react';
+import { Pressable } from '@moonshot/design-system/buttons';
 import { Card } from '@moonshot/design-system/card';
 import { Text } from '@moonshot/design-system/typography';
-import { OpensChevron, progCard } from './progCard';
+import { ChevronRight } from '@moonshot/design-system/icons';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 
 // The bar's parts: done solid, partly done striped, missed grey. What's still to go is the track.
@@ -11,11 +13,19 @@ const SEGMENT = {
   missed: 'color-mix(in srgb, var(--color-ink) var(--alpha-2), transparent)',
 };
 
-/** Progress: this week's sessions, done, partly done, missed and to go, opening the week. */
-export function ThisWeekCard({ v }: { v: PlannerVals }) {
+/** Progress: this week's sessions, done, partly done, missed and to go; pressing it opens the week. `top` (the streak)
+ * sits above it in the same card. */
+export function ThisWeekCard({ v, top }: { v: PlannerVals; top?: ReactNode }) {
   return (
-    <Card as="button" interactive pad="sm" onClick={v.openWeek} style={progCard('1 1 260px')}>
-      <OpensChevron />
+    <Card pad="sm" style={{ flex: '1 1 260px' }}>
+      {top}
+      <Pressable
+        onClick={v.openWeek}
+        style={{ display: 'block', position: 'relative', width: '100%', minHeight: '44px', paddingRight: '40px', textAlign: 'left', borderRadius: 'var(--radius-sm)' }}
+      >
+      <span aria-hidden="true" style={{ position: 'absolute', top: 0, right: 0, display: 'flex' }}>
+        <ChevronRight color="var(--color-muted)" size={17} />
+      </span>
       <Text variant="micro" as="span" tone="muted" style={{ display: 'block' }}>
         {v.wkHas ? v.wkEyebrow : 'This week'}
       </Text>
@@ -53,6 +63,7 @@ export function ThisWeekCard({ v }: { v: PlannerVals }) {
           </span>
         </>
       ) : null}
+      </Pressable>
     </Card>
   );
 }

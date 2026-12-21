@@ -1,4 +1,4 @@
-import { weekRow } from './weekRow';
+import { shieldText, weekRow } from './weekRow';
 
 // docs/specs/progress.md, On the Calendar (rules 8–12): the streak row most days, "Your week in review" on Saturday
 // (this week) and Sunday (last week).
@@ -54,5 +54,14 @@ describe('weekRow', () => {
   it('shows no row with no streak on other days, or with nothing at all', () => {
     expect(weekRow({ weekday: TUE, streak: 0, shieldUsedOn: null, thisWeek: { done: 0, planned: 3 }, lastWeek: none })).toBeNull();
     expect(weekRow({ weekday: SAT, streak: 0, shieldUsedOn: null, thisWeek: none, lastWeek: none })).toBeNull();
+  });
+});
+
+describe('shieldText: the same shield words on the Calendar row and the Progress streak (rule 5)', () => {
+  it('says the shield is ready while it is unused', () => {
+    expect(shieldText(null)).toBe('Shield ready this week');
+  });
+  it('names the day it covered once used', () => {
+    expect(shieldText(2)).toBe('Shield used on Tuesday');
   });
 });

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Card } from '@moonshot/design-system/card';
 import { Stat } from '@moonshot/design-system/stat';
 import { Text } from '@moonshot/design-system/typography';
@@ -5,16 +6,17 @@ import { QuickCheckIn } from '@/frontend/features/progress/ReadinessCard';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 
 /** Progress on Saturday and Sunday: the week in review, with a tile for each kind of win the week had, then the
- * weekend's quick checks for readiness. */
-export function WeekReviewCard({ v }: { v: PlannerVals }) {
+ * weekend's quick checks for readiness. `top` (the streak) sits above it in the same card. */
+export function WeekReviewCard({ v, top }: { v: PlannerVals; top?: ReactNode }) {
   const r = v.weekReview;
   if (!r) return null;
   return (
-    <Card as="section" variant="tint" aria-label={r.eyebrow} style={{ marginTop: 'var(--space-7)' }}>
+    <Card as="section" variant="tint" aria-label={r.eyebrow}>
+      {top}
       <Text variant="micro" as="div" tone="accent">
         {r.eyebrow}
       </Text>
-      <Text variant="heading" as="h2" style={{ margin: 'var(--space-2) 0 0' }}>
+      <Text variant="heading" as="h3" style={{ margin: 'var(--space-2) 0 0' }}>
         {r.title}
       </Text>
       {r.note ? (

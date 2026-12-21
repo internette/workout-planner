@@ -10,11 +10,11 @@ import { Chip, ChoiceChips } from '@moonshot/design-system/chip';
 import { ChoiceCard, ChoiceGroup } from '@moonshot/design-system/choice-card';
 import { Dialog } from '@moonshot/design-system/dialog';
 import { ChevronRight } from '@moonshot/design-system/icons';
-import { ProgressBar } from '@moonshot/design-system/progress-bar';
 import { Pips } from '@moonshot/design-system/status-dot';
 import { Stepper } from '@moonshot/design-system/stepper';
 import { TextField } from '@moonshot/design-system/text-field';
 import { SectionLabel, Text } from '@moonshot/design-system/typography';
+import { checkRowLine } from '@/frontend/features/progress/progressParts';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { weightProblem, type Check, type CheckType, type Pill } from '@/frontend/features/progress/readiness';
 import type { Sign, SkillId } from '@/frontend/shared/skills';
@@ -66,8 +66,8 @@ export function ReadinessCard({ v }: { v: PlannerVals }) {
   const open = checks.find((c) => c.id === openId) ?? null;
 
   return (
-    <section style={{ marginTop: 'var(--space-6)' }}>
-      <SectionLabel as="h2" label="Readiness" tone="ink" />
+    <section>
+      <SectionLabel as="h3" label="Readiness" tone="ink" />
       <Card style={{ marginTop: 'var(--space-2)' }}>
         {checks.length ? (
           <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
@@ -87,24 +87,13 @@ export function ReadinessCard({ v }: { v: PlannerVals }) {
                     </Chip>
                     <ChevronRight color="var(--color-accent-deep)" strokeWidth={2.2} size={16} />
                   </span>
-                  {c.when ? (
-                    <Text variant="small" as="span" tone="slate" style={{ display: 'block', marginTop: 'var(--space-1)' }}>
-                      {c.when}
+                  {/* One line under the name: the date line for a check with a date, else what's next; then its dots. */}
+                  <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', marginTop: 'var(--space-1)' }}>
+                    <Text variant="small" as="span" tone="muted" style={{ flex: '1', minWidth: 0 }}>
+                      {checkRowLine(c)}
                     </Text>
-                  ) : null}
-                  <Text variant="small" as="span" tone="muted" style={{ display: 'block', marginTop: 'var(--space-1)' }}>
-                    {c.line}
-                  </Text>
-                  {c.when ? (
-                    <ProgressBar value={c.total ? Math.round((c.met / c.total) * 100) : 0} track="tint" style={{ display: 'block', marginTop: 'var(--space-2)' }} />
-                  ) : (
-                    <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 'var(--space-2)' }}>
-                      <Pips pips={c.signs.map((s) => s.met)} />
-                      <Text variant="small" as="span" tone="muted">
-                        {signsText(c)}
-                      </Text>
-                    </span>
-                  )}
+                    <Pips pips={c.signs.map((s) => s.met)} />
+                  </span>
                 </Pressable>
               </li>
             ))}

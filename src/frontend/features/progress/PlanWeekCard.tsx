@@ -1,18 +1,21 @@
+import type { ReactNode } from 'react';
 import { Button } from '@moonshot/design-system/buttons';
 import { Card } from '@moonshot/design-system/card';
 import { Plus } from '@moonshot/design-system/icons';
 import { Text } from '@moonshot/design-system/typography';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 
-/** Progress, when nothing is planned from today to Saturday: ways to plan the week, in This week's place. */
-export function PlanWeekCard({ v }: { v: PlannerVals }) {
+/** Progress, when nothing is planned from today to Saturday: ways to plan the week, in This week's place. `top` (the streak)
+ * sits above it in the same card. */
+export function PlanWeekCard({ v, top }: { v: PlannerVals; top?: ReactNode }) {
   const n = v.repeatCount ?? 0;
   return (
     <Card as="section" aria-label="This week" style={{ flex: '1 1 260px' }}>
+      {top}
       <Text variant="micro" as="div" tone="muted">
         This week
       </Text>
-      <Text variant="subheading" as="h2" style={{ margin: 'var(--space-2) 0 0' }}>
+      <Text variant="subheading" as="h3" style={{ margin: 'var(--space-2) 0 0' }}>
         Nothing planned this week yet
       </Text>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', marginTop: 'var(--space-4)' }}>

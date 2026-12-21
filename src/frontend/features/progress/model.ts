@@ -1,4 +1,4 @@
-import { weekRow } from '@/frontend/features/progress/weekRow';
+import { shieldText, weekRow } from '@/frontend/features/progress/weekRow';
 import { stuckWith } from '@/frontend/features/progress/stuckWith';
 import { longestHolds } from '@/frontend/features/progress/holds';
 import {
@@ -296,12 +296,12 @@ export function progressVals(ctx: Ctx) {
           ? 'Today’s quest is waiting. Finish it to reach ' + (streak + 1) + '.'
           : 'Rest day — the streak holds.'
         : 'Finish everything planned for a day to start one.',
-    // This week's streak shield, under the streak while there is one to keep: ready, or the day it covered.
+    // This week's streak shield, one short line under the streak's while there is one to keep (rule 5).
     shieldLine:
       streak > 0
         ? shieldUsedOn == null
-          ? { used: false, lead: 'Shield ready.', rest: ' Miss one day this week and your streak holds.' }
-          : { used: true, lead: 'Shield used', rest: ' on ' + DOWFULL[new Date(shieldUsedOn * 864e5).getUTCDay()] + '. A new one comes Sunday.' }
+          ? { used: false, text: shieldText(null) }
+          : { used: true, text: shieldText(new Date(shieldUsedOn * 864e5).getUTCDay()) }
         : null,
     weekReview: review,
     // Readiness: undefined until loaded; the card stays hidden when the checks can't be read.
