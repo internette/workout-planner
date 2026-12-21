@@ -1,46 +1,70 @@
-// Progress: your training, in seven parts. The streak, the week in review (Saturday and Sunday), this week, readiness,
-// the check-in with See the numbers under it, personal bests, all time, and a row to Profile, where the game is.
-// Moved out of PlannerView as it was; it reads the `v` object built in Planner.tsx.
+// Progress: your training, in three named parts (docs/specs/progress.md, How it works).
+// Your week: the week in review (Saturday and Sunday) and This week, with the streak at the top of the first.
+// Up next: the coach's check-in, then readiness.
+// Look back: one card of rows to The numbers (bests, all time and the coach's numbers), the Chronicle and Profile.
+// It reads the `v` object built in Planner.tsx.
+import type { ReactNode } from 'react';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
-import { AllTimeCard } from '@/frontend/features/progress/AllTimeCard';
 import { StreakBanner } from '@/frontend/features/progress/StreakBanner';
 import { ThisWeekCard } from '@/frontend/features/progress/ThisWeekCard';
 import { PlanWeekCard } from '@/frontend/features/progress/PlanWeekCard';
 import { WeekReviewCard } from '@/frontend/features/progress/WeekReviewCard';
+import { Card } from '@moonshot/design-system/card';
 import { ListRow } from '@moonshot/design-system/list-row';
 import { PageHeader } from '@moonshot/design-system/page-header';
+import { Text } from '@moonshot/design-system/typography';
 import { CoachCard } from '@/frontend/features/progress/CoachCard';
 import { ReadinessCard } from '@/frontend/features/progress/ReadinessCard';
-import { PersonalBestsCard } from '@/frontend/features/progress/PersonalBestsCard';
+import { numbersMeta } from '@/frontend/features/progress/progressParts';
+
+/** One of the page's three parts: its name, then its cards, 16px apart. */
+function Part({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section aria-label={title} style={{ marginTop: 'var(--space-7)' }}>
+      <Text variant="subheading" as="h2" tone="ink" style={{ margin: 0 }}>
+        {title}
+      </Text>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)', marginTop: 'var(--space-3)' }}>{children}</div>
+    </section>
+  );
+}
+
+const line = { borderTop: '1px solid var(--color-line)' };
 
 export function ProgressScreen({ v }: { v: PlannerVals }) {
+  const streak = <StreakBanner v={v} />;
   return (
     <div>
       <PageHeader title="Progress" intro={v.summarySub} />
-      <StreakBanner v={v} />
-      {/* Saturday: this week in review, in This week's place. Sunday: last week in review, then This week. */}
-      <WeekReviewCard v={v} />
-      {v.showThisWeek ? (
-        <div style={{ display: 'flex', marginTop: v.weekReview ? 'var(--space-4)' : 'var(--space-7)' }}>
-          {/* Nothing planned from today on: ways to plan the week instead. */}
-          {v.planWeek ? <PlanWeekCard v={v} /> : <ThisWeekCard v={v} />}
-        </div>
-      ) : null}
-      {/* Readiness: hidden until it's loaded, and when the checks can't be read. */}
-      <ReadinessCard v={v} />
-      {/* The weekly coach check-in: hidden when the coach is off or not set up. */}
-      <CoachCard v={v} style={{ marginTop: 'var(--space-4)' }} />
-      {/* The numbers behind it, on their own page (5A of the Dec 19 review). Shown with the coach off too. */}
-      <div style={{ marginTop: 'var(--space-3)' }}>
-        <ListRow title="See the numbers" meta={v.coach ? 'Lifts, what you stuck with, muscles, effort' : 'What you stuck with'} onClick={v.goNumbers} />
-      </div>
-      <PersonalBestsCard v={v} style={{ marginTop: 'var(--space-4)' }} />
-      {/* All time, with Sessions per week and the Chronicle and month counts in it. */}
-      <AllTimeCard v={v} />
-      {/* The game (quests, bosses, achievements) lives on Profile; one row goes there. */}
-      <div style={{ marginTop: 'var(--space-4)' }}>
-        <ListRow title="Quests, bosses and achievements" meta="On your Profile" onClick={v.goProfile} />
-      </div>
+      <Part title="Your week">
+        {/* Saturday: this week in review, in This week's place. Sunday: last week in review, then This week. The
+            streak sits at the top of the first of them. */}
+        <WeekReviewCard v={v} top={streak} />
+        {v.showThisWeek ? (
+          <div style={{ display: 'flex' }}>
+            {/* Nothing planned from today on: ways to plan the week instead. */}
+            {v.planWeek ? <PlanWeekCard v={v} top={v.weekReview ? null : streak} /> : <ThisWeekCard v={v} top={v.weekReview ? null : streak} />}
+          </div>
+        ) : null}
+      </Part>
+      <Part title="Up next">
+        {/* The weekly coach check-in: hidden when the coach is off or not set up. */}
+        <CoachCard v={v} />
+        {/* Readiness: hidden until it's loaded, and when the checks can't be read. */}
+        <ReadinessCard v={v} />
+      </Part>
+      <Part title="Look back">
+        <Card pad="none" style={{ padding: '0 var(--space-4)' }}>
+          <ListRow variant="plain" title="The numbers" meta={numbersMeta(!!v.coach)} onClick={v.goNumbers} />
+          <div style={line}>
+            <ListRow variant="plain" title="Chronicle" meta={v.loggedCount + ' ' + v.loggedUnit} onClick={v.openChronicle} />
+          </div>
+          {/* The game (quests, bosses, achievements) lives on Profile. */}
+          <div style={line}>
+            <ListRow variant="plain" title="Quests, bosses and achievements" meta="On your Profile" onClick={v.goProfile} />
+          </div>
+        </Card>
+      </Part>
     </div>
   );
 }

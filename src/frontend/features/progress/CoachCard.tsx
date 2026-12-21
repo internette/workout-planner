@@ -561,7 +561,7 @@ export function CoachCard({
           <Moon color="var(--color-surface)" size={18} />
         </span>
         <div style={{ flex: '1', minWidth: '0' }}>
-          <SectionLabel as="h2" label={<span id="coach-title">Weekly check-in</span>} tone="ink" />
+          <SectionLabel as="h3" label={<span id="coach-title">Weekly check-in</span>} tone="ink" />
           {check ? (
             <Text variant="small" as="p" tone="muted" style={{ margin: 0 }}>
               {checkedOn(check.createdAt)}

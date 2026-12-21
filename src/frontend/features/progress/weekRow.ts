@@ -26,6 +26,11 @@ export interface WeekRow {
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
+/** This week's shield in one short line, as the Calendar row and the Progress streak card both say it. */
+export function shieldText(shieldUsedOn: number | null): string {
+  return shieldUsedOn == null ? 'Shield ready this week' : 'Shield used on ' + DAYS[shieldUsedOn];
+}
+
 const sessions = (w: WeekCount) => w.done + ' of ' + w.planned + ' ' + (w.planned === 1 ? 'session' : 'sessions') + ' done';
 const streakLine = (n: number) => (n > 0 ? n + ' day streak' : 'Finish everything planned for a day to start a streak.');
 
@@ -40,6 +45,6 @@ export function weekRow({ weekday, streak, shieldUsedOn, thisWeek, lastWeek }: W
   if (streak <= 0) return null;
   return {
     title: streak + ' day streak',
-    meta: shieldUsedOn == null ? 'Shield ready this week' : 'Shield used on ' + DAYS[shieldUsedOn],
+    meta: shieldText(shieldUsedOn),
   };
 }
