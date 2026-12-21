@@ -1,4 +1,4 @@
-import { checkRowLine, numbersMeta } from './progressParts';
+import { checkRowLine, numbersMeta, streakTitle } from './progressParts';
 
 describe('Look back: The numbers row', () => {
   it('names bests, all time and the coach numbers when the coach is on', () => {
@@ -16,5 +16,12 @@ describe('Readiness rows take one line under the name (rule 19)', () => {
   it('any other check shows what is next', () => {
     expect(checkRowLine({ when: null, line: 'Move up next pull day' })).toBe('Move up next pull day');
     expect(checkRowLine({ line: '65 lb × 8 once so far (Dec 16)' })).toBe('65 lb × 8 once so far (Dec 16)');
+  });
+});
+
+describe('The streak title (rule 2)', () => {
+  it('reads as plain words', () => {
+    expect(streakTitle(18, 'day')).toBe('18 day streak');
+    expect(streakTitle(0, 'day')).toBe('0 day streak');
   });
 });
