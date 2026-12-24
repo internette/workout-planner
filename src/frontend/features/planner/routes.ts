@@ -23,6 +23,9 @@ export const ACHIEVEMENTS_PATH = TAB_PATHS.profile + '/achievements';
 export const STARBOOK_PATH = TAB_PATHS.profile + '/starbook';
 // And the Charm Table, where charms are crafted.
 export const CHARMS_PATH = TAB_PATHS.profile + '/charms';
+// And the quests (this week's and all time), and the bosses, each from its Profile row.
+export const QUESTS_PATH = TAB_PATHS.profile + '/quests';
+export const BOSSES_PATH = TAB_PATHS.profile + '/bosses';
 
 const CALENDAR = ['day', 'rest', 'edit', 'detail'];
 const ARSENAL = ['arsenal', 'template', 'exercise', 'exerciseEdit', 'program', 'programEdit', 'programScan'];
@@ -44,6 +47,8 @@ export function pathForScreen(screen: string): string | null {
   if (screen === 'achievements') return ACHIEVEMENTS_PATH;
   if (screen === 'starbook') return STARBOOK_PATH;
   if (screen === 'charms') return CHARMS_PATH;
+  if (screen === 'quests') return QUESTS_PATH;
+  if (screen === 'bosses') return BOSSES_PATH;
   return null;
 }
 
@@ -133,6 +138,10 @@ export function screenForPath(path: string): string | null {
       return 'starbook';
     case CHARMS_PATH:
       return 'charms';
+    case QUESTS_PATH:
+      return 'quests';
+    case BOSSES_PATH:
+      return 'bosses';
     default:
       return null;
   }

@@ -92,6 +92,7 @@ export function historyVals(ctx: Ctx) {
           done,
           total,
           pct: total ? Math.round((done / total) * 100) : 0,
+          nextLine: next ? next.av.name + ', ' + dayAbbr(fromIso(next.iso).getDay()) + ' ' + isoDay(next.iso) : '',
           next: next ? 'Sessions done · next: ' + next.av.name + ', ' + dayAbbr(fromIso(next.iso).getDay()) + ' ' + isoDay(next.iso) : 'Sessions done',
           count: runs.length,
           openAll,
@@ -103,6 +104,7 @@ export function historyVals(ctx: Ctx) {
           const own = r.programId && programById[r.programId] ? programById[r.programId] : null;
           return {
             running: false as const,
+            open: openRun(r),
             lastLine:
               'Last: ' +
               r.name +

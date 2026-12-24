@@ -167,6 +167,8 @@ export const HOME_OF: Record<string, 'arsenal' | 'diaryList' | 'profile' | 'summ
   programRuns: 'profile',
   programRun: 'profile',
   achievements: 'profile',
+  quests: 'profile',
+  bosses: 'profile',
   starbook: 'profile',
   charms: 'profile',
   diary: 'diaryList',

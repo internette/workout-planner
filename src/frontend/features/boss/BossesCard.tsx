@@ -5,7 +5,7 @@ import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { BossGlyph } from './BossGlyph';
 import { useWornCrest, wearCrest } from './loot';
 
-/** Profile: the bosses beaten, the one being fought, and the next few still ahead. A beaten boss can be tapped to wear
+/** The Bosses page: the bosses beaten, the one being fought, and the next few still ahead. A beaten boss can be tapped to wear
  * its crest on the profile picture (boss loot), and tapped again to take it off. */
 export function BossesCard({ v }: { v: PlannerVals }) {
   const worn = useWornCrest(v.bossWonKs);

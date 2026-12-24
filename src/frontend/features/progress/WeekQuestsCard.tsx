@@ -4,7 +4,7 @@ import { Check, ChevronRight } from '@moonshot/design-system/icons';
 import { SectionLabel, Text } from '@moonshot/design-system/typography';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 
-/** Progress: this week’s quests, each opening its session. */
+/** The Quests page: this week’s quests, each opening its session. */
 export function WeekQuestsCard({ v }: { v: PlannerVals }) {
   return (
     <Card style={{ marginTop: 'var(--space-4)' }}>

@@ -10,9 +10,12 @@ import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { BossGlyph } from '@/frontend/features/boss/BossGlyph';
 import { useWornCrest } from '@/frontend/features/boss/loot';
 import { RANKS } from '@/frontend/shared/constants';
+import { rankLine } from './profileRows';
 
-/** Profile: the avatar and name, the rank and the XP to the next one. */
+/** Profile: the avatar and name, the rank and the XP to the next one, and where the next boss is. */
 export function ProfileHeaderCard({ v }: { v: PlannerVals }) {
+  const n = v.bossNext;
+  const line = rankLine(v.rankProgress, n ? { fighting: n.label === 'Fighting now', name: n.value, away: n.aside } : null);
   // Boss loot: a beaten boss's crest, when one is worn, takes the badge's place. The rank pill below keeps the gem.
   const crestK = useWornCrest(v.bossWonKs);
   const crest = crestK == null ? null : v.bossCrests?.find((c) => c.k === crestK);
@@ -192,7 +195,7 @@ export function ProfileHeaderCard({ v }: { v: PlannerVals }) {
               color: 'var(--color-slate)',
             }}
           >
-            {v.rankProgress}
+            {line}
           </span>
           <IconButton
             label="How XP works"

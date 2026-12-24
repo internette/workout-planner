@@ -35,7 +35,9 @@ export type Screen =
   | 'coach'
   | 'numbers'
   | 'starbook'
-  | 'charms';
+  | 'charms'
+  | 'quests'
+  | 'bosses';
 
 export type PouchState = { entryId: string; finds: { id: number; isNew: boolean }[]; miles: number; ride: boolean };
 

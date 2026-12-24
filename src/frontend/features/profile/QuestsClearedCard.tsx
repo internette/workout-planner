@@ -4,7 +4,7 @@ import { ProgressBar } from '@moonshot/design-system/progress-bar';
 import { SectionLabel, Text } from '@moonshot/design-system/typography';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 
-/** Profile: quests cleared, all time. */
+/** The Quests page: quests cleared, all time. */
 export function QuestsClearedCard({ v }: { v: PlannerVals }) {
   return (
     <Card style={{ marginTop: 'var(--space-4)' }}>

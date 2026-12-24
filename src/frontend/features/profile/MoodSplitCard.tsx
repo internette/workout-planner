@@ -3,10 +3,10 @@ import { ProgressBar } from '@moonshot/design-system/progress-bar';
 import { SectionLabel, Text } from '@moonshot/design-system/typography';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 
-/** Profile: how sessions felt, all time. */
-export function MoodSplitCard({ v }: { v: PlannerVals }) {
+/** The numbers: how sessions felt, all time, from the moods in Chronicle entries. */
+export function MoodSplitCard({ v, style }: { v: PlannerVals; style?: React.CSSProperties }) {
   return (
-    <Card>
+    <Card style={style}>
       <SectionLabel label="How it feels" aside={v.allTimeLabel} />
       {v.moodEmpty ? (
         <Text variant="strong" as="p" tone="muted" style={{ margin: 'var(--space-3) 0 0' }}>

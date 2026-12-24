@@ -45,7 +45,7 @@ export function chromeVals(ctx: Ctx) {
     // The old Coach page address opens Progress, so Progress stays lit for it, and for its page The numbers.
     summary: ['summary', 'coach', 'numbers'].includes(st.screen),
     // Settings is Profile's page: Profile stays lit while it's open.
-    profile: ['profile', 'settings', 'programRuns', 'programRun', 'achievements', 'starbook', 'charms'].includes(st.screen),
+    profile: ['profile', 'settings', 'programRuns', 'programRun', 'achievements', 'starbook', 'charms', 'quests', 'bosses'].includes(st.screen),
   };
   const navGoTo: Record<NavId, () => void> = { day: goDay, diaryList: goDiaryList, arsenal: goArsenal, summary: goSummary, profile: goProfile };
   return {
@@ -286,6 +286,8 @@ export function chromeVals(ctx: Ctx) {
         programRuns: 'Your programs',
         programRun: 'Program',
         achievements: 'Achievements',
+        quests: 'Quests',
+        bosses: 'Bosses',
         coach: 'Coach',
         numbers: 'The numbers',
       };

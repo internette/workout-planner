@@ -235,6 +235,9 @@ export function progressVals(ctx: Ctx) {
     }),
     questsNone: questDayCount === 0,
     questsHas: questDayCount > 0,
+    // The Quests page, from the Profile's Quests row.
+    isQuests: ctx.st.screen === 'quests',
+    goQuests: () => logic.nav({ screen: 'quests', monthOpen: false }),
     moodEmpty: Object.keys(moodCounts).length === 0,
     recordsEmpty: Object.keys(bestByEx).length === 0 && !(ctx.holds ?? []).length && !longestRide && !longestRun,
     monthLabel: MONTHS[TODAY_M],

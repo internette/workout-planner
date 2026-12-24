@@ -31,6 +31,8 @@ import { ProgramRunsScreen } from '@/frontend/features/programs/ProgramRunsScree
 import { ProgramBuild } from '@/frontend/features/programs/ProgramBuild';
 import { NumbersScreen } from '@/frontend/features/progress/NumbersScreen';
 import { AchievementsScreen } from '@/frontend/features/achievements/AchievementsScreen';
+import { QuestsScreen } from '@/frontend/features/profile/QuestsScreen';
+import { BossesScreen } from '@/frontend/features/boss/BossesScreen';
 import { StarbookScreen } from '@/frontend/features/moonwalk/StarbookScreen';
 import { CharmTableScreen } from '@/frontend/features/moonwalk/CharmTableScreen';
 import { ProgramRunScreen } from '@/frontend/features/programs/ProgramRunScreen';
@@ -92,6 +94,8 @@ export function PlannerView({ v, earned = [] }: { v: PlannerVals; earned?: Earne
             {v.isProgramRuns ? <ProgramRunsScreen v={v} /> : null}
             {v.isProgramRun ? <ProgramRunScreen v={v} /> : null}
             {v.isAchievements ? <AchievementsScreen v={v} /> : null}
+            {v.isQuests ? <QuestsScreen v={v} /> : null}
+            {v.isBosses ? <BossesScreen v={v} /> : null}
             {v.isStarbook ? <StarbookScreen v={v} /> : null}
             {v.isCharms ? <CharmTableScreen v={v} /> : null}
             {(v.isProgram && !v.program) || (v.isProgramEdit && !v.programEdit) ? <NotInSpellbook v={v} /> : null}
