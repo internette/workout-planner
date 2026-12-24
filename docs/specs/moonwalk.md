@@ -9,7 +9,7 @@ A collecting game for walks, runs and rides: the phone's GPS turns up **Finds** 
 ## Where you find it
 
 - The **Moonwalk card** on a Run/Walk or Cycling session today (not on other workout types; no tab of its own).
-- **Profile → Starbook** (`/profile/starbook`) and **My charms**, which opens the **Charm Table** (`/profile/charms`).
+- **Profile → Starbook** (`/profile/starbook`) and **My charms**, which opens the **Charm Table** (`/profile/charms`). Until the first Find or charm, the two are one **Moonwalk** row that opens the Starbook (see the Profile and settings spec).
 - **Today's charm** on the Calendar's Day view, for anyone holding a charm: a line inside the day's quest (or boss) card, or a card of its own for the Streak Ward question.
 
 ## How it works
