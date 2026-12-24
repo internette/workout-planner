@@ -1,4 +1,4 @@
-import { newBestsIn, repeatDates, weekReview, xpIn } from './weekReview';
+import { newBestsIn, weekReview, xpIn } from './weekReview';
 
 // docs/specs/progress.md, Week in review (rules 13–16) and Planning a week (rule 17).
 
@@ -132,24 +132,5 @@ describe('weekReview', () => {
 
   it('shows nothing for a week with nothing planned', () => {
     expect(weekReview({ ...base, done: 0, planned: 0 })).toBeNull();
-  });
-});
-
-describe('repeatDates', () => {
-  it('moves last week seven days on, keeping the days from today on', () => {
-    const last = [
-      { day: DEC(1), id: 'a' },
-      { day: DEC(3), id: 'b' },
-      { day: DEC(5), id: 'c' },
-    ];
-    // Today is Wednesday the 9th: Monday the 8th has gone by.
-    expect(repeatDates(last, DEC(9)).map((s) => [s.id, s.to])).toEqual([
-      ['b', DEC(10)],
-      ['c', DEC(12)],
-    ]);
-  });
-
-  it('keeps today', () => {
-    expect(repeatDates([{ day: DEC(2) }], DEC(9))).toHaveLength(1);
   });
 });

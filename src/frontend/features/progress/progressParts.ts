@@ -14,3 +14,13 @@ export function checkRowLine(c: { when?: string | null; line: string }): string 
 export function streakTitle(count: number, unit: string): string {
   return count + ' ' + unit + ' streak';
 }
+
+/** Your week's cards (rules 16 and 17): whether This week shows, and which card the streak sits at the top of. Nothing
+ * planned this week means no This week card, and the streak stands alone. */
+export function weekCards(x: { review: boolean; showThisWeek: boolean; plannedThisWeek: boolean }): {
+  thisWeek: boolean;
+  streakIn: 'review' | 'week' | 'alone';
+} {
+  const thisWeek = x.showThisWeek && x.plannedThisWeek;
+  return { thisWeek, streakIn: x.review ? 'review' : thisWeek ? 'week' : 'alone' };
+}

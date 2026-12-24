@@ -6,11 +6,12 @@ import { streakTitle } from '@/frontend/features/progress/progressParts';
 
 /** Progress: the streak at the top of the week card (spec rules 2, 3 and 5): "18 day streak", its line and this week's
  * shield, then a dot for each recent training day, as the calendar draws them. No card of its own and no key: the
- * Calendar's dots are the same, and each day reads out its name and status. A line under it parts it from the week. */
-export function StreakBanner({ v }: { v: PlannerVals }) {
+ * Calendar's dots are the same, and each day reads out its name and status. A line under it parts it from the week;
+ * `alone` (nothing planned this week, rule 17) drops the line, for a card of its own. */
+export function StreakBanner({ v, alone }: { v: PlannerVals; alone?: boolean }) {
   const ticks = v.streakTicks ?? [];
   return (
-    <div style={{ paddingBottom: 'var(--space-4)', marginBottom: 'var(--space-4)', borderBottom: '1px solid var(--color-line)' }}>
+    <div style={alone ? undefined : { paddingBottom: 'var(--space-4)', marginBottom: 'var(--space-4)', borderBottom: '1px solid var(--color-line)' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
         <Gem size={22} />
         <div style={{ flex: '1', minWidth: '0' }}>

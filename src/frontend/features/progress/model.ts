@@ -22,7 +22,7 @@ import { beforeMoveUp, endsUndo, finishNews, movedUp, moveUpOffers, moveUpPlan }
 import { closeTrial, trialDue, trialExercises, trialLine, trialName, trialResults } from '@/frontend/features/progress/trials';
 import { daysText as prepDaysText, prepDose, prepPlan, trainDays, type PrepItem } from '@/frontend/features/progress/prep';
 import { SKILLS, skillById, type SkillId } from '@/frontend/shared/skills';
-import { newBestsIn, repeatDates, weekReview, xpIn } from '@/frontend/features/progress/weekReview';
+import { newBestsIn, weekReview, xpIn } from '@/frontend/features/progress/weekReview';
 import { ACHIEVEMENTS } from '@/frontend/features/achievements/catalog';
 import * as db from '@/frontend/data/plannerData';
 import { vendorOn } from '@/shared/vendors';
@@ -147,14 +147,6 @@ export function progressVals(ctx: Ctx) {
       endsToday: reviewIx === thisWeekIx,
     });
   })();
-  // Planning a week: nothing planned from today to Saturday. Repeat last week copies its sessions seven days on.
-  const todayDay = dayOfDate(todayDate);
-  const thisWeek = weekBuckets[thisWeekIx];
-  const aheadThisWeek = (thisWeek?.sessions ?? []).filter((x) => dayOfDate(x.date) >= todayDay).length;
-  const repeats = repeatDates(
-    (weekBuckets[thisWeekIx - 1]?.sessions ?? []).map((x) => ({ day: dayOfDate(x.date), id: x.av.id as string })),
-    todayDay,
-  );
   // Readiness (docs/specs/progress.md, rules 19 to 25): each check against the workouts done, counted when asked for.
   const checkList: Check[] = st.checks ?? [];
   const todayIso = isoOf(todayDate);
@@ -498,20 +490,7 @@ export function progressVals(ctx: Ctx) {
     }),
     // On Sunday the review is last week's, so This week still follows it; on Saturday the review takes its place.
     showThisWeek: !review || reviewIx !== thisWeekIx,
-    planWeek: aheadThisWeek === 0,
-    repeatCount: repeats.length,
-    repeatWeek: () =>
-      logic
-        .saveOnce(
-          'repeat-week',
-          () => Promise.all(repeats.map((r) => db.copySession(r.id, [isoOfDay(r.to)]))),
-          noticePatch(plural(repeats.length, 'session') + (repeats.length === 1 ? ' is' : ' are') + ' on this week.', 'day'),
-        )
-        ?.then((ok) => ok && logic.openDay(TODAY_M, TODAY_D, 'Week')),
-    repeatingWeek: logic.busy('repeat-week'),
-    pickProgram: () => logic.nav({ screen: 'arsenal', arsenalView: 'programs', monthOpen: false }),
     coachOn: vendorOn('coach'),
-    buildWithCoach: () => logic.s({ programBuild: { from: 'arsenal', step: 'wizard' } }),
     // The row at the top of today's Calendar: the streak, or "Your week in review" on Saturday and Sunday.
     calendarWeekRow: weekRow({
       weekday: todayDate.getDay(),
