@@ -88,7 +88,7 @@ export function MoveUpInline({ v, day, entryId }: { v: PlannerVals; day: string;
         <Button tone="neutral" variant="ghost" size="md" onClick={() => v.notToday(offer.checkId, offer.iso)} disabled={busy}>
           Not today
         </Button>
-        <Button tone="primary" size="md" onClick={go} disabled={busy}>
+        <Button tone="secondary" size="md" onClick={go} disabled={busy}>
           Move up
         </Button>
       </div>
@@ -145,7 +145,7 @@ export function FinishReadiness({ v }: { v: PlannerVals }) {
               >
                 Not yet
               </Button>
-              <Button tone="primary" size="md" onClick={go} disabled={busy}>
+              <Button tone="secondary" size="md" onClick={go} disabled={busy}>
                 {'Move up next ' + offer.workout.charAt(0).toLowerCase() + offer.workout.slice(1)}
               </Button>
             </div>
@@ -222,7 +222,7 @@ export function FinishTrial({ v }: { v: PlannerVals }) {
             </Text>
           ) : null}
           <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-            <Button tone="primary" size="md" onClick={save} disabled={busy}>
+            <Button tone="secondary" size="md" onClick={save} disabled={busy}>
               Save answers
             </Button>
           </div>
