@@ -10,7 +10,8 @@ import { Text } from '@moonshot/design-system/typography';
 import { StatRow } from '@moonshot/design-system/stat';
 import { t } from '@/frontend/features/planner/viewHelpers';
 import { SessionTags } from '@/frontend/components/SessionTags';
-import { StatusDot } from '@moonshot/design-system/status-dot';
+import { Chip } from '@moonshot/design-system/chip';
+import { dayStatusWord, dropDone } from '@/frontend/components/workoutRow';
 
 /** A session on the Day view: its exercises or ride, progress, and what to do next. Only one on the day is open at a
  * time; the others are folded to a row, which opens it. `extra` goes inside it, above its button (Move up, which
@@ -174,11 +175,9 @@ export function DayWorkoutCard({ card, headingAs = 'h2', extra }: { card: any; h
   );
 }
 
-// What the dot at the end of a folded row means, for its name.
-const DOT_WORDS: Record<string, string> = { done: 'completed', partly: 'under way', missed: 'missed', shielded: 'missed, shielded', planned: 'planned', rest: '' };
-
-/** A session folded to a row: its icon, name, where it stands, and its status dot. The whole row opens it. Its name
- * says everything the row shows: the program, the kind, the status the dot stands for, and the meta line. */
+/** A session folded to a row, drawn as every workout row is (spellbook rule 1a): its icon at the top, its kind, name
+ * and line, and how it stands in words (calendar rule 4). The whole row opens it. Its name says everything the row
+ * shows. */
 function FoldedCard({ card, headingAs, extra }: { card: any; headingAs: 'h2' | 'h3'; extra?: ReactNode }) {
   // A heading round the row, so the session is found by heading like the open one; it reads as the button does.
   const H = headingAs;
@@ -188,20 +187,24 @@ function FoldedCard({ card, headingAs, extra }: { card: any; headingAs: 'h2' | '
       <Pressable
         onClick={card?.expand}
         aria-expanded={false}
-        aria-label={[card?.expandLabel, card?.programName, card?.typeLabel, DOT_WORDS[card?.dot] || '', card?.meta].filter(Boolean).join(', ')}
-        style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', width: '100%', padding: 'var(--space-3) var(--space-5)', borderRadius: 'inherit' }}
+        aria-label={[card?.expandLabel, card?.programName, card?.typeLabel, dayStatusWord(card?.dot).toLowerCase() || 'planned', card?.meta].filter(Boolean).join(', ')}
+        style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--space-3)', width: '100%', padding: 'var(--space-3) var(--space-4)', borderRadius: 'inherit' }}
       >
-        <IconTile size="sm" compact>{card?.icoSvg}</IconTile>
+        <IconTile as="span" size="xs" variant="flat">{card?.icoSvg}</IconTile>
         <span style={{ flex: '1', minWidth: '0' }}>
           <SessionTags program={card?.programName} type={card?.typeLabel} />
           <Text variant="subheading" as="span" style={{ display: 'block' }}>
             {t(card?.name)}
           </Text>
           <Text variant="body" as="span" tone="muted" style={{ display: 'block', marginTop: 'var(--space-1)' }}>
-            {card?.meta}
+            {dayStatusWord(card?.dot) === 'Done' ? dropDone(card?.meta) : card?.meta}
           </Text>
         </span>
-        <StatusDot status={card?.dot} size="md" />
+        {dayStatusWord(card?.dot) ? (
+          <Chip tone={card?.dot === 'done' ? 'soft' : 'neutral'} size="xs" style={{ flex: 'none' }}>
+            {dayStatusWord(card?.dot)}
+          </Chip>
+        ) : null}
       </Pressable>
       </H>
       {extra ? <div style={{ padding: '0 var(--space-5) var(--space-4)', marginTop: 'calc(-1 * var(--space-4))' }}>{extra}</div> : null}

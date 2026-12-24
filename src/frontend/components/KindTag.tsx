@@ -8,7 +8,10 @@ export type WorkoutKind = 'warmup' | 'stretch' | 'yoga';
 export const kindOf = (x?: { warmup?: boolean; stretch?: boolean; yoga?: boolean } | null): WorkoutKind[] =>
   [x?.warmup && 'warmup', x?.stretch ? 'stretch' : x?.yoga ? 'yoga' : null].filter(Boolean) as WorkoutKind[];
 
-const LABEL: Record<WorkoutKind, string> = { warmup: 'Warm-up', stretch: 'Stretch', yoga: 'Yoga' };
+const LABEL: Record<WorkoutKind, string> = { warmup: 'Warm-up', stretch: 'Stretching', yoga: 'Yoga' };
+
+/** The kind as words, "Warm-up · Stretching", or '' for a plain workout. */
+export const kindWords = (kind: WorkoutKind[]) => kind.map((k) => LABEL[k]).join(' · ');
 
 /** What kind of workout a session is, named as "What kind of workout?" names it, after "Warm-up · " when it's one:
  * "Lifting", "Warm-up · Stretching". */
