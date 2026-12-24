@@ -40,7 +40,6 @@ export function ChronicleScreen({ v }: { v: PlannerVals }) {
             New
           </Button>
         }
-        intro={v.diaryBlank ? undefined : 'Newest first.'}
       />
       {/* Nothing written yet: what it's for and where to start, in place of filters with nothing to filter. */}
       {v.diaryBlank ? (

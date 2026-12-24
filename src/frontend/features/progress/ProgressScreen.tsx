@@ -11,7 +11,7 @@ import { WeekReviewCard } from '@/frontend/features/progress/WeekReviewCard';
 import { Card } from '@moonshot/design-system/card';
 import { ListRow } from '@moonshot/design-system/list-row';
 import { PageHeader } from '@moonshot/design-system/page-header';
-import { Text } from '@moonshot/design-system/typography';
+import { SectionLabel } from '@moonshot/design-system/typography';
 import { CoachCard } from '@/frontend/features/progress/CoachCard';
 import { ReadinessCard } from '@/frontend/features/progress/ReadinessCard';
 import { numbersMeta, weekCards } from '@/frontend/features/progress/progressParts';
@@ -20,9 +20,7 @@ import { numbersMeta, weekCards } from '@/frontend/features/progress/progressPar
 function Part({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section aria-label={title} style={{ marginTop: 'var(--space-7)' }}>
-      <Text variant="subheading" as="h2" tone="ink" style={{ margin: 0 }}>
-        {title}
-      </Text>
+      <SectionLabel label={title} tone="ink" />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)', marginTop: 'var(--space-3)' }}>{children}</div>
     </section>
   );
@@ -36,7 +34,7 @@ export function ProgressScreen({ v }: { v: PlannerVals }) {
   const streak = <StreakBanner v={v} />;
   return (
     <div>
-      <PageHeader title="Progress" intro={v.summarySub} />
+      <PageHeader title="Progress" count={v.summarySub} />
       <Part title="Your week">
         {/* Saturday: this week in review, in This week's place. Sunday: last week in review, then This week. The
             streak sits at the top of the first of them. */}
