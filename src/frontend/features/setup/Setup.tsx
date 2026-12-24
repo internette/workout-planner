@@ -245,12 +245,12 @@ export function Setup({ s }: { s: S | null }) {
         </Button>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'var(--space-1)', marginTop: 'var(--space-2)' }}>
           {g ? (
-            <Button tone="secondary" variant="link" size="sm" onClick={s.planOne} disabled={s.busy} style={{ minHeight: 44 }}>
+            <Button tone="secondary" size="sm" onClick={s.planOne} disabled={s.busy}>
               Plan one workout instead
             </Button>
           ) : null}
           {!g && s.withCoach ? (
-            <Button tone="secondary" variant="link" size="sm" onClick={s.withCoach} disabled={s.busy} style={{ minHeight: 44 }}>
+            <Button tone="secondary" size="sm" onClick={s.withCoach} disabled={s.busy}>
               Build with the coach
             </Button>
           ) : null}

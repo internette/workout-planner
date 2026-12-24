@@ -2,6 +2,7 @@
 // the last one run, to run again. Either way, the way to every program run. Not shown before any has been.
 import { Button, Pressable } from '@moonshot/design-system/buttons';
 import { Card } from '@moonshot/design-system/card';
+import { ListRow } from '@moonshot/design-system/list-row';
 import { ProgressBar } from '@moonshot/design-system/progress-bar';
 import { Text } from '@moonshot/design-system/typography';
 import { ChevronRight } from '@moonshot/design-system/icons';
@@ -10,17 +11,16 @@ import type { PlannerVals } from '@/frontend/features/planner/store/types';
 // Pressable already resets the button; this only lays it out as a row.
 const rowButton = { display: 'flex', alignItems: 'center', width: '100%', textAlign: 'left' } as const;
 
+/** The way to every program run: a row that opens a page, under a line, like every "open the list" row. */
 function AllPrograms({ count, open }: { count: number; open: () => void }) {
   return (
-    <Pressable onClick={open} style={{ ...rowButton, minHeight: '44px', marginTop: 'var(--space-2)', paddingTop: 'var(--space-1)', borderTop: '1px solid var(--color-line)' }}>
-      <Text variant="body" weight="semibold" tone="accent" style={{ flex: 1 }}>
-        All your programs
-      </Text>
-      <Text variant="body" tone="muted">
-        {count}
-      </Text>
-      <ChevronRight color="var(--color-muted)" size={16} style={{ marginLeft: 'var(--space-2)' }} />
-    </Pressable>
+    <ListRow
+      variant="plain"
+      title="All your programs"
+      meta={count === 1 ? '1 program' : count + ' programs'}
+      onClick={open}
+      style={{ marginTop: 'var(--space-2)', borderTop: '1px solid var(--color-line)' }}
+    />
   );
 }
 

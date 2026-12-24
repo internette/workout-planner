@@ -146,7 +146,7 @@ export function ProgramEditScreen({ v }: { v: PlannerVals }) {
                     ) : null}
                   </div>
                 ))}
-                <Button variant="dashed" size="md" onClick={b.addEveryWeek} style={{ width: '100%' }}>
+                <Button tone="secondary" size="md" onClick={b.addEveryWeek} style={{ width: '100%' }}>
                   <Plus color="var(--color-accent-deep)" size={14} />
                   Add a workout to every week
                 </Button>
@@ -179,7 +179,7 @@ export function ProgramEditScreen({ v }: { v: PlannerVals }) {
                           </IconButton>
                         </div>
                       ))}
-                      <Button variant="dashed" size="sm" onClick={d.add} aria-label={d.addLabel}>
+                      <Button tone="secondary" size="sm" onClick={d.add} aria-label={d.addLabel}>
                         <Plus color="var(--color-accent-deep)" size={14} />
                         {d.workouts.length ? 'Add another' : 'Add workout'}
                       </Button>
@@ -203,7 +203,7 @@ export function ProgramEditScreen({ v }: { v: PlannerVals }) {
           </Card>
         ))}
       </div>
-      <Button variant="dashed" size="md" onClick={e.addEmpty} style={{ width: '100%', marginTop: 'var(--space-4)' }}>
+      <Button tone="secondary" size="md" onClick={e.addEmpty} style={{ width: '100%', marginTop: 'var(--space-4)' }}>
         <Plus color="var(--color-accent-deep)" size={16} />
         Empty block
       </Button>

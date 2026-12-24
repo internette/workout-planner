@@ -162,7 +162,7 @@ function HistoryCard({ h }: { h: History }) {
         ))}
       </div>
       {h.more ? (
-        <Button tone="secondary" variant="ghost" size="sm" onClick={h.more.toggle} style={{ marginLeft: 'calc(-1 * var(--space-3))' }}>
+        <Button tone="secondary" size="sm" onClick={h.more.toggle}>
           {h.more.label}
         </Button>
       ) : null}

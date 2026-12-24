@@ -108,7 +108,7 @@ export function ProgramRunsScreen({ v }: { v: PlannerVals }) {
                 <RunRow key={r.key} r={r} />
               ))}
               {/* Right under what's running: another one to run alongside it (or, with none running, one to start). */}
-              <Button variant="dashed" size="md" fullWidth onClick={v.programAdd.openPicker}>
+              <Button tone="secondary" size="md" fullWidth onClick={v.programAdd.openPicker}>
                 <Plus color="var(--color-accent-deep)" size={14} />
                 {v.programAdd.label}
               </Button>

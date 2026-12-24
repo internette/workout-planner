@@ -80,7 +80,7 @@ function ScanMachine({ v }: { v: PlannerVals }) {
 
   if (!open)
     return (
-      <Button tone="secondary" variant="link" size="sm" onClick={() => setOpen(true)} style={{ marginTop: 'var(--space-2)' }}>
+      <Button tone="secondary" size="sm" onClick={() => setOpen(true)} style={{ marginTop: 'var(--space-2)' }}>
         <Camera size={16} color="currentColor" />
         Scan another machine
       </Button>

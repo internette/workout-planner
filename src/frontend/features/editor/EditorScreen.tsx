@@ -208,7 +208,7 @@ export function EditorScreen({ v }: { v: PlannerVals }) {
       ) : null}
       {v.isLift ? (
         <Button
-          variant="dashed"
+          tone="secondary"
           size="lg"
           fullWidth
           onClick={v.openAdd}
@@ -217,7 +217,7 @@ export function EditorScreen({ v }: { v: PlannerVals }) {
           data-add-exercise
           style={{ marginTop: 'var(--space-4)' }}
         >
-          <Plus color="var(--color-accent)" size={19} />
+          <Plus color="var(--color-accent-deep)" size={19} />
           Add exercise
         </Button>
       ) : null}

@@ -285,7 +285,7 @@ export function ProgramScreen({ v }: { v: PlannerVals }) {
       {/* Running, it can be ended; otherwise started. Starting it again while it runs would double its sessions up. */}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)', marginTop: 'var(--space-5)' }}>
         {p.runs.length ? (
-          <Button tone="primary" size="lg" onClick={p.runs[0].end} style={{ flex: '1 1 200px' }}>
+          <Button tone="secondary" size="lg" onClick={p.runs[0].end} style={{ flex: '1 1 200px' }}>
             End program
           </Button>
         ) : (

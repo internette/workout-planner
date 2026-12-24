@@ -21,7 +21,7 @@ export function AddToDayDialog({ v }: { v: PlannerVals }) {
         {(v.addToDialog?.options ?? []).map((o, i) => (
           <ListRow key={i} title={o?.name} meta={o?.meta} disabled={o?.disabled} onClick={o?.pick} />
         ))}
-        <Button variant="dashed" size="md" fullWidth onClick={v.addToDialog?.pickNew}>
+        <Button tone="secondary" size="md" fullWidth onClick={v.addToDialog?.pickNew}>
           <Plus color="var(--color-accent-deep)" size={16} />
           New workout
         </Button>
