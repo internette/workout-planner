@@ -8,7 +8,7 @@ export function BossesScreen({ v }: { v: PlannerVals }) {
   return (
     <div>
       <BackBar label={v.backLabel} onBack={v.goBack} />
-      <PageHeader level="inner" title="Bosses" />
+      <PageHeader level="inner" title="Bosses" count={v.bossesLabel} />
       <BossesCard v={v} />
     </div>
   );

@@ -16,7 +16,9 @@ export function questsMeta(x: { weekLabel: string; weekHas: boolean; allTimeLabe
 
 /** The program row's line: where you are in the program, and the next workout in it. */
 export function programMeta(place: string, next: string): string {
-  return next ? place + ' · next: ' + next : place;
+  // The place starts the line, so it starts with a capital ("Week 4 of 4").
+  const at = place.charAt(0).toUpperCase() + place.slice(1);
+  return next ? at + ' · next: ' + next : at;
 }
 
 /** The Bosses row: how many are beaten, and the fight going on. */
@@ -26,7 +28,9 @@ export function bossesMeta(beaten: string, fighting: string | null): string {
 
 /** The Achievements row: how many, then the latest and when. */
 export function achievementsMeta(count: string, latest: { name: string; when: string } | null): string {
-  return latest ? count + ' · ' + latest.name + ', ' + latest.when : count;
+  // "Today" and "Yesterday" sit mid-line here, so they're lower case.
+  const when = /^(Today|Yesterday)$/.test(latest?.when ?? '') ? latest!.when.toLowerCase() : latest?.when;
+  return latest ? count + ' · ' + latest.name + ', ' + when : count;
 }
 
 /** The All your programs row: how many, or "1 running" while one is. */

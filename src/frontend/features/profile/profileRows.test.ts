@@ -39,6 +39,9 @@ describe('programMeta (rule 3)', () => {
   it('gives where you are and what is next', () => {
     expect(programMeta('Week 4 of 4', 'Pull Day, Fri 26')).toBe('Week 4 of 4 · next: Pull Day, Fri 26');
   });
+  it('starts with a capital', () => {
+    expect(programMeta('week 4 of 4', 'Pull Day, Fri 26')).toBe('Week 4 of 4 · next: Pull Day, Fri 26');
+  });
   it('gives only where you are with nothing left', () => {
     expect(programMeta('Week 4 of 4', '')).toBe('Week 4 of 4');
   });
@@ -52,6 +55,8 @@ describe('Collections lines (rule 4)', () => {
   it('Achievements: how many, then the latest and when', () => {
     expect(achievementsMeta('188 of 2,000', { name: 'Big month 12', when: 'yesterday' })).toBe('188 of 2,000 · Big month 12, yesterday');
     expect(achievementsMeta('0 of 2,000', null)).toBe('0 of 2,000');
+    expect(achievementsMeta('188 of 2,000', { name: 'Big month 12', when: 'Yesterday' })).toBe('188 of 2,000 · Big month 12, yesterday');
+    expect(achievementsMeta('188 of 2,000', { name: 'Big month 12', when: 'Dec 20' })).toBe('188 of 2,000 · Big month 12, Dec 20');
   });
   it('All your programs: "1 running" while one is, else how many', () => {
     expect(programsMeta(3, true)).toBe('1 running');
