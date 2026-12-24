@@ -1,4 +1,4 @@
-import { checkRowLine, numbersMeta, streakTitle, weekCards } from './progressParts';
+import { checkRowLine, numbersMeta, streakTitle, weekCards, weekLine } from './progressParts';
 
 describe('Look back: The numbers row', () => {
   it('names bests, all time and the coach numbers when the coach is on', () => {
@@ -38,5 +38,14 @@ describe('Your week: This week and where the streak goes (rules 16 and 17)', () 
   });
   it('Sunday with nothing planned this week: last week’s review with the streak, no This week', () => {
     expect(weekCards({ review: true, showThisWeek: true, plannedThisWeek: false })).toEqual({ thisWeek: false, streakIn: 'review' });
+  });
+});
+
+describe('this week in one line (rule 35)', () => {
+  it('says done, not done and to go, in the Calendar’s words', () => {
+    expect(weekLine(2, 0, 2, 1).map((p) => p.n + ' ' + p.label)).toEqual(['2 done', '2 not done', '1 to go']);
+  });
+  it('leaves out partly and not done when there are none', () => {
+    expect(weekLine(1, 1, 0, 3).map((p) => p.label)).toEqual(['done', 'partly', 'to go']);
   });
 });

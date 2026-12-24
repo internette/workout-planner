@@ -101,7 +101,7 @@ Doing a workout on its own page, set by set: the clock runs, each set is logged 
 
 ### Workouts on other days
 
-42. A workout on a day still ahead can't be done early (it would count for that day). It can be moved to today instead, asking first if it's already on today.
+42. A workout on a day still ahead can't be done early (it would count for that day). It can be moved to today instead, asking first if it's already on today. That's one line under the workout, "Doing it now?" with **Do it today**, not a card: the date line above already says which day it's planned for.
 43. A day gone by isn't timed. Its exercises open to fill in what the sets were (**Log sets**), then save all at once.
 44. A missed workout (day gone by, nothing done) offers **I did it**: every set is logged as planned and the Finish sheet opens with the planned length. Cancel takes the sets back off. Or it can be done today instead.
 

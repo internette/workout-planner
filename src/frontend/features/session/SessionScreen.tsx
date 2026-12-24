@@ -5,6 +5,7 @@ import { BackBar, PageHeader } from '@moonshot/design-system/page-header';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { t } from '@/frontend/features/planner/viewHelpers';
 import { Card } from '@moonshot/design-system/card';
+import { Row } from '@moonshot/design-system/layout';
 import { Text } from '@moonshot/design-system/typography';
 import { Chip, ChipGroup } from '@moonshot/design-system/chip';
 import { Button, IconButton, Pressable } from '@moonshot/design-system/buttons';
@@ -174,31 +175,36 @@ export function SessionScreen({ v }: { v: PlannerVals }) {
         </div>
       )}
       {v.liveLayout ? <WorkoutCard v={v} /> : details}
-      {v.isFuture || v.isMissed ? (
+      {/* A day ahead: one line, since the date line above already says when it's planned (live workout rule 42). */}
+      {v.isFuture ? (
+        <Row gap={3} align="center" justify="between" wrap style={{ marginTop: 'var(--space-3)' }}>
+          <Text variant="body" tone="slate">
+            Doing it now?
+          </Text>
+          <Button tone="secondary" size="sm" onClick={v.doItToday}>
+            Do it today
+          </Button>
+        </Row>
+      ) : null}
+      {v.isMissed ? (
         <Card style={{ marginTop: 'var(--space-4)', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-3)' }}>
           <div style={{ flex: '1 1 180px', minWidth: 0 }}>
             <Text variant="micro" tone="slate" as="div">
-              {v.isMissed ? 'Not done' : 'Coming up'}
+              Not done
             </Text>
             <Text variant="body" tone="ink" as="p" style={{ margin: 'var(--space-1) 0 0' }}>
-              {v.isMissed ? v.missedNote : v.futureNote + ' Doing it now? Move it to today.'}
+              {v.missedNote}
             </Text>
           </div>
-          {v.isMissed ? (
-            // Done after all, just not logged: "I did it" logs it as planned. Doing it today instead is the other choice.
-            <div style={{ flex: '1 1 100%', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-              <Button tone="primary" size="lg" fullWidth onClick={v.didIt}>
-                I did it
-              </Button>
-              <Button tone="secondary" size="md" fullWidth onClick={v.doItToday}>
-                Do it today instead
-              </Button>
-            </div>
-          ) : (
-            <Button tone="primary" size="md" onClick={v.doItToday}>
-              Do it today
+          {/* Done after all, just not logged: "I did it" logs it as planned. Doing it today instead is the other choice. */}
+          <div style={{ flex: '1 1 100%', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+            <Button tone="primary" size="lg" fullWidth onClick={v.didIt}>
+              I did it
             </Button>
-          )}
+            <Button tone="secondary" size="md" fullWidth onClick={v.doItToday}>
+              Do it today instead
+            </Button>
+          </div>
         </Card>
       ) : null}
       {/* The clock, and for a lift its progress, sets and rest (nothing to tick off before its day). Under way, it's

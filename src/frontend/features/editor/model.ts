@@ -1226,8 +1226,8 @@ export function editVals(ctx: Ctx) {
                   upcoming: true,
                   body: '“' + workoutName + '” is part of ' + plan.name + '.',
                   options: [
-                    { value: 'new', title: 'Only this session', description: 'The rest of the plan stays as it is.' },
-                    { value: 'update', title: 'This session and the rest of the plan', description },
+                    { value: 'new', title: 'Only this workout', description: 'The rest of the plan stays as it is.' },
+                    { value: 'update', title: 'This workout and later ones', description },
                   ],
                   apply: (mode) =>
                     logic.saveOnce(
@@ -1270,14 +1270,14 @@ export function editVals(ctx: Ctx) {
                 options: [
                   {
                     value: 'new',
-                    title: 'Only this session',
+                    title: 'Only this workout',
                     description: others
                       ? 'The saved workout and its other sessions stay as they are.'
                       : 'The saved workout stays as it is.',
                   },
                   {
                     value: 'update',
-                    title: 'This session and the saved workout',
+                    title: 'This one and the saved workout',
                     description: others
                       ? (upcoming ? 'Also changes the ' + plural(upcoming, 'upcoming session') + '. ' : '') +
                         'Past and completed sessions keep the old version.'

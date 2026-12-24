@@ -137,7 +137,7 @@ async function spreadPlan(runId: string, entryId: string, todayIso: string, patc
   return changed;
 }
 
-/** Gives the run's later sessions the new weights (from the workout editor's "This session and the rest of the plan"). */
+/** Gives the run's later sessions the new weights (from the workout editor's "This workout and later ones"). */
 export async function spreadPlanWeights(runId: string, entryId: string, todayIso: string, changes: WeightChange[]) {
   if (!changes.length) return;
   await spreadPlan(runId, entryId, todayIso, (rows) => weightPatches(rows, changes));

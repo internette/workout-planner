@@ -1,3 +1,4 @@
+import { weekLine } from '@/frontend/features/progress/progressParts';
 import { shieldText, weekRow } from '@/frontend/features/progress/weekRow';
 import { stuckWith } from '@/frontend/features/progress/stuckWith';
 import { longestHolds } from '@/frontend/features/progress/holds';
@@ -627,7 +628,7 @@ export function progressVals(ctx: Ctx) {
           open: id ? () => logic.nav({ screen: 'exercise', exerciseId: id, historyAll: false }) : null,
         };
       }),
-    // This week in one line: done, partly done and missed (days gone by), and to go (today on), with a bar of the same.
+    // This week in one line: done, partly done and not done (days gone by), and to go (today on), with a bar of the same.
     ...(() => {
       const b = weekBuckets[thisWeekIx] || { planned: 0, done: 0, sessions: [], start: todayDate, end: todayDate };
       const count = (label) => b.sessions.filter((x) => statusOf(x) === label).length;
@@ -639,12 +640,7 @@ export function progressVals(ctx: Ctx) {
       return {
         // The dates kept together: on a narrow phone it wraps after the dot, not inside the range.
         wkEyebrow: 'This week · ' + weekRange(b).replace(/ /g, '\u00a0').replace(/–/g, '\u2060–\u2060'),
-        wkParts: [
-          { n: done, label: 'done' },
-          ...(partly ? [{ n: partly, label: 'partly' }] : []),
-          ...(missed ? [{ n: missed, label: 'missed' }] : []),
-          { n: toGo, label: 'to go' },
-        ],
+        wkParts: weekLine(done, partly, missed, toGo),
         wkSegments: [
           { pct: pct(done), kind: 'done' as const },
           { pct: pct(partly), kind: 'partly' as const },
