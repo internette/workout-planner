@@ -1,6 +1,6 @@
 # Progress
 
-_Last checked against the code: 2026-12-21 (main after PR #379)._
+_Last checked against the code: 2026-12-24 (main after PR #404)._
 
 ## What it's for
 
@@ -15,7 +15,7 @@ How training is going: the streak and its weekly shield, this week, the last eig
 
 The page runs in three named parts, in the order you think about a week:
 
-- **Your week** (how it went): the week in review (Saturday and Sunday) and This week (or Planning a week). The streak has no card of its own: it sits at the top of the first of these cards, above a line. Every week card (the week in review, This week and Planning a week) is drawn as the gem card, the soft pink-to-teal wash.
+- **Your week** (how it went): the week in review (Saturday and Sunday) and This week. The streak has no card of its own: it sits at the top of the first of these cards, above a line. When neither shows (nothing planned this week, rule 17), the streak stands alone in a card of its own. Every card here is drawn as the gem card, the soft pink-to-teal wash.
 - **Up next** (what to do): the coach's **Weekly check-in**, then **Readiness**. With the coach off, just Readiness.
 - **Look back** (digging deeper): one card of three rows: **The numbers**, the **Chronicle** ("31 entries") and **Quests, bosses and achievements** ("On your Profile").
 
@@ -49,13 +49,9 @@ The page runs in three named parts, in the order you think about a week:
 15. A new best here is a lift whose heaviest weight in a session that week beats its heaviest in every earlier session. The first time doing an exercise is never a best. One per exercise, its heaviest of the week. Rides, runs and timed holds aren't counted.
 16. The card shows only for a week that had something planned. On Saturday it takes This week's place; on Sunday This week follows it.
 
-### Planning a week
+### A week with nothing planned
 
-17. When nothing is planned from today to Saturday, the This week card says **"Nothing planned this week yet"** with:
-    - **Repeat last week (4 sessions)**: each of last week's sessions copied seven days on, for the days from today on. They're one-off sessions, not part of a program. Then "4 sessions are on this week." and the Calendar's Week view opens. Hidden when none of last week's days fall from today on.
-    - **Pick a program**: Your programs.
-    - **Build one with the coach**: the program wizard, when the coach is on.
-    - **Add a workout**.
+17. When nothing is planned this week (Sunday to Saturday, done or not), Progress shows nothing about this week: no This week card and no "Nothing planned this week yet". The streak stands alone in its gem card. A week that had workouts but has none left from today on still shows This week, with what was done and missed.
 18. **Week sealed** on the Calendar's Week view has **See your week**, which opens Progress. Only for the week today is in, since that's the week Progress is about.
 
 ### Readiness
@@ -137,7 +133,7 @@ Each step works on its exercises at a lighter dose than its sign (Dead Hang 3 ×
 | Readiness | "Readiness", "Add something to get ready for", "Pick something to get ready for, and Progress tells you when you are.", "What do you want to be ready for?", "The next step of a skill", "A heavier weight", "A season or event", "Something of my own", "Ready", "Almost", "Not yet", "On track", "Behind", "Reached Dec 9", "2 of 3 signs", "From your logs", "Time", "Quick check", "To get there", "What changes when you move up", "Suggest signs", "Build my prep", "You're ready for slow lowers", "Move up next pull day", "Not yet", "Move up to slow lowers?", "Move up", "Not today", "Moved up to slow lowers.", "Undo", "Jan 10 · 3 weeks to go", "Remove", "Skip", "Save" |
 | Trials | "Trial of the Pull-up", "about 15 min", "Trial on Sat, Dec 27", "Passed", "Not yet", "needed 45", "Trial passed!", "So close! 2 of 3" |
 | What you stuck with | "What you stuck with", "Since Nov 9 · 5 of 5 weeks", "Something new you keep up for three weeks shows up here." |
-| Planning a week | "Nothing planned this week yet", "Repeat last week (4 sessions)", "Pick a program", "Build one with the coach", "Add a workout", "4 sessions are on this week.", "See your week" |
+| Week sealed | "See your week" |
 | Calendar row | "Your week in review", "5 of 6 sessions done", "Last week: 5 of 6 sessions done", "18 day streak", "Shield ready this week", "Shield used on Tuesday" |
 | Cards | "Your week", "Up next", "Look back", "This week", "Weekly check-in", "Bests, all time, lifts, muscles, effort", "The numbers", "Chronicle", "Sessions per week", "All time", "Personal bests", "Quests, bosses and achievements" |
 | All time | "Sessions", "Longest streak", "Average" |
@@ -146,6 +142,7 @@ Each step works on its exercises at a lighter dose than its sign (Dead Hang 3 ×
 
 - **2026-12-19, readiness (option C of the readiness mockup):** goals became readiness checks. Antoinette wanted to be told when to move on (the next pull-up step, ski season) rather than track a number. Each check has a few signs, mostly counted from the logs (twice in two weeks, so one good day doesn't rush you), plus time on a step for tendons and quick checks for what the app can't see. The app says so on the Finish sheet and offers Move up on the next workout, with Undo; Trials test the rest every couple of weeks. Over A (readiness on Progress only) and B (without Trials). No notification, because of the watch. Saved in the coach's table like goals, so no migration. Built in steps.
 - **2026-12-20, Progress review (option B):** after the cut to seven parts the page still felt long, crowded and out of order: it jumped from today to last week, the next step, next week, then all time, and two cards summed up the week. Progress is now three named parts, Your week, Up next and Look back. Personal bests and All time moved to the top of The numbers, since they hardly change from week to week and new bests already show in the week in review and mid-workout. The streak joined the week card as its top lines (Antoinette's pick, since the Calendar already shows it every day), without its key or its boxed shield line, and readiness rows went to two lines. That leaves four cards: the week, the check-in, readiness and Look back. Over A (trim each card, same order) and C (also hide the quick check, Not-yet checks and the check-in's suggestions behind taps).
+- **2026-12-24, nothing planned:** Antoinette asked to take out everything about this week when nothing is planned, rather than an empty card. The Planning a week card (Repeat last week, Pick a program, Build one with the coach, Add a workout) went with it, since it only showed then; see removed.md. A week with workouts but none left still shows This week, since what was done is real.
 - **2026-12-21, gem week in review:** with the streak inside it, the pink week-in-review card was pink on pink and hard on the eyes. Antoinette picked the gem card's soft pink-to-teal wash instead (over plain white), with its wins and the quick check on white, and the same for This week and Planning a week, so the week card looks the same every day.
 - **2026-12-08, PR #293:** personal bests open the exercise's page; quests moved to the Profile (option 7A).
 - **2026-12-19, whole-app review (option 5A):** Progress had grown to fourteen sections. It keeps seven: the weekly review and what you act on stay; the coach's breakdowns and What you stuck with moved behind See the numbers, and the chart, all-time numbers and counts became one All time card. Over B (two tabs), which would hide half of what should feel like one weekly review.
@@ -167,7 +164,7 @@ Each step works on its exercises at a lighter dose than its sign (Dead Hang 3 ×
 
 - Streak shields haven't been tried on a phone.
 - The Calendar row hasn't been tried on a phone.
-- The week in review and planning a week haven't been tried on a phone.
+- The week in review hasn't been tried on a phone.
 - What you stuck with and the longest holds haven't been tried on a phone.
 - The three-part page (Your week, Up next, Look back) hasn't been tried on a phone.
 - Readiness is being built in steps (from 2026-12-19). Built: the checks on Progress, opening one, Add, the weekend quick checks, the Ready tile, goals turned into checks, the Finish sheet's news and Move up on the Day view, with Undo, the coach's Suggest signs and Build my prep (coach spec, rules 41 to 44), and Trials. Not tried on a phone, and the coach parts not tried with the real coach.
@@ -178,6 +175,6 @@ Each step works on its exercises at a lighter dose than its sign (Dead Hang 3 ×
 - Screens: `src/frontend/features/progress/` (ProgressScreen with its three parts, StreakBanner, ThisWeekCard, CoachCard, SessionsPerWeekCard, AllTimeCard, PersonalBestsCard, RanksDialog, NumbersScreen for The numbers at /progress/numbers); values in `progress/model.ts`.
 - Readiness: `progress/readiness.ts` (signs and checks, tested) and `shared/skills.ts` (the built-in skills, tested). The workouts it reads: `progress/readinessData.ts` (tested). On screen: `progress/ReadinessCard.tsx` (the card, a check opened, Add, and the weekend quick check) and `progress/MoveUpCard.tsx` (Move up inside a Day view workout card, and the Finish sheet's news). What Move up changes: `progress/moveUp.ts` (tested), saved by `data/planner/moveUp.ts`. Trials: `progress/trials.ts` (which check, on which day, how it went; tested), put on the calendar by `data/planner/moveUp.ts` and shown in the check and on the Finish sheet (`FinishTrial` in `progress/MoveUpCard.tsx`). Saved by `data/planner/readiness.ts` in `coach_checkins` (kind "readiness"), which also turns old goal rows (kind "goal", read by `progress/goals.ts`) into checks in place.
 - What you stuck with: `progress/stuckWith.ts` (tested), card `StuckWithCard`. Longest holds: `progress/holds.ts` (tested).
-- Week in review and its new bests: `progress/weekReview.ts` (tested); cards `WeekReviewCard`, `PlanWeekCard`.
+- Week in review and its new bests: `progress/weekReview.ts` (tested); card `WeekReviewCard`.
 - The Calendar row's words: `progress/weekRow.ts` (tested), shown by `calendar/CalendarScreen.tsx`.
 - Streak and weekly buckets: `planner/store/derive/stats.ts`. Shields: `features/streak/shields.ts`.
