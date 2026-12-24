@@ -703,7 +703,6 @@ export function workoutVals(ctx: Ctx) {
     // link, chips and needs line move below the exercises.
     liveLayout: !isFutureDay && !!timerState && !finished,
     isFuture: isFutureDay && !!selAct && !doneSel,
-    futureNote: 'Planned for ' + DOWFULL[selDate.getDay()] + ', ' + monDay(selDate) + '.',
     // A day gone by with nothing done: missed, and it can be done today instead.
     isMissed: isPastDay && !!selAct && !doneSel && !hasProgress && !finished,
     missedNote: 'Not done yet · planned for ' + DOWFULL[selDate.getDay()] + ', ' + monDay(selDate) + '.',

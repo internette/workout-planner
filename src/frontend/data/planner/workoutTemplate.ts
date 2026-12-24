@@ -60,12 +60,12 @@ export async function updateWorkoutTemplate(
   if (old.archived && edit.entryId) {
     const sharers: any[] = await ok(supabase.from('plan_entries').select('id').eq('workout_id', edit.workoutId));
     const alone = sharers.every((r) => r.id === edit.entryId);
-    // "Only this session" again: its copy is already its own, so it's edited in place.
+    // "Only this workout" again: its copy is already its own, so it's edited in place.
     if (opts.mode === 'session' && alone) {
       await updateWorkout(edit);
       return { workoutId: edit.workoutId, created: false };
     }
-    // "This session and the saved workout": the session's copy takes the edit, and so does the saved workout it came
+    // "This one and the saved workout": the session's copy takes the edit, and so does the saved workout it came
     // from (its exercises matched by name), the same way an edit to the saved workout itself is saved.
     const saved = opts.mode === 'update' && alone ? await savedWorkoutOf(old) : null;
     if (saved) {

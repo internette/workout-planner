@@ -1,4 +1,4 @@
-import { EX_DRAFT_CLEARED, HOME_OF } from '@/frontend/shared/constants';
+import { EX_DRAFT_CLEARED, homeLabel } from '@/frontend/shared/constants';
 import { exerciseDraftDirty, idOf, isoOf, monDay, monthPatch, noticePatch, workoutDraftDirty } from '@/frontend/shared/helpers';
 import { NAV_IDS, type NavId } from './navIds';
 import * as db from '@/frontend/data/plannerData';
@@ -250,14 +250,7 @@ export function chromeVals(ctx: Ctx) {
     // the calendar when there's nothing before it (a page opened from a link).
     backLabel: (() => {
       const prev = (st.hist || [])[(st.hist || []).length - 1];
-      if (!prev)
-        return HOME_OF[st.screen] === 'arsenal'
-          ? 'Spellbook'
-          : HOME_OF[st.screen] === 'diaryList'
-            ? 'Chronicle'
-            : HOME_OF[st.screen] === 'profile'
-              ? 'Profile'
-              : 'Calendar';
+      if (!prev) return homeLabel(st.screen);
       const w =
         st.templateId &&
         (logic.model.workouts.find((x) => x.id === st.templateId) ||

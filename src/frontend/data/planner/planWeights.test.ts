@@ -2,7 +2,7 @@ jest.mock('../supabase', () => ({ supabase: {} }));
 import { setPatches, weightPatches, weightStep } from './planWeights';
 import { withSide } from '@/frontend/shared/sides';
 
-// docs/specs/workout-editor.md rule 31: "This session and the rest of the plan" moves every later workout in the plan
+// docs/specs/workout-editor.md rule 31: "This workout and later ones" moves every later workout in the plan
 // with the same exercise by the same amount (a change with no "before" weight just sets the new one). Rows are as
 // stored (weight_value + weight_unit), not as shown.
 

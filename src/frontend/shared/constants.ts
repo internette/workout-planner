@@ -155,7 +155,8 @@ export const NEW_WORKOUT_CLEARED = { creating:false, newType:null, newName:'', n
 export const EX_DRAFT_CLEARED = { exDraft:null, exDraftOrig:null, exEditNav:false, exCopy:false };
 
 // Where Back goes from a screen with nothing before it: its section's own page (the calendar otherwise).
-export const HOME_OF: Record<string, 'arsenal' | 'diaryList' | 'profile'> = {
+export const HOME_OF: Record<string, 'arsenal' | 'diaryList' | 'profile' | 'summary'> = {
+  numbers: 'summary',
   settings: 'profile',
   template: 'arsenal',
   exercise: 'arsenal',
@@ -171,3 +172,7 @@ export const HOME_OF: Record<string, 'arsenal' | 'diaryList' | 'profile'> = {
   diary: 'diaryList',
   newEntry: 'diaryList',
 };
+
+/** What Back says from a screen with nothing before it: its section's name ("Progress"), or Calendar. */
+export const homeLabel = (screen: string) =>
+  ({ arsenal: 'Spellbook', diaryList: 'Chronicle', profile: 'Profile', summary: 'Progress' })[HOME_OF[screen] as string] || 'Calendar';

@@ -81,7 +81,6 @@ Building a new workout, or changing one: its type, name, exercises and their set
 ## Decisions and why
 
 - **2026-12-24, design review (small fixes):** the save questions say "workout", not "session", and "later ones", not "the rest of the plan", so Edit, the live workout and the coach word a change that spreads the same way.
-
 - **2026-10-15, PR #224:** adding and removing exercises keeps sides and saved rows straight.
 - **2026-10-24, PR #234:** Run/Walk as a workout type.
 - **2026-10-26, PR #242:** timed sets as sets with a time.
