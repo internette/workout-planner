@@ -1,7 +1,7 @@
 import type { DiaryEntry, Entry, Exercise, Model } from '@/frontend/data/plannerData';
 import { backupJson, doneSessions, exportName, workoutsCsv, type ExportInput } from './exportData';
 
-// docs/specs/profile-and-settings.md rule 9, Your data: a Spreadsheet (one row per set of every workout done) and a
+// docs/specs/profile-and-settings.md rule 11, Your data: a Spreadsheet (one row per set of every workout done) and a
 // Backup (everything, done or planned), named like "moonshot-workouts-2026-12-10.csv".
 
 const ex = (name: string, sets = '3 × 8', weight = '40 lb'): Exercise => ({ name, sets, weight, rest: '60 sec', i: '', areas: [] });

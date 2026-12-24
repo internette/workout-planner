@@ -102,6 +102,10 @@ export function bossVals(ctx: Ctx) {
     // Every beaten boss's crest, drawn as its trophy is, for the profile picture's badge.
     bossCrests: bossWins.map((w) => ({ k: w.k, name: bossName(w.k), ...trophyLookOf(w.k) })),
     bossesLabel: bossWins.length + ' of ' + BOSS_COUNT + ' beaten',
+    // The Bosses page, from the Profile's Bosses row.
+    isBosses: st.screen === 'bosses',
+    goBosses: () => logic.nav({ screen: 'bosses', monthOpen: false }),
+    bossFightingName: f ? bossName(f.k) : null,
     bossTrophies: Array.from({ length: BOSS_COUNT }, (_, k) => {
       const won = bossWins.some((w) => w.k === k);
       return { k, won, fighting: !!f && f.k === k, label: won ? bossName(k).replace(/^The /, '') : 'Rank ' + (bossRank(k) + 1), ...trophyLookOf(k) };

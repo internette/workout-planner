@@ -26,7 +26,7 @@ A diary of workouts: one entry per session saying how it felt (mood), how hard i
 10. The list shows entries newest first under their months, each drawn as every workout row is (see the Spellbook spec, One workout row) with the mood's face as its icon: the kind and the day above ("Stretching · Tue, Dec 15"; just the day for a plain workout), the session, and the start of the note (one line, ending in "…"). An effort-only entry shows a plain circle instead of a mood color. Another year's entries say which year.
 11. **Show entries from**: **All**, **Week**, **30 days** or **Range** (from and to dates). With a filter on, it says how many are showing.
 12. **Delete entry** on an entry's page.
-13. Moods gather on the Profile's mood split.
+13. Moods gather in How it feels, on Progress's The numbers page.
 
 ## Words on screen
 

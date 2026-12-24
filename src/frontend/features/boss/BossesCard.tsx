@@ -1,22 +1,22 @@
 import { Pressable } from '@moonshot/design-system/buttons';
 import { Card } from '@moonshot/design-system/card';
-import { SectionLabel, Text } from '@moonshot/design-system/typography';
+import { Text } from '@moonshot/design-system/typography';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { BossGlyph } from './BossGlyph';
 import { useWornCrest, wearCrest } from './loot';
 
-/** Profile: the bosses beaten, the one being fought, and the next few still ahead. A beaten boss can be tapped to wear
+/** The Bosses page: the bosses beaten, the one being fought, and the next few still ahead. A beaten boss can be tapped to wear
  * its crest on the profile picture (boss loot), and tapped again to take it off. */
 export function BossesCard({ v }: { v: PlannerVals }) {
   const worn = useWornCrest(v.bossWonKs);
   const wornName = worn == null ? null : (v.bossCrests ?? []).find((c) => c.k === worn)?.name;
   return (
     <Card style={{ marginTop: 'var(--space-4)' }}>
-      <SectionLabel label="Bosses" aside={v.bossesLabel} />
+      {/* The page's title says how many are beaten, so the card has no heading of its own. */}
       <ul
         style={{
           listStyle: 'none',
-          margin: 'var(--space-3) 0 0',
+          margin: 0,
           padding: 0,
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fill, minmax(72px, 1fr))',

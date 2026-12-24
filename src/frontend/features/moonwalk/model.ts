@@ -257,6 +257,8 @@ export function moonwalkVals(ctx: Ctx) {
     isStarbook: st.screen === 'starbook',
     goStarbook: () => logic.nav({ screen: 'starbook', monthOpen: false }),
     sbLabel: stamped + ' of ' + FIND_COUNT,
+    sbFound: stamped,
+    sbTotal: FIND_COUNT,
     sbPct: (stamped / FIND_COUNT) * 100,
     sbLatest: latest,
     sbSets: SETS.map((s, k) => {

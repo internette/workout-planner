@@ -8,7 +8,7 @@ The game layer that makes training feel like a magical-girl story: XP from every
 
 ## Where you find it
 
-- **Profile:** the rank badge and XP bar, the **Bosses** card (trophies), achievements, quests cleared, and the worn crest on the profile picture.
+- **Profile:** the rank badge and XP bar with where the next boss is, and rows to the **Bosses** page (`/profile/bosses`, the trophies), Achievements and **Quests** (`/profile/quests`, this week's and all time), and the worn crest on the profile picture.
 - **Progress:** the rank and "N% to …" line, with a row to "Quests, bosses and achievements" on the Profile.
 - **Calendar Day view:** today's quest card, or the boss card while a fight is on.
 - **Ranks** dialog: the whole ladder.
@@ -30,27 +30,27 @@ The game layer that makes training feel like a magical-girl story: XP from every
 7. **A boss blocks ranking up.** The rank stays at the boss's rank until it's beaten. XP keeps counting; a win jumps to the rank the XP has reached, stopping at the next boss. Progress says "Beat Hollow Moon to reach …".
 8. **Damage:** 10 per set of each ticked exercise, plus a 50 finishing blow per finished workout (rides and runs hit through the finishing blow). **HP** is 600 + 25 per boss.
 9. **Seven days** to win. Otherwise it gets away and comes back the next week at full health; the card says it slipped away ("It slipped away at 120 HP. The rematch is on, and every set you tick still hits it.") until the rematch has been hit.
-10. A win gives **+250 XP**, a trophy on the Profile's Bosses card, and loot.
+10. A win gives **+250 XP**, a trophy on the Bosses page (from the Profile), and loot.
 11. The fight's card shows on the Day view (today only) and on the session page; each tick hits the boss.
 12. Bosses are drawn in their own rank's color tokens: trophies in the rank's deep shade on its tint.
 13. Six bosses have their own art (ranks 10–30, including Storm Wyrm, Radiant Golem, Comet Hound, Eclipse Maw, Crescent Tyrant); the rest still use the crescent.
 
 ### Boss loot
 
-14. Every boss beaten gives its **crest**, which can be worn on the profile picture (tap a beaten boss on the Bosses card → wear it). It replaces the rank-gem badge. The worn crest is remembered in this browser.
+14. Every boss beaten gives its **crest**, which can be worn on the profile picture (tap a beaten boss on the Bosses page → wear it). It replaces the rank-gem badge. The worn crest is remembered in this browser.
 15. Some bosses unlock a **color theme** in Settings → Color: **Gold** from the first boss (Hollow Moon), **Peach** from the third (Comet Hound). Locked themes are hidden, with a line saying which boss opens them.
 16. A win also drops the boss's **Lunar Find** for Moonwalk.
 17. The Victory screen lists the loot: crest, theme (if any), Lunar Find.
 
 ### Quests
 
-18. Every day with a workout has a **quest**: a themed title and line, picked by the date. It's cleared once every workout that day is done. A program's last day gets a finale. Quests cleared show on the Profile.
+18. Every day with a workout has a **quest**: a themed title and line, picked by the date. It's cleared once every workout that day is done. A program's last day gets a finale. This week's quests and Quests cleared are on the Quests page, from the Profile's Quests row.
 
 ### Achievements
 
 19. **2000 achievements** in families (workouts finished, sets, miles ridden, double days, moods and more), each a ladder of round-number tiers. The total must stay 2000 if families change.
 20. On every account, worked out from saved data, with no XP.
-21. Unlocking one shows a dialog. The Profile has a card and an achievements screen grouped by family.
+21. Unlocking one shows a dialog. The Profile has a row (how many, and the latest) that opens the achievements screen, grouped by family.
 21b. **Ceremonies wait for the workout to be over.** A rank-up, a boss appearing or beaten, and new achievements never open during a workout, since each exercise ticked earns XP. They wait while a workout is under way (its clock running or paused, a rest or timed set counting down, the Finish sheet open) and on the How did that feel? page after Finish, then land on Workout sealed. Skipping the writing page lands them the same way.
 21c. **Workout sealed lists what you earned.** Only a **new rank** still plays its transformation there, since it's the big moment; then it shows on Workout sealed. A boss appearing or beaten and new achievements don't pop up after a workout: Workout sealed lists them under **What you earned**, one row each ("New rank: Moonlit Adept" with "On to …", "Hollow Moon beaten" or "Hollow Moon appears", "3 achievements" naming the first), and each row opens its own ceremony or view when tapped. Away from Workout sealed (a boss appearing on a rest day, say), ceremonies play as before.
 
