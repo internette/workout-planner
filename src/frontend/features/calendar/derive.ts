@@ -7,6 +7,7 @@ import type { EntriesCtx } from '../planner/store/types';
 import type { DayStatus } from '@moonshot/design-system/status-dot';
 import type { Entry } from '@/frontend/data/plannerData';
 import { shieldsFromPlan } from '@/frontend/features/streak/shields';
+import { statusWord } from './header';
 
 // The selected month, week and day, plus the week list and month grid.
 export function calendarStage(ctx: EntriesCtx) {
@@ -74,20 +75,6 @@ export function calendarStage(ctx: EntriesCtx) {
     };
   });
   const shownYOff = Math.floor(mi / 12);
-  // The picker's year arrows only browse: the calendar stays put until a month is picked.
-  const pickYOff = st.pickYOff == null ? shownYOff : st.pickYOff;
-  const months = MONTHS.map((name, k) => {
-    const current = st.month === name && pickYOff === shownYOff;
-    // The month that has today in it, so it can be found again from anywhere.
-    const now = k === TODAY_M && pickYOff === 0;
-    return {
-      name: name + (pickYOff ? ' ' + (Y + pickYOff) : '') + (now ? ', this month' : ''),
-      current,
-      short: MON3[k],
-      pick: () => logic.s({ month: name, yOff: pickYOff, pickYOff: null, monthOpen: false, day: now ? TODAY_D : 1 }),
-      now,
-    };
-  });
   // One row per workout. A day with several shows its date once, above the first.
   const dayRows = cells.flatMap<any>((d) => {
     const list = listForDate(d);
@@ -141,6 +128,8 @@ export function calendarStage(ctx: EntriesCtx) {
     const today = relM(d) === TODAY_M && d.getDate() === TODAY_D;
     const past = relM(d) * 100 + d.getDate() < TK;
     const part = past && partly([a]);
+    const missed = past && !isDoneEntry(a) && !part;
+    const dot = (isDoneEntry(a) ? 'done' : part ? 'partly' : missed ? 'missed' : 'planned') as DayStatus;
     const label =
       DOW3[d.getDay()] +
       ' ' +
@@ -156,10 +145,12 @@ export function calendarStage(ctx: EntriesCtx) {
       stretch: !!a.stretch,
       yoga: !!a.yoga,
       done: isDoneEntry(a),
-      // Put there by a program: its name above, and where in it before the rest.
+      // Put there by a program: the week names it once, with where in it (rule 15), so the row doesn't.
       program: a.program ? a.program.name : '',
+      place: a.program ? programPlace(a.program) : '',
       typeLabel: typeLabelOf(a),
-      meta: (a.program ? programPlace(a.program) + ' · ' : '') + metaFor(a),
+      // Done says so on its right, so the line doesn't start with it too.
+      meta: metaFor(a).replace(/^Completed · /, ''),
       // The icon and color chosen for the workout, as on the Day view's cards.
       icoSvg: iconSvg(a.icon || typeIcon(a.ride), a.iconColor || undefined),
       open: () =>
@@ -170,11 +161,14 @@ export function calendarStage(ctx: EntriesCtx) {
         a.program ? a.program.name + ', ' + programPlace(a.program) : '',
         typeLabelOf(a),
         metaFor(a),
-        isDoneEntry(a) ? 'completed' : part ? 'partly done' : past ? 'missed' : 'planned',
+        isDoneEntry(a) ? 'completed' : part ? 'partly done' : missed ? (shieldedOn(relM(d), d.getDate()) ? 'not done, shield used' : 'not done') : 'planned',
       ]
         .filter(Boolean)
         .join(', '),
-      dot: (isDoneEntry(a) ? 'done' : part ? 'partly' : past ? 'missed' : 'planned') as DayStatus,
+      dot,
+      // How it went, in words on its right (rule 15); a missed day a shield covers says so by its date (rule 15a).
+      status: statusWord(dot),
+      shielded: missed && shieldedOn(relM(d), d.getDate()),
       // Only the day's first row carries its label.
       showLabel: ix === 0,
       labelTone: label.indexOf('TODAY') > -1 ? 'accent' : 'muted',
@@ -253,8 +247,6 @@ export function calendarStage(ctx: EntriesCtx) {
     actFor,
     weekRows,
     monthCells,
-    months,
-    pickYOff,
     days,
     selDate,
     weekStart: wkStart,
