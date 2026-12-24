@@ -16,7 +16,7 @@ Who you are in the app (picture, name, rank) and your collections, plus the sett
 
 1. From the top: the header card, the program card, this week's quests, **Bosses**, achievements, the **Starbook** and **My charms** (once Moonwalk is set up), **Quests cleared**, and how sessions felt (the mood split).
 2. **Header card:** the profile picture (the sign-in photo, else an initial on the accent gradient), name, how long they've been a member, the rank pill and XP bar. The badge on the picture is the rank's gem, or a worn boss **crest** in its place. Tapping the rank ("See all 200 ranks", the count following the ladder) opens the **Ranks** dialog with the whole ladder. A **How XP works** note explains the numbers.
-3. **Program card:** the program running (where you are, sessions done, what's next), or with none running the last one run, to run again; and the way to **Your programs**. Not shown before any program has run.
+3. **Program card:** the program running (where you are, sessions done, what's next), or with none running the last one run, to run again; and an **All your programs** row (with how many, and a chevron) to **Your programs**. Not shown before any program has run.
 4. Bosses, achievements, quests and charms are described in the Ranks and rewards and Moonwalk specs.
 
 ### Settings
