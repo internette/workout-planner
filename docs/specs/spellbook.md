@@ -16,7 +16,7 @@ The library: every saved workout, program and exercise, the person's own and the
 
 ### Lists
 
-1. A toggle switches between **Workouts**, **Exercises** and (once the database has them) **Programs**.
+1. A toggle switches between **Workouts**, **Exercises** and (once the database has them) **Programs**. The top is the title with how many beside it and **+ New**, with no line under it about the order (the group labels say it). The Exercises list says "Tap an exercise to see it, or + to add it to a workout." only until a workout has been saved.
 1a. **One workout row.** A workout in a list looks the same everywhere (Spellbook, the Calendar's Week view and folded Day rows, the Chronicle): its icon at the top left, the kind as a small label above its name ("Lifting", "Stretching", "Warm-up · Stretching"; the Chronicle adds the day), its name, one line of details, and on the Calendar how it stands as a word on the right. Stretches are called **Stretching** in every label.
 2. **Workouts** lists the person's own workouts, then the built-in ones by group. Once there are any, **Workouts**, **Warm-ups**, **Stretches** and **Yoga** can be told apart; a warm-up is listed under Warm-ups and under its kind too. Only kinds there are any of are offered. A workout's line is its exercise count, length and up to three target areas ("4 exercises · ~50 min · Chest, Shoulders, Arms"); its exercises are on its page, not in the list.
 3. **Exercises** lists the person's own groups (by workout, plus **Your exercises** for ones saved on their own), then the built-in catalog grouped by main target area. An exercise in two workouts is listed, and counted, under each.
@@ -57,6 +57,7 @@ The library: every saved workout, program and exercise, the person's own and the
 - **2026-11-17 gaps list:** exercise history was a gap; the History card shipped in PR #293 (2026-12-08, option 5A), with personal bests opening the exercise.
 - **2026-12-10, PR #306:** exercises have muscles (migration 20261211000000_exercise_muscles.sql, run), used by Swap and the coach.
 - **2026-12-11, PRs #317–#328:** design-system cleanup of rows and headers (5A, 10A).
+- **2026-12-24, design review (page tops, option A):** the lines under the title that explained the order ("By the workout they're in, then built-in ones.", "Your workouts first, then built-in ones.", "Workouts planned in blocks of weeks.") went; the group labels already say it. The how-to line stays only until the first workout is saved.
 
 ## Not doing
 

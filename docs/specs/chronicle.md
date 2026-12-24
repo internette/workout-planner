@@ -8,7 +8,7 @@ A diary of workouts: one entry per session saying how it felt (mood), how hard i
 
 ## Where you find it
 
-- **Chronicle** in the tab bar or sidebar: every entry. **+ New** at the top writes one, as **+ New** does in the Spellbook.
+- **Chronicle** in the tab bar or sidebar: every entry. **+ New** at the top writes one, as **+ New** does in the Spellbook. The top is the title with how many entries beside it, with no "Newest first." line under it (the months say it).
 - Right after **Finish workout**: Save on the Finish sheet opens the writing page for that workout (see the Live workout spec).
 - **Write about it** / **View Chronicle entry** on a workout's card and page.
 
@@ -47,6 +47,7 @@ A diary of workouts: one entry per session saying how it felt (mood), how hard i
 - **2026-12-10, PR #302:** an effort alone is enough for an entry (migration 20261210000000_diary_mood_optional.sql, run).
 - **2026-12-10, PR #304:** entries save offline.
 - **2026-12-24, design review (option 3A):** the header button says "+ New" like every other tab (it said "New entry").
+- **2026-12-24, design review (page tops, option A):** "Newest first." under the title went.
 
 ## Not doing
 

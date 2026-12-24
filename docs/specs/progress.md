@@ -8,12 +8,12 @@ How training is going: the streak and its weekly shield, this week, the last eig
 
 ## Where you find it
 
-- **Progress** in the tab bar or sidebar. The Coach page's old address opens it too. The cards open what they sum up (the next session, the week and month on the calendar, the Chronicle).
+- **Progress** in the tab bar or sidebar, with today's date beside its title ("Thu, Dec 24"). The Coach page's old address opens it too. The cards open what they sum up (the next session, the week and month on the calendar, the Chronicle).
 - **The streak row on the Calendar** (today's Day view), which turns into **Your week in review** at the week's edges (see below).
 
 ## How it works
 
-The page runs in three named parts, in the order you think about a week:
+The page runs in three named parts, in the order you think about a week. Their names are small-capital section headings, the same style as the cards' own headings ("Weekly check-in", "Readiness"):
 
 - **Your week** (how it went): the week in review (Saturday and Sunday) and This week. The streak has no card of its own: it sits at the top of the first of these cards, above a line. When neither shows (nothing planned this week, rule 17), the streak stands alone in a card of its own. Every card here is drawn as the gem card, the soft pink-to-teal wash.
 - **Up next** (what to do): the coach's **Weekly check-in**, then **Readiness**. With the coach off, just Readiness.
@@ -155,6 +155,7 @@ Each step works on its exercises at a lighter dose than its sign (Dead Hang 3 ×
 - **2026-12-11, step 2:** the week in review and planning a week. "See your week" went on Week sealed but not on the Finish sheet, which is a form that saves the workout: a link there would leave before saving. Repeat last week stands in for the mockup's "Start the next block", since a finished program has no next block to start.
 - **2026-12-11, PRs #329–#330:** streak shields, option A: one free shield a week, used automatically, no migration (over earning them with perfect weeks, or asking "Use shield").
 - **2026-12-19, whole-app review:** the front split quick checks are in inches (4 in, then on the floor), not cm, to match the rest of the app.
+- **2026-12-24, design review (page tops, option A):** the date sits beside the title instead of on a line under it, and the three parts' names use the same small-capital heading as the cards inside them (they were bold, with small capitals under them). Over B (Profile left as it is), which only differs on the Profile.
 
 ## Not doing
 
