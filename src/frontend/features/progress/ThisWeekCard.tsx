@@ -13,7 +13,7 @@ const SEGMENT = {
   missed: 'color-mix(in srgb, var(--color-ink) var(--alpha-2), transparent)',
 };
 
-/** Progress: this week's sessions, done, partly done, missed and to go; pressing it opens the week. `top` (the streak)
+/** Progress: this week's sessions (shown only when something is planned this week, rule 17), done, partly done, missed and to go; pressing it opens the week. `top` (the streak)
  * sits above it in the same card. */
 export function ThisWeekCard({ v, top }: { v: PlannerVals; top?: ReactNode }) {
   return (
@@ -27,13 +27,8 @@ export function ThisWeekCard({ v, top }: { v: PlannerVals; top?: ReactNode }) {
         <ChevronRight color="var(--color-muted)" size={17} />
       </span>
       <Text variant="micro" as="span" tone="muted" style={{ display: 'block' }}>
-        {v.wkHas ? v.wkEyebrow : 'This week'}
+        {v.wkEyebrow}
       </Text>
-      {v.wkEmpty ? (
-        <Text variant="strong" as="span" tone="muted" style={{ display: 'block', margin: 'var(--space-2) 0 0' }}>
-          Nothing planned this week yet.
-        </Text>
-      ) : null}
       {v.wkHas ? (
         <>
           <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: 'var(--space-1) var(--space-3)', marginTop: 'var(--space-2)' }}>

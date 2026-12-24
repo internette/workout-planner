@@ -15,6 +15,7 @@ Features that were built and taken out, and ideas that were turned down, with th
 | **Weekly challenges** (three targets a week from the plan, with XP) | PR #240, 2026-10-24 (reverted #239 the same day) | Antoinette kept only the daily quests. The challenge XP went with them. |
 | **Alternating sides** (Left 1, Right 1, Left 2…) | PR #309, 2026-12-10 | Replaced by one side at a time: all Left sets, then all Right. |
 | **"Only this set"** when saving a set's new weight or reps | 2026-12-19 | A change is for every set still to do, never one set ahead of time. Fixing a set already done still changes only that set. |
+| **Planning a week card on Progress** ("Nothing planned this week yet" with Repeat last week, Pick a program, Build one with the coach, Add a workout) | 2026-12-24 | Antoinette asked that Progress show nothing about this week when nothing is planned. Programs, the coach's wizard and adding a workout are still on the Calendar and Spellbook. |
 | **Dashed "tap to edit" chip** on a set | PR #283, 2026-12-01 | Replaced by bold "40 lb × 8" with the app's pencil icon. |
 
 ## Turned down

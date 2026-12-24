@@ -1,4 +1,4 @@
-import { checkRowLine, numbersMeta, streakTitle } from './progressParts';
+import { checkRowLine, numbersMeta, streakTitle, weekCards } from './progressParts';
 
 describe('Look back: The numbers row', () => {
   it('names bests, all time and the coach numbers when the coach is on', () => {
@@ -23,5 +23,20 @@ describe('The streak title (rule 2)', () => {
   it('reads as plain words', () => {
     expect(streakTitle(18, 'day')).toBe('18 day streak');
     expect(streakTitle(0, 'day')).toBe('0 day streak');
+  });
+});
+
+describe('Your week: This week and where the streak goes (rules 16 and 17)', () => {
+  it('a weekday with workouts this week: This week, with the streak on it', () => {
+    expect(weekCards({ review: false, showThisWeek: true, plannedThisWeek: true })).toEqual({ thisWeek: true, streakIn: 'week' });
+  });
+  it('nothing planned this week: no This week, the streak alone', () => {
+    expect(weekCards({ review: false, showThisWeek: true, plannedThisWeek: false })).toEqual({ thisWeek: false, streakIn: 'alone' });
+  });
+  it('Saturday: the review takes This week’s place and holds the streak', () => {
+    expect(weekCards({ review: true, showThisWeek: false, plannedThisWeek: true })).toEqual({ thisWeek: false, streakIn: 'review' });
+  });
+  it('Sunday with nothing planned this week: last week’s review with the streak, no This week', () => {
+    expect(weekCards({ review: true, showThisWeek: true, plannedThisWeek: false })).toEqual({ thisWeek: false, streakIn: 'review' });
   });
 });

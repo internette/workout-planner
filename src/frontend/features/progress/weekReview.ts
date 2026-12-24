@@ -103,8 +103,3 @@ export function weekReview(x: WeekReviewInput): WeekReview | null {
     wins,
   };
 }
-
-/** Repeat last week: last week's sessions moved seven days on, keeping only those from today on. */
-export function repeatDates<T extends { day: number }>(lastWeek: T[], today: number): (T & { to: number })[] {
-  return lastWeek.map((s) => ({ ...s, to: s.day + 7 })).filter((s) => s.to >= today);
-}

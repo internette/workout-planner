@@ -7,7 +7,6 @@ import type { ReactNode } from 'react';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { StreakBanner } from '@/frontend/features/progress/StreakBanner';
 import { ThisWeekCard } from '@/frontend/features/progress/ThisWeekCard';
-import { PlanWeekCard } from '@/frontend/features/progress/PlanWeekCard';
 import { WeekReviewCard } from '@/frontend/features/progress/WeekReviewCard';
 import { Card } from '@moonshot/design-system/card';
 import { ListRow } from '@moonshot/design-system/list-row';
@@ -15,7 +14,7 @@ import { PageHeader } from '@moonshot/design-system/page-header';
 import { Text } from '@moonshot/design-system/typography';
 import { CoachCard } from '@/frontend/features/progress/CoachCard';
 import { ReadinessCard } from '@/frontend/features/progress/ReadinessCard';
-import { numbersMeta } from '@/frontend/features/progress/progressParts';
+import { numbersMeta, weekCards } from '@/frontend/features/progress/progressParts';
 
 /** One of the page's three parts: its name, then its cards, 16px apart. */
 function Part({ title, children }: { title: string; children: ReactNode }) {
@@ -32,6 +31,8 @@ function Part({ title, children }: { title: string; children: ReactNode }) {
 const line = { borderTop: '1px solid var(--color-line)' };
 
 export function ProgressScreen({ v }: { v: PlannerVals }) {
+  // Nothing planned this week (rule 17): no This week card, and the streak stands alone in its gem card.
+  const { thisWeek: weekShown, streakIn: streakHome } = weekCards({ review: !!v.weekReview, showThisWeek: !!v.showThisWeek, plannedThisWeek: !!v.wkHas });
   const streak = <StreakBanner v={v} />;
   return (
     <div>
@@ -39,12 +40,16 @@ export function ProgressScreen({ v }: { v: PlannerVals }) {
       <Part title="Your week">
         {/* Saturday: this week in review, in This week's place. Sunday: last week in review, then This week. The
             streak sits at the top of the first of them. */}
-        <WeekReviewCard v={v} top={streak} />
-        {v.showThisWeek ? (
+        <WeekReviewCard v={v} top={streakHome === 'review' ? streak : null} />
+        {weekShown ? (
           <div style={{ display: 'flex' }}>
-            {/* Nothing planned from today on: ways to plan the week instead. */}
-            {v.planWeek ? <PlanWeekCard v={v} top={v.weekReview ? null : streak} /> : <ThisWeekCard v={v} top={v.weekReview ? null : streak} />}
+            <ThisWeekCard v={v} top={streakHome === 'week' ? streak : null} />
           </div>
+        ) : null}
+        {streakHome === 'alone' ? (
+          <Card pad="sm" variant="gem">
+            <StreakBanner v={v} alone />
+          </Card>
         ) : null}
       </Part>
       <Part title="Up next">
