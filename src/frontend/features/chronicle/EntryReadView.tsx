@@ -18,7 +18,7 @@ export function EntryReadView({ v }: { v: PlannerVals }) {
         eyebrow={v.longDate}
         title={v.eName}
         action={
-          <Button tone="secondary" variant="ghost" size="xs" onClick={v.goDetail}>
+          <Button tone="secondary" size="sm" onClick={v.goDetail} style={{ whiteSpace: 'nowrap' }}>
             View workout
             <ChevronRight color="var(--color-accent-deep)" strokeWidth={2.2} size={15} />
           </Button>

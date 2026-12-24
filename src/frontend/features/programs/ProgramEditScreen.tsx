@@ -189,7 +189,7 @@ export function ProgramEditScreen({ v }: { v: PlannerVals }) {
               </div>
             )}
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)', marginTop: 'var(--space-4)' }}>
-              <Button tone="secondary" variant="ghost" size="sm" onClick={b.copyNext}>
+              <Button tone="secondary" size="sm" onClick={b.copyNext}>
                 <Copy color="var(--color-accent-deep)" size={14} />
                 Copy as next block
               </Button>

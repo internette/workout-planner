@@ -624,7 +624,7 @@ export function CoachCard({
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
                         {CHANGES.includes(s.kind) ? (
                           !plans[i] ? (
-                            <Button tone="primary" size="sm" disabled>
+                            <Button tone="secondary" size="sm" disabled>
                               Make this change
                             </Button>
                           ) : plans[i].kind === 'none' ? (
@@ -632,7 +632,7 @@ export function CoachCard({
                               {(plans[i] as { short: string }).short}
                             </Text>
                           ) : (
-                            <Button tone="primary" size="sm" onClick={() => openSheet(i, s)}>
+                            <Button tone="secondary" size="sm" onClick={() => openSheet(i, s)}>
                               {buttonFor(plans[i])}
                             </Button>
                           )
@@ -642,13 +642,13 @@ export function CoachCard({
                               Already a lighter week
                             </Text>
                           ) : (
-                            <Button tone="primary" size="sm" onClick={() => setLighterSheet({ i, s })}>
+                            <Button tone="secondary" size="sm" onClick={() => setLighterSheet({ i, s })}>
                               Make a week lighter
                             </Button>
                           )
                         ) : s.kind === 'swap' ? (
                           canSwap(s) ? (
-                            <Button tone="primary" size="sm" onClick={() => v.coachOpenExercise(s.exercise as string, s.change?.new_exercise ?? null)}>
+                            <Button tone="secondary" size="sm" onClick={() => v.coachOpenExercise(s.exercise as string, s.change?.new_exercise ?? null)}>
                               {s.change?.new_exercise ? 'Swap in Edit' : 'Open in Edit'}
                             </Button>
                           ) : (

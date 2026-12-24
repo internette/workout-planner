@@ -310,12 +310,12 @@ export function ProgramScreen({ v }: { v: PlannerVals }) {
               {r.dates}
             </Text>
           </span>
-          <span style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-1)' }}>
-            <Button tone="neutral" variant="ghost" size="sm" onClick={r.move}>
+          <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0 var(--space-3)' }}>
+            <Button tone="secondary" variant="link" size="sm" onClick={r.move} style={{ minHeight: '44px' }}>
               Change start
             </Button>
             {r.push ? (
-              <Button tone="neutral" variant="ghost" size="sm" onClick={r.push}>
+              <Button tone="secondary" variant="link" size="sm" onClick={r.push} style={{ minHeight: '44px' }}>
                 Push it back
               </Button>
             ) : null}
