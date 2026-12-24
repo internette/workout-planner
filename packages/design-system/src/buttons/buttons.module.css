@@ -62,13 +62,6 @@
 .danger.ghost:hover:not(:disabled):not([aria-disabled='true']),
 .danger.ghost:focus-visible:not(:disabled):not([aria-disabled='true']) { background: var(--hover-danger-ghost); }
 
-.dashed {
-  border: 1px dashed color-mix(in srgb, var(--color-accent) var(--alpha-5), transparent);
-  background: var(--color-accent-wash);
-  color: var(--color-accent-deep);
-}
-.dashed:hover:not(:disabled):not([aria-disabled='true']),
-.dashed:focus-visible:not(:disabled):not([aria-disabled='true']) { background: var(--color-accent-tint); }
 
 /* ---- Link: just the text, underlined on hover and keyboard focus. After the sizes, so it drops their padding and
    height but keeps their text size. */

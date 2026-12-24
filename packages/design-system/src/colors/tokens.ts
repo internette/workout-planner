@@ -127,7 +127,6 @@ export const translucents = {
   line: { value: translucent('ink', 1), use: 'Every divider line: between rows, around cards, under a popover’s header. One strength everywhere.' },
   surfaceMuted: { value: translucent('surface', 5), use: 'A quiet row on the page: rest days, a day gone by' },
   surfaceFrosted: { value: translucent('surface', 7), use: 'The phone tab bar, over the page as it scrolls' },
-  accentWash: { value: translucent('accentTint', 5), use: 'A see-through accent fill: the dashed "add" button' },
   shadow: { value: translucent('ink', 2), use: 'The shadow under something lifted off the page, such as a row being dragged' },
   scrim: { value: translucent('ink', 4), use: 'The dimmed page behind a dialog' },
   accentFaint: { value: translucent('accent', 3), use: 'The faintest segment of a bar split into segments (SegmentedBar); the last is the accent itself' },
