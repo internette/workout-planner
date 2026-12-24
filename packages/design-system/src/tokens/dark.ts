@@ -9,7 +9,6 @@ export const darkOverrides: Record<string, string> = {
   // See-through colors
   '--color-line': translucent('white', 1),
   '--color-surface-muted': translucent('white', 1),
-  '--color-accent-wash': translucent('accentTint', 5),
   '--color-shadow': translucent('black', 5),
   '--color-scrim': translucent('black', 5),
   // Shadows: black and stronger, since a soft ink shadow doesn't show on a dark page

@@ -24,14 +24,16 @@ export default function ButtonsPage() {
     <DocPage title="Buttons">
       <p style={{ ...note, marginTop: 8 }}>
         <code>Button</code> for actions with a text label, <code>IconButton</code> for icon-only controls, and <code>Button variant=&quot;link&quot;</code> for an action written as text.
-        Both come from <code>@moonshot/design-system/buttons</code>. Hover over any of them to see the hover state. <code>tone</code> picks the color, <code>variant</code> how it is drawn (solid, ghost, link or dashed), and <code>type</code> is the native one (submit, reset).
+        Both come from <code>@moonshot/design-system/buttons</code>. Hover over any of them to see the hover state. <code>tone</code> picks the color, <code>variant</code> how it is drawn (solid, ghost or link), and <code>type</code> is the native one (submit, reset).
       </p>
 
       <h2 id="hierarchy" style={h2}>Hierarchy</h2>
       <p style={note}>
-        Use one <strong>primary</strong> per screen or dialog. <strong>Secondary</strong> is a real
-        alternative that sits beside it. <strong>Ghost</strong> is the quiet third tier: cancel, back,
-        dismiss.
+        Three levels. One <strong>primary</strong> (solid) per screen or dialog, for its main action. Every other
+        action is <strong>secondary</strong> (tinted), including adding something: a tinted button with a plus. A{' '}
+        <strong>link</strong> only inside a line of text or a list row. Grey <strong>neutral ghost</strong> stays for quiet
+        actions such as Cancel, Not now and Skip, and <strong>danger</strong> for destructive ones. Something that opens a
+        list or a page is a list row with a chevron, not a button.
       </p>
       <div style={row}>
         <Button tone="secondary" size="lg">
@@ -50,7 +52,7 @@ export default function ButtonsPage() {
 
       <h2 id="types" style={h2}>Tones</h2>
       <p style={note}>
-        <code>tone</code> picks the color and role; <code>variant=&quot;ghost&quot;</code> drops the fill. Dashed is a variant of its own, for adding something. Pick one to see it at each
+        <code>tone</code> picks the color and role; <code>variant=&quot;ghost&quot;</code> drops the fill. Pick one to see it at each
         size: xs, sm, md, lg.
       </p>
       <ButtonTypes rowStyle={row} />
@@ -66,8 +68,8 @@ export default function ButtonsPage() {
           <Pencil size={17} />
           Edit workout
         </Button>
-        <Button variant="dashed" size="md">
-          <Plus size={17} />
+        <Button tone="secondary" size="md">
+          <Plus size={17} color="var(--color-accent-deep)" />
           Add exercise
         </Button>
       </div>
@@ -82,8 +84,8 @@ export default function ButtonsPage() {
         <Button tone="primary" size="lg" fullWidth>
           Finish workout &amp; log it
         </Button>
-        <Button variant="dashed" size="lg" fullWidth>
-          <Plus size={17} />
+        <Button tone="secondary" size="lg" fullWidth>
+          <Plus size={17} color="var(--color-accent-deep)" />
           Add exercise
         </Button>
       </div>
