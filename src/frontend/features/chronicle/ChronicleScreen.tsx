@@ -6,7 +6,7 @@ import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { SectionLabel, Text } from '@moonshot/design-system/typography';
 import { TextField } from '@moonshot/design-system/text-field';
 import { Button } from '@moonshot/design-system/buttons';
-import { Calendar, Quill } from '@moonshot/design-system/icons';
+import { Calendar, Plus, Quill } from '@moonshot/design-system/icons';
 import { EmptyState } from '@moonshot/design-system/empty-state';
 import { ChronicleRow } from '@/frontend/features/chronicle/ChronicleRow';
 import { plural } from '@/frontend/shared/helpers';
@@ -35,8 +35,9 @@ export function ChronicleScreen({ v }: { v: PlannerVals }) {
         title="Chronicle"
         count={v.diaryCount}
         action={
-          <Button tone="primary" size="sm" onClick={v.openNewEntry}>
-            New entry
+          <Button tone="primary" size="sm" onClick={v.openNewEntry} aria-label="New entry" style={{ whiteSpace: 'nowrap' }}>
+            <Plus color="var(--color-surface)" strokeWidth={2.2} size={16} />
+            New
           </Button>
         }
         intro={v.diaryBlank ? undefined : 'Newest first.'}

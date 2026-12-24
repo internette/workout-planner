@@ -4,7 +4,7 @@ import { SearchBar } from '@moonshot/design-system/text-field';
 import { Button, IconButton, Pressable } from '@moonshot/design-system/buttons';
 import { Card } from '@moonshot/design-system/card';
 import { Checkbox } from '@moonshot/design-system/checkbox';
-import { Check, ChevronRight, Plus } from '@moonshot/design-system/icons';
+import { Check, Plus } from '@moonshot/design-system/icons';
 import { SegmentedControl } from '@moonshot/design-system/segmented-control';
 import { SectionLabel, Text } from '@moonshot/design-system/typography';
 import { ExerciseFields } from '@/frontend/components/ExerciseFields';
@@ -138,16 +138,7 @@ export function AddExercisePanel({ v }: { v: PlannerVals }) {
               {v.libraryMore}
             </Text>
           ) : null}
-          <Button
-            tone="secondary"
-            variant="ghost"
-            size="sm"
-            onClick={v.browseArsenal}
-            style={{ marginTop: 'var(--space-1)' }}
-          >
-            Browse the full Spellbook
-            <ChevronRight color="var(--color-accent-deep)" strokeWidth={2.2} size={14} />
-          </Button>
+          <ListRow variant="plain" title="Browse the full Spellbook" onClick={v.browseArsenal} style={{ marginTop: 'var(--space-1)' }} />
         </div>
       ) : null}
       {v.addPhoto ? <PhotoAdd v={v} /> : null}

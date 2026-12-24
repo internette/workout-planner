@@ -167,7 +167,7 @@ export function DayWorkoutCard({ card, headingAs = 'h2', extra }: { card: any; h
           </Button>
         )}
         {card?.doToday ? (
-          <Button tone="secondary" variant="link" size="sm" onClick={card.doToday} style={{ display: 'flex', margin: 'var(--space-2) auto 0', minHeight: '44px' }}>
+          <Button tone="secondary" size="sm" fullWidth onClick={card.doToday} style={{ marginTop: 'var(--space-2)' }}>
             Do it today instead
           </Button>
         ) : null}

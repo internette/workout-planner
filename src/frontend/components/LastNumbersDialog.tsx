@@ -47,7 +47,7 @@ export function LastNumbersDialog({ ask }: { ask: LastAskVals | null | undefined
         ))}
       </ul>
       {ask.moreLabel ? (
-        <Button tone="secondary" variant="ghost" size="sm" onClick={ask.showMore}>
+        <Button tone="secondary" size="sm" onClick={ask.showMore}>
           {ask.moreLabel}
         </Button>
       ) : null}

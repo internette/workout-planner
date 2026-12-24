@@ -104,7 +104,7 @@ export function ReadinessCard({ v }: { v: PlannerVals }) {
           </Text>
         )}
         {v.checksFull ? null : (
-          <Button tone="secondary" variant="ghost" size="md" onClick={() => setAdding(true)} style={{ marginTop: 'var(--space-3)' }}>
+          <Button tone="secondary" size="md" onClick={() => setAdding(true)} style={{ marginTop: 'var(--space-3)' }}>
             Add something to get ready for
           </Button>
         )}
@@ -143,7 +143,7 @@ function TrialRow({ v, checkId, trial, onProblem }: { v: PlannerVals; checkId: s
         </div>
       ) : null}
       <span style={{ display: 'flex', gap: 'var(--space-2)', marginTop: 'var(--space-3)' }}>
-        <Button tone="secondary" variant="ghost" size="sm" onClick={() => setMoving(!moving)} disabled={busy}>
+        <Button tone="secondary" size="sm" onClick={() => setMoving(!moving)} disabled={busy}>
           {moving ? 'Keep this day' : 'Move it'}
         </Button>
         <Button tone="neutral" variant="ghost" size="sm" onClick={() => void run(() => v.removeTrial(checkId))} disabled={busy}>
@@ -283,7 +283,7 @@ function CheckSheet({ v, check, onClose }: { v: PlannerVals; check: CheckRow | n
               </Card>
             ) : (
               <div>
-                <Button tone="secondary" variant="ghost" size="sm" onClick={buildPrep} disabled={asking}>
+                <Button tone="secondary" size="sm" onClick={buildPrep} disabled={asking}>
                   {asking ? 'Asking the coach…' : 'Build my prep'}
                 </Button>
                 <Text variant="small" as="p" tone={coachNote ? 'danger' : 'muted'} role={coachNote ? 'status' : undefined} style={{ margin: 'var(--space-1) 0 0' }}>
@@ -394,7 +394,7 @@ function QuickChecks({ list, onChange }: { list: QuickDraft[]; onChange: (list: 
         </Card>
       ))}
       {list.length < 4 ? (
-        <Button tone="secondary" variant="ghost" size="sm" onClick={() => onChange([...list, blankQuick()])} style={{ alignSelf: 'flex-start' }}>
+        <Button tone="secondary" size="sm" onClick={() => onChange([...list, blankQuick()])} style={{ alignSelf: 'flex-start' }}>
           Add a quick check
         </Button>
       ) : null}
@@ -528,7 +528,6 @@ function AddCheckSheet({ v, onClose }: { v: PlannerVals; onClose: () => void }) 
                 <div>
                   <Button
                     tone="secondary"
-                    variant="ghost"
                     size="sm"
                     disabled={asking || !name.trim() || !date || date < today}
                     onClick={async () => {
