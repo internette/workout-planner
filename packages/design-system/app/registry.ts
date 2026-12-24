@@ -156,6 +156,18 @@ export const sections: Section[] = [
     ],
   },
   {
+    slug: 'layout',
+    title: 'Row and Stack',
+    category: 'components',
+    description: 'Children side by side or one under another, a step of the spacing scale apart, in place of a hand-written flex box.',
+    anchors: [
+      { id: 'row', title: 'Row' },
+      { id: 'stack', title: 'Stack' },
+      { id: 'when', title: 'When to use them' },
+      { id: 'accessibility', title: 'Accessibility' },
+    ],
+  },
+  {
     slug: 'buttons',
     title: 'Buttons',
     category: 'components',
