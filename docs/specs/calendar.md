@@ -1,6 +1,6 @@
 # Calendar
 
-_Last checked against the code: 2026-12-21._
+_Last checked against the code: 2026-12-24._
 
 ## What it's for
 
@@ -9,11 +9,15 @@ Seeing and arranging what's planned: today's workouts and quest, the week ahead,
 ## Where you find it
 
 - **Calendar** in the tab bar (phone) or sidebar (wider screens). It always opens on today.
-- A **Day / Week / Month** toggle switches the view. The month name opens a month-and-year picker with **Go to today**; a **Today** button comes back from anywhere.
+- At the top, one **dates row** says where you are and moves you, the same way in every view: an arrow on each side and, between them, the day ("Thursday, Dec 24"), the week ("Dec 20 – 26") or the month ("December") as the page's title. The arrows step a day, a week or a month. Another year than this one is named ("Dec 20 – 26, 2027").
+- Away from today, the title is also a button that comes back to today (its name says so: "Dec 27 – Jan 2. Go to today").
+- Under it, a **Day / Week / Month** switch changes the view. Nothing else sits above the view: no month picker, no sparkles, no key (Month keeps its key under the grid).
 
 ## How it works
 
 ### Day view
+
+0. Under the switch, the week strip picks a day in the week shown. It has no arrows of its own and no key: the dates row's arrows step a day, and each day's name says its status to a screen reader.
 
 1. One card for the day sits above the workouts: the **boss** while a boss fight is on (today only), otherwise the **day's quest**. Never both. On today it also carries, at its foot, **today's charm** (rule 3) and then the **streak row**, which becomes **Your week in review** on Saturday and Sunday and opens Progress (see the Progress spec, On the Calendar). With neither card (a rest day), the streak row and the charm stand on their own, in that order.
 2. A day with a workout gets a quest (a themed title and line, picked by the date). The quest is cleared once **every** workout on that day is done, and its title is then struck through. A program's last session day gets the program's finale as its quest.
@@ -35,11 +39,13 @@ Seeing and arranging what's planned: today's workouts and quest, the week ahead,
 
 ### Week view
 
-13. Week arrows step a week at a time; the heading is the week's range ("Oct 4 – 10", or "Sep 28 – Oct 4").
+13. The dates row's arrows step a week at a time; its title is the week's range ("Oct 4 – 10", or "Sep 28 – Oct 4").
 14. One row per workout; a day with several shows its date once. Rest days gone by, back to back, share one line ("THU 15 – SAT 17"); a day from the other month keeps its month's name ("SUN NOV 29 – TUE 1"). Today and days ahead keep their own line, each with **Add**.
-15. A row from a program shows the program and where in it. A key under the heading names the status dots.
+15. Each program in the week is named once, above the days, with where the week falls in it ("Beginner Lifting 2 · Week 4 of 4"); its rows don't repeat it. A row says how it went in words on its right: **Done**, **Partly done** or **Not done**, and nothing for one still to come. There is no key.
+15a. A day gone by whose miss a streak shield covers says **Shield used** beside its date; its workout still says Not done.
+15b. **Push this week back** and **Save as program** sit at the end of the week, under the days, as two rows in one card, each with a line saying what it does.
 16. **Save as program** turns the week into a new program (one block of 4 weeks with these workouts on their days, named "Week of …") and opens it to edit.
-16a. **Push this week back**, beside Save as program on this week or one ahead (not a week gone by), when the week has a workout still to do. It opens a sheet: **How long** (a − / + for 1 to 4 weeks, starting at 1 week) and **What moves**, each workout with its day now and its new day.
+16a. **Push this week back** shows on this week or one ahead (not a week gone by), when the week has a workout still to do. It opens a sheet: **How long** (a − / + for 1 to 4 weeks, starting at 1 week) and **What moves**, each workout with its day now and its new day.
 16b. Every workout of the week still to do (not done, not started, not written about, including one missed earlier in the week) moves to the same weekday that many weeks later. Done ones stay.
 16c. A program's workouts take the rest of the program with them: its later weeks move too, so nothing doubles up and each keeps its place ("Build, week 3 of 4"); the program ends that much later (see the Programs spec, Pushing it back). A one-off workout in a later week stays where it is.
 16d. A workout that repeats every week already has next week's, so this week's is skipped (taken off), not moved.
@@ -49,8 +55,10 @@ Seeing and arranging what's planned: today's workouts and quest, the week ahead,
 
 ### Month view
 
+18a. The dates row's arrows step a month; its title is the month.
 19. A grid of days. Each day's marker sums up all its workouts: **done** once every one is; **missed** once it's past and any isn't; **partly done** (a half moon) when something was done; planned otherwise. Today keeps its planned marker until it's over.
 20. A missed day covered by a **streak shield** shows a shield, not a miss (see the Progress spec).
+20a. A key under the grid names the markers shown: Planned, Done, Partly, Not done, Shield used (only in a month that has one), Rest.
 21. Tapping a day opens it in the Day view. Arrow keys move by day and week, Home and End to the ends of the week, Page Up and Page Down by month. The selected day is the grid's only tab stop.
 22. Another year than this one is named wherever a month is.
 
@@ -67,9 +75,10 @@ Seeing and arranging what's planned: today's workouts and quest, the week ahead,
 | Day card buttons | "Start workout", "Open workout", "Continue", "Resume", "Keep going", "Start over", "Write about it", "View Chronicle entry", "Do it today instead" |
 | Start over question | "Start this workout over?", "Keep going", "Start over" |
 | Day | "Add workout", "Rest day", "Plan your first workout", "Start a program" |
-| Week | "Save as program", "Push this week back", "Week sealed", "Nothing planned this week yet" |
+| Week | "Save as program", "Keep this week's workouts as a new program", "Push this week back", "Move what's still to do to later weeks", "Done", "Partly done", "Not done", "Shield used", "Week sealed", "Nothing planned this week yet" |
+| Month key | "Planned", "Done", "Partly", "Not done", "Shield used", "Rest" |
 | Pushing the week back | "Push this week back", "How long", "What moves", "Push back a week", "Push back 2 weeks", "Undo" |
-| Picker | "Go to today", "Today" |
+| Dates row | "Previous day", "Next day", "Previous week", "Next week", "Previous month", "Next month", "Go to today" (in the title's name, away from today) |
 
 ## Decisions and why
 
@@ -80,6 +89,7 @@ Seeing and arranging what's planned: today's workouts and quest, the week ahead,
 - **2026-12-09, PRs #298–#300:** "I did it" on missed workouts (see the Live workout spec).
 - **2026-12-11, PR #330:** missed days covered by a streak shield show a shield.
 - **2026-12-19, whole-app review (option 4A):** on a busy day up to six cards sat above the workout. The quest (or boss) card now carries the charm and the streak row, and Move up moved into the workout it changes, so Start workout sits about two cards higher. Over B (workout first, quest under it), which would push the day's quest below the fold.
+- **2026-12-24, design review (option 1A, "the dates are the title"):** the Week view stacked five rows above the first day (month picker with sparkles, switch, arrows, a link beside a pill, a one-item key) and each view moved through time its own way with its own key. Now one dates row works the same in every view, the week's actions sit at its end, cards say their status in words, and only Month has a key. Over B (a "Calendar" title with a Today button and a separate dates row) and C (one scrolling list, no switch). The year picker went with the month picker: the Month view's arrows reach any month.
 - **2026-12-21:** Push this week back on the Week view (option A of the Week view mockup): everything still to do that week moves to the same weekdays later, a program's later weeks with it, weekly repeats skip the week. No migration.
 
 ## Not doing
@@ -92,7 +102,7 @@ Seeing and arranging what's planned: today's workouts and quest, the week ahead,
 
 ## For developers
 
-- Screens: `src/frontend/features/calendar/` (CalendarScreen, DayWorkoutCard, QuestCard, WeekRow, MonthGrid, MonthPicker, AddToDayDialog, RestartDialog); values in `calendar/model.ts` and `calendar/derive.ts`; day-card values in `session/model.ts`.
+- Screens: `src/frontend/features/calendar/` (CalendarScreen, DayWorkoutCard, QuestCard, WeekRow, MonthGrid, AddToDayDialog, RestartDialog); values in `calendar/model.ts` and `calendar/derive.ts`; the dates row's title, status words and the week's programs in `calendar/header.ts`; day-card values in `session/model.ts`.
 - Quests: `QUESTS` in `shared/constants.ts`, picked by `questSeed(day, month)` in `shared/helpers.ts`.
 - Shields: `features/streak/shields.ts` (`shieldsFromPlan`), worked out from the plan, nothing stored.
 - Save as program: `db.createProgramFrom` with `db.weekBlock`, only once `programsReady`.
