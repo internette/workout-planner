@@ -17,7 +17,8 @@ The library: every saved workout, program and exercise, the person's own and the
 ### Lists
 
 1. A toggle switches between **Workouts**, **Exercises** and (once the database has them) **Programs**.
-2. **Workouts** lists the person's own workouts, then the built-in ones by group. Once there are any, **Workouts**, **Warm-ups**, **Stretches** and **Yoga** can be told apart; a warm-up is listed under Warm-ups and under its kind too. Only kinds there are any of are offered.
+1a. **One workout row.** A workout in a list looks the same everywhere (Spellbook, the Calendar's Week view and folded Day rows, the Chronicle): its icon at the top left, the kind as a small label above its name ("Lifting", "Stretching", "Warm-up · Stretching"; the Chronicle adds the day), its name, one line of details, and on the Calendar how it stands as a word on the right. Stretches are called **Stretching** in every label.
+2. **Workouts** lists the person's own workouts, then the built-in ones by group. Once there are any, **Workouts**, **Warm-ups**, **Stretches** and **Yoga** can be told apart; a warm-up is listed under Warm-ups and under its kind too. Only kinds there are any of are offered. A workout's line is its exercise count, length and up to three target areas ("4 exercises · ~50 min · Chest, Shoulders, Arms"); its exercises are on its page, not in the list.
 3. **Exercises** lists the person's own groups (by workout, plus **Your exercises** for ones saved on their own), then the built-in catalog grouped by main target area. An exercise in two workouts is listed, and counted, under each.
 4. **Search the Spellbook** and **Filter** narrow both lists. The filter sheet has kind (workouts only), **target areas**, and **equipment**. Each change applies at once; the sheet's button says how many that leaves. Active filters show as chips under the search, each with ✕.
 5. Target areas keep anything that targets at least one chosen area. Equipment shows an exercise when it needs nothing else (bodyweight ones always show) and a workout when every exercise does. The equipment picked is remembered in this browser.
@@ -52,6 +53,7 @@ The library: every saved workout, program and exercise, the person's own and the
 
 ## Decisions and why
 
+- **2026-12-24, design review (option 2A):** a workout was drawn four ways (two labels on the Week view, a dot on Day, a centered icon and exercise list here, a face and an inline tag in the Chronicle). Now one row everywhere. Over B (only fix the clashes).
 - **2026-11-17 gaps list:** exercise history was a gap; the History card shipped in PR #293 (2026-12-08, option 5A), with personal bests opening the exercise.
 - **2026-12-10, PR #306:** exercises have muscles (migration 20261211000000_exercise_muscles.sql, run), used by Swap and the coach.
 - **2026-12-11, PRs #317–#328:** design-system cleanup of rows and headers (5A, 10A).

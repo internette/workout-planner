@@ -23,7 +23,7 @@ A diary of workouts: one entry per session saying how it felt (mood), how hard i
 7. Changing an entry, or writing one from the Chronicle, returns to reading it.
 8. Leaving an unsaved entry (Back, a tab, the browser) asks first, with **Discard changes**.
 9. Entries save offline: they wait on the phone and save when the connection is back.
-10. The list shows entries newest first under their months, each a card with the mood beside its day, the session, and the start of the note (one line, ending in "…"). An effort-only entry shows a plain circle instead of a mood color. Another year's entries say which year.
+10. The list shows entries newest first under their months, each drawn as every workout row is (see the Spellbook spec, One workout row) with the mood's face as its icon: the kind and the day above ("Stretching · Tue, Dec 15"; just the day for a plain workout), the session, and the start of the note (one line, ending in "…"). An effort-only entry shows a plain circle instead of a mood color. Another year's entries say which year.
 11. **Show entries from**: **All**, **Week**, **30 days** or **Range** (from and to dates). With a filter on, it says how many are showing.
 12. **Delete entry** on an entry's page.
 13. Moods gather on the Profile's mood split.
