@@ -1,3 +1,4 @@
+import { typeLabelOf } from '@/frontend/components/KindTag';
 import { forWorkout, oneSided, splitSide } from '@/frontend/shared/sides';
 import { exerciseMatches, emptyListText, workoutMatches, type SpellbookFilter } from './filter';
 import { EQUIPMENT, EQUIPMENT_GROUPS, EX_DRAFT_CLEARED, MONTHS, TARGET_AREAS } from '@/frontend/shared/constants';
@@ -117,17 +118,14 @@ export function arsenalVals(ctx: Ctx) {
     stretch: !!w.stretch && !('builtin' in w && w.builtin),
     yoga: !!w.yoga && !('builtin' in w && w.builtin),
     svg: iconSvg(w.icon || typeIcon(w.kind === 'ride' && (w.ride || {})), w.iconColor || undefined),
+    // Its kind, as every workout row names it (spellbook rule 1a): "Lifting", "Warm-up · Stretching", "Cycling".
+    typeLabel: typeLabelOf({ warmup: w.warmup, stretch: w.stretch, yoga: w.yoga, ride: w.kind === 'ride' ? w.ride || {} : null }),
     meta:
       w.kind === 'ride'
         ? [w.ride?.run ? 'Run/Walk' : 'Ride', w.ride && w.ride.dist ? w.ride.dist + ' mi' : '', w.ride && w.ride.zone, w.time]
             .filter(Boolean)
             .join(' · ')
         : plural(w.exercises.length, 'exercise') + ' · ' + w.time,
-    exercises:
-      w.kind === 'ride' || !w.exercises.length
-        ? ''
-        : w.exercises.slice(0, 3).join(', ') +
-          (w.exercises.length > 3 ? ' +' + (w.exercises.length - 3) + ' more' : ''),
     areas: w.areas,
     open: () => logic.nav({ screen: 'template', templateId: w.id }),
   });

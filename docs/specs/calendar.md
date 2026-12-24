@@ -23,7 +23,7 @@ Seeing and arranging what's planned: today's workouts and quest, the week ahead,
 2. A day with a workout gets a quest (a themed title and line, picked by the date). The quest is cleared once **every** workout on that day is done, and its title is then struck through. A program's last session day gets the program's finale as its quest.
 3. Anyone holding a Moonwalk charm sees today's charm: one line with Use and Change (or Pick a charm), inside the day's card. The **Streak Ward question** (save your streak by midnight) keeps a card of its own under the day's card.
 3a. **Move up** (see the Progress spec, Readiness) sits inside the workout it changes, above its button, not above the workouts.
-4. Each workout on the day has a card. Only one is open at a time: the one tapped last, else the one under way, else the first not done. The rest are folded to rows that open when tapped. A day with one workout always has it open.
+4. Each workout on the day has a card. Only one is open at a time: the one tapped last, else the one under way, else the first not done. The rest are folded to rows that open when tapped, drawn as every workout row is (see the Spellbook spec, One workout row), with how each stands in words: **Done**, **Under way** (today, started), **Partly done**, **Not done**, nothing for one still to come. A day with one workout always has it open.
 5. A program's sessions sit together under the program's name (which opens the program) and where the day falls in it ("Base, week 4 of 4"). One-off workouts come after.
 6. An open card's main button depends on where the workout stands:
    - not started, today: **Start workout** (or "Start ride", "Start run");
@@ -41,7 +41,7 @@ Seeing and arranging what's planned: today's workouts and quest, the week ahead,
 
 13. The dates row's arrows step a week at a time; its title is the week's range ("Oct 4 – 10", or "Sep 28 – Oct 4").
 14. One row per workout; a day with several shows its date once. Rest days gone by, back to back, share one line ("THU 15 – SAT 17"); a day from the other month keeps its month's name ("SUN NOV 29 – TUE 1"). Today and days ahead keep their own line, each with **Add**.
-15. Each program in the week is named once, above the days, with where the week falls in it ("Beginner Lifting 2 · Week 4 of 4"); its rows don't repeat it. A row says how it went in words on its right: **Done**, **Partly done** or **Not done**, and nothing for one still to come. There is no key.
+15. Rows are drawn as every workout row is (see the Spellbook spec, One workout row). Each program in the week is named once, above the days, with where the week falls in it ("Beginner Lifting 2 · Week 4 of 4"); its rows don't repeat it. A row says how it went in words on its right: **Done**, **Partly done** or **Not done**, and nothing for one still to come. There is no key.
 15a. A day gone by whose miss a streak shield covers says **Shield used** beside its date; its workout still says Not done.
 15b. **Push this week back** and **Save as program** sit at the end of the week, under the days, as two rows in one card, each with a line saying what it does.
 16. **Save as program** turns the week into a new program (one block of 4 weeks with these workouts on their days, named "Week of …") and opens it to edit.

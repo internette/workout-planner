@@ -8,6 +8,7 @@ import type { DayStatus } from '@moonshot/design-system/status-dot';
 import type { Entry } from '@/frontend/data/plannerData';
 import { shieldsFromPlan } from '@/frontend/features/streak/shields';
 import { statusWord } from './header';
+import { dropDone } from '@/frontend/components/workoutRow';
 
 // The selected month, week and day, plus the week list and month grid.
 export function calendarStage(ctx: EntriesCtx) {
@@ -150,7 +151,7 @@ export function calendarStage(ctx: EntriesCtx) {
       place: a.program ? programPlace(a.program) : '',
       typeLabel: typeLabelOf(a),
       // Done says so on its right, so the line doesn't start with it too.
-      meta: metaFor(a).replace(/^Completed · /, ''),
+      meta: dropDone(metaFor(a)),
       // The icon and color chosen for the workout, as on the Day view's cards.
       icoSvg: iconSvg(a.icon || typeIcon(a.ride), a.iconColor || undefined),
       open: () =>

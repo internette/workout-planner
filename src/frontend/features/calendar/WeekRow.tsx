@@ -1,11 +1,10 @@
 import { IconTile } from '@moonshot/design-system/icon-tile';
-import { Card } from '@moonshot/design-system/card';
+import { ListRow } from '@moonshot/design-system/list-row';
 import { Text } from '@moonshot/design-system/typography';
 import { Button } from '@moonshot/design-system/buttons';
 import { Plus, Shield } from '@moonshot/design-system/icons';
 import { Chip } from '@moonshot/design-system/chip';
 import { Row } from '@moonshot/design-system/layout';
-import { SessionTags } from '@/frontend/components/SessionTags';
 
 /** A day in the Week view: its session, or a rest day. */
 export function WeekRow({ row }: { row: any }) {
@@ -43,41 +42,17 @@ export function WeekRow({ row }: { row: any }) {
         </Row>
       ) : null}
       {row?.hasRow ? (
-        <Card
-          as="button"
-          pad="sm"
-          interactive
-          onClick={row?.open}
+        // Drawn as every workout row is (spellbook rule 1a); how it went in words on its right (calendar rule 15).
+        <ListRow
+          align="top"
+          leading={<IconTile as="span" size="xs" variant="flat" aria-hidden>{row?.icoSvg}</IconTile>}
+          eyebrow={row?.typeLabel}
+          title={row?.name}
+          meta={row?.meta}
+          status={row?.status ? <Chip tone={row?.dot === 'done' ? 'soft' : 'neutral'} size="xs">{row.status}</Chip> : undefined}
           aria-label={row?.aria}
-          style={{
-            width: '100%',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 'var(--space-3)',
-          }}
-        >
-          <IconTile as="span" size="xs" variant="flat" aria-hidden>{row?.icoSvg}</IconTile>
-          <div style={{ minWidth: '0', flex: '1' }}>
-            <SessionTags type={row?.typeLabel} />
-            <Text variant="subheading" as="div">
-              {row?.name}
-            </Text>
-            <Text
-              variant="body"
-              as="div"
-              tone="muted"
-              style={{ marginTop: 'var(--space-1)' }}
-            >
-              {row?.meta}
-            </Text>
-          </div>
-          {/* How it went, in words (rule 15); nothing for one still to come. */}
-          {row?.status ? (
-            <Chip tone={row?.dot === 'done' ? 'soft' : 'neutral'} size="xs" style={{ marginLeft: 'auto', flex: 'none', alignSelf: 'flex-start' }}>
-              {row.status}
-            </Chip>
-          ) : null}
-        </Card>
+          onClick={row?.open}
+        />
       ) : null}
     </div>
   );
