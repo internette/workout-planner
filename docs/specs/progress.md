@@ -19,7 +19,7 @@ The page runs in three named parts, in the order you think about a week:
 - **Up next** (what to do): the coach's **Weekly check-in**, then **Readiness**. With the coach off, just Readiness.
 - **Look back** (digging deeper): one card of three rows: **The numbers**, the **Chronicle** ("31 entries") and **Quests, bosses and achievements** ("On your Profile").
 
-**The numbers** opens its own page (Back returns to Progress), with **Personal bests** and **All time** first, then **Lifts** (from the coach's numbers), **What you stuck with**, **Muscles** and **Effort** with Take a lighter week (see the Coach spec), and **Past check-ins** last. The row's line names what's there ("Bests, all time, lifts, muscles, effort"; "Bests, all time, what you stuck with" when the coach's numbers aren't there). It shows even when the coach is off.
+**The numbers** opens its own page (Back returns to Progress, and says "Progress" even when the page was opened from a link), with **Personal bests** and **All time** first, then **Lifts** (from the coach's numbers), **What you stuck with**, **Muscles** and **Effort** with Take a lighter week (see the Coach spec), and **Past check-ins** last. The row's line names what's there ("Bests, all time, lifts, muscles, effort"; "Bests, all time, what you stuck with" when the coach's numbers aren't there). It shows even when the coach is off.
 
 ### Streak
 
@@ -111,7 +111,7 @@ Each step works on its exercises at a lighter dose than its sign (Dead Hang 3 ×
 
 ### This week and the chart
 
-35. "This week" is always the Sunday-to-Saturday week today is in. The card says done, partly done and missed (days gone by) and to go (today on), with a matching bar.
+35. "This week" is always the Sunday-to-Saturday week today is in. The card says done, partly done and not done (days gone by) and to go (today on), with a matching bar ("2 done · 2 not done · 1 to go"), the same words as the Calendar.
 36. **Sessions per week** charts the last eight weeks, this one last ("Now"), each bar labeled with its Sunday. Picking a week lists its sessions. With no entries yet, it says what will show up instead of empty bars.
 
 ### All time and personal bests

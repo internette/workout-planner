@@ -56,12 +56,12 @@ Building a new workout, or changing one: its type, name, exercises and their set
 26. **Last time** is the latest session, today or before, that logged that lift by its exact name (so Left and Right count on their own): how many sets were done, and the heaviest set's weight and reps ("45 × 8, 45 × 8, 40 × 6" is 3 × 8 at 45 lb). With no weight logged (bodyweight or a band), it's the set with the most reps, and the weight stays as planned.
 27. Only lifts whose last time differs from the plan are asked about, each once. Timed sets keep the plan (a set's time isn't logged). Rides, runs and walks, and a workout logged as done on a day gone by, are never asked.
 28. The question lists each lift with the plan's numbers and last time's ("Plan 3 × 10 · 90 lb", "Last time 3 × 10 · 110 lb"): the first three, then **Show N more**. **Use my last numbers** changes them all; **Keep the plan's** adds it as planned. Closing it adds nothing.
-29. A workout put on the calendar with its last numbers goes on its own copy, as **Only this session** does (with every day it was added on sharing that copy), so the saved workout and its other sessions stay as they are. The note afterwards ends "starting from your last numbers ✨".
+29. A workout put on the calendar with its last numbers goes on its own copy, as **Only this workout** does (with every day it was added on sharing that copy), so the saved workout and its other sessions stay as they are. The note afterwards ends "starting from your last numbers ✨".
 
 ### Saving: how far a change goes
 
-30. **A session on the calendar:** its date, the ride logged and repeating belong to that session and save without asking. A change to the workout itself (name, icon, notes, ride plan, exercises) asks: **Only this session** (the default; the session gets its own copy) or **This session and the saved workout** (sessions still ahead follow).
-31. **A program's session:** asks **Only this session** or **This session and the rest of the plan**. A weight change goes to every later workout in the plan with the same exercise **by the same amount** (40 to 45 lb adds 5 lb to each), so a week planned heavier stays heavier by as much, as the live workout's "Use in later workouts too" does. Never below nothing; a later workout with no weight takes the new weight as it is. The choice says so ("Bench Press goes up 5 lb in the 5 later workouts that have it, through Jan 15."). Other changes go to the workout's later sessions.
+30. **A session on the calendar:** its date, the ride logged and repeating belong to that session and save without asking. A change to the workout itself (name, icon, notes, ride plan, exercises) asks: **Only this workout** (the default; the session gets its own copy) or **This one and the saved workout** (sessions still ahead follow).
+31. **A program's session:** asks **Only this workout** or **This workout and later ones**, the same words as the live workout's "Use in later workouts too". A weight change goes to every later workout in the plan with the same exercise **by the same amount** (40 to 45 lb adds 5 lb to each), so a week planned heavier stays heavier by as much, as the live workout's "Use in later workouts too" does. Never below nothing; a later workout with no weight takes the new weight as it is. The choice says so ("Bench Press goes up 5 lb in the 5 later workouts that have it, through Jan 15."). Other changes go to the workout's later sessions.
 32. **A saved workout (Spellbook):** asks **Update this workout** (with "Also update upcoming sessions" when there are any) or **Save as a new workout** (the name typed if new, else "… (copy)").
 33. Past and completed sessions never change.
 34. **Cancel** is the same as Back: it asks **Keep your changes?** (or **Keep this workout?** for a new one) with **Save changes** or **Discard changes** if anything would be lost. Closing that question without choosing means stay. Deleting a session is its own button, apart from Cancel.
@@ -73,12 +73,14 @@ Building a new workout, or changing one: its type, name, exercises and their set
 | Type picker | "What kind of workout?", "Lifting", "Cycling", "Run/Walk", "Stretching", "Yoga" |
 | Add exercise tabs | "From Spellbook", "Create new", "From a photo" |
 | Photo results | "In your Spellbook", "New to you", "Take a photo of the equipment" |
-| Save questions | "Only this session", "This session and the saved workout", "This session and the rest of the plan", "Update this workout", "Save as a new workout" |
+| Save questions | "Only this workout", "This one and the saved workout", "This workout and later ones", "Update this workout", "Save as a new workout" |
 | Days | "Repeat weekly", "Weeks to repeat for", "Copy to other days", "End series", "End this weekly series?" |
 | Sides | "Same for both sides" |
 | Last numbers | "Pick up where you left off?", "Plan 3 × 10 · 90 lb", "Last time 3 × 10 · 110 lb", "Show 3 more", "Use my last numbers", "Keep the plan's" |
 
 ## Decisions and why
+
+- **2026-12-24, design review (small fixes):** the save questions say "workout", not "session", and "later ones", not "the rest of the plan", so Edit, the live workout and the coach word a change that spreads the same way.
 
 - **2026-10-15, PR #224:** adding and removing exercises keeps sides and saved rows straight.
 - **2026-10-24, PR #234:** Run/Walk as a workout type.
