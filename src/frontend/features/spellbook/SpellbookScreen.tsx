@@ -21,7 +21,6 @@ export function SpellbookScreen({ v }: { v: PlannerVals }) {
       <PageHeader
         title="Spellbook"
         count={v.showArsenalPrograms ? v.programCount : v.arsenalCount}
-        intro={v.arsenalIntro}
         action={
           <Button
             tone="primary"
@@ -100,10 +99,13 @@ export function SpellbookScreen({ v }: { v: PlannerVals }) {
             </Text>
           ) : null}
           {v.arsenalAddOpen ? <NewExerciseCard v={v} /> : null}
-          <Text variant="body" as="p" tone="muted" style={{ margin: 'var(--space-4) 0 0' }}>
-            Tap an exercise to see it, or{' '}
-            <Plus color="var(--color-accent-deep)" strokeWidth={2.6} size={14} style={{ verticalAlign: '-2px' }} /> to add it to a workout.
-          </Text>
+          {/* The how-to, until the first workout is saved (spec rule 1). */}
+          {v.noSavedWorkouts ? (
+            <Text variant="body" as="p" tone="muted" style={{ margin: 'var(--space-4) 0 0' }}>
+              Tap an exercise to see it, or{' '}
+              <Plus color="var(--color-accent-deep)" strokeWidth={2.6} size={14} style={{ verticalAlign: '-2px' }} /> to add it to a workout.
+            </Text>
+          ) : null}
           <div
             style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)', marginTop: 'var(--space-5)' }}
           >

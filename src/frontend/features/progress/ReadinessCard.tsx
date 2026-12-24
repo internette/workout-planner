@@ -66,9 +66,10 @@ export function ReadinessCard({ v }: { v: PlannerVals }) {
   const open = checks.find((c) => c.id === openId) ?? null;
 
   return (
-    <section>
-      <SectionLabel as="h3" label="Readiness" tone="ink" />
-      <Card style={{ marginTop: 'var(--space-2)' }}>
+    <section aria-labelledby="readiness-title">
+      {/* Its heading sits inside its card, as the Weekly check-in's does, under the page's "Up next". */}
+      <Card>
+        <SectionLabel as="h3" label={<span id="readiness-title">Readiness</span>} tone="ink" style={{ marginBottom: 'var(--space-2)' }} />
         {checks.length ? (
           <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
             {checks.map((c, i) => (

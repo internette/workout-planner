@@ -727,7 +727,7 @@ export function progressVals(ctx: Ctx) {
       return out;
     })(),
     // The date. The week's own card says how it's going.
-    summarySub: DOWFULL[todayDate.getDay()] + ', ' + MONTHS[TODAY_M] + ' ' + TODAY_D,
+    summarySub: DOWFULL[todayDate.getDay()].slice(0, 3) + ', ' + MONTHS[TODAY_M].slice(0, 3) + ' ' + TODAY_D,
     // The chart's sessions for a week show once one is picked: this week's are on its own card already.
     barPicked: st.barSel != null,
   };

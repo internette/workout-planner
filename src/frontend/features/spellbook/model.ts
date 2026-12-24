@@ -948,15 +948,6 @@ export function arsenalVals(ctx: Ctx) {
         ? (workoutFiltering ? hits.length + builtinHits.length + ' of ' : '') +
           plural(workouts.length + builtinWorkouts.length, 'workout')
         : (filtering ? moveGroups.reduce((n, g) => n + g.items.length, 0) + ' of ' : '') + exerciseCount,
-    // One line: the group labels say the rest.
-    arsenalIntro:
-      view === 'programs'
-        ? 'Workouts planned in blocks of weeks.'
-        : view === 'workouts'
-        ? builtinWorkouts.length
-          ? 'Your workouts first, then built\u2011in ones.'
-          : "Every workout you've written."
-        : 'By the workout they’re in, then built\u2011in ones.',
     arsenalSearchPlaceholder: view === 'workouts' ? 'Search workouts' : view === 'programs' ? 'Search programs' : 'Search exercises',
     workoutGroups,
     noSavedWorkouts: workouts.length + builtinWorkouts.length === 0,
