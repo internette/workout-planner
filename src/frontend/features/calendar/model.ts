@@ -6,16 +6,12 @@ import { PUSH_WEEKS } from '@/frontend/shared/programs';
 import { weekPushPlan } from '@/frontend/shared/weekPush';
 import * as db from '@/frontend/data/plannerData';
 import { shortDate, type PlanDraft } from '@/shared/planDraft';
+import { datesTitle, stepUnit, weekPrograms, weekRange, type CalendarView } from './header';
 import type { Ctx } from '../planner/store/types';
 
-// Calendar screen: month picker, day strip, week list and month grid.
-/** A week's range as its heading says it, for the week holding `d`: "Oct 4 – 10", or "Sep 28 – Oct 4" across months. */
-const weekOf = (d: Date) => {
-  const start = new Date(d.getFullYear(), d.getMonth(), d.getDate() - d.getDay());
-  const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6);
-  const stamp = (x: Date) => MON3[x.getMonth()] + ' ' + x.getDate();
-  return start.getMonth() === end.getMonth() ? stamp(start) + ' – ' + end.getDate() : stamp(start) + ' – ' + stamp(end);
-};
+// Calendar screen: the dates row, day strip, week list and month grid.
+/** A week's range, for the week holding `d`: "Oct 4 – 10", or "Sep 28 – Oct 4" across months. */
+const weekOf = (d: Date) => weekRange(new Date(d.getFullYear(), d.getMonth(), d.getDate() - d.getDay()));
 
 export function calendarVals(ctx: Ctx) {
   const {
@@ -29,7 +25,6 @@ export function calendarVals(ctx: Ctx) {
     selDay,
     Y,
     mi,
-    months,
     days,
     selDate,
     weekLabel,
@@ -44,19 +39,26 @@ export function calendarVals(ctx: Ctx) {
     metaFor,
     relM,
     shownYOff,
-    pickYOff,
   } = ctx;
   // Another year than this one says which, wherever the month is named.
   const shownYear = Y + shownYOff;
   const monthTitle = MONTHS[mod12(mi)] + (shownYOff ? ' ' + shownYear : '');
   const firstRun = logic.model.workouts.length === 0 && logic.model.entries.length === 0;
   const shownMonth = logic.model.entries.filter((x) => x.m === mi).map((x) => x.av);
+  // The dates row's arrows: a day, a week or a month at a time. Each says where it landed, since the whole view
+  // changes under a screen reader.
+  const step = (by: number) => {
+    if (st.seg === 'Month') {
+      const m = mi + by;
+      return logic.s({ ...monthPatch(m), day: 1, announce: MONTHS[mod12(m)] + ' ' + (Y + Math.floor(m / 12)) });
+    }
+    const d = new Date(Y, mi, selDay + by * (st.seg === 'Week' ? 7 : 1));
+    logic.s({ ...monthPatch(relM(d)), day: d.getDate(), entryId: null, announce: st.seg === 'Week' ? 'Week of ' + weekOf(d) : longDay(d) });
+  };
   return {
     // A week with nothing planned shows its empty state alone, without a line of rest days above it.
     weekRows: weekRows.some((r) => r.hasRow) ? weekRows : [],
     monthCells,
-    // Full width on narrow screens, where the toggle gets its own row
-    segLayout: narrow ? { flex: '1 1 100%', width: '100%' } : { flex: 'none' },
     calendarView: st.seg,
     setCalendarView: (seg) => logic.s({ seg }),
     // Nothing planned this month: "— nothing planned yet", like Profile's weekly average, not "0 of 0 done".
@@ -82,13 +84,15 @@ export function calendarVals(ctx: Ctx) {
         ? 'today'
         : 'on ' + shortDay(selDate) + (shownYOff ? ', ' + shownYear : ''),
     monthName: monthTitle,
-    yearLabel: String(Y + pickYOff),
     monthYear: MONTHS[mod12(mi)] + ' ' + shownYear,
-    prevYear: () => logic.s({ pickYOff: pickYOff - 1 }),
-    nextYear: () => logic.s({ pickYOff: pickYOff + 1 }),
-    // Back to today, from any month, year or day.
+    // The dates row (spec: Where you find it): the day, week or month shown as the title, arrows that step by it,
+    // and, away from today, the title takes you back.
+    datesTitle: datesTitle(st.seg as CalendarView, selDate, Y),
+    datesStep: stepUnit(st.seg as CalendarView),
+    prevStep: () => step(-1),
+    nextStep: () => step(1),
     awayFromToday: !(mi === TODAY_M && selDay === TODAY_D),
-    goToday: () => logic.s({ ...monthPatch(TODAY_M), day: TODAY_D, monthOpen: false, pickYOff: null }),
+    goToday: () => logic.s({ ...monthPatch(TODAY_M), day: TODAY_D, announce: datesTitle(st.seg as CalendarView, todayDate, Y) }),
     // A plan from Claude, added once the person has looked it over. The calendar then opens on its first day.
     addPlanDraft: (draft: PlanDraft) => {
       const w = draft.plan.workouts;
@@ -101,8 +105,6 @@ export function calendarVals(ctx: Ctx) {
       });
     },
     addingPlan: logic.busy('plan-draft'),
-    monthOpen: st.monthOpen,
-    toggleMonth: () => logic.s({ monthOpen: !st.monthOpen, pickYOff: null }),
     // Keyboard movement in the month grid: arrows by day and week, Home and End to the ends of the week,
     // PageUp and PageDown by month. The selected day is the grid's only tab stop, so focus follows it.
     monthKeyDown: (e) => {
@@ -131,14 +133,8 @@ export function calendarVals(ctx: Ctx) {
       const d = new Date(Y, mi, selDay + 7);
       logic.s({ ...monthPatch(relM(d)), day: d.getDate(), announce: st.seg === 'Week' ? 'Week of ' + weekOf(d) : longDay(d) });
     },
-    // The key under the week's heading names only the dots on its rows.
-    weekRowsKey: (['done', 'partly', 'missed', 'planned'] as DayStatus[])
-      .filter((s) => weekRows.some((r) => r.hasRow && r.dot === s))
-      .map((s) => STATUS_NAMES.find(([x]) => x === s)!),
-    // The key under the week strip names only the dots in it, in the order a day goes.
-    weekKey: (['done', 'partly', 'missed', 'shielded', 'planned'] as DayStatus[])
-      .filter((s) => days.some((d) => d.dot === s))
-      .map((s) => STATUS_NAMES.find(([x]) => x === s)!),
+    // Each program in the week, named once above its days (rule 15).
+    weekPrograms: weekPrograms(weekRows),
     // Month view's arrows are named for where they go ("Aug", "Oct"), with the year when it changes.
     prevMonthShort: MON3[mod12(mi - 1)] + (Math.floor((mi - 1) / 12) !== shownYOff ? ' ' + (Y + Math.floor((mi - 1) / 12)) : ''),
     nextMonthShort: MON3[mod12(mi + 1)] + (Math.floor((mi + 1) / 12) !== shownYOff ? ' ' + (Y + Math.floor((mi + 1) / 12)) : ''),
@@ -147,7 +143,6 @@ export function calendarVals(ctx: Ctx) {
     // A month's arrows say the month they landed on: the heading is only for screen readers and isn't focused.
     prevMonth: () => logic.s({ ...monthPatch(mi - 1), day: 1, announce: MONTHS[mod12(mi - 1)] + ' ' + (Y + Math.floor((mi - 1) / 12)) }),
     nextMonth: () => logic.s({ ...monthPatch(mi + 1), day: 1, announce: MONTHS[mod12(mi + 1)] + ' ' + (Y + Math.floor((mi + 1) / 12)) }),
-    months,
     days,
     dayName: DOWFULL[selDate.getDay()],
     shortDate: monDay(selDate),

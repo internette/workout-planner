@@ -2,8 +2,9 @@ import { IconTile } from '@moonshot/design-system/icon-tile';
 import { Card } from '@moonshot/design-system/card';
 import { Text } from '@moonshot/design-system/typography';
 import { Button } from '@moonshot/design-system/buttons';
-import { Plus } from '@moonshot/design-system/icons';
-import { StatusDot } from '@moonshot/design-system/status-dot';
+import { Plus, Shield } from '@moonshot/design-system/icons';
+import { Chip } from '@moonshot/design-system/chip';
+import { Row } from '@moonshot/design-system/layout';
 import { SessionTags } from '@/frontend/components/SessionTags';
 
 /** A day in the Week view: its session, or a rest day. */
@@ -29,9 +30,17 @@ export function WeekRow({ row }: { row: any }) {
         </div>
       ) : null}
       {row?.showLabel && !row?.isRest ? (
-        <Text variant="micro" as="h2" tone={row?.labelTone} style={{ margin: 'var(--space-4) 0 var(--space-2)' }}>
-          {row?.label}
-        </Text>
+        <Row gap={2} align="center" justify="between" style={{ margin: 'var(--space-4) 0 var(--space-2)' }}>
+          <Text variant="micro" as="h2" tone={row?.labelTone} style={{ margin: 0 }}>
+            {row?.label}
+          </Text>
+          {/* A miss a streak shield covers says so by its date (rule 15a). */}
+          {row?.shielded ? (
+            <Chip tone="neutral" size="xs" icon={<Shield size={12} />}>
+              Shield used
+            </Chip>
+          ) : null}
+        </Row>
       ) : null}
       {row?.hasRow ? (
         <Card
@@ -49,7 +58,7 @@ export function WeekRow({ row }: { row: any }) {
         >
           <IconTile as="span" size="xs" variant="flat" aria-hidden>{row?.icoSvg}</IconTile>
           <div style={{ minWidth: '0', flex: '1' }}>
-            <SessionTags program={row?.program} type={row?.typeLabel} />
+            <SessionTags type={row?.typeLabel} />
             <Text variant="subheading" as="div">
               {row?.name}
             </Text>
@@ -62,9 +71,12 @@ export function WeekRow({ row }: { row: any }) {
               {row?.meta}
             </Text>
           </div>
-          <span style={{ marginLeft: 'auto' }}>
-            <StatusDot status={row?.dot} size="md" />
-          </span>
+          {/* How it went, in words (rule 15); nothing for one still to come. */}
+          {row?.status ? (
+            <Chip tone={row?.dot === 'done' ? 'soft' : 'neutral'} size="xs" style={{ marginLeft: 'auto', flex: 'none', alignSelf: 'flex-start' }}>
+              {row.status}
+            </Chip>
+          ) : null}
         </Card>
       ) : null}
     </div>

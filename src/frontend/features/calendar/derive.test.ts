@@ -144,15 +144,15 @@ describe('month grid (rules 19–20)', () => {
   });
 });
 
-describe('month picker (rule 22)', () => {
-  it('names the month that has today in it', () => {
-    const s = calendarStage(ctxFor([]));
-    expect(s.months[11].name).toBe('December, this month');
+describe('week rows in words (rules 15–15a)', () => {
+  it('say how each went: Done, Not done, Partly done, and nothing for one still to come', () => {
+    const rows = calendarStage(ctxFor(week)).weekRows.filter((r) => r.hasRow);
+    expect(rows.map((r) => r.status)).toEqual(['Done', 'Not done', 'Not done', 'Partly done', '']);
   });
 
-  it('names another year wherever a month is', () => {
-    const ctx = ctxFor([]);
-    (ctx.st as { pickYOff: number | null }).pickYOff = 1;
-    expect(calendarStage(ctx).months[0].name).toBe('January 2027');
+  it('mark the week’s first missed day as covered by its shield, and only that one', () => {
+    const rows = calendarStage(ctxFor(week)).weekRows.filter((r) => r.hasRow);
+    expect(rows.map((r) => !!r.shielded)).toEqual([false, true, false, false, false]);
+    expect(rows[1].aria).toContain('not done, shield used');
   });
 });

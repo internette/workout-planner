@@ -8,7 +8,9 @@ import { SUMMON_ON, SummonPlan } from '@/frontend/features/summon/SummonPlan';
 import { SectionLabel, Text } from '@moonshot/design-system/typography';
 import { SegmentedControl } from '@moonshot/design-system/segmented-control';
 import { Button, Pressable } from '@moonshot/design-system/buttons';
-import { Check, ChevronLeft, ChevronRight, Gem, Moon, Plus, Sparkle, SparkleField } from '@moonshot/design-system/icons';
+import { Check, ChevronRight, Gem, Moon, Plus, Sparkle, SparkleField } from '@moonshot/design-system/icons';
+import { Chip } from '@moonshot/design-system/chip';
+import { Row, Stack } from '@moonshot/design-system/layout';
 import { vars } from '@moonshot/design-system/colors';
 import { ListRow } from '@moonshot/design-system/list-row';
 import { StatusDot } from '@moonshot/design-system/status-dot';
@@ -16,7 +18,6 @@ import { STATUS_NAMES } from '@/frontend/components/statusNames';
 import { StepButton } from '@/frontend/components/StepButton';
 import { DayWorkoutCard } from '@/frontend/features/calendar/DayWorkoutCard';
 import { MonthGrid } from '@/frontend/features/calendar/MonthGrid';
-import { MonthPicker } from '@/frontend/features/calendar/MonthPicker';
 import { QuestCard } from '@/frontend/features/calendar/QuestCard';
 import { MoveUpInline, hasMoveUp, useMoveUpDay } from '@/frontend/features/progress/MoveUpCard';
 import { RestartDialog } from '@/frontend/features/calendar/RestartDialog';
@@ -96,29 +97,34 @@ function DayWorkouts({ v }: { v: PlannerVals }) {
   );
 }
 
+/**
+ * The dates row (spec: Where you find it): the day, week or month shown as the page's title, between arrows that step
+ * by it. Away from today, the title is a button back to today.
+ */
+function DatesRow({ v }: { v: PlannerVals }) {
+  const title = v.awayFromToday ? (
+    <Pressable onClick={v.goToday} aria-label={v.datesTitle + '. Go to today'} style={{ minHeight: '44px', padding: '0 var(--space-2)', borderRadius: 'var(--radius-md)' }}>
+      {v.datesTitle}
+    </Pressable>
+  ) : (
+    v.datesTitle
+  );
+  return (
+    <Row gap={1} align="center" justify="between">
+      <StepButton dir="prev" unit={v.datesStep} onClick={v.prevStep} />
+      <Text variant="title" as="h1" style={{ margin: 0, flex: '1 1 auto', minWidth: 0, textAlign: 'center' }}>
+        {title}
+      </Text>
+      <StepButton dir="next" unit={v.datesStep} onClick={v.nextStep} />
+    </Row>
+  );
+}
+
 export function CalendarScreen({ v }: { v: PlannerVals }) {
   return (
     <div style={{ position: 'relative' }}>
-      <div
-        style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 'var(--space-3)',
-        }}
-      >
-        {/* Takes the room left on the row, so Today stays on it beside a long month name on a narrow phone. */}
-        <span style={{ display: 'flex', alignItems: 'center', flex: '1 1 0', minWidth: 0 }}>
-          <MonthPicker v={v} />
-        </span>
-        {/* On the right: at the end of the first row on a phone (the view switch wraps below), beside the view
-            switch on a wider screen. */}
-        {v.awayFromToday ? (
-          <Button tone="secondary" variant="ghost" size="xs" onClick={v.goToday} style={{ marginLeft: 'auto' }}>
-            Today
-          </Button>
-        ) : null}
+      <Stack gap={3}>
+        <DatesRow v={v} />
         <SegmentedControl
           label="Calendar view"
           semantics="tabs"
@@ -131,33 +137,14 @@ export function CalendarScreen({ v }: { v: PlannerVals }) {
           value={v.calendarView}
           onChange={v.setCalendarView}
           panelId="calendar-view"
-          style={v.segLayout}
         />
-      </div>
+      </Stack>
       {SUMMON_ON ? <SummonPlan onAdd={v.addPlanDraft} adding={!!v.addingPlan} /> : null}
       <div role="tabpanel" id="calendar-view" aria-labelledby={'calendar-view-' + v.calendarView}>
       {v.showDay ? (
         <>
-          <div
-            style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              alignItems: 'center',
-              gap: 'var(--space-2)',
-              marginTop: 'var(--space-5)',
-            }}
-          >
-            {/* The date is part of the heading, so "Wednesday" says which one. */}
-            <Text variant="title" as="h1" style={{ margin: '0', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--space-2)' }}>
-              {v.dayName}
-              <Text variant="strong" tone="muted" as="span">
-                {v.shortDate}
-              </Text>
-            </Text>
-          </div>
           {/* No wider than a form: on a wide screen the days stay close to each other and to their arrows. */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1)', marginTop: 'var(--space-5)', maxWidth: 'var(--layout-form-max)' }}>
-            <StepButton dir="prev" unit="week" onClick={v.prevWeek} />
+          <div style={{ display: 'flex', marginTop: 'var(--space-5)', maxWidth: 'var(--layout-form-max)' }}>
             <div style={{ flex: '1', display: 'flex' }}>
               {(v.days ?? []).map((d, i) => (
                 <Pressable
@@ -203,18 +190,7 @@ export function CalendarScreen({ v }: { v: PlannerVals }) {
                 </Pressable>
               ))}
             </div>
-            <StepButton dir="next" unit="week" onClick={v.nextWeek} />
           </div>
-          {v.weekKey?.length ? (
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-1) var(--space-3)', marginTop: 'var(--space-2)', paddingLeft: 'var(--space-3)' }}>
-              {v.weekKey.map(([status, name]) => (
-                <Text key={status} variant="small" tone="muted" style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1)' }}>
-                  <StatusDot status={status} />
-                  {name}
-                </Text>
-              ))}
-            </div>
-          ) : null}
         </>
       ) : null}
       {/* One card for the day (4A of the Dec 19 review): the boss while a fight is on (today only), else the day's
@@ -293,45 +269,32 @@ export function CalendarScreen({ v }: { v: PlannerVals }) {
       ) : null}
       {v.showWeek ? (
         <div style={{ marginTop: 'var(--space-5)' }}>
-          {/* On a narrow phone, Save as program drops to the line under the week rather than past the edge. */}
-          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--space-2) var(--space-1)' }}>
-            <StepButton dir="prev" unit="week" onClick={v.prevWeek} />
-            <Text variant="subheading" as="h1" style={{ flex: 'none', whiteSpace: 'nowrap', margin: 0 }}>
-              {v.weekLabel}
-            </Text>
-            <StepButton dir="next" unit="week" onClick={v.nextWeek} />
-            {v.pushWeek || (v.hasRows && v.saveWeek) ? (
-              <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'center', gap: 'var(--space-1)', marginLeft: 'auto' }}>
-                {v.pushWeek ? (
-                  <Button tone="secondary" variant="link" size="sm" onClick={v.pushWeek} style={{ minHeight: '44px', whiteSpace: 'nowrap' }}>
-                    Push this week back
-                  </Button>
-                ) : null}
-                {v.hasRows && v.saveWeek ? (
-                  <Button tone="secondary" size="sm" onClick={v.saveWeek} disabled={v.savingWeek} style={{ whiteSpace: 'nowrap' }}>
-                    Save as program
-                  </Button>
-                ) : null}
-              </div>
-            ) : null}
-          </div>
-          {v.weekRowsKey?.length ? (
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-1) var(--space-3)', marginTop: 'var(--space-3)' }}>
-              {v.weekRowsKey.map(([status, name]) => (
-                <Text key={status} variant="small" tone="muted" style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1)' }}>
-                  <StatusDot status={status} />
-                  {name}
-                </Text>
+          {/* Each program in the week, once, with where the week falls in it (rule 15). */}
+          {v.weekPrograms.length ? (
+            <Row gap={2} wrap>
+              {v.weekPrograms.map((p) => (
+                <Chip key={p} tone="neutral" size="xs">
+                  {p}
+                </Chip>
               ))}
-            </div>
+            </Row>
           ) : null}
           <div
-            style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', marginTop: 'var(--space-7)', paddingBottom: v.hasRows ? 'var(--space-2)' : 0 }}
+            style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', marginTop: v.weekPrograms.length ? 'var(--space-2)' : 0, paddingBottom: v.hasRows ? 'var(--space-2)' : 0 }}
           >
             {(v.weekRows ?? []).map((w, i) => (
               <WeekRow key={i} row={w} />
             ))}
           </div>
+          {/* The week's actions, at its end (rule 15b). */}
+          {v.pushWeek || (v.hasRows && v.saveWeek) ? (
+            <Stack gap={2} style={{ marginTop: 'var(--space-5)' }}>
+              {v.pushWeek ? <ListRow title="Push this week back" meta="Move what's still to do to later weeks" onClick={v.pushWeek} /> : null}
+              {v.hasRows && v.saveWeek ? (
+                <ListRow title="Save as program" meta="Keep this week's workouts as a new program" onClick={v.saveWeek} disabled={v.savingWeek} />
+              ) : null}
+            </Stack>
+          ) : null}
           {v.weekAllDone ? (
             <div
               style={{
@@ -406,18 +369,7 @@ export function CalendarScreen({ v }: { v: PlannerVals }) {
       ) : null}
       {v.showMonth ? (
         <>
-          <h1 className="sr-only">{v.monthName}</h1>
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 'var(--space-2)', marginTop: 'var(--space-4)' }}>
-            <Button tone="neutral" variant="ghost" size="sm" onClick={v.prevMonth} aria-label={'Previous month, ' + v.prevMonthName}>
-              <ChevronLeft color="var(--color-muted)" size={16} />
-              {v.prevMonthShort}
-            </Button>
-            <Button tone="neutral" variant="ghost" size="sm" onClick={v.nextMonth} aria-label={'Next month, ' + v.nextMonthName}>
-              {v.nextMonthShort}
-              <ChevronRight color="var(--color-muted)" size={16} />
-            </Button>
-          </div>
-          <div style={{ marginTop: 'var(--space-3)' }}>
+          <div style={{ marginTop: 'var(--space-5)' }}>
             <MonthGrid v={v} />
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-1) var(--space-3)', marginTop: 'var(--space-4)' }}>
               {/* Shielded only shows in the key when a day in this month has one. */}

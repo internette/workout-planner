@@ -6,7 +6,7 @@ export const STATUS_NAMES: [DayStatus, string][] = [
   ['planned', 'Planned'],
   ['done', 'Done'],
   ['partly', 'Partly'],
-  ['missed', 'Missed'],
-  ['shielded', 'Shielded'],
+  ['missed', 'Not done'],
+  ['shielded', 'Shield used'],
   ['rest', 'Rest'],
 ];
