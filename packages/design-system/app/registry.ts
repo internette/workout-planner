@@ -325,6 +325,7 @@ export const sections: Section[] = [
     anchors: [
       { id: 'card-rows', title: 'Card rows' },
       { id: 'plain-rows', title: 'Plain rows' },
+      { id: 'workout-rows', title: 'Workout rows' },
       { id: 'extras', title: 'Extras' },
     ],
   },

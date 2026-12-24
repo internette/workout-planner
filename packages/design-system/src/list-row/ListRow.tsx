@@ -20,6 +20,11 @@ export interface ListRowProps {
   leading?: ReactNode;
   /** Under the muted line, such as a Chip. */
   tag?: ReactNode;
+  /** How it stands, as a word (a Chip at size xs: "Done", "Not done"), at the end in place of the chevron. */
+  status?: ReactNode;
+  /** Where the icon and the end sit beside the text: `center` (the default), or `top`, beside the eyebrow and title,
+   * for a row with an eyebrow and a line, such as a workout. */
+  align?: 'center' | 'top';
   /** What pressing it does: open something (a chevron, the default) or add something (a plus). `none` draws nothing. */
   end?: 'open' | 'add' | 'none';
   /** Opens and closes something under it in place: a chevron that turns over, and `aria-expanded`. Overrides `end`. */
@@ -50,6 +55,8 @@ export function ListRow({
   icon,
   leading,
   tag,
+  status,
+  align = 'center',
   end = 'open',
   action,
   expanded,
@@ -64,7 +71,7 @@ export function ListRow({
   const has = (x: ReactNode) => x != null && x !== false && x !== '';
   const start = leading ?? (icon ? <IconTile as="span" size="xs" variant="flat">{icon}</IconTile> : null);
   const mark =
-    disabled || action ? null : expanded !== undefined ? (
+    has(status) ? status : disabled || action ? null : expanded !== undefined ? (
       <ChevronDown color="var(--color-muted)" size={16} className={expanded ? styles.turned : undefined} />
     ) : end === 'none' ? null : end === 'add' ? (
       <Plus color="var(--color-accent-deep)" size={16} />
@@ -72,7 +79,7 @@ export function ListRow({
       <ChevronRight color="var(--color-muted)" size={16} />
     );
   const inner = (
-    <span className={styles.row}>
+    <span className={cx(styles.row, align === 'top' && styles.top)}>
       {start}
       <span className={styles.text}>
         {has(eyebrow) ? (

@@ -45,6 +45,20 @@ export default function ListRowPage() {
         <ListRow variant="plain" icon={icon} title="Pull Day" meta="Fri · 4 exercises" expanded={false} onClick={() => {}} />
       </Card>
 
+      <h2 id="workout-rows" style={h2}>Workout rows</h2>
+      <p style={note}>
+        Every list of workouts uses this one shape, on the Calendar, in the Spellbook and in the Chronicle: the icon at the
+        top left (<code>align=&quot;top&quot;</code>), the kind of workout as the <code>eyebrow</code> (&quot;Lifting&quot;,
+        &quot;Stretching&quot;), the name, one line of details, and how it stands as a word in <code>status</code>, a Chip at
+        size xs (soft for Done, neutral for Partly done and Not done). Nothing at the end for one still to come.
+      </p>
+      <div style={col}>
+        <ListRow align="top" icon={icon} eyebrow="Lifting" title="Legs and Glutes" meta="6 exercises · ~50 min" status={<Chip tone="neutral" size="xs">Not done</Chip>} onClick={() => {}} />
+        <ListRow align="top" icon={icon} eyebrow="Stretching" title="Mobility Session" meta="3 exercises" status={<Chip tone="soft" size="xs">Done</Chip>} onClick={() => {}} />
+        <ListRow align="top" icon={icon} eyebrow="Lifting" title="Pull Day" meta="4 exercises · ~50 min" end="none" onClick={() => {}} />
+        <ListRow align="top" icon={icon} eyebrow="Lifting" title="Push Day" meta="4 exercises · ~50 min · Chest, Shoulders" onClick={() => {}} />
+      </div>
+
       <h2 id="extras" style={h2}>Extras</h2>
       <p style={note}>
         <code>eyebrow</code> puts a small line above the title, in <code>eyebrowTone</code>. <code>tag</code> goes under
