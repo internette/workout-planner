@@ -146,7 +146,7 @@ export const EDIT_OVERLAYS = { renames:null, fields:null, removed:null, icons:nu
   extra:null, repeat:false, repeatDays:null, repeatWeeks:null, rDist:null, rElev:null, rHrs:null, rMins:null, rZone:null, rRun:null,
   aDist:null, aElev:null, aHrs:null, aMins:null, editKey:null, editId:null, pendingNav:null, notes:null, editDone:null,
   logDone:null, exOrder:null, exRenames:null, workoutKinds:null, warmups:null, retype:null,
-  undoRemove:null, addNote:null, sideSplit:null, copyOn:null, copyDates:null, copyWeek:null,
+  undoRemove:null, addNote:null, sideSplit:null, copyOn:null, copyDates:null, copyWeek:null, copyAsk:null,
   exExpanded:null, exSheetSnap:null };
 
 // Leaves the new-workout form: nothing of it carried into the next one.

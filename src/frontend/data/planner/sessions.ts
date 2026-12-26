@@ -155,15 +155,17 @@ export async function copyWithNumbers(workoutId: string, changes: { name: string
 
 // Copies a session onto other days: a new session of the workout it is on now (so with an edit just saved), on each
 // date. Each starts fresh, and on its own: not part of a program's run or a weekly series, so ending or moving the
-// program leaves it where it is.
-export async function copySession(entryId: string, dates: string[]) {
+// program leaves it where it is. "Use what I did" passes the lifts whose numbers change: the copies then go on one copy
+// of the workout with those numbers (as "Use my last numbers" does), so the workout and this session stay as they are.
+export async function copySession(entryId: string, dates: string[], changes: { name: string; sets: string; weight: string }[] = []) {
   if (!dates.length) return;
   const rows: { workout_id: string }[] = await ok(supabase.from('plan_entries').select('workout_id').eq('id', entryId));
   if (!rows.length) return;
+  const workoutId = changes.length ? await copyWithNumbers(rows[0].workout_id, changes) : rows[0].workout_id;
   await ok(
     supabase
       .from('plan_entries')
-      .insert(dates.map((d) => ({ workout_id: rows[0].workout_id, scheduled_date: d, status: 'planned' }))),
+      .insert(dates.map((d) => ({ workout_id: workoutId, scheduled_date: d, status: 'planned' }))),
   );
 }
 

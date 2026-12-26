@@ -88,6 +88,29 @@ export const lastOffers = (
   return out;
 };
 
+/**
+ * "Copy with what you did?": what one session's own logged sets would change on each of its lifts, by the same rule as
+ * last time (sets done, heaviest set's weight and reps). Lifts not logged, timed ones and those done as planned aren't
+ * listed; each name once.
+ */
+export const sessionOffers = (
+  exercises: Pick<Exercise, 'name' | 'sets' | 'weight'>[],
+  logged: Record<string, LoggedSet[]> | undefined,
+): LastOffer[] => {
+  const seen = new Set<string>();
+  const out: LastOffer[] = [];
+  for (const e of exercises) {
+    const key = e.name.trim().toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const hit = Object.keys(logged || {}).find((n) => n.trim().toLowerCase() === key);
+    const sets = hit ? ((logged || {})[hit] || []).filter((s) => s.w != null || s.r != null) : [];
+    const o = offerFor(e, sets.length ? sets : null);
+    if (o) out.push(o);
+  }
+  return out;
+};
+
 /** A lift with its last numbers, when there's an offer for it. */
 export const withLast = <T extends Pick<Exercise, 'name' | 'sets' | 'weight'>>(e: T, offers: LastOffer[]): T => {
   const o = offers.find((x) => x.name.trim().toLowerCase() === e.name.trim().toLowerCase());
