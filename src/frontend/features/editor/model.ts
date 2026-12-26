@@ -11,8 +11,8 @@ import { setsFor, setsIn, withStart } from '../session/sets';
 import { swapFor } from '../session/swap';
 import { muscleChoice, musclesKnown } from '@/shared/muscles';
 import { doneLine, lastTimeLine, planSet } from '../session/setLog';
-import { lastOffers, type LastOffer } from '@/frontend/shared/lastNumbers';
-import { lastAskVals } from '@/frontend/shared/lastAsk';
+import { lastOffers, sessionOffers, type LastOffer } from '@/frontend/shared/lastNumbers';
+import { copyAskVals, lastAskVals } from '@/frontend/shared/lastAsk';
 import { bestIn } from '../session/bests';
 import { editedMinutes, setChangeMinutes } from './length';
 import { kindOf } from '@/frontend/components/KindTag';
@@ -379,6 +379,10 @@ export function editVals(ctx: Ctx) {
     return new Date(y, mo - 1, d);
   };
   const copyTo = copyable && st.copyOn ? [...new Set(st.copyDates || [])].filter((d) => d !== ownIso).sort() : [];
+  // "Copy with what you did?": the lifts whose logged sets in this session differ from the plan as edited here.
+  const copyOffers = copyTo.length ? sessionOffers(selList, (st.setLog || {})[listKey]) : [];
+  const copyAnswered = !!st.copyAsk && st.copyAsk.use != null;
+  const copyChanges = copyOffers.length && st.copyAsk && st.copyAsk.use ? copyOffers : [];
   // "Sat, Nov 14", "Sat, Nov 14 and Mon, Nov 16", "Sat, Nov 14, Mon, Nov 16 and Tue, Nov 17".
   const copyList = (() => {
     const days = copyTo.map((d) => shortDay(isoDate(d)));
@@ -394,10 +398,10 @@ export function editVals(ctx: Ctx) {
     // What else is on a day: every session but this one (which may be moving).
     const onDay = (iso: string) => logic.model.entries.filter((x) => x.iso === iso && x.av.id !== selAct!.id).map((x) => x.av);
     const toggle = (iso: string) =>
-      logic.s({ copyDates: picked.includes(iso) ? picked.filter((d) => d !== iso) : picked.concat(iso) });
+      logic.s({ copyDates: picked.includes(iso) ? picked.filter((d) => d !== iso) : picked.concat(iso), copyAsk: null });
     return {
       on: !!st.copyOn,
-      setOn: (on: boolean) => logic.s({ copyOn: on }),
+      setOn: (on: boolean) => logic.s({ copyOn: on, copyAsk: null }),
       note: 'Each copy is this workout as you’ve edited it, ready to start.',
       range:
         monDay(first) + ' – ' + (first.getMonth() === last.getMonth() ? String(last.getDate()) : monDay(last)),
@@ -849,6 +853,28 @@ export function editVals(ctx: Ctx) {
     // A program's session repeats as the program does: a weekly series on top would double it up.
     canRepeat: !tplMode && !(selAct && (selAct.series || selAct.program)),
     copy: copyVals,
+    // Asked by Save when copying a session whose logged sets differ from its plan; the answer saves.
+    copyAsk:
+      copyOffers.length && st.copyAsk && !copyAnswered
+        ? copyAskVals(copyOffers, {
+            day: (() => {
+              const own = selAct && logic.model.entries.find((x) => x.av.id === selAct.id);
+              return own ? shortDay(isoDate(own.iso)) : '';
+            })(),
+            more: !!st.copyAsk.more,
+            showMore: () => logic.s({ copyAsk: { ...st.copyAsk, more: true } }),
+            use: () => {
+              logic.s({ copyAsk: { ...st.copyAsk, use: true } });
+              logic.renderVals().saveWorkout();
+            },
+            keep: () => {
+              logic.s({ copyAsk: { ...st.copyAsk, use: false } });
+              logic.renderVals().saveWorkout();
+            },
+            close: () => logic.s({ copyAsk: null }),
+            busy: logic.busy('workout'),
+          })
+        : null,
     // The program a session is part of, and where in it, opening the program.
     eProgram:
       !creating && selAct && selAct.program
@@ -965,6 +991,8 @@ export function editVals(ctx: Ctx) {
       if (saving) return;
       const cleared = EDIT_OVERLAYS;
       if (!creating) {
+        // Copying with logged sets that differ from the plan: Save asks which numbers the copies get first.
+        if (copyOffers.length && !copyAnswered) return logic.s({ copyAsk: { more: false, use: null } });
         // Its saved exercises, under any new names given here (owned, from derive).
         const byName = (n) => owned.find((e) => e.name === n);
         // Added in this visit and still in it: one taken out again isn't saved.
@@ -1005,7 +1033,7 @@ export function editVals(ctx: Ctx) {
         // once all are ticked.
         const ticked = st.editDone ? st.editDone.filter((n) => selList.some((e) => e.name === n)) : null;
         // The copies, once the edit is saved: of the workout the session is on by then, so they have the edit.
-        const saveCopies = (r?) => (copyTo.length ? db.copySession(selAct.id, copyTo).then(() => r) : Promise.resolve(r));
+        const saveCopies = (r?) => (copyTo.length ? db.copySession(selAct.id, copyTo, copyChanges).then(() => r) : Promise.resolve(r));
         const saveTicks = (r?) =>
           (ticked
             ? db.setExercisesDone(
@@ -1086,7 +1114,7 @@ export function editVals(ctx: Ctx) {
                     ? ' Repeats every ' + dayNames(repeatDays) + ', ' +
                       plural(edit.repeatDates.length, 'more session') + ' on the calendar.'
                     : '') +
-                  (copyTo.length ? ' Copied to ' + copyList + '.' : ''),
+                  (copyTo.length ? ' Copied to ' + copyList + (copyChanges.length ? ' with what you did.' : '.') : ''),
                 'detail',
               ),
         );
