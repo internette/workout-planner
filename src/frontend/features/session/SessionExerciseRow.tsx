@@ -8,6 +8,7 @@ import { Button, IconButton, Pressable } from '@moonshot/design-system/buttons';
 import { ChevronDown, Pencil, Swap } from '@moonshot/design-system/icons';
 import { Stepper } from '@moonshot/design-system/stepper';
 import logStyles from './setlog.module.css';
+import { keepTogether } from './keepTogether';
 
 /** An exercise on the session page, with its tick, and on today's session how far through its sets it is. */
 export function SessionExerciseRow({ exercise }: { exercise: any }) {
@@ -16,7 +17,7 @@ export function SessionExerciseRow({ exercise }: { exercise: any }) {
     <>
       <ExerciseName name={exercise?.name ?? ''} done={!!exercise?.nameDone} />
       <Text variant="body" tone="muted" style={{ display: 'block', marginTop: 'var(--space-1)' }}>
-        {exercise?.detail}
+        {keepTogether(exercise?.detail ?? '')}
         {exercise?.bestNote ? (
           <span style={{ color: 'var(--color-accent-deep)', fontWeight: 'var(--font-weight-semibold)', whiteSpace: 'nowrap' }}>
             {' · '}
@@ -35,7 +36,7 @@ export function SessionExerciseRow({ exercise }: { exercise: any }) {
       <IconTile as="span" size="xs" variant="flat">{exercise?.icoSvg}</IconTile>
       {past ? (
         // A session gone by: the name and line open its sets to fill in.
-        <Pressable onClick={past.toggle} aria-expanded={past.isOpen} aria-label={past.toggleAria} style={{ minWidth: '0', flex: '1 1 auto', textAlign: 'left', minHeight: '44px' }}>
+        <Pressable onClick={past.toggle} aria-expanded={past.isOpen} aria-label={past.toggleAria} style={{ minWidth: '0', flex: '1 1 0', textAlign: 'left', minHeight: '44px' }}>
           {head}
           <Text variant="body" weight="semibold" tone="accent" style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-1)', marginTop: 'var(--space-1)' }}>
             {past.isOpen ? 'Close' : exercise?.isDone ? 'Change sets' : 'Log sets'}
