@@ -28,7 +28,7 @@ export function MoonwalkCard({ v }: { v: PlannerVals }) {
         <Text variant="body" tone="muted" as="p" style={{ margin: 'var(--space-2) 0 0' }}>
           Your pouch didn’t open when you finished. Its {v.mwStars} {v.mwStars === 1 ? 'star is' : 'stars are'} still here.
         </Text>
-        <Button tone="primary" size="md" onClick={v.mwOpen} style={{ marginTop: 'var(--space-3)' }}>
+        <Button tone="secondary" size="md" onClick={v.mwOpen} style={{ marginTop: 'var(--space-3)' }}>
           Open your pouch
         </Button>
       </Card>

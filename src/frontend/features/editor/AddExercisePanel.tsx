@@ -63,12 +63,12 @@ export function AddExercisePanel({ v }: { v: PlannerVals }) {
                   <Text variant="body" tone="muted">
                     {v.libraryFilterNote}
                   </Text>
-                  <Button tone="secondary" variant="ghost" size="xs" onClick={v.libraryShowAll}>
+                  <Button tone="secondary" variant="link" size="sm" onClick={v.libraryShowAll}>
                     Show all
                   </Button>
                 </>
               ) : (
-                <Button tone="secondary" variant="ghost" size="xs" onClick={v.libraryNarrow}>
+                <Button tone="secondary" variant="link" size="sm" onClick={v.libraryNarrow}>
                   {v.libraryNarrowLabel}
                 </Button>
               )}

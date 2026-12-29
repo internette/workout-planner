@@ -32,7 +32,7 @@ export default function ButtonsPage() {
         Three levels. One <strong>primary</strong> (solid) per screen or dialog, for its main action. Every other
         action is <strong>secondary</strong> (outlined: a theme-color line on white), including adding something: an
         outlined button with a plus. A <strong>link</strong> only inside a line of text, a list row or a notice; there is
-        no pink text button. Grey <strong>neutral ghost</strong> stays for quiet actions such as Cancel, Not now and Skip.
+        no pink text button. Grey <strong>neutral ghost</strong> stays for quiet actions such as Cancel, Not now and Skip in a row of buttons; a quiet action alone under one full-width main button is a grey link instead (&ldquo;Start over&rdquo; under Continue).
         Red: <strong>danger</strong> solid only for the final yes in an &ldquo;are you sure?&rdquo; dialog, danger ghost
         for a destructive action anywhere else. Something that opens a list or a page is a list row with a chevron, not a
         button.

@@ -35,7 +35,7 @@ function MovedUp({ v }: { v: PlannerVals }) {
       tone="success"
       icon={<Sparkle size={14} />}
       action={
-        <Button tone="secondary" variant="ghost" size="sm" onClick={undo} disabled={busy}>
+        <Button tone="secondary" variant="link" size="sm" onClick={undo} disabled={busy}>
           Undo
         </Button>
       }

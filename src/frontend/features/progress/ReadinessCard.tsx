@@ -217,7 +217,7 @@ function CheckSheet({ v, check, onClose }: { v: PlannerVals; check: CheckRow | n
           <Button tone="neutral" variant="ghost" size="md" onClick={onClose} disabled={saving}>
             Close
           </Button>
-          <Button tone="danger" size="md" onClick={remove} disabled={saving}>
+          <Button tone="danger" variant="ghost" size="md" onClick={remove} disabled={saving}>
             Remove
           </Button>
         </>
@@ -297,7 +297,7 @@ function CheckSheet({ v, check, onClose }: { v: PlannerVals; check: CheckRow | n
             <Callout
               tone="success"
               action={
-                <Button tone="secondary" variant="ghost" size="sm" onClick={undoPrep} disabled={saving}>
+                <Button tone="secondary" variant="link" size="sm" onClick={undoPrep} disabled={saving}>
                   Undo
                 </Button>
               }

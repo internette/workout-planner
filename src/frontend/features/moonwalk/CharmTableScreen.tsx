@@ -86,7 +86,7 @@ export function CharmTableScreen({ v }: { v: PlannerVals }) {
                   ) : null}
                 </span>
                 {c.known ? (
-                  <Button tone={c.canCraft ? 'primary' : 'secondary'} size="sm" onClick={c.craft}
+                  <Button tone="secondary" size="sm" onClick={c.craft}
                     aria-disabled={!c.canCraft || c.busy || undefined}
                     aria-label={'Craft ' + c.name}
                     aria-describedby={'craft-' + c.key}

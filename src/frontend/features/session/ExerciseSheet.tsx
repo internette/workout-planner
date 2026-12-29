@@ -59,7 +59,7 @@ export function ExerciseSheet({ sheet }: { sheet: Sheet }) {
       {/* Started: its done sets, to fix what was logged. Saved with the rest. */}
       {sheet.fix ? (
         <>
-          <Button tone="secondary" variant="ghost" size="md" onClick={sheet.fix.toggle} aria-expanded={sheet.fix.open} style={{ marginTop: 'var(--space-2)', marginLeft: 'calc(-1 * var(--space-2))' }}>
+          <Button tone="secondary" variant="link" size="sm" onClick={sheet.fix.toggle} aria-expanded={sheet.fix.open} style={{ marginTop: 'var(--space-2)', minHeight: '44px' }}>
             {sheet.fix.label}
           </Button>
           {sheet.fix.open ? <FixRows rows={sheet.fix.rows} /> : null}

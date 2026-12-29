@@ -127,7 +127,7 @@ function NextSet({ now }: { now: NonNullable<PlannerVals['setNow']> }) {
         <ExerciseName name={now.name} />
         {/* Its machine taken: another exercise for today, from a sheet. */}
         {now.swap ? (
-          <Button tone="secondary" variant="ghost" size="sm" onClick={now.swap} aria-label={now.swapAria} style={{ flex: 'none', marginRight: 'calc(-1 * var(--space-2))' }}>
+          <Button tone="secondary" variant="link" size="sm" onClick={now.swap} aria-label={now.swapAria} style={{ flex: 'none', minHeight: '44px' }}>
             <Swap color="var(--color-accent-deep)" size={16} />
             Swap
           </Button>
@@ -323,11 +323,11 @@ function JustDoneActions({ last, edge }: { last: JustDone; edge: string }) {
   return (
     <span style={{ display: 'flex', gap: 'var(--space-1)', marginRight: edge }}>
       {last.change ? (
-        <Button tone="secondary" variant="ghost" size="sm" onClick={last.change} aria-label={last.changeAria}>
+        <Button tone="secondary" variant="link" size="sm" onClick={last.change} aria-label={last.changeAria}>
           Change
         </Button>
       ) : null}
-      <Button tone="secondary" variant="ghost" size="sm" onClick={last.undo} aria-label={last.undoAria}>
+      <Button tone="secondary" variant="link" size="sm" onClick={last.undo} aria-label={last.undoAria}>
         Undo
       </Button>
     </span>

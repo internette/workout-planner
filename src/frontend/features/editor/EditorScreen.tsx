@@ -195,7 +195,7 @@ export function EditorScreen({ v }: { v: PlannerVals }) {
           tone="success"
           action={
             <span style={{ display: 'flex', gap: 'var(--space-1)' }}>
-              <Button tone="secondary" variant="ghost" size="sm" onClick={v.undoRemove}>
+              <Button tone="secondary" variant="link" size="sm" onClick={v.undoRemove}>
                 Undo
               </Button>
               <IconButton label="Dismiss" size="md" onClick={v.dismissUndo}>

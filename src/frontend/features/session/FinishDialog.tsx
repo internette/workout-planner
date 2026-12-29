@@ -110,7 +110,7 @@ export function FinishDialog({ v }: { v: PlannerVals }) {
           <Text variant="body" tone="slate">
             {v.finishTimeLine}
           </Text>
-          <Button tone="secondary" variant="ghost" size="sm" onClick={v.openFinishTime} aria-label={'Change the time. ' + v.finishTimeLine} style={{ marginRight: 'calc(-1 * var(--space-3))' }}>
+          <Button tone="secondary" variant="link" size="sm" onClick={v.openFinishTime} aria-label={'Change the time. ' + v.finishTimeLine}>
             Change
           </Button>
         </div>
