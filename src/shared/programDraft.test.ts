@@ -25,6 +25,7 @@ const answers = (x: Partial<ProgramAnswers> = {}): ProgramAnswers => ({
   stretching: 'after',
   easyOn: [],
   note: '',
+  progressGoals: [],
   fromTraining: '',
   ...x,
 });
@@ -229,5 +230,67 @@ describe('changeAsk: Change something (rule 33)', () => {
   });
   it('stays within the note limit the server keeps', () => {
     expect(changeAsk(CHANGE_PICKS.map((c) => c.label), 'x'.repeat(500)).length).toBeLessThanOrEqual(300);
+  });
+});
+
+// docs/specs/coach.md, "Your goals in the program": rules 46 and 47.
+describe('goals from Progress (rules 45 to 47)', () => {
+  // Loose on purpose: some tests feed it values the wizard never sends.
+  const goal = (x: Record<string, unknown> = {}): any => ({
+    id: 'c1', kind: 'skill', name: 'Pull-up: slow lowers', exercises: ['Dead Hang'], perWeek: 2, detail: 'On dead hang.', ...x,
+  });
+
+  it('cleans the picked goals: known kinds, a few exercises each, no repeats', () => {
+    const a = cleanAnswers({
+      progressGoals: [
+        goal({ exercises: ['A', 'B', 'C', 'D', 'E', 'A'], perWeek: 7, date: '2027-01-10' }),
+        goal(),
+        goal({ id: 'c2', kind: 'nap' }),
+        goal({ id: 'c3', name: '' }),
+        goal({ id: 'c4', kind: 'own', date: 'soon' }),
+      ],
+    });
+    expect(a.progressGoals).toEqual([
+      { id: 'c1', kind: 'skill', name: 'Pull-up: slow lowers', exercises: ['A', 'B', 'C', 'D'], perWeek: 1, detail: 'On dead hang.', date: '2027-01-10' },
+      { id: 'c4', kind: 'own', name: 'Pull-up: slow lowers', exercises: ['Dead Hang'], perWeek: 2, detail: 'On dead hang.' },
+    ]);
+    expect(cleanAnswers({}).progressGoals).toEqual([]);
+  });
+
+  it('needs a skill’s exercises in the first block on at least two days a week', () => {
+    // No climbing here, so Dead Hang can sit on Monday.
+    const a = answers({ cross: [], progressGoals: cleanAnswers({ progressGoals: [goal()] }).progressGoals });
+    expect(problems(program(), a)).toEqual([expect.stringContaining('Goal "Pull-up: slow lowers": Dead Hang must be in block "Base" on at least 2 days a week (it\'s on 0)')]);
+    const once = program({ workouts: [warm, stretch, legs, push, wo('Pull', [ex('Lat Pulldown', { weight_lb: 60 }), ex('dead hang', { reps: null, hold_seconds: 20 })])] });
+    expect(problems(once, a)).toEqual([expect.stringContaining('(it\'s on 1)')]);
+    const twice = program({ workouts: [warm, stretch, legs, wo('Push', [ex('Push-up'), ex('Dead Hang', { reps: null, hold_seconds: 20 })]), wo('Pull', [ex('Lat Pulldown', { weight_lb: 60 }), ex('Dead Hang', { reps: null, hold_seconds: 20 })])] });
+    expect(problems(twice, a)).toEqual([]);
+  });
+
+  it('needs a heavier weight’s lift at least once a week', () => {
+    const a = answers({ progressGoals: [{ id: 'w', kind: 'weight', name: 'Lat Pulldown 70 lb', exercises: ['Lat Pulldown'], perWeek: 1, detail: '' }] });
+    expect(problems(program(), a)).toEqual([]);
+    const none = program({ workouts: [warm, stretch, legs, push, wo('Pull', [ex('Push-up')])] });
+    expect(problems(none, a)).toEqual([expect.stringContaining('Lat Pulldown must be in block "Base" on at least one day a week')]);
+  });
+
+  it('only tells the coach about an exercise the equipment picked doesn’t allow', () => {
+    const a = answers({ equipment: ['Dumbbells'], progressGoals: [goal()] });
+    const p = program({ workouts: [warm, stretch, legs, push, wo('Pull', [ex('Push-up')])] });
+    expect(problems(p, a)).toEqual([]);
+  });
+
+  it('asks no more days than the block trains, and checks only the first block', () => {
+    const a = answers({ days: [1], progressGoals: [goal({ exercises: ['Push-up'] })] });
+    const p = program({ blocks: [{ name: 'Base', weeks: 4, by_week: false, climb_lb: 0, climb_every: 1, days: [day(1, 'Push')] }, { name: 'Build', weeks: 4, by_week: false, climb_lb: 0, climb_every: 1, days: [day(1, 'Legs')] }], workouts: [warm, stretch, legs, push] });
+    expect(problems(p, a)).toEqual([]);
+  });
+
+  it('tells the coach each goal, its date, and what to put in', () => {
+    const text = describeAnswers(answers({ progressGoals: [goal(), { id: 's', kind: 'event', name: 'Ski season', exercises: [], perWeek: 1, detail: 'Still to go: Legs twice a week for 4 weeks.', date: '2027-01-10' }] }));
+    expect(text).toContain('Goals from their Progress page to build in:');
+    expect(text).toContain('- Pull-up: slow lowers: On dead hang. Put Dead Hang in the first block on at least 2 training days a week.');
+    expect(text).toContain('- Ski season (by 2027-01-10): Still to go: Legs twice a week for 4 weeks.');
+    expect(describeAnswers(answers())).not.toContain('Goals from their Progress page');
   });
 });

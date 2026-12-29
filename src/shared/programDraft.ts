@@ -29,6 +29,29 @@ export interface CrossTraining {
   onCalendar: boolean;
 }
 
+export const PROGRAM_GOAL_KINDS = ['skill', 'weight', 'event', 'own'] as const;
+export type ProgramGoalKind = (typeof PROGRAM_GOAL_KINDS)[number];
+
+/**
+ * A goal from Progress's Readiness card the program should include (docs/specs/coach.md, rules 45 to 48). The screen
+ * works it out from the check; the server tells it to the coach and checks the first block holds its exercises.
+ */
+export interface ProgramGoal {
+  /** The check's id on Progress. */
+  id: string;
+  kind: ProgramGoalKind;
+  /** As Progress shows it: "Pull-up: slow lowers", "Lat Pulldown 70 lb", "Ski season". */
+  name: string;
+  /** Exercises the first block must hold (Spellbook names); empty when there's nothing the app can look for. */
+  exercises: string[];
+  /** On at least this many training days a week: 2 for a skill, 1 for the rest. */
+  perWeek: number;
+  /** What it needs, in a line for the coach: "On scapular pull-ups: Scapular Pull-Up 3 × 5, Hollow Body Hold 3 × 20 sec." */
+  detail: string;
+  /** YYYY-MM-DD, for a season or event. */
+  date?: string;
+}
+
 /** The wizard's six steps. */
 export interface ProgramAnswers {
   goals: Goal[];
@@ -48,6 +71,8 @@ export interface ProgramAnswers {
   easyOn: string[];
   /** Anything else for the coach. */
   note: string;
+  /** The goals from Progress to include (rule 45); empty when none were picked or there were none. */
+  progressGoals: ProgramGoal[];
   /** From my training: what the app counted in every workout done, as lines for the coach; '' when starting fresh. */
   fromTraining: string;
 }
@@ -128,7 +153,7 @@ export function changeAsk(picked: string[], own: string): string {
   return [...asks, words].filter(Boolean).join(' ').slice(0, DRAFT_LIMITS.note);
 }
 
-export const DRAFT_LIMITS = { name: 60, summary: 400, notes: 300, workouts: 24, exercises: 14, blocks: 4, note: 300, own: 3, ownWords: 40, fromTraining: 2000 };
+export const DRAFT_LIMITS = { name: 60, summary: 400, notes: 300, workouts: 24, exercises: 14, blocks: 4, note: 300, own: 3, ownWords: 40, fromTraining: 2000, goals: 6, goalExercises: 4, goalDetail: 300 };
 
 const isInt = (n: unknown, min: number, max: number): n is number => Number.isInteger(n) && (n as number) >= min && (n as number) <= max;
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
@@ -169,8 +194,26 @@ export function cleanAnswers(raw: unknown): ProgramAnswers {
     stretching: STRETCHING.includes(a.stretching) ? a.stretching : 'after',
     easyOn: [...listed, ...custom.slice(0, DRAFT_LIMITS.own)],
     note: text(a.note, DRAFT_LIMITS.note),
+    progressGoals: cleanGoals(a.progressGoals),
     fromTraining: text(a.fromTraining, DRAFT_LIMITS.fromTraining),
   };
+}
+
+/** The picked goals as the screen sent them: known kinds, short text, a few exercises each, no repeats. */
+function cleanGoals(raw: unknown): ProgramGoal[] {
+  const seen = new Set<string>();
+  return (Array.isArray(raw) ? raw : [])
+    .map((g: any): ProgramGoal | null => {
+      const id = text(g?.id, 60);
+      const name = text(g?.name, DRAFT_LIMITS.name);
+      if (!id || !name || seen.has(id) || !PROGRAM_GOAL_KINDS.includes(g?.kind)) return null;
+      seen.add(id);
+      const exercises = uniq((Array.isArray(g.exercises) ? g.exercises : []).map((x: unknown) => text(x, DRAFT_LIMITS.name)).filter(Boolean)).slice(0, DRAFT_LIMITS.goalExercises) as string[];
+      const date = typeof g.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(g.date) ? g.date : undefined;
+      return { id, kind: g.kind, name, exercises, perWeek: g.perWeek === 2 ? 2 : 1, detail: text(g.detail, DRAFT_LIMITS.goalDetail), ...(date ? { date } : {}) };
+    })
+    .filter((g): g is ProgramGoal => !!g)
+    .slice(0, DRAFT_LIMITS.goals);
 }
 
 /** The cross training's name as a workout and in the coach's brief: "Climbing", "Soccer". */
@@ -305,8 +348,37 @@ export function checkProgram(
   if (blocks.length && total !== answers.weeks) problems.push(`The blocks add up to ${total} weeks; they asked for ${answers.weeks}.`);
   workouts.filter((w) => !used.has(w.name)).forEach((w) => problems.push(`Workout "${w.name}" isn't on any day.`));
 
+  if (blocks[0]) checkGoals(blocks[0], byName, answers, known, fits, problems);
+
   if (problems.length) return { problems: uniq(problems) };
   return { draft: { name, summary: text(r.summary, DRAFT_LIMITS.summary), workouts, blocks } };
+}
+
+/**
+ * The picked goals against the first block (rule 47): each exercise a goal needs is on at least its days a week (no
+ * more than the block trains), unless the equipment picked doesn't allow it.
+ */
+function checkGoals(
+  block: DraftBlock,
+  byName: Map<string, DraftWorkout>,
+  answers: ProgramAnswers,
+  known: Map<string, CatalogExercise>,
+  fits: (need: string[] | null | undefined) => boolean,
+  problems: string[],
+) {
+  const training = block.days.filter((d) => d.workouts.some((n) => !byName.get(lower(n))?.cross)).length;
+  answers.progressGoals.forEach((g) =>
+    g.exercises.forEach((ex) => {
+      const mine = known.get(lower(ex));
+      if (mine && !fits(mine.equipment)) return;
+      const need = Math.min(g.perWeek, Math.max(1, training));
+      const on = block.days.filter((d) => d.workouts.some((n) => byName.get(lower(n))?.exercises.some((e) => lower(e.name) === lower(ex)))).length;
+      if (on < need)
+        problems.push(
+          `Goal "${g.name}": ${mine?.name ?? ex} must be in block "${block.name}" on at least ${need === 1 ? 'one day' : need + ' days'} a week (it's on ${on}).`,
+        );
+    }),
+  );
 }
 
 /** A block's week against the answers: days, cross training, warm-ups, stretching, length, and climbing and legs rules. */
@@ -387,6 +459,16 @@ export function describeAnswers(a: ProgramAnswers): string {
       : 'No other training.',
     `Warm-up: ${a.warmup ? 'a warm-up workout of 5 to 10 minutes on each training day' : 'none'}. Stretching: ${STR[a.stretching]}.`,
     a.easyOn.length ? `Go easy on: ${a.easyOn.join(', ')}.` : 'Nothing to go easy on.',
+    a.progressGoals.length
+      ? 'Goals from their Progress page to build in:\n' +
+        a.progressGoals
+          .map((g) => {
+            const days = g.perWeek === 2 ? 'on at least 2 training days a week' : 'at least once a week';
+            const need = g.exercises.length ? ` Put ${g.exercises.join(', ')} in the first block ${days}.` : '';
+            return `- ${g.name}${g.date ? ` (by ${g.date})` : ''}: ${g.detail}${need}`;
+          })
+          .join('\n')
+      : '',
     a.note ? `Their note: ${a.note}` : '',
   ]
     .filter(Boolean)
