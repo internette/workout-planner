@@ -4,7 +4,8 @@ import { cx } from '../utils/cx';
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   /**
-   * What the button is for, and so its color. primary: the main action. secondary: an alternative beside a primary.
+   * What the button is for, and so its color. primary: the main action, solid. secondary: every other action, outlined
+   * (a theme-color line on white).
    * neutral: quiet actions such as cancel and back. danger: destructive.
    */
   tone?: 'primary' | 'secondary' | 'neutral' | 'danger';
@@ -14,8 +15,9 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
    * quiet one like "+ 2 more" (its tap area is still 44px; primary and secondary take the deep accent, neutral the
    * muted grey in a lighter weight, danger red).
    *
-   * Levels: one primary solid per screen for its main action; every other action secondary solid (tinted); link only
-   * inside a line of text or a list row. Adding something is a secondary solid with a plus.
+   * Levels: one primary solid per screen for its main action; every other action secondary (outlined); link only
+   * inside a line of text, a list row or a notice. Adding something is a secondary with a plus. Red solid only for the
+   * final yes of an "are you sure?" dialog.
    */
   variant?: 'solid' | 'ghost' | 'link';
   /** sm and md are 44px tall (md with larger text), for cards, dialogs and bars; lg is 52px, for a screen's main

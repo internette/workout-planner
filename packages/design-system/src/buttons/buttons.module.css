@@ -37,16 +37,19 @@
 .primary:focus-visible:not(:disabled):not([aria-disabled='true']) { background: var(--color-accent-hover); }
 .primary.ghost { background: none; color: var(--color-accent); }
 .primary.ghost:hover:not(:disabled):not([aria-disabled='true']),
-.primary.ghost:focus-visible:not(:disabled):not([aria-disabled='true']) { background: var(--color-accent-tint); }
+.primary.ghost:focus-visible:not(:disabled):not([aria-disabled='true']) { background: var(--hover-neutral); }
 
 .glow { box-shadow: var(--glow-primary); }
 
-.secondary { background: var(--color-accent-tint); color: var(--color-accent-deep); }
+/* Secondary: outlined, a theme-color line on the card color (white in light). Never a light pink fill, so it reads on
+   the light pink page and on tinted cards alike; hovered or pressed it takes the grey wash over the white. */
+.secondary { background: var(--color-surface); color: var(--color-accent-deep); box-shadow: inset 0 0 0 1.5px var(--color-accent); }
 .secondary:hover:not(:disabled):not([aria-disabled='true']),
-.secondary:focus-visible:not(:disabled):not([aria-disabled='true']) { filter: brightness(0.97); }
-.secondary.ghost { background: none; }
+.secondary:focus-visible:not(:disabled):not([aria-disabled='true']),
+.secondary:active:not(:disabled):not([aria-disabled='true']) { background-image: linear-gradient(var(--hover-neutral), var(--hover-neutral)); }
+.secondary.ghost { background: none; box-shadow: none; }
 .secondary.ghost:hover:not(:disabled):not([aria-disabled='true']),
-.secondary.ghost:focus-visible:not(:disabled):not([aria-disabled='true']) { background: var(--color-accent-tint); filter: none; }
+.secondary.ghost:focus-visible:not(:disabled):not([aria-disabled='true']) { background: var(--hover-neutral); }
 
 .neutral { background: var(--color-canvas); color: var(--color-slate); }
 .neutral:hover:not(:disabled):not([aria-disabled='true']),
