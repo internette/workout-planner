@@ -48,12 +48,14 @@ import { isoOf } from '@/frontend/shared/helpers';
 import { usePhotoScan } from '@/frontend/shared/usePhotoScan';
 import { answersFromStory, fromYourTraining, storyLines, type TrainingStory } from '@/frontend/shared/trainingStory';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
+import { goalChoices, goalPlaces } from '@/frontend/features/programs/programGoals';
 
 type B = PlannerVals['programBuild'];
 type Waiting = { id: string; answers: ProgramAnswers; draft: ProgramDraft; createdAt: string };
 type Reply = { state: string; left?: number; waiting?: Waiting | null; lastAnswers?: ProgramAnswers | null };
 
-const STEPS = 6;
+/** The goals step's id (rule 45), between step 1 and step 2 when there are goals on Progress. */
+const GOALS_STEP = 10;
 const DAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const LETTER = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 const MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -123,7 +125,7 @@ export function ProgramBuild({ v }: { v: PlannerVals }) {
           <ListRow
             icon={<IconTile as="span" size="md"><Sparkle size={20} color="var(--color-accent-deep)" /></IconTile>}
             title="Build with the coach"
-            meta="Answer six questions. The coach writes it, you look it over."
+            meta="Answer a few questions. The coach writes it, you look it over."
             onClick={b.withCoach}
           />
           <ListRow
@@ -135,12 +137,12 @@ export function ProgramBuild({ v }: { v: PlannerVals }) {
           />
         </div>
       </Dialog>
-      {b.wizard ? <Wizard b={b} /> : null}
+      {b.wizard ? <Wizard b={b} v={v} /> : null}
     </>
   );
 }
 
-function Wizard({ b }: { b: B }) {
+function Wizard({ b, v }: { b: B; v: PlannerVals }) {
   const top = useRef<HTMLDivElement>(null);
   const [phase, setPhase] = useState<'loading' | 'start' | 'story' | 'questions' | 'writing' | 'look'>('loading');
   // From my training (rules 36 to 40): the start choice, then the training, equipment and the summary only.
@@ -164,6 +166,14 @@ function Wizard({ b }: { b: B }) {
   }, 'pick it from the list');
 
   const hasTraining = !!b.training;
+  // Goals from Progress (rule 45): read with the checks, all ticked to start. With none, or unreadable, no step.
+  const choices = goalChoices(v.checks ?? []);
+  const choiceKey = choices.map((c) => c.goal.id).join(',');
+  const hasGoals = choices.length > 0;
+  useEffect(() => {
+    if (!v.checksLoaded) void v.loadChecks();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(() => {
     let live = true;
     fetch('/api/coach/program', { cache: 'no-store' })
@@ -186,6 +196,12 @@ function Wizard({ b }: { b: B }) {
     };
   }, [b.profile, hasTraining]);
 
+  useEffect(() => {
+    setA((old) => ({ ...old, progressGoals: choices.map((c) => c.goal) }));
+    // Ticked again whenever the list changes or the last answers are put back; the goals themselves come from Progress.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [choiceKey, phase === 'loading']);
+
   // Each step and screen starts at its top, with its heading read out.
   useEffect(() => {
     top.current?.parentElement?.scrollTo(0, 0);
@@ -203,7 +219,7 @@ function Wizard({ b }: { b: B }) {
   // After the training: always ask what's there now (rule 38), starting from what they've used.
   const toEquipment = (story: TrainingStory) => {
     setA((old) => answersFromStory(story, old, b.profile?.equipment ?? []));
-    setStep(3);
+    setStep(hasGoals ? GOALS_STEP : 3);
     setPhase('questions');
   };
   const toggle = <T,>(list: T[], x: T) => (list.includes(x) ? list.filter((y) => y !== x) : [...list, x]);
@@ -302,7 +318,7 @@ function Wizard({ b }: { b: B }) {
             title="From my training"
             description={b.training ? 'The coach looks at all ' + b.training.done + ' workouts you’ve done' + (b.training.since ? ' since ' + MONTH[+b.training.since.slice(5, 7) - 1] : '') + ' and recommends a program.' : undefined}
           />
-          <ChoiceCard name="start" value="fresh" surface="page" checked={!fromTraining} onChange={() => setFromTraining(false)} title="Start fresh" description="Answer six questions." />
+          <ChoiceCard name="start" value="fresh" surface="page" checked={!fromTraining} onChange={() => setFromTraining(false)} title="Start fresh" description={hasGoals ? 'Answer seven questions.' : 'Answer six questions.'} />
         </ChoiceGroup>
         {problem ? (
           <Callout tone="warning" role="alert" style={{ marginTop: 'var(--space-5)' }}>
@@ -405,37 +421,34 @@ function Wizard({ b }: { b: B }) {
     </div>
   ));
 
-  // ---- The six steps
+  // ---- The six steps, with the goals step after step 1 when there are goals (rule 45). From my training asks only the
+  // goals, equipment and the summary; a step opened from the summary that isn't in that flow goes back to the summary.
+  const flow = training ? [...(hasGoals ? [GOALS_STEP] : []), 3, 6] : [1, ...(hasGoals ? [GOALS_STEP] : []), 2, 3, 4, 5, 6];
+  const at = flow.indexOf(step);
+  const goNext = () => setStep(at < 0 ? 6 : flow[at + 1] ?? 6);
+  const goBack = () => (at > 0 ? setStep(flow[at - 1]) : at < 0 ? setStep(6) : training ? setPhase('story') : setPhase('start'));
   const canNext = step === 1 ? a.goals.length > 0 : step === 2 ? a.days.length > 0 : step === 4 ? a.cross.every((c) => c.days.length > 0) : true;
+  const gem = at < 0 ? flow.length : at + 1;
   const head = (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 }}>
-      {training || step > 1 || b.training ? (
-        <Button
-          tone="neutral"
-          variant="ghost"
-          size="sm"
-          onClick={() => (training ? (step === 6 ? setStep(3) : setPhase('story')) : step > 1 ? setStep(step - 1) : setPhase('start'))}
-          style={{ marginLeft: -10 }}
-        >
+      {at !== 0 || training || b.training ? (
+        <Button tone="neutral" variant="ghost" size="sm" onClick={goBack} style={{ marginLeft: -10 }}>
           <ChevronLeft color="var(--color-muted)" size={16} />
           Back
         </Button>
       ) : (
         <span style={{ width: 64 }} />
       )}
-      {training ? (
-        <StepGems step={step === 6 ? 2 : 1} steps={2} label={'Step ' + (step === 6 ? 2 : 1) + ' of 2'} />
-      ) : (
-        <StepGems step={step} steps={STEPS} label={'Step ' + step + ' of ' + STEPS} />
-      )}
+      <StepGems step={gem} steps={flow.length} label={'Step ' + gem + ' of ' + flow.length} />
       {closeButton}
     </div>
   );
   const next = (
-    <Button tone="primary" size="lg" fullWidth glow onClick={() => setStep(training ? 6 : step + 1)} disabled={!canNext} style={{ marginTop: 'var(--space-6)' }}>
+    <Button tone="primary" size="lg" fullWidth glow onClick={goNext} disabled={!canNext} style={{ marginTop: 'var(--space-6)' }}>
       Next
     </Button>
   );
+  const goalOn = (id: string) => a.progressGoals.some((g) => g.id === id);
   const kitHas = (x: string) => a.equipment.includes(x);
   const showHeaviest = a.equipment.some((x) => CAPPED.includes(x));
   const crossOn = (k: CrossKind) => a.cross.find((c) => c.what === k);
@@ -463,6 +476,33 @@ function Wizard({ b }: { b: B }) {
         </ChoiceGroup>
         {label('How long have you trained?')}
         <ChoiceChips label="How long have you trained?" surface="page" options={EXPERIENCE_OPTIONS} value={a.experience} onChange={(x) => set({ experience: x })} />
+      </>
+    ),
+    [GOALS_STEP]: (
+      <>
+        {heading('Which goals should it include?')}
+        {lead('From your Readiness card on Progress. Untick any to leave out.')}
+        <ChoiceGroup multiple label="Goals to include">
+          {choices.map((c) => (
+            <ChoiceCard
+              multiple
+              key={c.goal.id}
+              surface="page"
+              checked={goalOn(c.goal.id)}
+              onChange={(on) => set({ progressGoals: choices.filter((x) => (x.goal.id === c.goal.id ? on : goalOn(x.goal.id))).map((x) => x.goal) })}
+              title={
+                <>
+                  {c.title}{' '}
+                  {/* White, so it reads on the ticked card's tint as well as on white. */}
+                  <Chip tone="info" size="xs" style={{ marginLeft: 'var(--space-1)', verticalAlign: 'middle' }}>
+                    {c.pillText}
+                  </Chip>
+                </>
+              }
+              description={c.line}
+            />
+          ))}
+        </ChoiceGroup>
       </>
     ),
     2: (
@@ -647,8 +687,8 @@ function Wizard({ b }: { b: B }) {
         {heading(training ? 'Ready to recommend one?' : 'Ready to write it?')}
         {lead(training ? 'Filled in from your training. Tap one to change it.' : 'Check your answers. Tap one to change it.')}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', marginTop: 'var(--space-5)' }}>
-          {summaryRows(a).map(([title, text, at]) => (
-            <ListRow key={title} eyebrow={title} title={text} onClick={() => setStep(at)} />
+          {summaryRows(a, hasGoals).map(([title, text, to]) => (
+            <ListRow key={title} eyebrow={title} title={text} onClick={() => setStep(to)} />
           ))}
         </div>
         <div style={{ marginTop: 'var(--space-5)' }}>
@@ -668,7 +708,7 @@ function Wizard({ b }: { b: B }) {
         </Callout>
       ) : null}
     </>,
-    step < STEPS ? (
+    step !== 6 ? (
       next
     ) : (
       <div style={{ marginTop: 'var(--space-6)' }}>
@@ -684,7 +724,7 @@ function Wizard({ b }: { b: B }) {
 }
 
 /** Step 6's rows: what each step said, and the step to go back to. */
-function summaryRows(a: ProgramAnswers): [string, string, number][] {
+function summaryRows(a: ProgramAnswers, hasGoals: boolean): [string, string, number][] {
   const days = a.days.map((d) => DAY[d].slice(0, 3)).join(', ');
   const kit = !a.equipment.length
     ? 'Just me (bodyweight only)'
@@ -694,6 +734,7 @@ function summaryRows(a: ProgramAnswers): [string, string, number][] {
   const exp = EXPERIENCE_OPTIONS.find((o) => o.value === a.experience)?.label ?? '';
   return [
     ['For', a.goals.map((g) => GOAL_TEXT[g][0]).join(', ') + ' · ' + exp.toLowerCase(), 1],
+    ...(hasGoals ? [['Goals', a.progressGoals.map((g) => g.name).join(', ') || 'None', GOALS_STEP] as [string, string, number]] : []),
     ['When', days + ' · ' + a.minutes + ' min · ' + a.weeks + ' weeks', 2],
     ['Equipment', kit, 3],
     ['Also training', a.cross.length ? a.cross.map((c) => crossName(c) + ' ' + c.days.map((d) => DAY[d].slice(0, 3)).join(', ') + (c.hard ? ', hard' : '')).join('; ') : 'Nothing else', 4],
@@ -746,6 +787,7 @@ function LookOver({ w, training, onBack }: { w: Waiting; training: TrainingStory
         </Card>
       ) : null}
       {training ? <FromYourTraining d={d} story={training} /> : null}
+      {w.answers.progressGoals?.length ? <YourGoals d={d} w={w} /> : null}
       {d.blocks.map((blk, bi) => {
         const startWeek = d.blocks.slice(0, bi).reduce((s, x) => s + x.weeks, 1);
         const endWeek = startWeek + blk.weeks - 1;
@@ -854,6 +896,30 @@ function FromYourTraining({ d, story }: { d: ProgramDraft; story: TrainingStory 
           <li key={r}>
             <Text variant="body" as="span">
               {r}
+            </Text>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+/** The look-over's "Your goals" (rule 48): each picked goal and where it sits in the first block. */
+function YourGoals({ d, w }: { d: ProgramDraft; w: Waiting }) {
+  const rows = goalPlaces(d, w.answers.progressGoals);
+  return (
+    <Card pad="sm" style={{ marginTop: 'var(--space-3)' }}>
+      <Text variant="micro" tone="slate" as="h2" style={{ margin: 0 }}>
+        Your goals
+      </Text>
+      <ul style={{ listStyle: 'none', margin: 'var(--space-2) 0 0', padding: 0, display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+        {rows.map((r) => (
+          <li key={r.id}>
+            <Text variant="strong" as="span" style={{ display: 'block' }}>
+              {r.name}
+            </Text>
+            <Text variant="small" tone="muted" as="span">
+              {r.line}
             </Text>
           </li>
         ))}

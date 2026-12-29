@@ -55,7 +55,7 @@ An AI coach (Claude) that reads the last four weeks of training and suggests a f
 
 ### The program wizard
 
-21. **Build with the coach** opens a wizard, one question a screen, with **Back** and a gem for each of its six steps ("Step 3 of 6"). Days, length and equipment start from the person's answers in Customize your experience; the rest start from their last wizard answers, if any.
+21. **Build with the coach** opens a wizard, one question a screen, with **Back** and a gem for each of its six steps ("Step 3 of 6"), or seven when there are goals on Progress to include (rule 45). Days, length and equipment start from the person's answers in Customize your experience; the rest start from their last wizard answers, if any.
 22. **Step 1, What's it for?** Up to two of **Get stronger**, **Build muscle**, **Splits and mobility**, **Feel fitter overall**; and **How long have you trained?** (**New to it**, **A few months**, **Over a year**).
 23. **Step 2, When does training fit?** Training days (weekdays), **About how long** (30, 45, 60 or 75 min) and **How many weeks** (4, 6, 8 or 12).
 24. **Step 3, What do you have on hand?** The app's equipment list by group, plus **Just me (bodyweight only)** and **A full gym**, and **Heaviest dumbbell** (optional). **From a photo** adds what a photo shows (as in Add exercise, with the same limit rules).
@@ -96,6 +96,17 @@ An AI coach (Claude) that reads the last four weeks of training and suggests a f
 39. **Recommend my program** ("Uses 1 coach request · N left today") sends the answers and the training lines to the coach, which recommends a program that starts from where they are: heavier where they've gone up, a change for what's stuck or skipped, more for what's least worked, and lighter if it's felt harder lately. It may swap free weights for machines, or machines for free weights, for the same movement when that fits better, as long as the equipment picked has it. The same checks as rule 28 apply; the training lines are told to the coach, which the app can't check.
 40. The look-over adds **From your training**: worked out in the app by comparing the draft with what they've done: up to three exercises that start heavier than their latest logged weight, exercises that are new to them, often-skipped ones left out, and how many they do often that were kept.
 
+### Your goals in the program
+
+45. **Which goals should it include?** comes after step 1 (so steps 2 to 6 above become 3 to 7) when Progress's Readiness card has goals still to work toward: every check except one that's reached or whose date has passed. With none, or while the checks can't be read (offline, say), the step isn't there and the wizard stays at six steps. **From my training** asks it too, after **What your training shows** and before **What do you have on hand?** ("Step 1 of 3"). Each goal is a card as Progress shows it: its name ("Pull-up: slow lowers", "Lat Pulldown 70 lb", "Ski season"), its pill, and one line (what's next, or a date line for a check with a date). All start ticked; untick any this program shouldn't include. None ticked is fine.
+46. The picked goals go to the coach with the answers, each with what the program should do for it:
+    - **A skill:** the exercises of the step they're on (as it works on them, at its lighter dose), on at least two training days a week (every training day when there's only one).
+    - **A heavier weight:** that lift, at least once a week, starting from their best and climbing toward the weight.
+    - **A season or event:** the exercises of its workout-target signs still left, at least once a week, with its date and every sign still left told to the coach.
+    - **One of their own:** the exercises of any workout-target signs, at least once a week; its quick checks are told to the coach in words.
+47. The app checks the first block of what comes back (with rule 28's checks): each exercise a picked goal needs is in it on at least that many days a week, unless the equipment picked doesn't allow it (then it's told to the coach only). Anything missing is sent back to the coach once, as in rule 29. Moving up a step still happens through Readiness (the Finish sheet and Move up), not by the program.
+48. The summary has a **Goals** row ("Pull-up: slow lowers, Ski season", or "None"), tappable like the rest. The look-over adds **Your goals**: each picked goal with where it is in the program, worked out in the app from the first block ("Negative Pull-Up on Mon and Fri", "Lat Pulldown 65 lb on Wed"), or "Told to the coach" for a goal with nothing to look for.
+
 ### Readiness
 
 The coach helps with readiness checks that have a date (see the Progress spec, Readiness, rules 22 and 24). Both are one coach request each, against the same daily limit, counted only once the coach has answered. Neither shows while the coach is off.
@@ -113,9 +124,9 @@ The coach helps with readiness checks that have a date (see the Progress spec, R
 | Limits | "1 coach request left today", "No coach requests left today" |
 | On Progress | "Muscles", "Lifts", "Effort", "Past check-ins", "Take a lighter week" |
 | Lighter week sheet | "Which week", "How light" |
-| Program wizard | "New program", "How do you want to build it?", "Build with the coach", "Build it yourself", "What's it for?", "How long have you trained?", "When does training fit?", "What do you have on hand?", "Just me (bodyweight only)", "Heaviest dumbbell", "Do you train anything else?", "Put it on the calendar with the program", "Warm-ups and stretching", "Go easy on", "Ready to write it?", "Write my program", "How should the coach start?", "From my training", "Start fresh", "What your training shows", "Ready to recommend one?", "Recommend my program", "Uses 1 coach request · N left today" |
+| Program wizard | "New program", "How do you want to build it?", "Build with the coach", "Build it yourself", "What's it for?", "How long have you trained?", "When does training fit?", "What do you have on hand?", "Just me (bodyweight only)", "Heaviest dumbbell", "Do you train anything else?", "Put it on the calendar with the program", "Warm-ups and stretching", "Go easy on", "Ready to write it?", "Write my program", "How should the coach start?", "From my training", "Start fresh", "What your training shows", "Ready to recommend one?", "Recommend my program", "Which goals should it include?", "Goals", "Uses 1 coach request · N left today" |
 | Readiness | "Suggest signs", "Suggested by the coach", "Build my prep", "Add to my plan", "Not now", "Added to N workouts.", "Undo" |
-| Look-over | "Draft · not saved yet", "New to you", "Start program", "Save for later", "Change something", "Ask the coach", "Don’t keep it", "From your training" |
+| Look-over | "Draft · not saved yet", "New to you", "Start program", "Save for later", "Change something", "Ask the coach", "Don’t keep it", "From your training", "Your goals", "Told to the coach" |
 
 ## Decisions and why
 
@@ -132,6 +143,8 @@ The coach helps with readiness checks that have a date (see the Progress spec, R
 
 - **2026-12-19, readiness (option C of the readiness mockup):** the coach suggests signs for a season or event and builds a prep block for a dated check, each one request; signs it suggests are limited to what the app can count. No migration.
 
+- **2026-12-28, goals in the program wizard (option B of the goals mockup):** Antoinette asked for a step that asks which goals to build into the program, meaning the goals on Progress (the Readiness checks). A step of its own, with every goal ticked, over chips inside step 1 (A) or only a row on the summary (C). No migration: the picked goals ride with the draft's answers.
+
 - **2026-12-13:** the coach writes for beginners: it starts with a win, says "lighter week" (never "deload"), skips gym shorthand, never makes a missed session sound like a failure, and names program blocks in plain words. The magical-girl voice stays in the app, not in the coach's own words.
 
 ## Not doing
@@ -145,12 +158,12 @@ The coach helps with readiness checks that have a date (see the Progress spec, R
 ## Not yet checked
 
 - Not run against the real Claude since the muscle, lighter-week and photo additions; none of those phone-tested.
-- The program wizard: not run against the real Claude.
+- The program wizard: not run against the real Claude. The goals step (rules 45 to 48) is checked by tests and a build only, not phone-tested.
 - Readiness's Suggest signs and Build my prep: not run against the real Claude, not phone-tested.
 
 ## For developers
 
-- Server: `src/backend/coach/` (`access.ts` limits and settings, `gather.ts`, `balance.ts`, `claude.ts` with `SUGGESTION_KINDS`, `scan.ts`); routes `/api/coach` (GET saved, `?past=1`, POST new), `/api/coach/scan`, `/api/coach/readiness` (POST `ask: "signs"` or `"prep"`, `backend/coach/readiness.ts`), and `/api/coach/program` (GET the waiting draft, POST write or change, PATCH saved or faded). Program wizard: `backend/coach/program.ts` (the request), `shared/programDraft.ts` (answers and draft shapes, and the checks in rule 28). From your training: `frontend/shared/trainingStory.ts` counts rule 37 from the loaded sessions; its lines ride to the server as the answers' `fromTraining`.
+- Server: `src/backend/coach/` (`access.ts` limits and settings, `gather.ts`, `balance.ts`, `claude.ts` with `SUGGESTION_KINDS`, `scan.ts`); routes `/api/coach` (GET saved, `?past=1`, POST new), `/api/coach/scan`, `/api/coach/readiness` (POST `ask: "signs"` or `"prep"`, `backend/coach/readiness.ts`), and `/api/coach/program` (GET the waiting draft, POST write or change, PATCH saved or faded). Program wizard: `backend/coach/program.ts` (the request), `shared/programDraft.ts` (answers and draft shapes, and the checks in rule 28). From your training: `frontend/shared/trainingStory.ts` counts rule 37 from the loaded sessions; its lines ride to the server as the answers' `fromTraining`. Goals (rules 45 to 48): `features/programs/programGoals.ts` turns a Readiness check into the answers' `progressGoals` and finds where each sits in a draft; `checkProgram` checks them.
 - Settings: `ANTHROPIC_API_KEY`, `COACH_DAILY_LIMIT` (default 5), `COACH_USERS`, `COACH_MODEL` (default claude-opus-5-5); `vendors.config.ts` switch `coach`.
 - Screens: `features/progress/CoachCard.tsx` (which suggestions show: `features/progress/coachDone.ts`), `features/coach/` (CoachSections, LighterWeekSheet, model.ts). Changes: `data/planner/coachChanges.ts`, `data/planner/lighterWeek.ts`; counting in `shared/muscleBalance.ts`.
 - Data: `coach_checkins` (lighter weeks and program drafts are rows whose result has a `kind`; a draft's result is `{ kind: "program", status, answers, draft }`), `coach_usage`, `coach_take` rpc. Not now and lighter weeks cached in localStorage.

@@ -1,4 +1,5 @@
 import { weekLine } from '@/frontend/features/progress/progressParts';
+import { goalFromCheck } from '@/frontend/features/programs/programGoals';
 import { shieldText, weekRow } from '@/frontend/features/progress/weekRow';
 import { stuckWith } from '@/frontend/features/progress/stuckWith';
 import { longestHolds } from '@/frontend/features/progress/holds';
@@ -318,6 +319,8 @@ export function progressVals(ctx: Ctx) {
         // Build my prep (coach spec, rule 42): a dated check, not ready, its date still ahead, with days trained before it.
         left: view.signs.filter((s) => !s.met).map((s) => s.title),
         prepDays: c.date && !view.ready && view.pill !== 'passed' ? trainDays(plannedNow(), todayIso, c.date) : [],
+        // What the program wizard asks the coach to build in, if it's picked (coach spec, rules 45 and 46).
+        programGoal: goalFromCheck(c, view),
       };
     }),
     checksFull: checkList.length >= MAX_CHECKS,
