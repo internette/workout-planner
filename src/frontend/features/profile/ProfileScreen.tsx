@@ -18,7 +18,7 @@ function Section({ title, rows }: { title: string; rows: ReactNode[] }) {
   return (
     <section aria-label={title}>
       <SectionLabel label={title} tone="ink" />
-      <Card pad="none" style={{ padding: '0 var(--space-4)', marginTop: 'var(--space-3)' }}>
+      <Card style={{ marginTop: 'var(--space-3)' }}>
         {rows.map((r, i) => (
           <div key={i} style={i ? { borderTop: '1px solid var(--color-line)' } : undefined}>
             {r}
