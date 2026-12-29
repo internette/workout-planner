@@ -65,7 +65,7 @@ export function TodayCharmCard({ v, place = 'card' }: { v: PlannerVals; place?: 
             </span>
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)', marginTop: 'var(--space-3)' }}>
-            <Button tone="primary" size="md" onClick={v.tcUse} disabled={v.tcBusy}>
+            <Button tone="secondary" size="md" onClick={v.tcUse} disabled={v.tcBusy}>
               {ward ? 'Use a ' + rec.name : 'Use ' + rec.name + ' today'}
             </Button>
             {ward ? (
@@ -73,7 +73,7 @@ export function TodayCharmCard({ v, place = 'card' }: { v: PlannerVals; place?: 
                 Let it go, keep today’s charm
               </Button>
             ) : (
-              <Button tone="neutral" variant="ghost" size="md" onClick={v.tcOpen}>
+              <Button tone="secondary" variant="link" size="sm" onClick={v.tcOpen} style={{ minHeight: '44px' }}>
                 Change
               </Button>
             )}
@@ -137,17 +137,17 @@ function TodayCharmRow({ v, inline }: { v: PlannerVals; inline?: boolean }) {
       <span style={{ display: 'flex', gap: 'var(--space-1)', marginLeft: 'auto' }}>
         {used ? (
           v.tcCanChange ? (
-            <Button ref={changeRef} tone="neutral" variant="ghost" size="sm" onClick={v.tcChange} disabled={v.tcBusy} aria-label="Change today’s charm">
+            <Button ref={changeRef} tone="secondary" variant="link" size="sm" onClick={v.tcChange} disabled={v.tcBusy} aria-label="Change today’s charm">
               Change
             </Button>
           ) : null
         ) : rec ? (
           <>
             {/* aria-disabled, not disabled, while it saves: a disabled button would drop focus before the swap. */}
-            <Button tone="primary" size="sm" onClick={use} aria-disabled={v.tcBusy || undefined} aria-label={'Use ' + rec.name + ' today'}>
+            <Button tone="secondary" size="sm" onClick={use} aria-disabled={v.tcBusy || undefined} aria-label={'Use ' + rec.name + ' today'}>
               Use
             </Button>
-            <Button tone="neutral" variant="ghost" size="sm" onClick={v.tcOpen} aria-label="Change today’s charm">
+            <Button tone="secondary" variant="link" size="sm" onClick={v.tcOpen} aria-label="Change today’s charm">
               Change
             </Button>
           </>

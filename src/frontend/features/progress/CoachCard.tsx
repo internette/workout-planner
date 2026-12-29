@@ -615,7 +615,7 @@ export function CoachCard({
                           {applied[i].text}
                         </span>
                         {applied[i].undo ? (
-                          <Button tone="neutral" variant="ghost" size="sm" onClick={() => undoChange(i)}>
+                          <Button tone="secondary" variant="link" size="sm" onClick={() => undoChange(i)}>
                             Undo
                           </Button>
                         ) : null}
@@ -669,7 +669,7 @@ export function CoachCard({
             {(more > 0 || (open && shown.length > 1)) ? (
               <Button
                 tone="secondary"
-                variant="ghost"
+                variant="link"
                 size="sm"
                 fullWidth
                 aria-expanded={open}

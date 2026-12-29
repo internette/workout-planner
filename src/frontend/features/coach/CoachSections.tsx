@@ -236,7 +236,7 @@ function MuscleSheet({ m, v, onClose }: { m: CoachMuscle | null; v: PlannerVals;
             <Callout tone="success">
               <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-2)' }}>
                 Added {added.name} to {plural(added.entryIds.length, 'workout')}.
-                <Button tone="neutral" variant="ghost" size="sm" onClick={undo}>
+                <Button tone="secondary" variant="link" size="sm" onClick={undo}>
                   Undo
                 </Button>
               </span>
@@ -450,7 +450,7 @@ function Effort({ c, v }: { c: Coach; v: PlannerVals }) {
             <Text variant="body" weight="semibold" style={{ color: 'var(--color-accent-deep)' }}>
               Made {plural(applied.count, 'workout')} lighter
             </Text>
-            <Button tone="neutral" variant="ghost" size="sm" onClick={undo} disabled={undoing}>
+            <Button tone="secondary" variant="link" size="sm" onClick={undo} disabled={undoing}>
               {undoing ? 'Undoing…' : 'Undo'}
             </Button>
           </>

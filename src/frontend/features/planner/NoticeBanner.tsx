@@ -13,7 +13,7 @@ export function NoticeBanner({ v }: { v: PlannerVals }) {
         <>
           {/* Puts back what it says was done (a program pushed back a week). */}
           {v.noticeUndo ? (
-            <Button tone="primary" variant="ghost" size="sm" onClick={v.noticeUndo} style={{ minHeight: '44px' }}>
+            <Button tone="secondary" variant="link" size="sm" onClick={v.noticeUndo} style={{ minHeight: '44px' }}>
               Undo
             </Button>
           ) : null}

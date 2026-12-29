@@ -282,24 +282,23 @@ export function ProgramScreen({ v }: { v: PlannerVals }) {
           ) : null}
         </div>
       ) : null}
-      {/* Running, it can be ended; otherwise started. Starting it again while it runs would double its sessions up. */}
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)', marginTop: 'var(--space-5)' }}>
-        {p.runs.length ? (
-          <Button tone="secondary" size="lg" onClick={p.runs[0].end} style={{ flex: '1 1 200px' }}>
-            End program
-          </Button>
-        ) : (
-          <Button tone="primary" size="lg" onClick={p.start} disabled={p.busy} style={{ flex: '1 1 200px' }}>
-            <Calendar color="var(--color-surface)" size={17} />
-            Start program
-          </Button>
-        )}
-        {p.share ? (
-          <Button tone="secondary" size="lg" onClick={p.share} style={{ flex: '0 1 auto' }}>
-            Share
-          </Button>
-        ) : null}
-      </div>
+      {/* Not running, it can be started. Starting it again while it runs would double its sessions up; a run is ended
+          from the foot of the page, in red, like deleting a workout in Edit. */}
+      {!p.runs.length || p.share ? (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)', marginTop: 'var(--space-5)' }}>
+          {!p.runs.length ? (
+            <Button tone="primary" size="lg" onClick={p.start} disabled={p.busy} style={{ flex: '1 1 200px' }}>
+              <Calendar color="var(--color-surface)" size={17} />
+              Start program
+            </Button>
+          ) : null}
+          {p.share ? (
+            <Button tone="secondary" size="lg" onClick={p.share} style={{ flex: '0 1 auto' }}>
+              Share
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
       {(p.runs.length > 1 ? p.runs : []).map((r) => (
         <Card key={r.key} pad="sm" style={{ marginTop: 'var(--space-3)', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--space-2) var(--space-3)' }}>
           <span style={{ flex: '1 1 200px', minWidth: 0 }}>
@@ -319,7 +318,7 @@ export function ProgramScreen({ v }: { v: PlannerVals }) {
                 Push it back
               </Button>
             ) : null}
-            {/* Two running at once: each can be ended on its own; with one, it's the button above. */}
+            {/* Two running at once: each is ended from its own card; with one, at the foot of the page. */}
             {p.runs.length > 1 ? (
               <Button tone="danger" variant="ghost" size="sm" onClick={r.end}>
                 End program
@@ -376,6 +375,13 @@ export function ProgramScreen({ v }: { v: PlannerVals }) {
           </Card>
         ))}
       </div>
+      {p.runs.length === 1 ? (
+        <div style={{ marginTop: 'var(--space-6)' }}>
+          <Button tone="danger" variant="ghost" size="md" fullWidth onClick={p.runs[0].end}>
+            End program
+          </Button>
+        </div>
+      ) : null}
       <StartDialog v={v} />
       <MoveDialog v={v} />
       <PushDialog v={v} />

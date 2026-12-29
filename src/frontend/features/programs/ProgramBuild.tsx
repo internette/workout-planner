@@ -396,7 +396,7 @@ function Wizard({ b }: { b: B }) {
       <Button tone="secondary" size="md" fullWidth onClick={() => keep(false)} disabled={b.busy}>
         Save for later
       </Button>
-      <Button tone="secondary" variant="ghost" size="md" fullWidth onClick={() => (setProblem(''), setChanging(true))} disabled={b.busy}>
+      <Button tone="secondary" size="md" fullWidth onClick={() => (setProblem(''), setChanging(true))} disabled={b.busy}>
         Change something
       </Button>
       <Button tone="neutral" variant="ghost" size="md" fullWidth onClick={fade} disabled={b.busy}>

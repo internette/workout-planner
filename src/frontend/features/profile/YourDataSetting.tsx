@@ -32,7 +32,7 @@ export function YourDataSetting({ v }: { v: PlannerVals }) {
         opens in Numbers, Excel or Google Sheets; the backup keeps everything.
       </Text>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)', marginTop: 'var(--space-3)' }}>
-        <Button tone="primary" size="md" onClick={() => void run('csv')} disabled={!!busy}>
+        <Button tone="secondary" size="md" onClick={() => void run('csv')} disabled={!!busy}>
           {busy === 'csv' ? 'Making it…' : 'Spreadsheet'}
         </Button>
         <Button tone="secondary" size="md" onClick={() => void run('json')} disabled={!!busy}>

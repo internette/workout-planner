@@ -6,7 +6,7 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { Button } from '@moonshot/design-system/buttons';
 import { Dialog } from '@moonshot/design-system/dialog';
-import { Calendar, Gem, Sliders, Sparkle, SparkleField } from '@moonshot/design-system/icons';
+import { Calendar, ChevronLeft, Gem, Sliders, Sparkle, SparkleField } from '@moonshot/design-system/icons';
 import { StepGems } from '@moonshot/design-system/status-dot';
 import { IconTile } from '@moonshot/design-system/icon-tile';
 import { ListRow } from '@moonshot/design-system/list-row';
@@ -251,7 +251,8 @@ export function Tour({ step, name, onStep, onEnd, onCustomize, fresh, onPlan }: 
               Skip tour
             </Button>
             {step > 1 ? (
-              <Button tone="secondary" size="sm" onClick={() => go(step, -1)}>
+              <Button tone="neutral" variant="ghost" size="sm" onClick={() => go(step, -1)}>
+                <ChevronLeft color="var(--color-muted)" size={16} />
                 Back
               </Button>
             ) : null}

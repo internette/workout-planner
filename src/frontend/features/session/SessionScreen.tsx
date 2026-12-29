@@ -116,7 +116,7 @@ export function SessionScreen({ v }: { v: PlannerVals }) {
                         Make this a program
                       </Button>
                     ) : null}
-                    <Button tone="danger" size="sm" onClick={v.endSeries}>
+                    <Button tone="danger" variant="ghost" size="sm" onClick={v.endSeries}>
                       End series
                     </Button>
                   </div>
@@ -245,7 +245,7 @@ export function SessionScreen({ v }: { v: PlannerVals }) {
           tone="success"
           action={
             <span style={{ display: 'flex', gap: 'var(--space-1)' }}>
-              <Button tone="secondary" variant="ghost" size="sm" onClick={v.undoTick}>
+              <Button tone="secondary" variant="link" size="sm" onClick={v.undoTick}>
                 Undo
               </Button>
               <IconButton label="Dismiss" size="md" onClick={v.dismissTickUndo}>

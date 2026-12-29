@@ -26,8 +26,8 @@ export function ExerciseScreen({ v }: { v: PlannerVals }) {
             Edit
           </Button>
         )}
-        <Button tone="primary" size="sm" onClick={v.exercise.add} style={{ whiteSpace: 'nowrap' }}>
-          <Plus color="var(--color-surface)" size={16} />
+        <Button tone="secondary" size="sm" onClick={v.exercise.add} style={{ whiteSpace: 'nowrap' }}>
+          <Plus color="var(--color-accent-deep)" size={16} />
           Add
         </Button>
       </BackBar>
