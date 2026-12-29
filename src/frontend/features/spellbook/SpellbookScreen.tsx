@@ -112,7 +112,7 @@ export function SpellbookScreen({ v }: { v: PlannerVals }) {
             {(v.moveGroups ?? []).map((g, i) => (
               <div key={i}>
                 <SectionLabel list label={g?.label} note={g?.count} />
-                <Card pad="none" style={{ padding: '0 var(--space-4)' }}>
+                <Card>
                   {(g?.items ?? []).map((m, i) => (
                     <div key={i} style={i ? { borderTop: '1px solid var(--color-line)' } : undefined}>
                       <ExerciseRow exercise={m} />
