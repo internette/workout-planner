@@ -33,7 +33,7 @@ Multi-week training plans: blocks of weeks with workouts on set weekdays, which 
 7. Its blocks with their workouts and weekdays. Week by week blocks list every week, with each lift and its weight.
 8. While it runs: how far through it you are (sessions done of all it puts on the calendar).
 9. A program's own workout opens in the workout editor; a built-in one on its own page.
-10. **Change start** moves a run to start on another day (**Move it**), laying the whole run out again from there. **End program** ("End "…" here?") ends it early; its later sessions come off the calendar.
+10. **Change start** moves a run to start on another day (**Move it**), laying the whole run out again from there. **End program** ("End "…" here?") ends it early; its later sessions come off the calendar. It's red text at the foot of the page (one per run when two run at once), like Delete workout in Edit, never the page's big button.
 
 ### Starting, and running two at once
 
@@ -98,6 +98,7 @@ Multi-week training plans: blocks of weeks with workouts on set weekdays, which 
 - **2026-12-07, PR #291:** a program session's weight change can go to the rest of the plan.
 - **2026-12-12:** Start program asks Pick up where you left off? (option A).
 - **2026-12-18:** Pushing a run back moves only what's left of it, 1 to 4 weeks (option C of the mockup, from the program page; the Calendar's Week view does it for a whole week, 2026-12-21). No migration: each push is a note in the coach's table.
+- **2026-12-28, button levels review:** with one run, End program was the big tinted button, so ending looked like the thing to do on the page; with two runs it was red text. Now it's red text at the foot of the page both ways (option A), over leaving it.
 
 ## Not doing
 
