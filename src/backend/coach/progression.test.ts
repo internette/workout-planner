@@ -16,7 +16,7 @@ const steppedUp = [
 describe('weightSteps: spotting a step up in weight (rule 49)', () => {
   it('finds 60 lb × 12 then 70 lb × 9 as building back up toward 12 at 70 lb', () => {
     expect(weightSteps(steppedUp)).toEqual([
-      { name: 'Lat Pulldown', from: 60, fromReps: [12, 12, 12], to: 70, since: '2026-12-08', repsSince: [[9, 9, 9], [9, 9, 9]], target: 12, ready: false },
+      { name: 'Lat Pulldown', from: 60, fromReps: [12, 12, 12], to: 70, since: '2026-12-08', repsSince: [[9, 9, 9], [9, 9, 9]], target: 12, ready: false, stalled: false },
     ]);
   });
 
@@ -87,5 +87,42 @@ describe('weightStepsText: what the coach is told (rule 49)', () => {
     expect(text).toContain('Building back up toward 12 at 70 lb');
     const ready = weightStepsText(weightSteps([...steppedUp, pulldown('2026-12-22', 70, [12, 12, 12])]));
     expect(ready).toContain('Ready for the next step');
+  });
+});
+
+describe('stalled: no rep gained at the new weight for three weeks (rule 51)', () => {
+  const weeks = (reps: number[][]) =>
+    weightSteps([
+      steppedUp[0],
+      ...reps.map((r, i) => pulldown(new Date(Date.UTC(2026, 11, 8 + 7 * i)).toISOString().slice(0, 10), 70, r)),
+    ])[0];
+
+  it('stalls after three weeks at 70 lb × 9 with no rep gained', () => {
+    expect(weeks([[9, 9, 9], [9, 9, 9], [9, 9, 9]]).stalled).toBe(false); // two weeks
+    expect(weeks([[9, 9, 9], [9, 9, 9], [9, 9, 9], [9, 9, 9]]).stalled).toBe(true); // three weeks
+  });
+
+  it('counts from the last workout where the reps went up', () => {
+    expect(weeks([[9, 9, 9], [10, 9, 9], [10, 9, 9], [10, 9, 9]]).stalled).toBe(false);
+    expect(weeks([[9, 9, 9], [10, 9, 9], [10, 9, 9], [10, 9, 9], [10, 10, 9]]).stalled).toBe(true);
+  });
+
+  it('is never stalled once ready', () => {
+    expect(weeks([[9, 9, 9], [9, 9, 9], [9, 9, 9], [12, 12, 12]]).stalled).toBe(false);
+  });
+
+  it('lets a smaller step through, no lower than the old weight, and still never heavier', () => {
+    const stalled = weeks([[9, 9, 9], [9, 9, 9], [9, 9, 9], [9, 9, 9]]);
+    expect(holdsWeight(stalled, 'lighter', 65)).toBe(false);
+    expect(holdsWeight(stalled, 'lighter', 60)).toBe(false);
+    expect(holdsWeight(stalled, 'lighter', 55)).toBe(true);
+    expect(holdsWeight(stalled, 'lighter', null)).toBe(true);
+    expect(holdsWeight(stalled, 'heavier', 80)).toBe(true);
+    // Not stalled yet: 65 lb is still dropped.
+    expect(holdsWeight(weeks([[9, 9, 9], [9, 9, 9]]), 'lighter', 65)).toBe(true);
+  });
+
+  it('tells the coach a smaller step is the usual fix', () => {
+    expect(weightStepsText([weeks([[9, 9, 9], [9, 9, 9], [9, 9, 9], [9, 9, 9]])])).toContain('Stalled: no rep gained at 70 lb in 3 weeks');
   });
 });

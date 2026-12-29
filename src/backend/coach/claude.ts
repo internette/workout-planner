@@ -84,7 +84,7 @@ What to write:
 
 Kinds:
 - heavier / lighter: change an exercise's weight. Set change.weight_lb to the new weight. Go up in the smallest sensible step (5 lb for free weights, 10 lb for machines and cables). Suggest heavier only when every set hit its planned reps for at least two sessions in a row and effort wasn't 5, or when "Going up in weight" says a lift is ready for the next step.
-- Going up in weight: after a step up in weight, fewer reps is expected and is progress (60 lb × 12 then 70 lb × 9 means they got stronger). For a lift listed as building back up under "Going up in weight", keep it at the new weight: suggest more_reps toward the old reps, or keep, and say they're building back up; never lighter (don't send them back to the old weight) and never heavier yet. Reps short of plan on such a lift are not a sign of a hard week.
+- Going up in weight: after a step up in weight, fewer reps is expected and is progress (60 lb × 12 then 70 lb × 9 means they got stronger). For a lift listed as building back up under "Going up in weight", keep it at the new weight: suggest more_reps toward the old reps, or keep, and say they're building back up; never lighter (don't send them back to the old weight) and never heavier yet. Only when it's listed as stalled, a smaller step is fine: lighter to a weight between the old and new ones (for example 65 lb between 60 and 70), never below the old weight. Reps short of plan on such a lift are not a sign of a hard week.
 - more_reps: set change.reps (and change.sets if that changes too).
 - longer_hold: for a timed hold; set change.hold_seconds, 5 or 10 seconds more.
 - move_day: move a planned session; set change.from_date and change.to_date (YYYY-MM-DD, both from the week ahead or a free day in it).
@@ -152,7 +152,7 @@ export function tidy(raw: CheckIn, ctx: CoachContext): CheckIn {
       if (!s.text) return false;
       // Going lighter or heavier on a lift that's building back up after a step up in weight would undo it (rule 51).
       const step = s.exercise ? ctx.steps?.get(s.exercise) : undefined;
-      if (step && holdsWeight(step, s.kind)) return false;
+      if (step && holdsWeight(step, s.kind, s.change.weight_lb)) return false;
       if (['heavier', 'lighter', 'more_reps', 'longer_hold', 'swap'].includes(s.kind)) return !!s.exercise;
       if (s.kind === 'add') return !!s.workout && !!s.change.new_exercise && (!!s.change.reps || !!s.change.hold_seconds);
       if (s.kind === 'move_day') return !!s.workout && !!s.change.from_date && !!s.change.to_date;
