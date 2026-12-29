@@ -158,7 +158,7 @@ The coach helps with readiness checks that have a date (see the Progress spec, R
 ## Not yet checked
 
 - Not run against the real Claude since the muscle, lighter-week and photo additions; none of those phone-tested.
-- The program wizard: not run against the real Claude.
+- The program wizard: not run against the real Claude. The goals step (rules 45 to 48) is checked by tests and a build only, not phone-tested.
 - Readiness's Suggest signs and Build my prep: not run against the real Claude, not phone-tested.
 
 ## For developers
