@@ -57,7 +57,8 @@ export function ProgressScreen({ v }: { v: PlannerVals }) {
         <ReadinessCard v={v} />
       </Part>
       <Part title="Look back">
-        <Card pad="none" style={{ padding: '0 var(--space-4)' }}>
+        {/* The standard card padding, like the other cards on the page. */}
+        <Card>
           <ListRow variant="plain" title="The numbers" meta={numbersMeta(!!v.coach)} onClick={v.goNumbers} />
           <div style={line}>
             <ListRow variant="plain" title="Chronicle" meta={v.loggedCount + ' ' + v.loggedUnit} onClick={v.openChronicle} />
