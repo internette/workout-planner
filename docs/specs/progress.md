@@ -156,6 +156,7 @@ Each step works on its exercises at a lighter dose than its sign (Dead Hang 3 ×
 - **2026-12-11, PRs #329–#330:** streak shields, option A: one free shield a week, used automatically, no migration (over earning them with perfect weeks, or asking "Use shield").
 - **2026-12-19, whole-app review:** the front split quick checks are in inches (4 in, then on the floor), not cm, to match the rest of the app.
 - **2026-12-24, design review (page tops, option A):** the date sits beside the title instead of on a line under it, and the three parts' names use the same small-capital heading as the cards inside them (they were bold, with small capitals under them). Over B (Profile left as it is), which only differs on the Profile.
+- **2026-12-28, button levels:** Progress is a page of separate cards, so each card keeps its main action solid: the check-in's suggestion buttons ("Change 2 workouts", "Move to Thu", "Make a week lighter") and **Add something to get ready for** (Antoinette's call), an exception to one solid button per screen.
 
 ## Not doing
 

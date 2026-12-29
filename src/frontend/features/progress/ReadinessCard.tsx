@@ -105,7 +105,7 @@ export function ReadinessCard({ v }: { v: PlannerVals }) {
           </Text>
         )}
         {v.checksFull ? null : (
-          <Button tone="secondary" size="md" onClick={() => setAdding(true)} style={{ marginTop: 'var(--space-3)' }}>
+          <Button tone="primary" size="md" onClick={() => setAdding(true)} style={{ marginTop: 'var(--space-3)' }}>
             Add something to get ready for
           </Button>
         )}
