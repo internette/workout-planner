@@ -43,6 +43,10 @@ Everything around reaching the app: the landing page and sign-in, staying signed
 15. Ticks, sets, Finish, "I did it", rides marked done and Chronicle entries wait on the phone and save when the connection is back. Last write wins.
 16. A pill at the top of every screen says **"Offline · 4 waiting"**, then **"Saved"** for a moment once everything is saved.
 17. Things that need the server (the coach, sharing, photos) say **"This needs a connection"**.
+18. **A weak signal isn't offline.** The pill says Offline only when the phone itself says it has no connection, or something actually failed to get through. A plan that's just slow to load (a bar or two) shows the plan saved on this device for the moment, with no pill, and the real plan replaces it when it arrives.
+19. While something couldn't get through but the phone still has a signal, the app tries again on its own: after 5 seconds, then 10, 20, 40, and every minute after that. The pill goes as soon as one gets through, without leaving and coming back to the app.
+20. A save that gets through proves the connection works: the plan shown after it is the real one, with that change in it, never the older plan saved on this device.
+21. A save that doesn't get through while the phone still has a signal says **"Your signal dropped before this could save. Try again in a moment."** What you were editing stays on screen to save again. With no connection at all it says "This needs a connection" as before.
 
 ## Words on screen
 
@@ -53,7 +57,7 @@ Everything around reaching the app: the landing page and sign-in, staying signed
 | Tour | "Or follow a program", "Every exercise you finish moves it on. Settings are behind the gear." |
 | Setup, last step | "Every exercise you finish moves you toward …" |
 | Install | "Install Moonshot", "Not now", "Add Moonshot back?", "Add it back" |
-| Offline | "Offline · 4 waiting", "Saved", "This needs a connection" |
+| Offline | "Offline · 4 waiting", "Saved", "This needs a connection", "Your signal dropped before this could save. Try again in a moment." |
 
 ## Decisions and why
 
@@ -61,6 +65,7 @@ Everything around reaching the app: the landing page and sign-in, staying signed
 - **2026-12-10, PRs #303–#304:** offline support in the web app (no native app), with the header pill (option B).
 - **2026-12-12:** the strip under the tab bar on Android showed as a pink band, because Chrome paints it in the page color and won't let an installed app draw there. Picked the phone's bars in the tab bar's color while it shows (option B) over a tab bar in the page color (A). A native wrapper wouldn't give a native tab bar either.
 - **2026-12-12, after PR #368:** coloring the phone's bars through the browser's theme color turned the top bar white (not wanted) and didn't reach the bottom strip. Changed to: the top stays the page color, and the body takes the tab bar's color while it shows and the screens keep the pink page color (the user's call).
+- **2026-12-29:** with two bars the app said Offline mid-workout. A plan slow to load, or a mistake in the app, counted as "offline", and after one dropped request nothing tried again until the app was left and reopened. Now only a real failure to get through counts, and it retries on its own. A sign-in check that gets no answer is tried again too, rather than throwing away ticks still waiting.
 
 ## Not doing
 
