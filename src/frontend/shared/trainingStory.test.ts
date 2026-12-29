@@ -94,6 +94,14 @@ describe('trainingStory: lifts', () => {
     // Three sessions inside a week isn't stuck.
     expect(trainingStory([press(5, 15), press(3, 15), press(1, 15)], TODAY).stuck).toEqual([]);
   });
+  it("doesn't count a lift as stuck while its reps at that weight are still going up (coach spec rule 52)", () => {
+    const pulldown = (n: number, w: number, r: number) => s(ago(n), { top: { 'Lat Pulldown': w }, topReps: { 'Lat Pulldown': r } });
+    const climbing = [pulldown(28, 60, 12), pulldown(21, 70, 9), pulldown(14, 70, 9), pulldown(7, 70, 10)];
+    expect(trainingStory(climbing, TODAY).stuck).toEqual([]);
+    // Same weight and same reps for two weeks is still stuck.
+    const flat = [pulldown(28, 60, 12), pulldown(21, 70, 9), pulldown(14, 70, 9), pulldown(7, 70, 9)];
+    expect(trainingStory(flat, TODAY).stuck).toEqual([{ name: 'Lat Pulldown', at: 70, weeks: 3 }]);
+  });
 });
 
 describe('trainingStory: skipped, least worked, effort', () => {
@@ -156,7 +164,7 @@ describe('sessionsFrom', () => {
       setLog: { a: { 'Lunge · Left': [{ w: 20, r: 10 }, { w: 25, r: 8 }], 'Lunge · Right': [{ w: 25, r: 8 }] } },
       DIARY: { a: { m: 11, d: 1, mood: null, rpe: 4, note: '', workout: 'W' } },
     });
-    expect(lift).toMatchObject({ kind: 'lift', done: true, minutes: 45, exercises: ['Lunge', 'Squat'], equipment: ['Dumbbells'], top: { Lunge: 25 }, effort: 4 });
+    expect(lift).toMatchObject({ kind: 'lift', done: true, minutes: 45, exercises: ['Lunge', 'Squat'], equipment: ['Dumbbells'], top: { Lunge: 25 }, topReps: { Lunge: 8 }, effort: 4 });
     expect(lift.did.sort()).toEqual(['Lunge', 'Squat']);
     expect(run).toMatchObject({ kind: 'run', minutes: 65, effort: null });
   });

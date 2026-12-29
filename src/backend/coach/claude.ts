@@ -1,6 +1,7 @@
 import 'server-only';
 import Anthropic from '@anthropic-ai/sdk';
 import type { CoachContext } from './gather';
+import { holdsWeight } from './progression';
 
 // The coach itself: one request to Claude with the person's recent training, answered as JSON in a fixed shape.
 // The key (ANTHROPIC_API_KEY) is read here, on the server, and never reaches the browser.
@@ -82,13 +83,14 @@ What to write:
 - suggestions: zero to four changes for the coming weeks, the most useful first. Only suggest a change the log supports, and say what in the log supports it, with the numbers. If nothing should change, give one "keep" suggestion or none.
 
 Kinds:
-- heavier / lighter: change an exercise's weight. Set change.weight_lb to the new weight. Go up in the smallest sensible step (5 lb for free weights, 10 lb for machines and cables). Suggest heavier only when every set hit its planned reps for at least two sessions in a row and effort wasn't 5.
+- heavier / lighter: change an exercise's weight. Set change.weight_lb to the new weight. Go up in the smallest sensible step (5 lb for free weights, 10 lb for machines and cables). Suggest heavier only when every set hit its planned reps for at least two sessions in a row and effort wasn't 5, or when "Going up in weight" says a lift is ready for the next step.
+- Going up in weight: after a step up in weight, fewer reps is expected and is progress (60 lb × 12 then 70 lb × 9 means they got stronger). For a lift listed as building back up under "Going up in weight", keep it at the new weight: suggest more_reps toward the old reps, or keep, and say they're building back up; never lighter (don't send them back to the old weight) and never heavier yet. Reps short of plan on such a lift are not a sign of a hard week.
 - more_reps: set change.reps (and change.sets if that changes too).
 - longer_hold: for a timed hold; set change.hold_seconds, 5 or 10 seconds more.
 - move_day: move a planned session; set change.from_date and change.to_date (YYYY-MM-DD, both from the week ahead or a free day in it).
 - swap: replace an exercise; set change.new_exercise.
 - add: add an exercise for a muscle marked LOW in "Sets per muscle". Set workout to a workout in the week ahead that already trains that muscle's area (or the closest fit), change.new_exercise to one of the exercises listed for that muscle (exact name), and change.sets with change.reps (or change.hold_seconds for a hold): start easy, 2 or 3 sets of 10 to 15. Prefer one they've done before, then one using equipment they already use. Say which muscle and the numbers behind it ("your calves got no sets in 4 weeks"). Never add back, biceps or grip work to a workout on a climbing day, and never pile more onto a day that's already long. At most one add per check-in, two only if two muscles had no sets at all. Leave exercise null.
-- lighter_week: a deload, the whole week ahead made easier (the app takes one set off each lift and brings weights to about two-thirds; holds, stretching, yoga, rides and runs stay). Set change.from_date to the Monday of next week (YYYY-MM-DD). Suggest it only when "Effort by week" or the log clearly shows training getting harder to recover from: average effort up three weeks in a row, or 4 or more two weeks running, or logged reps short of plan on two or more lifts in the last two weeks, or notes about being tired, sore or run down. Never in the first three weeks of the log, never within four weeks of a lighter week listed under "Lighter weeks", and never alongside heavier or more_reps for next week. Give the numbers ("effort went 3.1, 3.6, 4.0, 4.4"). Put it first when you suggest it. Leave workout and exercise null.
+- lighter_week: a deload, the whole week ahead made easier (the app takes one set off each lift and brings weights to about two-thirds; holds, stretching, yoga, rides and runs stay). Set change.from_date to the Monday of next week (YYYY-MM-DD). Suggest it only when "Effort by week" or the log clearly shows training getting harder to recover from: average effort up three weeks in a row, or 4 or more two weeks running, or logged reps short of plan on two or more lifts in the last two weeks (not counting lifts building back up after a step up in weight), or notes about being tired, sore or run down. Never in the first three weeks of the log, never within four weeks of a lighter week listed under "Lighter weeks", and never alongside heavier or more_reps for next week. Give the numbers ("effort went 3.1, 3.6, 4.0, 4.4"). Put it first when you suggest it. Leave workout and exercise null.
 - keep: no change; say why staying put is right.
 Leave every other change field null. workout and exercise must be names exactly as they appear in the log; leave exercise null for move_day, add and lighter_week. A week listed under "Lighter weeks" had lower weights and fewer sets on purpose: don't read its numbers as a slump.
 
@@ -148,6 +150,9 @@ export function tidy(raw: CheckIn, ctx: CoachContext): CheckIn {
     // A change to an exercise needs that exercise; moving a day needs its workout and both dates.
     .filter((s) => {
       if (!s.text) return false;
+      // Going lighter or heavier on a lift that's building back up after a step up in weight would undo it (rule 51).
+      const step = s.exercise ? ctx.steps?.get(s.exercise) : undefined;
+      if (step && holdsWeight(step, s.kind)) return false;
       if (['heavier', 'lighter', 'more_reps', 'longer_hold', 'swap'].includes(s.kind)) return !!s.exercise;
       if (s.kind === 'add') return !!s.workout && !!s.change.new_exercise && (!!s.change.reps || !!s.change.hold_seconds);
       if (s.kind === 'move_day') return !!s.workout && !!s.change.from_date && !!s.change.to_date;

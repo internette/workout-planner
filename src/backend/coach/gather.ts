@@ -1,6 +1,7 @@
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { muscleBalance } from './balance';
+import { weightSteps, weightStepsText, type LiftSession, type WeightStep } from './progression';
 
 // What the coach reads: the person's last four weeks of sessions (what was planned, what was done, each set as
 // logged, how it felt) and the week ahead, written out as plain text for Claude. Read with the person's own sign-in,
@@ -54,6 +55,8 @@ export type CoachContext = {
   /** Workouts in the week ahead, by name: where an exercise can be added. */
   ahead: Set<string>;
   sessions: { done: number; planned: number };
+  /** Lifts that went up in weight lately, by exercise name (coach spec rules 49 to 51). */
+  steps?: Map<string, WeightStep>;
 };
 
 /** Gathers the person's recent training as text, as of `today` (their own date, YYYY-MM-DD). */
@@ -135,6 +138,17 @@ export async function gatherContext(db: SupabaseClient, today: string): Promise<
   const aheadNames = new Set(
     entries.filter((e) => e.scheduled_date > today).map((e) => workoutById.get(e.workout_id)?.name).filter(Boolean) as string[],
   );
+  // Lifts that stepped up in weight, from every done session's logged sets.
+  const lifts: LiftSession[] = entries
+    .filter((e) => e.scheduled_date <= today && e.status === 'completed' && e.set_log && typeof e.set_log === 'object')
+    .flatMap((e) =>
+      Object.entries(e.set_log as Record<string, LoggedSet[]>)
+        .filter(([, sets]) => Array.isArray(sets))
+        .map(([name, sets]) => ({ iso: e.scheduled_date, name, sets })),
+    );
+  const steps = weightSteps(lifts);
+  const stepsText = weightStepsText(steps);
+
   const balance = await muscleBalance({ db, today, entries, workoutById, exByWorkout });
 
   // Average effort for each of the last four weeks (Monday to Sunday), from the Chronicle.
@@ -164,6 +178,7 @@ export async function gatherContext(db: SupabaseClient, today: string): Promise<
     '',
     '## The week ahead',
     ahead.length ? ahead.join('\n\n') : '(nothing planned yet)',
+    ...(stepsText ? ['', stepsText] : []),
     ...(balance.text ? ['', balance.text] : []),
     '',
     '## Effort by week (average, 1 easy to 5 all-out)',
@@ -173,5 +188,5 @@ export async function gatherContext(db: SupabaseClient, today: string): Promise<
     ...(lighterLines.length ? lighterLines : ['- none yet']),
   ].join('\n');
 
-  return { text, workouts: workoutNames, exercises: exerciseNames, addable: balance.addable, ahead: aheadNames, sessions: { done, planned } };
+  return { text, workouts: workoutNames, exercises: exerciseNames, addable: balance.addable, ahead: aheadNames, sessions: { done, planned }, steps: new Map(steps.map((x) => [x.name, x])) };
 }
