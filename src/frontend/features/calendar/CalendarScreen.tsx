@@ -88,8 +88,8 @@ function DayWorkouts({ v }: { v: PlannerVals }) {
         </section>
       ))}
       <aside style={{ display: 'flex', marginTop: 'var(--space-4)' }}>
-        <Button tone="secondary" size="md" onClick={v.goNewWorkout} style={{ flex: '1' }}>
-          <Plus color="var(--color-accent-deep)" size={17} />
+        <Button tone="primary" size="md" onClick={v.goNewWorkout} style={{ flex: '1' }}>
+          <Plus color="var(--color-surface)" size={17} />
           Add workout
         </Button>
       </aside>
@@ -255,8 +255,8 @@ export function CalendarScreen({ v }: { v: PlannerVals }) {
             </>
           }
           actions={
-            <Button tone="secondary" size="md" onClick={v.goNewWorkout}>
-              <Plus color="var(--color-accent-deep)" size={16} />
+            <Button tone="primary" size="md" onClick={v.goNewWorkout}>
+              <Plus color="var(--color-surface)" size={16} />
               Add workout
             </Button>
           }
