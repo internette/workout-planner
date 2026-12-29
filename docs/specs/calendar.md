@@ -30,9 +30,9 @@ Seeing and arranging what's planned: today's workouts and quest, the week ahead,
    - a day ahead or gone by: **Open workout** (not timed);
    - started or paused: **Continue**, **Resume** or **Keep going**, with **Start over** as a quiet link under it;
    - every exercise ticked: **Write about it**; written: **View Chronicle entry**.
-7. **Do it today instead** (a tinted button) sits under the button for a workout on a day ahead, and for a missed one (a day gone by with nothing done or timed). It moves the workout to today, asking first if it's already on today.
+7. **Do it today instead** (an outlined button) sits under the button for a workout on a day ahead, and for a missed one (a day gone by with nothing done or timed). It moves the workout to today, asking first if it's already on today.
 8. Exercises list up to three with "+ N more" when that hides two or more. A progress bar shows once something is ticked.
-9. **Add workout** (a tinted button, with a plus) puts a workout on the day: a saved one, or a new one. It's the same tinted button under a day's workouts, on a rest day, and on an empty week or month; in a Week view row it's a small **+ Add** link.
+9. **Add workout** (an outlined button, with a plus) puts a workout on the day: a saved one, or a new one. It's the same outlined button under a day's workouts, on a rest day, and on an empty week or month; in a Week view row it's a small **+ Add** link.
 10. A rest day says "No quest today. Rest is how the power comes back", with Add workout.
 11. A brand-new account (no saved workouts, nothing planned) gets a welcome with **Plan your first workout** and **Start a program**, instead of a rest day.
 12. A plan sent from Claude or ChatGPT shows as a card here (see the Plans from Claude or ChatGPT spec).
@@ -92,6 +92,7 @@ Seeing and arranging what's planned: today's workouts and quest, the week ahead,
 - **2026-12-24, design review (option 1A, "the dates are the title"):** the Week view stacked five rows above the first day (month picker with sparkles, switch, arrows, a link beside a pill, a one-item key) and each view moved through time its own way with its own key. Now one dates row works the same in every view, the week's actions sit at its end, cards say their status in words, and only Month has a key. Over B (a "Calendar" title with a Today button and a separate dates row) and C (one scrolling list, no switch). The year picker went with the month picker: the Month view's arrows reach any month.
 - **2026-12-24, design review (option 3A, three button levels):** Add workout was drawn three ways (a pink link in Week, a dashed box under a day's workouts, a solid pill on an empty day). Now it's the tinted "+ Add workout" everywhere, "+ Add" as a link in a Week row, and Do it today instead is tinted too. Over B (everything but the main action as a link), whose small links are easy to miss.
 - **2026-12-21:** Push this week back on the Week view (option A of the Week view mockup): everything still to do that week moves to the same weekdays later, a program's later weeks with it, weekly repeats skip the week. No migration.
+- **2026-12-28, button levels review (outline option B):** secondary buttons are outlined (a theme-color line on white) instead of tinted, so a light pink button never sits on the light pink page. Over a pink outline with no fill and a grey outline.
 
 ## Not doing
 

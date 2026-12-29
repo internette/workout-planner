@@ -30,11 +30,28 @@ export default function ButtonsPage() {
       <h2 id="hierarchy" style={h2}>Hierarchy</h2>
       <p style={note}>
         Three levels. One <strong>primary</strong> (solid) per screen or dialog, for its main action. Every other
-        action is <strong>secondary</strong> (tinted), including adding something: a tinted button with a plus. A{' '}
-        <strong>link</strong> only inside a line of text or a list row. Grey <strong>neutral ghost</strong> stays for quiet
-        actions such as Cancel, Not now and Skip, and <strong>danger</strong> for destructive ones. Something that opens a
-        list or a page is a list row with a chevron, not a button.
+        action is <strong>secondary</strong> (outlined: a theme-color line on white), including adding something: an
+        outlined button with a plus. A <strong>link</strong> only inside a line of text, a list row or a notice; there is
+        no pink text button. Grey <strong>neutral ghost</strong> stays for quiet actions such as Cancel, Not now and Skip.
+        Red: <strong>danger</strong> solid only for the final yes in an &ldquo;are you sure?&rdquo; dialog, danger ghost
+        for a destructive action anywhere else. Something that opens a list or a page is a list row with a chevron, not a
+        button.
       </p>
+      <p style={note}>
+        <strong>No light pink on light pink.</strong> A light pink (accent tint) fill never sits on a light pink
+        background: the page, a tinted card or a notice. That&apos;s why secondary is white with an outline, and why a
+        hovered or pressed button takes the grey wash rather than the tint. On the page:
+      </p>
+      <div style={{ ...row, background: 'var(--color-canvas)' }}>
+        <Button tone="secondary" size="sm">
+          <Pencil size={16} color="var(--color-accent-deep)" />
+          Edit
+        </Button>
+        <Button tone="secondary" size="md">
+          <Plus size={16} color="var(--color-accent-deep)" />
+          Add workout
+        </Button>
+      </div>
       <div style={row}>
         <Button tone="secondary" size="lg">
           Edit workout
@@ -60,12 +77,12 @@ export default function ButtonsPage() {
       <h2 id="with-an-icon" style={h2}>With an icon</h2>
       <p style={note}>Icons sit before the label; the gap adjusts to the size.</p>
       <div style={row}>
-        <Button tone="primary" size="sm">
-          <Plus size={16} color="var(--color-surface)" />
+        <Button tone="secondary" size="sm">
+          <Plus size={16} color="var(--color-accent-deep)" />
           Add workout
         </Button>
-        <Button tone="neutral" variant="ghost" size="lg">
-          <Pencil size={17} />
+        <Button tone="secondary" size="lg">
+          <Pencil size={17} color="var(--color-accent-deep)" />
           Edit workout
         </Button>
         <Button tone="secondary" size="md">
