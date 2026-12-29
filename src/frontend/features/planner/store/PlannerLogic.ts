@@ -4,6 +4,7 @@ import * as db from '@/frontend/data/plannerData';
 import { isSignedOut } from '@/frontend/data/session';
 import { readPlan, savePlan } from '@/frontend/data/offlinePlan';
 import { withWaiting, type Waiting } from './waiting';
+import { isUnreachable, retryDelay, showsOffline } from './connection';
 import type { Model, SetLog } from '@/frontend/data/plannerData';
 import { HOME_OF, MONTHS } from '@/frontend/shared/constants';
 import { monthPatch, noticePatch } from '@/frontend/shared/helpers';
@@ -35,14 +36,11 @@ import { CALENDAR_KEY, NOTICE_KEY } from '@/frontend/shared/handoff';
 
 export { CALENDAR_KEY };
 
+// The phone itself says it has no connection. With a weak signal (a bar or two) it says it has one.
+const phoneOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false;
 // A request that didn't reach the server (no signal, or the connection dropped), or went while signed out, as against
-// one the server refused.
-// Supabase reports a failed fetch as an error message, not a thrown TypeError.
-const unreachable = (e: unknown) =>
-  isSignedOut() ||
-  (typeof navigator !== 'undefined' && navigator.onLine === false) ||
-  e instanceof TypeError ||
-  /failed to fetch|network|load failed|fetch failed/i.test(e instanceof Error ? e.message : String(e));
+// one the server refused. See connection.ts.
+const unreachable = (e: unknown) => isUnreachable(e, { signedOut: isSignedOut(), phoneOffline: phoneOffline() });
 
 // Dialogs that start a save and wait on it: how to save a change, finishing a workout, moving a session or a program,
 // starting a program, adding a workout to a program's day, "Pick up where you left off?".
@@ -131,6 +129,7 @@ export class PlannerLogic extends DCLogic<PlannerState> {
       this.setState({ done, rideDone: model.rideDone, setLog, workoutTimer, setsDone, setSaved, liveEx, ...opened, ...back, ...patch });
       // Changes kept from a visit that lost its connection: saved now the plan has loaded.
       if (first && this.waitingCount) void this.save(() => this.flushWaiting(), {}, true);
+      this.keepTrying();
       // The "Today" shortcut: today's first session not yet done, as its card on the calendar opens it. With none left
       // today, the calendar stays on today.
       if (first && this.openToday) {
@@ -147,6 +146,7 @@ export class PlannerLogic extends DCLogic<PlannerState> {
       if (this.status === 'ready') {
         this.stale = true;
         this.setState(patch);
+        this.keepTrying();
         return;
       }
       this.status = 'error';
@@ -170,8 +170,8 @@ export class PlannerLogic extends DCLogic<PlannerState> {
   // marked stale so it's read again when the connection is back; a read that comes in late still loads.
   private async readModel(first: boolean): Promise<{ model: Model; savedAt: number | null }> {
     // The phone knows it has no connection: not even tried (each read would only fail, after a few tries).
-    const phoneOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
-    const fresh = phoneOffline ? Promise.reject(new TypeError('Offline')) : db.fetchPlanRows();
+    const noSignal = phoneOffline();
+    const fresh = noSignal ? Promise.reject(new TypeError('Offline')) : db.fetchPlanRows();
     const key = this.planKey;
     void fresh.then((rows) => savePlan(key, rows), () => undefined);
     const build = (rows: db.PlanRows, savedAt: number | null) => {
@@ -181,36 +181,86 @@ export class PlannerLogic extends DCLogic<PlannerState> {
     const kept = () => readPlan<db.PlanRows>(key);
     // Already known to be offline (the phone says so, or the last read didn't get through): no point waiting, as the
     // database client tries a failed read again a few times. Opening waits a few seconds; a reload, until it fails.
-    const offline = phoneOffline || this.offlineAt != null;
+    // A read that was only slow doesn't count: the next one is waited for, so a change just saved shows.
+    const offline = noSignal || this.readFailed;
     const wait = offline ? 0 : first ? PlannerLogic.SAVED_AFTER_MS : null;
     let slow: ReturnType<typeof setTimeout> | undefined;
     const late = new Promise<'slow'>((resolve) => {
       if (wait != null) slow = setTimeout(() => resolve('slow'), wait);
     });
+    // The rows come first, and the plan is built from them after: a mistake building it is an error, not "offline".
+    let rows: db.PlanRows;
+    let savedAt: number | null = null;
     try {
       const got = await Promise.race([fresh, late]);
-      if (got !== 'slow') return build(got, null);
-      const saved = await kept();
-      if (!saved) return build(await fresh, null);
-      // Shown from the device for now; the real plan replaces it once it arrives (read again, now that the
-      // connection is known to work, so waited for).
-      void fresh.then(
-        () => {
-          if (this.offlineAt == null) return;
-          this.offlineAt = null;
-          void this.resync();
-        },
-        () => undefined,
-      );
-      return build(saved.rows, saved.at);
+      if (got !== 'slow') {
+        rows = got;
+        this.readFailed = false;
+      } else {
+        const saved = await kept();
+        if (!saved) rows = await fresh;
+        else {
+          // Slow (a weak signal): shown from the device for now, and the real plan replaces it once it arrives (read
+          // again, now that the connection is known to work, so waited for). Only if it doesn't get through at all is
+          // that "Offline".
+          this.readPending = true;
+          void fresh.then(
+            () => {
+              this.readPending = false;
+              this.readFailed = false;
+              // After this load has put the device's plan on screen, even if the read beat it there.
+              setTimeout(() => {
+                if (this.offlineAt == null) return;
+                this.offlineAt = null;
+                void this.resync();
+              }, 0);
+            },
+            (e) => {
+              this.readPending = false;
+              if (unreachable(e)) this.readFailed = true;
+              this.keepTrying();
+              this.forceUpdate();
+            },
+          );
+          rows = saved.rows;
+          savedAt = saved.at;
+        }
+      }
     } catch (e) {
-      if (!unreachable(e) && !/sign-in check failed/i.test(e instanceof Error ? e.message : String(e))) throw e;
+      if (!unreachable(e)) throw e;
       const saved = await kept();
       if (!saved) throw e;
-      return build(saved.rows, saved.at);
+      this.readFailed = true;
+      rows = saved.rows;
+      savedAt = saved.at;
     } finally {
       clearTimeout(slow);
     }
+    return build(rows, savedAt);
+  }
+  /** The last read of the plan didn't get through (as against one that was only slow). */
+  private readFailed = false;
+  /** The plan on screen is from the device because the read was slow, and that read is still on its way. */
+  readPending = false;
+
+  // While something couldn't get through but the phone says it has a connection (a weak signal), it's tried again on
+  // its own, sooner at first, so "Offline" goes as soon as a request gets through, without waiting for the phone to
+  // come back online or the app to come back into view.
+  private retryTimer: ReturnType<typeof setTimeout> | undefined;
+  private retries = 0;
+  private keepTrying() {
+    if (!this.offline || phoneOffline() || this.state.signedOut) {
+      clearTimeout(this.retryTimer);
+      this.retryTimer = undefined;
+      if (!this.offline) this.retries = 0;
+      return;
+    }
+    if (this.retryTimer) return;
+    this.retryTimer = setTimeout(() => {
+      this.retryTimer = undefined;
+      this.retries++;
+      void this.resync();
+    }, retryDelay(this.retries));
   }
 
   // The rows the plan on screen was built from, so a change waiting to be saved can show at once (see applyWaiting).
@@ -251,10 +301,9 @@ export class PlannerLogic extends DCLogic<PlannerState> {
   get ticksOffline() {
     return this.ticksStuck && this.waitingCount > 0;
   }
-  /** No connection: the phone says so, the plan on screen is the one kept on this device, or a save couldn't get
-   * through. */
+  /** No connection: the phone says so, or a read or a save couldn't get through. A slow read isn't (see readPending). */
   get offline() {
-    return (typeof navigator !== 'undefined' && navigator.onLine === false) || this.offlineAt != null || this.ticksOffline;
+    return showsOffline({ phoneOffline: phoneOffline(), readFailed: this.readFailed, writesStuck: this.ticksOffline });
   }
   /** When the changes made offline were last all saved: the header says "Saved" for a moment. */
   savedAt = 0;
@@ -360,6 +409,8 @@ export class PlannerLogic extends DCLogic<PlannerState> {
     } catch (e) {
       if (!unreachable(e)) throw e;
       this.ticksStuck = true;
+    } finally {
+      this.keepTrying();
     }
   }
   static SAVED_FOR_MS = 3000;
@@ -431,6 +482,9 @@ export class PlannerLogic extends DCLogic<PlannerState> {
       .then(async () => {
         const result = await write();
         ok = true;
+        // It got through, so the connection works: the reload that follows waits for the real plan rather than
+        // showing the one kept on this device, which doesn't have this change yet.
+        if (!this.ticksStuck) this.readFailed = false;
         this.pendingPatch = { ...this.pendingPatch, ...(typeof patch === 'function' ? patch(result) : patch) };
       })
       .catch((e) => (quiet ? this.forceUpdate() : this.fail(e)))
@@ -478,9 +532,12 @@ export class PlannerLogic extends DCLogic<PlannerState> {
     // the editor's draft, the session's clock.
     // No connection: only a workout's own changes wait to be saved (ticks, finish, entry). Anything else says so
     // plainly, not with the browser's "Failed to fetch".
+    // With a weak signal (the phone says it's online) it's the connection dropping for a moment, so say that instead.
     const message =
       unreachable(e) && !isSignedOut()
-        ? 'This needs a connection, so nothing was changed. Try again once you’re back online.'
+        ? phoneOffline()
+          ? 'This needs a connection, so nothing was changed. Try again once you’re back online.'
+          : 'Your signal dropped before this could save. Try again in a moment.'
         : e instanceof Error
           ? e.message
           : String(e);

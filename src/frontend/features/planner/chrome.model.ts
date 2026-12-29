@@ -80,7 +80,7 @@ export function chromeVals(ctx: Ctx) {
     // No signal is the header's pill instead (syncPill).
     syncNote: st.signedOut
       ? 'Your sign-in has ended, so nothing new can be saved until you sign in again.'
-      : logic.stale && !logic.offline
+      : logic.stale && !logic.offline && !logic.readPending
         ? 'Couldn’t refresh your plan, so what’s here may be out of date.'
         : '',
     syncAction: st.signedOut ? 'Sign in' : 'Try again',
