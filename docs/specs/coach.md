@@ -32,6 +32,17 @@ An AI coach (Claude) that reads the last four weeks of training and suggests a f
    A change made from the card stays in place, with its tick and **Undo**, until leaving Progress, so it can be undone straight away. After that it's gone. **Keep it** is never counted as done, as there's nothing to do. "N done · Show" (next to "N set aside · Show") brings done ones back, still with Undo. When every suggestion is done or set aside, the card says "All done for this week." under the coach's summary. Past check-ins still list what was done (rule 13).
 8. Climbing days never get back, biceps or grip work added.
 
+### Going up in weight
+
+The coach follows the usual way of getting stronger: when a lift goes up in weight, the reps drop, and they're built back up at the new weight before the next step up. For example, 60 lb × 12 for 3 sets, then 70 lb × 9: that's progress, and the next weeks stay at 70 lb while the reps climb back to 12.
+
+49. The app spots each weighted lift whose weight went up in the last four weeks, from the sets as logged: its weight and reps before the step, and its reps at the new weight since. It tells the coach about them in a **Going up in weight** list, each one either **building back up** (not every set back to the old reps yet, and **stalled** when the reps haven't gone up in three weeks) or **ready for the next step** (every set at the new weight back to the old reps).
+50. While a lift is building back up, the coach keeps it at the new weight: it can suggest more reps or keep it as it is, but not going lighter and not going heavier yet. Fewer reps than the plan on a lift that's building back up isn't a sign of a hard week, so it doesn't count toward a lighter week (rule 19). Once it's ready for the next step, going heavier is the usual suggestion.
+51. The app holds to rule 50 itself: a **go lighter** or **go heavier** suggestion for a lift that's building back up is dropped. Two exceptions for going lighter:
+    - the latest workout's best set at the new weight was under half the old reps (for example 12 down to 5): that step was too big, so any lighter weight stays.
+    - **Stalled:** the best reps at the new weight haven't gone up for three weeks (21 days from the last workout where they rose, or from the step up if they never have). Then a smaller step stays, as long as it's no lower than the old weight (for example 65 lb, between 60 and 70). The coach is told a lift has stalled and that a smaller step is the usual fix.
+52. The program wizard starts such a lift at its new weight, never back at the old one, with reps near what's being done now, climbing back toward the old reps. **Stuck** (rule 37) doesn't count a lift whose reps at its heaviest weight are still going up.
+
 ### Limits and privacy
 
 9. Each account gets **5 coach requests a day** (UTC), shared by check-ins and equipment photos. The card says "1 coach request left today" or "No coach requests left today" only when it's about to matter.
@@ -88,7 +99,7 @@ An AI coach (Claude) that reads the last four weeks of training and suggests a f
     - **When:** the weekdays trained in at least two of every five weeks (over the last eight weeks), about how long (the middle length of the main workouts), and the weekday missed most, when one was missed at least twice.
     - **What you do:** the kinds of workout done, most first: Lifting, Splits and stretching, Yoga, Climbing, Runs and walks, Rides.
     - **Went up:** up to three weighted exercises whose heaviest logged set rose from their first logged session to their latest, biggest rise first.
-    - **Stuck:** up to two weighted exercises whose heaviest logged set has stayed the same for their last three or more sessions, across at least two weeks.
+    - **Stuck:** up to two weighted exercises whose heaviest logged set has stayed the same for their last three or more sessions, across at least two weeks, and whose best reps at that weight haven't gone up over those sessions either (rule 52).
     - **Often skipped:** up to two exercises left undone in three or more workouts that were done.
     - **Least worked lately:** with at least four lifting workouts in the last four weeks, the one or two body areas (Legs, Back, Chest, Shoulders, Arms, Core) worked least, when under half the average.
     - **How hard it felt:** Chronicle effort over the last eight weeks: the last three weeks against the weeks before, as **Steady**, **A bit harder lately** or **A bit easier lately**; left out with fewer than three rated.
@@ -145,6 +156,8 @@ The coach helps with readiness checks that have a date (see the Progress spec, R
 
 - **2026-12-28, goals in the program wizard (option B of the goals mockup):** Antoinette asked for a step that asks which goals to build into the program, meaning the goals on Progress (the Readiness checks). A step of its own, with every goal ticked, over chips inside step 1 (A) or only a row on the summary (C). No migration: the picked goals ride with the draft's answers.
 
+- **2026-12-29, going up in weight:** Antoinette saw the coach suggest going back to 60 lb after two weeks at 70 lb × 9 that followed 60 lb × 12. Dropping reps after a weight increase and building them back up is the normal way to train, so the coach now keeps the new weight while reps climb, and the app drops suggestions that would undo it (rules 49 to 52). No migration.
+
 - **2026-12-13:** the coach writes for beginners: it starts with a win, says "lighter week" (never "deload"), skips gym shorthand, never makes a missed session sound like a failure, and names program blocks in plain words. The magical-girl voice stays in the app, not in the coach's own words.
 
 ## Not doing
@@ -160,10 +173,11 @@ The coach helps with readiness checks that have a date (see the Progress spec, R
 - Not run against the real Claude since the muscle, lighter-week and photo additions; none of those phone-tested.
 - The program wizard: not run against the real Claude. The goals step (rules 45 to 48) is checked by tests and a build only, not phone-tested.
 - Readiness's Suggest signs and Build my prep: not run against the real Claude, not phone-tested.
+- Going up in weight (rules 49 to 52): checked by tests and a build only, not run against the real Claude, not phone-tested.
 
 ## For developers
 
-- Server: `src/backend/coach/` (`access.ts` limits and settings, `gather.ts`, `balance.ts`, `claude.ts` with `SUGGESTION_KINDS`, `scan.ts`); routes `/api/coach` (GET saved, `?past=1`, POST new), `/api/coach/scan`, `/api/coach/readiness` (POST `ask: "signs"` or `"prep"`, `backend/coach/readiness.ts`), and `/api/coach/program` (GET the waiting draft, POST write or change, PATCH saved or faded). Program wizard: `backend/coach/program.ts` (the request), `shared/programDraft.ts` (answers and draft shapes, and the checks in rule 28). From your training: `frontend/shared/trainingStory.ts` counts rule 37 from the loaded sessions; its lines ride to the server as the answers' `fromTraining`. Goals (rules 45 to 48): `features/programs/programGoals.ts` turns a Readiness check into the answers' `progressGoals` and finds where each sits in a draft; `checkProgram` checks them.
+- Server: `src/backend/coach/` (`access.ts` limits and settings, `gather.ts`, `balance.ts`, `progression.ts` (going up in weight, rules 49 to 51), `claude.ts` with `SUGGESTION_KINDS`, `scan.ts`); routes `/api/coach` (GET saved, `?past=1`, POST new), `/api/coach/scan`, `/api/coach/readiness` (POST `ask: "signs"` or `"prep"`, `backend/coach/readiness.ts`), and `/api/coach/program` (GET the waiting draft, POST write or change, PATCH saved or faded). Program wizard: `backend/coach/program.ts` (the request), `shared/programDraft.ts` (answers and draft shapes, and the checks in rule 28). From your training: `frontend/shared/trainingStory.ts` counts rule 37 from the loaded sessions; its lines ride to the server as the answers' `fromTraining`. Goals (rules 45 to 48): `features/programs/programGoals.ts` turns a Readiness check into the answers' `progressGoals` and finds where each sits in a draft; `checkProgram` checks them.
 - Settings: `ANTHROPIC_API_KEY`, `COACH_DAILY_LIMIT` (default 5), `COACH_USERS`, `COACH_MODEL` (default claude-opus-5-5); `vendors.config.ts` switch `coach`.
 - Screens: `features/progress/CoachCard.tsx` (which suggestions show: `features/progress/coachDone.ts`), `features/coach/` (CoachSections, LighterWeekSheet, model.ts). Changes: `data/planner/coachChanges.ts`, `data/planner/lighterWeek.ts`; counting in `shared/muscleBalance.ts`.
 - Data: `coach_checkins` (lighter weeks and program drafts are rows whose result has a `kind`; a draft's result is `{ kind: "program", status, answers, draft }`), `coach_usage`, `coach_take` rpc. Not now and lighter weeks cached in localStorage.

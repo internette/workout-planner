@@ -24,6 +24,8 @@ export interface Session {
   did: string[];
   /** Heaviest logged set per exercise, in pounds, where one was logged with a weight. */
   top: Record<string, number>;
+  /** Best reps in a set at that heaviest weight, where logged. */
+  topReps?: Record<string, number>;
   /** Chronicle effort, 1 to 5. */
   effort: number | null;
 }
@@ -122,12 +124,12 @@ export function trainingStory(sessions: Session[], today: string): TrainingStory
   const kinds = Array.from(kindCount, ([kind, count]) => ({ kind, count })).sort((a, b) => b.count - a.count);
 
   // Lifts: the heaviest logged set of each session, in order.
-  const tops = new Map<string, { iso: string; w: number }[]>();
+  const tops = new Map<string, { iso: string; w: number; r: number | null }[]>();
   done.forEach((s) =>
     Object.entries(s.top).forEach(([n, w]) => {
       if (!(w > 0)) return;
       const list = tops.get(n) || [];
-      list.push({ iso: s.iso, w });
+      list.push({ iso: s.iso, w, r: s.topReps?.[n] ?? null });
       tops.set(n, list);
     }),
   );
@@ -141,7 +143,11 @@ export function trainingStory(sessions: Session[], today: string): TrainingStory
     let k = list.length - 1;
     while (k > 0 && list[k - 1].w === to) k--;
     const span = dayNo(list[list.length - 1].iso) - dayNo(list[k].iso);
-    if (list.length - k >= 3 && span >= 14) stuck.push({ name, at: to, weeks: Math.floor(span / 7) + 1 });
+    // Reps still climbing at that weight is building up after a step up, not stuck (coach spec rule 52).
+    const firstR = list[k].r;
+    const lastR = list[list.length - 1].r;
+    const climbing = firstR != null && lastR != null && lastR > firstR;
+    if (list.length - k >= 3 && span >= 14 && !climbing) stuck.push({ name, at: to, weeks: Math.floor(span / 7) + 1 });
   });
   wentUp.sort((a, b) => b.to - b.from - (a.to - a.from) || a.name.localeCompare(b.name));
   stuck.sort((a, b) => b.weeks - a.weeks || a.name.localeCompare(b.name));
@@ -255,10 +261,17 @@ export function sessionsFrom(model: Pick<Model, 'entries' | 'EXV' | 'done' | 'ri
     const list = model.EXV[av.exKey] || [];
     const log: SetLog = model.setLog[av.id] || {};
     const top: Record<string, number> = {};
+    const topReps: Record<string, number> = {};
     Object.entries(log).forEach(([n, sets]) => {
       const w = Math.max(0, ...sets.map((x) => x.w ?? 0));
       const b = baseName(n);
-      if (w > 0) top[b] = Math.max(top[b] || 0, w);
+      if (!(w > 0)) return;
+      const r = Math.max(0, ...sets.filter((x) => x.w === w).map((x) => x.r ?? 0));
+      if (w > (top[b] || 0)) {
+        top[b] = w;
+        if (r > 0) topReps[b] = r;
+        else delete topReps[b];
+      } else if (w === top[b] && r > (topReps[b] || 0)) topReps[b] = r;
     });
     const kind: SessionKind = av.warmup
       ? 'warmup'
@@ -285,6 +298,7 @@ export function sessionsFrom(model: Pick<Model, 'entries' | 'EXV' | 'done' | 'ri
       equipment: Array.from(new Set(list.flatMap((e) => e.equipment || []))),
       did: Array.from(new Set([...(model.done[av.id] || []), ...Object.keys(log)].map(baseName))),
       top,
+      topReps,
       effort: diary?.rpe ? diary.rpe : null,
     };
   });
