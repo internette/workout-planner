@@ -20,6 +20,7 @@ import { RepeatWeekly } from '@/frontend/components/RepeatWeekly';
 import { SessionProgress } from '@/frontend/components/SessionProgress';
 import { AddExercisePanel } from '@/frontend/features/editor/AddExercisePanel';
 import { CopyToDays } from '@/frontend/features/editor/CopyToDays';
+import { LastNumbersDialog } from '@/frontend/components/LastNumbersDialog';
 import { DatePicker } from '@/frontend/features/editor/DatePicker';
 import { EditorExerciseItem } from '@/frontend/features/editor/EditorExerciseItem';
 import { EditorHeader } from '@/frontend/features/editor/EditorHeader';
@@ -119,6 +120,7 @@ export function EditorScreen({ v }: { v: PlannerVals }) {
             </Card>
           ) : null}
           {v.copy ? <CopyToDays copy={v.copy} /> : null}
+          <LastNumbersDialog ask={v.copyAsk} />
         </>
       )}
       {/* Whether it's a warm-up, whatever its kind: a workout, a stretch or yoga can each be one. */}

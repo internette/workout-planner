@@ -217,6 +217,9 @@ export interface PlannerState {
   copyOn?: boolean | null;
   copyDates?: string[] | null;
   copyWeek?: number | null;
+  /** "Copy with what you did?", asked by Save: open (with every lift shown once "Show more" is pressed), and the
+   * answer once given (true: what was done, false: the plan), which the save then uses. */
+  copyAsk?: { more?: boolean; use?: boolean | null } | null;
   logDone?: boolean | null;
   extra?: Record<string, Exercise[]> | null;
   removed?: Record<string, string[]> | null;

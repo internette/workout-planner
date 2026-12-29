@@ -3,8 +3,8 @@ import { Button } from '@moonshot/design-system/buttons';
 import { Text } from '@moonshot/design-system/typography';
 import type { LastAskVals } from '@/frontend/shared/lastAsk';
 
-/** "Pick up where you left off?": each lift that was different last time, the plan's numbers over last time's, then
- * "Use my last numbers" or "Keep the plan's". */
+/** "Pick up where you left off?" (each lift that was different last time, the plan's numbers over last time's, then
+ * "Use my last numbers" or "Keep the plan's"), and "Copy with what you did?" in the same shape. */
 export function LastNumbersDialog({ ask }: { ask: LastAskVals | null | undefined }) {
   if (!ask) return null;
   return (
@@ -17,10 +17,10 @@ export function LastNumbersDialog({ ask }: { ask: LastAskVals | null | undefined
       actions={
         <>
           <Button tone="neutral" variant="ghost" size="md" onClick={ask.keep} aria-disabled={ask.busy || undefined}>
-            Keep the plan’s
+            {ask.keepLabel}
           </Button>
           <Button tone="primary" size="md" onClick={ask.use} aria-disabled={ask.busy || undefined}>
-            {ask.busy ? ask.busyLabel : 'Use my last numbers'}
+            {ask.busy ? ask.busyLabel : ask.useLabel}
           </Button>
         </>
       }

@@ -49,6 +49,8 @@ Building a new workout, or changing one: its type, name, exercises and their set
 22. Creating can also be **saved only** (Spellbook, no calendar). From the Spellbook it's only saved; it goes on the calendar when the person chooses.
 23. A weekly series' chip opens a panel saying when it repeats, with **End series** (asks first). A program's session repeats as the program does, so it can't also be a weekly series.
 24. **Copy to other days** (a session being edited only): a switch, then a week strip with a dot for each workout already on each day. Pick any days but the session's own, past days too; the copies are saved with the edit, start not done, and aren't part of a program.
+    - **Copy with what you did?** When the session has logged sets and any of them differ from its plan, Save asks first. "What you did" follows the same rule as **Last time** (item 26), but from this session's own logged sets. The question lists each exercise that differs with the plan's numbers and what was done ("Planned 3 × 8 · 90 lb", "You did 3 × 8 · 100 lb"): the first three, then **Show N more**. **Use what I did** puts those numbers on every copy; **Use the plan** copies it as planned. Closing it goes back to the editor without saving. Exercises not logged, timed sets and rides keep the plan, and nothing is asked when nothing differs.
+    - Copies made with what you did go on their own copy of the workout (shared by every day copied to that time), so the saved workout and this session stay as they are.
 
 ### Your last numbers
 
@@ -76,6 +78,7 @@ Building a new workout, or changing one: its type, name, exercises and their set
 | Save questions | "Only this workout", "This one and the saved workout", "This workout and later ones", "Update this workout", "Save as a new workout" |
 | Days | "Repeat weekly", "Weeks to repeat for", "Copy to other days", "End series", "End this weekly series?" |
 | Sides | "Same for both sides" |
+| Copy | "Copy with what you did?", "Planned 3 × 8 · 90 lb", "You did 3 × 8 · 100 lb", "Use what I did", "Use the plan" |
 | Last numbers | "Pick up where you left off?", "Plan 3 × 10 · 90 lb", "Last time 3 × 10 · 110 lb", "Show 3 more", "Use my last numbers", "Keep the plan's" |
 
 ## Decisions and why
@@ -90,6 +93,7 @@ Building a new workout, or changing one: its type, name, exercises and their set
 - **2026-12-19:** One way to change an exercise (option C of the "Changing an exercise: workout vs Edit" prototypes), step 4: Edit's pencil opens the same sheet as the workout page, with − and + for every number, and the closed row's weight − / + went. The sheet's Save keeps the change in the edit, and Save at the top saves it with its usual question (picked over saving from the sheet right away).
 - **2026-12-19, whole-app review:** "the rest of the plan" moves later workouts by the same amount instead of giving them all the same weight, which flattened week-by-week ramps (a heavier week could go down). Matches the live workout's "Use in later workouts too" and the coach's Make this change.
 - **2026-12-11, PRs #331–#333:** From a photo as a third tab in Add exercise (option B).
+- **2026-12-26:** Copy to other days asks whether the copies use the plan or what you did, when Save is pressed (option A of the mockup, over a choice in the copy card or a tick for each exercise). Closing the question goes back to the editor.
 - **2026-12-12:** Pick up where you left off? when adding a workout: ask each time, with plan vs last time (option A of the mockup). Closing the question adds nothing, rather than adding as planned.
 
 ## Not doing
