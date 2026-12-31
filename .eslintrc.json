@@ -88,6 +88,38 @@
           }
         ]
       }
+    },
+    {
+      "files": [
+        "src/backend/mcp/rows.ts",
+        "src/backend/mcp/picture.ts",
+        "src/backend/mcp/views.ts",
+        "src/backend/mcp/views.test.ts"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "**/packages/design-system/*",
+                  "@moonshot/design-system",
+                  "@moonshot/design-system/*"
+                ],
+                "message": "The connector's reading code works out what the app shows from the app's own plan code, but never its screens or the design system."
+              },
+              {
+                "group": [
+                  "**/*.tsx",
+                  "@/frontend/features/planner/store/PlannerLogic"
+                ],
+                "message": "The connector's reading code can't load the app's screens or the planner itself: only its plan and derive code."
+              }
+            ]
+          }
+        ]
+      }
     }
   ]
 }

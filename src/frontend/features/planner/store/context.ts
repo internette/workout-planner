@@ -7,8 +7,9 @@ import { workoutStage } from '@/frontend/features/session/derive';
 
 // Runs the stages in order; each one adds the values it derives to the shared context, and reads the ones the stages
 // before it added.
-export function buildContext(logic: PlannerLogic) {
-  const start = { logic };
+// `now` is the moment to work from, when it isn't this one (see StartCtx).
+export function buildContext(logic: PlannerLogic, now?: Date) {
+  const start = { logic, now };
   const base = { ...start, ...baseStage(start) };
   const entries = { ...base, ...entriesStage(base) };
   const calendar = { ...entries, ...calendarStage(entries) };

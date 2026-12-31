@@ -1,10 +1,10 @@
 # Plans from Claude or ChatGPT
 
-_Last checked against the code: 2026-12-11 (main after PR #339)._
+_Last checked against the code: 2026-12-31 (main after PR #425)._
 
 ## What it's for
 
-Letting an outside assistant (Claude, or ChatGPT) plan workouts for you: with Moonshot added as a connector, it reads your Spellbook and calendar, asks what it needs, and sends a plan back as a draft that you look over before anything goes on the calendar.
+Letting an outside assistant (Claude, or ChatGPT) see your training and plan workouts for you: with Moonshot added as a connector, it can read everything Moonshot shows you (calendar, workouts, what you logged, programs, Chronicle, Progress, the coach's check-in), answer questions about it, and send a plan back as a draft that you look over before anything goes on the calendar.
 
 ## Where you find it
 
@@ -13,7 +13,7 @@ Letting an outside assistant (Claude, or ChatGPT) plan workouts for you: with Mo
 
 ## How it works
 
-1. Connected, the assistant can **read** the person's exercises, the built-in ones, their workouts, and the next 8 weeks of sessions, and can **send a plan**. It can't change anything else.
+1. Connected, the assistant can **read** what Moonshot shows the person (see "What the assistant can read" below) and can **send a plan**. It can't change anything else.
 2. A sent plan is saved as a **draft**. A newer plan replaces one not yet decided on, so "change week 2" doesn't leave two drafts behind.
 3. The draft shows as a card on the Calendar (sent while Moonshot was closed or on another device too), and opens to look over: the plan by week (Sunday to Saturday), each workout with its day and what it holds.
 4. **Add N workouts** puts it on the calendar, which then opens on its first day.
@@ -22,6 +22,21 @@ Letting an outside assistant (Claude, or ChatGPT) plan workouts for you: with Mo
 7. Nothing is added without that step. Moonshot checks for a new plan every few seconds while its waiting dialog is open, and whenever the tab comes back into view.
 8. Adding isn't all-or-nothing: if it stops partway (a dropped connection), the workouts added so far stay, and the draft is still waiting.
 9. Each assistant is switched on separately on the server; when none is, the card and dialog aren't shown at all.
+
+### What the assistant can read
+
+10. Reading never changes anything, and needs no look-over. Each reading tool is marked read-only, so the assistant can use it without asking each time.
+11. Every answer is worked out the same way the app works it out, from the same saved data, so the assistant sees the same streak, statuses, bests, rank and XP as the person does in the app.
+12. **Today** is the person's own date: the assistant passes it, and the server's date (UTC) is used only when it doesn't.
+13. **Training context** (as before): their exercises, the built-in ones, their Spellbook workouts and the sessions of the next 8 weeks.
+14. **Calendar** for a range of days, at most 92 days: each workout on each day with its kind, where it falls in a program ("Build, week 2 of 3"), its status in the app's words (Done, Partly done, Missed, In progress, Planned), each exercise's plan ("3 × 8 · 45 lb · 90 sec rest"), what was ticked and each set as logged, how long it took, a ride or run's plan and what was done, and whether a streak shield covered the day.
+15. **A workout** from the Spellbook (their own, else a built-in one) by name: its kind, length, target areas, notes and each exercise's plan.
+16. **An exercise's history** by name: every session it was logged in, newest first, with the sets as logged, the heaviest set, the best ever, and Last time, as the exercise's History page and the live workout show them. Each side counts on its own, as in the app. Its name can be written in any case.
+17. **Programs**: each of their programs with its blocks, weeks and workouts on their weekdays, and each run: when it started and ends, whether it's running, finished or ended early, and sessions done of all it puts on the calendar.
+18. **Chronicle** entries for a range of days: the session, its day, mood, effort and notes.
+19. **Progress**: the streak and the longest streak, this week's shield, this week (done, partly done, not done, to go), sessions per week for the last 8 weeks, all-time totals, personal bests, rank and XP with the next rank, the boss fight (if any), achievements unlocked, what they stuck with, and their readiness checks with where each stands.
+20. **The coach's check-in** for this week: its headline, summary and suggestions. Suggestions set aside with **Not now** are kept on the person's device, so the assistant still sees them. When the coach is switched off, this says so.
+21. Nothing about Moonwalk's map, appearance settings or the sign-in is shared.
 
 ## Words on screen
 
@@ -34,6 +49,7 @@ Letting an outside assistant (Claude, or ChatGPT) plan workouts for you: with Mo
 ## Decisions and why
 
 - Built before the project's current notes; the connector is set up as described in the README's "Assistant connector" section.
+- Reading everything the app shows (2026-12-31): the first step of letting the assistant do what the app does (option B: reads everything, does small undoable things straight away, and sends bigger changes as cards to look over). Reading comes first, on its own.
 
 ## Not doing
 
@@ -42,9 +58,11 @@ Letting an outside assistant (Claude, or ChatGPT) plan workouts for you: with Mo
 ## Not yet checked
 
 - A link can't pick the connector in Claude: the message names Moonshot, and Claude uses it once it's connected.
+- The reading tools haven't been tried in Claude or ChatGPT yet: checked by tests and build only.
 
 ## For developers
 
-- Connector: `/api/mcp` (`backend/api/mcp.ts`), tools in `backend/mcp/tools.ts` (`get_training_context`, `save_plan`), token check in `backend/mcp/auth.ts`. It reads and writes with the Supabase service role key, always filtered to the verified person.
+- Connector: `/api/mcp` (`backend/api/mcp.ts`), tools in `backend/mcp/tools.ts` (`get_training_context`, `save_plan`, and the reading tools `get_calendar`, `get_workout`, `get_exercise_history`, `get_programs`, `get_chronicle`, `get_progress`, `get_coach_checkin`), token check in `backend/mcp/auth.ts`.
+- The reading tools load the person's rows (`backend/mcp/rows.ts`, every query filtered to them), build the app's own plan model and derive stages from them (`backend/mcp/picture.ts`: `buildModel`, then `buildContext` and `progressVals` with the person's today), and write out what the tool asks for (`backend/mcp/views.ts`, tested in `views.test.ts`). It reads and writes with the Supabase service role key, always filtered to the verified person.
 - Screen: `features/summon/SummonPlan.tsx`; plan shape and checks in `src/shared/planDraft.ts`; data `plan_drafts` (migration 20261001000000_plan_drafts.sql).
 - Setup steps (Auth0 API and applications, environment variables): README, "Assistant connector".

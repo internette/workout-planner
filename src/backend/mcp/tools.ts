@@ -1,6 +1,7 @@
 import 'server-only';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { checkPlan, PLAN_LIMITS, RIDE_ZONES, shortDate } from '@/shared/planDraft';
+import { READ_TOOL_NAMES, READ_TOOLS, runReadTool } from './readTools';
 
 // The tools Moonshot's connector gives Claude and ChatGPT. Every query here is filtered to the one person the connector
 // verified (backend/mcp/auth.ts): the service role key skips row-level security, so the filter is what keeps each person's
@@ -18,6 +19,7 @@ export function serviceDb(): SupabaseClient | null {
 
 /** What the assistant is told about Moonshot when it connects. */
 export const INSTRUCTIONS = `Moonshot is a workout planner with a magical-girl theme: workouts live in the person's Spellbook, sessions sit on a calendar, and their journal is the Chronicle.
+To answer questions about their training, read it: get_calendar (days, statuses, sets logged), get_workout, get_exercise_history, get_programs, get_chronicle, get_progress (streak, bests, rank, readiness) and get_coach_checkin. Always pass today, the person's own date. These only read; they change nothing.
 To plan training for someone: call get_training_context first, ask about anything you still need (goal, days they can train, time per session, equipment, experience, injuries), then call save_plan.
 Moonshot has three kinds of workout: "lift" (strength or bodyweight exercises with sets and reps), "ride" (a bike ride with minutes, distance and an effort zone) and "run" (a run or walk, planned the same way as a ride, in its ride field). It has no swims or classes; write those as notes, or ask the person how they'd like them handled.
 save_plan saves a draft; nothing goes on their calendar until they review it in Moonshot and add it.`;
@@ -92,6 +94,7 @@ export const TOOLS = [
       },
     },
   },
+  ...READ_TOOLS,
 ] as const;
 
 type ToolResult = { content: { type: 'text'; text: string }[]; isError?: boolean; structuredContent?: Record<string, unknown> };
@@ -169,6 +172,7 @@ export async function callTool(name: string, args: unknown, sub: string, source:
   try {
     if (name === 'get_training_context') return await trainingContext(db, sub);
     if (name === 'save_plan') return await savePlan(db, sub, args, source);
+    if (READ_TOOL_NAMES.has(name)) return await runReadTool(db, sub, name, args);
     return reply(`There's no tool called ${name}.`, { isError: true });
   } catch (e) {
     console.error(`Connector tool ${name} failed:`, e instanceof Error ? e.message : e);
