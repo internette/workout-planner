@@ -1,7 +1,6 @@
 import 'server-only';
 import { buildModel, type PlanRows } from '@/frontend/data/planner/read';
 import { toCheck } from '@/frontend/data/planner/readiness';
-import type { PlannerLogic } from '@/frontend/features/planner/store/PlannerLogic';
 import { buildContext } from '@/frontend/features/planner/store/context';
 import { progressVals } from '@/frontend/features/progress/model';
 import { MONTHS } from '@/frontend/shared/constants';
@@ -34,7 +33,7 @@ export function picture(rows: PlanRows, todayIso: string, checkRows: any[] | nul
     setLog: model.setLog,
     checks,
   };
-  const logic = { model, state, viewport: 'narrow', auth: { account: null, signOut: () => undefined }, s: () => undefined, nav: () => undefined } as unknown as PlannerLogic;
+  const logic = { model, state, viewport: 'narrow', auth: { account: null, signOut: () => undefined }, s: () => undefined, nav: () => undefined } as unknown as Parameters<typeof buildContext>[0];
   const ctx = buildContext(logic, now);
   let progress: ReturnType<typeof progressVals> | null = null;
   return {
