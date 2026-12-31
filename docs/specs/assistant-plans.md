@@ -31,11 +31,11 @@ Letting an outside assistant (Claude, or ChatGPT) see your training and plan wor
 13. **Training context** (as before): their exercises, the built-in ones, their Spellbook workouts and the sessions of the next 8 weeks.
 14. **Calendar** for a range of days, at most 92 days: each workout on each day with its kind, where it falls in a program ("Build, week 2 of 3"), its status in the app's words (Done, Partly done, Missed, In progress, Planned), each exercise's plan ("3 × 8 · 45 lb · 90 sec rest"), what was ticked and each set as logged, how long it took, a ride or run's plan and what was done, and whether a streak shield covered the day.
 15. **A workout** from the Spellbook (their own, else a built-in one) by name: its kind, length, target areas, notes and each exercise's plan.
-16. **An exercise's history** by name: every session it was logged in, newest first, with the sets as logged (or as planned, when it was ticked without logging), the heaviest set, the best ever, and Last time, as the exercise's History page shows it. Each side counts on its own, as in the app.
+16. **An exercise's history** by name: every session it was logged in, newest first, with the sets as logged, the heaviest set, the best ever, and Last time, as the exercise's History page and the live workout show them. Each side counts on its own, as in the app. Its name can be written in any case.
 17. **Programs**: each of their programs with its blocks, weeks and workouts on their weekdays, and each run: when it started and ends, whether it's running, finished or ended early, and sessions done of all it puts on the calendar.
 18. **Chronicle** entries for a range of days: the session, its day, mood, effort and notes.
 19. **Progress**: the streak and the longest streak, this week's shield, this week (done, partly done, not done, to go), sessions per week for the last 8 weeks, all-time totals, personal bests, rank and XP with the next rank, the boss fight (if any), achievements unlocked, what they stuck with, and their readiness checks with where each stands.
-20. **The coach's check-in** for this week: its suggestions, and which ones were set aside. When the coach is switched off, this says so.
+20. **The coach's check-in** for this week: its headline, summary and suggestions. Suggestions set aside with **Not now** are kept on the person's device, so the assistant still sees them. When the coach is switched off, this says so.
 21. Nothing about Moonwalk's map, appearance settings or the sign-in is shared.
 
 ## Words on screen
