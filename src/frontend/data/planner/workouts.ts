@@ -3,7 +3,7 @@
 import { supabase } from '../supabase';
 import { isoWeekday } from '@/frontend/shared/helpers';
 import type { BuiltinWorkout, Exercise, NewWorkout, WorkoutEdit } from './types';
-import { exerciseRow, numOrNull, rideCols, nameKey, freeName } from './convert';
+import { exerciseRow, rideCols, nameKey, freeName, workoutPatch, entryPatch } from './convert';
 import { ok, workoutById, savedWorkoutOf, renameDoneExercise, insertExercises, patchExercise, takenWorkoutNames } from './db';
 import { deletePlanEntries, scheduleWorkout, upcomingOfWorkout } from './sessions';
 
@@ -75,16 +75,7 @@ export async function createWorkout(w: NewWorkout) {
 export const numberedWorkoutName = async (wanted: string) => freeName(wanted, await takenWorkoutNames(), 'number');
 
 export async function updateWorkout(e: WorkoutEdit) {
-  const patch: Record<string, unknown> = {};
-  if (e.name != null && e.name.trim()) patch.name = e.name.trim();
-  if (e.icon !== undefined) patch.icon = e.icon;
-  if (e.iconColor !== undefined) patch.icon_color = e.iconColor;
-  if (e.notes !== undefined) patch.notes = e.notes;
-  if (e.ride) Object.assign(patch, rideCols(e.ride), { duration_minutes: e.ride.minutes });
-  if (e.durationMinutes != null && !e.ride) patch.duration_minutes = e.durationMinutes;
-  if (e.warmup !== undefined) patch.is_warmup = e.warmup;
-  if (e.stretch !== undefined) patch.is_stretch = e.stretch;
-  if (e.yoga !== undefined) patch.is_yoga = e.yoga;
+  const patch = workoutPatch(e);
   if (Object.keys(patch).length) await ok(supabase.from('workouts').update(patch).eq('id', e.workoutId));
 
   for (const u of e.exercises.update) {
@@ -116,15 +107,8 @@ export async function updateWorkout(e: WorkoutEdit) {
     }
   }
 
-  const entryPatch: Record<string, unknown> = {};
-  if (e.moveTo) entryPatch.scheduled_date = e.moveTo;
-  if (e.actual) {
-    entryPatch.actual_distance_miles = numOrNull(e.actual.dist);
-    entryPatch.actual_elevation_ft = numOrNull(e.actual.elev);
-    entryPatch.actual_minutes = e.actual.minutes || null;
-  }
-  if (Object.keys(entryPatch).length)
-    await ok(supabase.from('plan_entries').update(entryPatch).eq('id', e.entryId));
+  const onEntry = entryPatch(e);
+  if (Object.keys(onEntry).length) await ok(supabase.from('plan_entries').update(onEntry).eq('id', e.entryId));
 
   // A weekly series belongs to a saved workout: a session saved on its own repeats the saved workout it came from.
   if (e.repeatDates.length) {

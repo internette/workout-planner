@@ -1,4 +1,4 @@
-import { estimateMinutes, exerciseRow, fmtSets, fmtWeight, freeName, nameKey, parseSets, parseWeight, toExercise } from './convert';
+import { estimateMinutes, exerciseRow, fmtSets, fmtWeight, freeName, nameKey, parseSets, parseWeight, toExercise, entryPatch, workoutPatch } from './convert';
 
 // Converting between the database's columns and what the screens show ("3 × 8", "95 lb", "3 × 45 sec").
 
@@ -82,5 +82,33 @@ describe('estimateMinutes', () => {
     expect(estimateMinutes(5, false)).toBe(50);
     expect(estimateMinutes(1, true)).toBe(5);
     expect(estimateMinutes(6, true)).toBe(12);
+  });
+});
+
+// Checked against docs/specs/workout-editor.md rule 30: a session's date and ride logged belong to the session; name,
+// icon, notes and the ride plan belong to the workout (its own copy, for "Only this workout").
+
+const base = { entryId: 's1', workoutId: 'w1', exercises: { update: [], removeIds: [], add: [] }, repeatDates: [] } as any;
+
+describe('workoutPatch', () => {
+  it('has only what changed, trimmed', () => {
+    expect(workoutPatch({ ...base, name: '  Pull day  ', notes: 'Easy' })).toEqual({ name: 'Pull day', notes: 'Easy' });
+  });
+  it('ignores a blank name', () => {
+    expect(workoutPatch({ ...base, name: '   ' })).toEqual({});
+  });
+});
+
+describe('entryPatch', () => {
+  it('carries a new date and the ride logged', () => {
+    expect(entryPatch({ moveTo: '2027-01-02', actual: { dist: '10', elev: '', minutes: 45 } } as any)).toEqual({
+      scheduled_date: '2027-01-02',
+      actual_distance_miles: 10,
+      actual_elevation_ft: null,
+      actual_minutes: 45,
+    });
+  });
+  it('is empty when neither changed', () => {
+    expect(entryPatch({} as any)).toEqual({});
   });
 });

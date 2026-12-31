@@ -31,3 +31,20 @@ export async function setSessionExercises(entryId: string, list: Exercise[]) {
   await insertExercises(copy.id, list, 0);
   await ok(supabase.from('plan_entries').update({ workout_id: copy.id }).eq('id', entryId));
 }
+
+/**
+ * Changes one session's own columns (`entry`: its date, the ride logged) and, once it's on a copy of its own (see
+ * setSessionExercises), that copy's (`workout`: name, icon, notes and so on). Written whole each time, so saving it
+ * again (an edit made on low signal, sent when the connection is back) is always right. The saved workout is never
+ * changed here: a session still sharing it refuses a workout change.
+ */
+export async function patchSession(entryId: string, patch: { workout?: Record<string, unknown>; entry?: Record<string, unknown> }) {
+  const [entry]: any[] = await ok(supabase.from('plan_entries').select('id, workout_id').eq('id', entryId));
+  if (!entry) throw new Error('That workout is no longer on your calendar.');
+  if (patch.workout && Object.keys(patch.workout).length) {
+    const w = await workoutById(entry.workout_id);
+    if (!w || !w.archived) throw new Error('That workout changed on another device.');
+    await ok(supabase.from('workouts').update(patch.workout).eq('id', w.id));
+  }
+  if (patch.entry && Object.keys(patch.entry).length) await ok(supabase.from('plan_entries').update(patch.entry).eq('id', entryId));
+}

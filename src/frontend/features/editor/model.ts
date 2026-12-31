@@ -1132,6 +1132,43 @@ export function editVals(ctx: Ctx) {
           reordered ||
           kindChanged ||
           warmupChanged;
+        // "Only this workout", and a change to the session's date or ride logged: kept on the phone first and shown at
+        // once, then sent, so a weak signal doesn't lose it (workout editor spec, rules 35–38). The session goes onto a
+        // copy of its own with exactly the list shown, as a swap does, so saving it again is always right. Copying to
+        // other days and repeating still need the connection, as before.
+        const onPhone = !copyTo.length && !edit.repeatDates.length;
+        const phoneTicks = () => {
+          const completed = (names: string[]) => (selList.length > 0 && names.length === selList.length) || !!ctx.actualMinutes(selAct);
+          if (ticked) return { names: ticked, completed: completed(ticked) };
+          // An exercise renamed here keeps its tick under its new name.
+          const was: string[] = (st.done || {})[listKey] || [];
+          const to: Record<string, string> = {};
+          update.forEach((u) => {
+            const from = (EXV[baseKey] || []).find((x) => x.id === u.id)?.name;
+            const now = (u.patch as any).name || byName(from)?.name;
+            if (from && now && now !== from) to[from] = now;
+          });
+          Object.entries((st.exRenames || {})[listKey] || {}).forEach(([from, now]) => (to[from] = now as string));
+          if (!was.some((n) => to[n])) return null;
+          const names = was.map((n) => to[n] || n);
+          return { names, completed: completed(names) };
+        };
+        const saveOnPhone = (withList: boolean) => {
+          const t = phoneTicks();
+          const onEntry = db.entryPatch(edit);
+          return logic.saveOnPhone(
+            'workout',
+            selAct.id,
+            {
+              ...(withList ? { swap: selList.map((e) => (iconPick(e.name) ? { ...e, i: iconPick(e.name) } : e)) } : {}),
+              ...(withList || Object.keys(onEntry).length ? { patch: { workout: withList ? db.workoutPatch(edit) : {}, entry: onEntry } } : {}),
+              ...(t ? { ticks: t } : {}),
+            },
+            after,
+          );
+        };
+        // The question's counts come from the server; with a weak signal it still opens, with plainer wording.
+        const scopeOr = <T,>(read: Promise<T>, fallback: T) => read.catch((e) => (logic.isUnreachable(e) ? fallback : Promise.reject(e)));
         // A saved workout, edited from the Spellbook: saved the way the Spellbook always has, asking whether sessions
         // still ahead should follow (or saving it as a new workout). Then back to the saved workout's page.
         if (tplMode) {
@@ -1196,7 +1233,8 @@ export function editVals(ctx: Ctx) {
             )
             .catch((e) => logic.fail(e));
         }
-        if (!changesWorkout) return logic.saveOnce('workout', () => db.updateWorkout(edit).then(saveTicks).then(saveCopies), after);
+        if (!changesWorkout)
+          return onPhone ? saveOnPhone(false) : logic.saveOnce('workout', () => db.updateWorkout(edit).then(saveTicks).then(saveCopies), after);
         const workoutName = baseName;
         // A session of a program's run: the choice is this session or the rest of the plan. Weights changed here move
         // every later workout in the plan that has the same exercise by as much; any other change goes to this workout's later
@@ -1224,7 +1262,7 @@ export function editVals(ctx: Ctx) {
             reordered ||
             kindChanged ||
             warmupChanged;
-          return (weights.length ? db.planWeightScope(plan.runId, selAct.id, todayIso, weights) : Promise.resolve(null))
+          return (weights.length ? scopeOr(db.planWeightScope(plan.runId, selAct.id, todayIso, weights), null) : Promise.resolve(null))
             .then((scope) => {
               const names = weights.map((w) => splitSide(w.name).base).filter((n, i, a) => a.indexOf(n) === i);
               const one = weights.length === 1 || names.length === 1;
@@ -1258,22 +1296,24 @@ export function editVals(ctx: Ctx) {
                     { value: 'update', title: 'This workout and later ones', description },
                   ],
                   apply: (mode) =>
-                    logic.saveOnce(
-                      'workout',
-                      () =>
-                        db
-                          .updateWorkoutTemplate(edit, {
-                            mode: mode === 'new' ? 'session' : 'update',
-                            updateUpcoming: true,
-                            todayIso,
-                          })
-                          .then((r) =>
-                            mode === 'new' ? r : db.spreadPlanWeights(plan.runId, selAct.id, todayIso, weights).then(() => r),
-                          )
-                          .then(saveTicks)
-                          .then(saveCopies),
-                      after,
-                    ),
+                    mode === 'new' && onPhone
+                      ? saveOnPhone(true)
+                      : logic.saveOnce(
+                          'workout',
+                          () =>
+                            db
+                              .updateWorkoutTemplate(edit, {
+                                mode: mode === 'new' ? 'session' : 'update',
+                                updateUpcoming: true,
+                                todayIso,
+                              })
+                              .then((r) =>
+                                mode === 'new' ? r : db.spreadPlanWeights(plan.runId, selAct.id, todayIso, weights).then(() => r),
+                              )
+                              .then(saveTicks)
+                              .then(saveCopies),
+                          after,
+                        ),
                 },
               });
             })
@@ -1283,8 +1323,9 @@ export function editVals(ctx: Ctx) {
         // session only, or for the saved workout too (and the sessions still ahead). Asked even when this is its only
         // session, since changing what was lifted today shouldn't quietly rewrite the saved workout. Past and
         // completed sessions keep the old version either way.
-        return db
-          .sessionScope(selAct.workoutId, selAct.id, todayIso)
+        // With a weak signal: the other sessions on the calendar here, without counting which are still ahead.
+        const othersHere = logic.model.entries.filter((x) => x.av.workoutId === selAct.workoutId && x.av.id !== selAct.id).length;
+        return scopeOr(db.sessionScope(selAct.workoutId, selAct.id, todayIso), { others: othersHere, upcoming: 0 })
           .then(({ others, upcoming }) => {
             logic.s({
               tplConfirm: {
@@ -1313,19 +1354,21 @@ export function editVals(ctx: Ctx) {
                   },
                 ],
                 apply: (mode) =>
-                  logic.saveOnce(
-                    'workout',
-                    () =>
-                      db
-                        .updateWorkoutTemplate(edit, {
-                          mode: mode === 'new' ? 'session' : 'update',
-                          updateUpcoming: true,
-                          todayIso,
-                        })
-                        .then(saveTicks)
-                        .then(saveCopies),
-                    after,
-                  ),
+                  mode === 'new' && onPhone
+                    ? saveOnPhone(true)
+                    : logic.saveOnce(
+                        'workout',
+                        () =>
+                          db
+                            .updateWorkoutTemplate(edit, {
+                              mode: mode === 'new' ? 'session' : 'update',
+                              updateUpcoming: true,
+                              todayIso,
+                            })
+                            .then(saveTicks)
+                            .then(saveCopies),
+                        after,
+                      ),
               },
             });
           })
