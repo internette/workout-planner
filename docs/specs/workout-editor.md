@@ -70,16 +70,17 @@ Building a new workout, or changing one: its type, name, exercises and their set
 
 ### Low signal
 
-35. **Only this workout** is kept on the phone first, then sent. Save goes back to the workout at once with the change showing, whatever the signal. So does a change to a session's date or the ride logged, which saves without asking.
+35. Every choice of the question (**Only this workout**, **This one and the saved workout**, **This workout and later ones**) is kept on the phone first, then sent. Save goes back to the workout at once with the change showing, whatever the signal. So does a change to a session's date or the ride logged, which saves without asking.
 36. If it hasn't reached the server within a few seconds, the notice after saving says **"Saved on your phone. It’ll sync when you have signal."** instead of "Changes saved.", and the Offline pill counts it as waiting ("Changes to Pull day"). It syncs on its own as soon as a request gets through, then the pill says **Saved** for a moment. Last change wins, as for sets and ticks.
 37. Saved on the phone, the session gets its own copy with exactly the exercises the editor showed, the same as a swap mid-workout. If the workout was deleted on another device in the meantime, the change is left out with the notice "A change made offline couldn’t be saved, so it was left out."
-38. Still needing a connection, for now: **This one and the saved workout**, **This workout and later ones**, copying to other days, repeating weekly, and a new workout. With a weak signal they say "Your signal dropped before this could save. Try again in a moment." and the editor keeps what you typed. When the question can't load how many sessions a change reaches, it still opens, with plainer wording.
+38. **This one and the saved workout** and **This workout and later ones** show on this session at once; the saved workout, its other sessions and the program's later workouts change when it syncs. The numbers carried to later workouts are worked out once, when it first reaches the server, so a save cut off halfway and sent again moves them only once. If the session already has a change waiting to sync, only **Only this workout** can be saved until it has synced ("Your last change to this workout hasn’t synced yet. Save this as “Only this workout”, or try again once it has.").
+39. Still needing a connection: copying to other days, repeating weekly, and a new workout. With a weak signal they say "Your signal dropped before this could save. Try again in a moment." and the editor keeps what you typed. When the question can't load how many sessions a change reaches, it still opens, with plainer wording.
 
 ## Words on screen
 
 | Where | Words |
 |-------|-------|
-| Low signal | "Saved on your phone. It’ll sync when you have signal." |
+| Low signal | "Saved on your phone. It’ll sync when you have signal.", "Your last change to this workout hasn’t synced yet. Save this as “Only this workout”, or try again once it has." |
 | Type picker | "What kind of workout?", "Lifting", "Cycling", "Run/Walk", "Stretching", "Yoga" |
 | Add exercise tabs | "From Spellbook", "Create new", "From a photo" |
 | Photo results | "In your Spellbook", "New to you", "Take a photo of the equipment" |
@@ -103,7 +104,7 @@ Building a new workout, or changing one: its type, name, exercises and their set
 - **2026-12-11, PRs #331–#333:** From a photo as a third tab in Add exercise (option B).
 - **2026-12-26:** Copy to other days asks whether the copies use the plan or what you did, when Save is pressed (option A of the mockup, over a choice in the copy card or a tick for each exercise). Closing the question goes back to the editor.
 - **2026-12-12:** Pick up where you left off? when adding a workout: ask each time, with plan vs last time (option A of the mockup). Closing the question adds nothing, rather than adding as planned.
-- **2026-12-31:** edits on low signal are kept on the phone and sync later, with the usual notice saying so and the Offline pill counting them (option A of the "Workout changes on low signal" mockup, over a "Waiting to sync" chip on the workout or asking first). Step 1 is Only this workout; the other choices and the set sheet's "Use in later workouts too" come next.
+- **2026-12-31:** edits on low signal are kept on the phone and sync later, with the usual notice saying so and the Offline pill counting them (option A of the "Workout changes on low signal" mockup, over a "Waiting to sync" chip on the workout or asking first). Step 1 was Only this workout (PR #426); step 2 adds the other choices and the set sheet's "Use in later workouts too".
 
 ## Not doing
 
