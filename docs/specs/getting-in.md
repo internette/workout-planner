@@ -40,7 +40,7 @@ Everything around reaching the app: the landing page and sign-in, staying signed
 ### No signal
 
 14. The app opens with no signal, showing the last plan saved on this device.
-15. Ticks, sets, Finish, "I did it", rides marked done and Chronicle entries wait on the phone and save when the connection is back. Last write wins.
+15. Ticks, sets, Finish, "I did it", rides marked done, Chronicle entries and Edit's **Only this workout** (see the workout editor spec) wait on the phone and save when the connection is back. Last write wins.
 16. A pill at the top of every screen says **"Offline · 4 waiting"**, then **"Saved"** for a moment once everything is saved.
 17. Things that need the server (the coach, sharing, photos) say **"This needs a connection"**.
 18. **A weak signal isn't offline.** The pill says Offline only when the phone itself says it has no connection, or something actually failed to get through. A plan that's just slow to load (a bar or two) shows the plan saved on this device for the moment, with no pill, and the real plan replaces it when it arrives.
