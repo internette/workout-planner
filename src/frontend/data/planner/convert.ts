@@ -4,7 +4,7 @@ import { colors } from '@moonshot/design-system/colors';
 import { DEFAULT_ZONE } from '@/shared/planDraft';
 import { LIFT_MINUTES, RIDE_MINUTES } from '@/frontend/shared/constants';
 import { holdInName, minText } from '@/frontend/shared/helpers';
-import type { Exercise } from './types';
+import type { Exercise, WorkoutEdit } from './types';
 import { bandOfLevel, levelOfBand } from '@/frontend/shared/bands';
 
 // A held exercise's sets are timed, "3 × 45 sec", from hold_seconds in place of reps.
@@ -158,4 +158,31 @@ export function freeName(wanted: string, taken: Set<string>, style: 'number' | '
   let n = style === 'number' ? 2 : 1;
   while (taken.has(nameKey(nth(n)))) n++;
   return nth(n);
+}
+
+/** The workout's own columns an edit changes (name, icon, notes, ride plan, length, kinds). */
+export function workoutPatch(e: WorkoutEdit): Record<string, unknown> {
+  const patch: Record<string, unknown> = {};
+  if (e.name != null && e.name.trim()) patch.name = e.name.trim();
+  if (e.icon !== undefined) patch.icon = e.icon;
+  if (e.iconColor !== undefined) patch.icon_color = e.iconColor;
+  if (e.notes !== undefined) patch.notes = e.notes;
+  if (e.ride) Object.assign(patch, rideCols(e.ride), { duration_minutes: e.ride.minutes });
+  if (e.durationMinutes != null && !e.ride) patch.duration_minutes = e.durationMinutes;
+  if (e.warmup !== undefined) patch.is_warmup = e.warmup;
+  if (e.stretch !== undefined) patch.is_stretch = e.stretch;
+  if (e.yoga !== undefined) patch.is_yoga = e.yoga;
+  return patch;
+}
+
+/** The session's own columns an edit changes: its date, and the ride logged. */
+export function entryPatch(e: Pick<WorkoutEdit, 'moveTo' | 'actual'>): Record<string, unknown> {
+  const patch: Record<string, unknown> = {};
+  if (e.moveTo) patch.scheduled_date = e.moveTo;
+  if (e.actual) {
+    patch.actual_distance_miles = numOrNull(e.actual.dist);
+    patch.actual_elevation_ft = numOrNull(e.actual.elev);
+    patch.actual_minutes = e.actual.minutes || null;
+  }
+  return patch;
 }

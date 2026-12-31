@@ -4,12 +4,26 @@ import { exerciseRow, parseSets } from '@/frontend/data/planner/convert';
 /** Part of a workout done with no signal, waiting to be saved (see PlannerLogic.waiting): its exercises after a swap,
  * a ride marked done or not, the finish (its time), and the Chronicle entry. */
 export type Waiting = {
-  /** The session's whole exercise list after a swap, in order (see data/planner/swap.ts). */
+  /** The session's whole exercise list after a swap, in order (see data/planner/swap.ts). Also Edit's "Only this
+   * workout": the list the editor showed. */
   swap?: Exercise[];
+  /** Edit's "Only this workout" (or a change to the session's date or ride logged): columns of the session's own copy
+   * of its workout (`workout`) and of the session itself (`entry`), see patchSession. */
+  patch?: { workout?: Record<string, unknown>; entry?: Record<string, unknown> };
   rideDone?: boolean;
   finish?: { ride: boolean; minutes: number; dist?: string; elev?: string };
   diary?: { mood: string | null; rpe: number | null; note: string };
 };
+
+/** A session's waiting changes with a newer one on top: each part is the latest, and an edit's columns add to those of
+ * an earlier edit still waiting (the newer value of a column wins). */
+export function mergeWaiting(was: Waiting | undefined, next: Waiting): Waiting {
+  const before = was || {};
+  const patch = next.patch
+    ? { workout: { ...before.patch?.workout, ...next.patch.workout }, entry: { ...before.patch?.entry, ...next.patch.entry } }
+    : before.patch;
+  return { ...before, ...next, ...(patch ? { patch } : {}) };
+}
 
 const completion = (completed: boolean, row: any) => ({
   status: completed ? 'completed' : 'planned',
@@ -35,7 +49,7 @@ export function withWaiting(
     const w = list && workouts.find((x) => x.id === r.workout_id);
     if (!list || !w) return r.workout_id;
     const id = 'swap-' + r.id;
-    copies.push({ ...w, id, archived: true, repeat_enabled: false });
+    copies.push({ ...w, ...waiting[r.id]?.patch?.workout, id, archived: true, repeat_enabled: false });
     list.forEach((e, i) =>
       copiedExercises.push({
         ...exerciseRow(e),
@@ -54,6 +68,7 @@ export function withWaiting(
     if (!t && !w) return r;
     let row = { ...r };
     if (w?.swap) row = { ...row, workout_id: swapped(r) };
+    if (w?.patch?.entry) row = { ...row, ...w.patch.entry };
     if (t) row = { ...row, done_exercises: t.names, ...completion(t.completed, row), ...(t.log && 'set_log' in row ? { set_log: t.log } : {}) };
     if (w?.rideDone != null) row = { ...row, ...completion(w.rideDone, row) };
     if (w?.finish)

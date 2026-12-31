@@ -3,7 +3,7 @@ import { DCLogic } from './dcLogic';
 import * as db from '@/frontend/data/plannerData';
 import { isSignedOut } from '@/frontend/data/session';
 import { readPlan, savePlan } from '@/frontend/data/offlinePlan';
-import { withWaiting, type Waiting } from './waiting';
+import { mergeWaiting, withWaiting, type Waiting } from './waiting';
 import { isUnreachable, retryDelay, showsOffline } from './connection';
 import type { Model, SetLog } from '@/frontend/data/plannerData';
 import { HOME_OF, MONTHS } from '@/frontend/shared/constants';
@@ -55,6 +55,9 @@ const SAVE_DIALOGS_CLOSED: Partial<PlannerState> = {
   programPick: null,
   lastAsk: null,
 };
+
+/** The notice after a change kept on the phone hasn't reached the server yet (see saveOnPhone). */
+export const PHONE_SAVED = 'Saved on your phone. It’ll sync when you have signal.';
 
 export class PlannerLogic extends DCLogic<PlannerState> {
   /** Which layout the window calls for. The host component keeps it current. */
@@ -291,7 +294,7 @@ export class PlannerLogic extends DCLogic<PlannerState> {
   get waitingCount() {
     return (
       Object.keys(this.unsaved).length +
-      Object.values(this.waiting).reduce((n, w) => n + (w.swap ? 1 : 0) + (w.rideDone != null ? 1 : 0) + (w.finish ? 1 : 0) + (w.diary ? 1 : 0), 0)
+      Object.values(this.waiting).reduce((n, w) => n + (w.swap || w.patch ? 1 : 0) + (w.rideDone != null ? 1 : 0) + (w.finish ? 1 : 0) + (w.diary ? 1 : 0), 0)
     );
   }
   // A save of them didn't reach the database. Until then a change that's simply on its way isn't "waiting": every
@@ -332,6 +335,7 @@ export class PlannerLogic extends DCLogic<PlannerState> {
   // A change the database refused (rather than one lost on the way): saving it again won't help. It stops waiting and
   // the error shows; the reload puts that session back to what was saved.
   private refused(e: unknown, made: boolean) {
+    this.refusedCount++;
     if (!made) return this.fail(e);
     this.setState({
       saveError:
@@ -360,15 +364,19 @@ export class PlannerLogic extends DCLogic<PlannerState> {
       }
     }
   }
-  // The rest, after the ticks, in the order they happen: a swap, a ride done, its finish, then its entry.
+  /** How many waiting changes the database has refused, so a save can tell whether its own was. */
+  private refusedCount = 0;
+  // The rest, after the ticks, in the order they happen: a swap (or an edit's exercises), the edit's other changes, a
+  // ride done, its finish, then its entry.
   private async flushRest() {
     for (const id of Object.keys(this.waiting)) {
-      for (const part of ['swap', 'rideDone', 'finish', 'diary'] as const) {
+      for (const part of ['swap', 'patch', 'rideDone', 'finish', 'diary'] as const) {
         const w = this.waiting[id];
         if (!w || w[part] == null) continue;
         const value = w[part];
         try {
           if (part === 'swap') await db.setSessionExercises(id, value as NonNullable<Waiting['swap']>);
+          else if (part === 'patch') await db.patchSession(id, value as NonNullable<Waiting['patch']>);
           else if (part === 'rideDone') await db.setRideDone(id, !!value);
           else if (part === 'finish') await db.finishSession(id, value as NonNullable<Waiting['finish']>);
           else await db.saveDiary(id, value as NonNullable<Waiting['diary']>);
@@ -424,7 +432,8 @@ export class PlannerLogic extends DCLogic<PlannerState> {
     const lines: string[] = [];
     Object.keys(this.unsaved).forEach((id) => lines.push('Sets and ticks on ' + name(id)));
     Object.entries(this.waiting).forEach(([id, w]) => {
-      if (w.swap) lines.push('Exercises swapped on ' + name(id));
+      if (w.patch) lines.push('Changes to ' + name(id));
+      else if (w.swap) lines.push('Exercises swapped on ' + name(id));
       if (w.rideDone != null) lines.push((w.rideDone ? 'Marking ' : 'Unmarking ') + name(id) + ' done');
       if (w.finish) lines.push('Finishing ' + name(id));
       if (w.diary) lines.push('Chronicle entry for ' + name(id));
@@ -436,8 +445,33 @@ export class PlannerLogic extends DCLogic<PlannerState> {
   queueWaiting(id: string, w: Waiting & { ticks?: { names: string[]; completed: boolean } }) {
     const { ticks, ...rest } = w;
     if (ticks) this.unsaved = { ...this.unsaved, [id]: { ...this.unsaved[id], ...ticks } };
-    if (Object.keys(rest).length) this.waiting = { ...this.waiting, [id]: { ...this.waiting[id], ...rest } };
+    if (Object.keys(rest).length) this.waiting = { ...this.waiting, [id]: mergeWaiting(this.waiting[id], rest) };
     this.keepTicks();
+  }
+  /** How long a change kept on the phone may take to reach the server before the screen moves on and says it'll sync
+   * later (a weak signal). */
+  static PHONE_AFTER_MS = 4000;
+  /** Saves a change to one session (`id`) the way a workout's own changes are saved: kept on the phone first and shown
+   * at once (see queueWaiting), then sent. `patch` is where the screen goes once it's saved; if it hasn't reached the
+   * server within a few seconds the screen goes there anyway, its notice saying it's saved on the phone. A change the
+   * database refuses stays where it was, with the error. Ignored while the same `key` is still saving. */
+  async saveOnPhone(key: string, id: string, w: Waiting & { ticks?: { names: string[]; completed: boolean } }, patch: any) {
+    if (this.inFlight.has(key)) return;
+    this.inFlight.add(key);
+    this.forceUpdate();
+    const refusedBefore = this.refusedCount;
+    this.queueWaiting(id, w);
+    this.applyWaiting();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const sent = this.save(() => this.flushWaiting(), {}, true).then(() => 'sent' as const);
+    const slow = new Promise<'slow'>((resolve) => (timer = setTimeout(() => resolve('slow'), PlannerLogic.PHONE_AFTER_MS)));
+    const got = await Promise.race([sent, slow]);
+    clearTimeout(timer);
+    this.inFlight.delete(key);
+    if (this.refusedCount !== refusedBefore) return this.forceUpdate();
+    const left = this.waiting[id];
+    const through = got === 'sent' && !this.ticksStuck && !left?.swap && !left?.patch && !(w.ticks && this.unsaved[id]);
+    this.setState(through || !patch?.notice ? patch : { ...patch, ...noticePatch(PHONE_SAVED, patch.notice.screen) });
   }
   /** Saves a session's ticks: `names` done, and whether that completes it, with what each set was (`log`) once the
    * set log migration has run. Left out, the log still waiting from an earlier tick goes with it. One that doesn't go
@@ -524,6 +558,11 @@ export class PlannerLogic extends DCLogic<PlannerState> {
     const el = document.activeElement as HTMLElement | null;
     if (!el || el === document.body) return null;
     return el.getAttribute('aria-label') || (el.textContent || '').trim().slice(0, 80) || null;
+  }
+
+  /** The request didn't reach the server (no signal, or a weak one), as against one the server refused. */
+  isUnreachable(e: unknown) {
+    return unreachable(e);
   }
 
   /** Shows what went wrong with a save in the error banner. */

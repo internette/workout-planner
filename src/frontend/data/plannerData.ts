@@ -6,7 +6,7 @@ export { loadModel, fetchPlanRows, buildModel, type PlanRows } from './planner/r
 export { setExercisesDone, setRideDone, finishSession, reopenSession, saveDiary, deleteDiary, deletePlanEntries, endSeries, scheduleWorkout, upcomingOfWorkout, countUpcoming, sessionScope, copySession, copyWithNumbers } from './planner/sessions';
 export { ownCopyOfBuiltin, createWorkout, updateWorkout, archiveWorkout } from './planner/workouts';
 export { updateWorkoutTemplate } from './planner/workoutTemplate';
-export { setSessionExercises } from './planner/swap';
+export { setSessionExercises, patchSession } from './planner/swap';
 export { planWeightScope, spreadPlanWeights, spreadPlanSets, weightStep } from './planner/planWeights';
 export type { SetChange } from './planner/planWeights';
 export { upcomingWithExercise, patchSessions, moveSession, sessionOn, upcomingOfWorkoutNamed, spellbookExercise, addToSessions, removeFromSessions, type ExercisePatch, type Hit } from './planner/coachChanges';
@@ -15,7 +15,7 @@ export { listChecks, addCheck, removeCheck, patchCheck } from './planner/readine
 export { swapStep, setWeight, restoreWeights, addPrep, removePrep, scheduleTrial } from './planner/moveUp';
 export { deleteLibraryExercise, createLibraryExercise, updateLibraryExercise } from './planner/exercises';
 export { latestPlanDraft, discardPlanDraft, addPlanDraft } from './planner/drafts';
-export { estimateMinutes } from './planner/convert';
+export { estimateMinutes, workoutPatch, entryPatch } from './planner/convert';
 export { programSnapshot, copiesSnapshot, entryCopy, weekBlock, myShare, shareProgram, stopSharing, copySharedProgram, type MyShare, type ShareTarget } from './planner/share';
 export { createProgram, createProgramFrom, createProgramFromDraft, copyBuiltinProgram, builtinCopy, updateProgram, updateBlock, addBlock, deleteBlock, addWorkoutToDay, removeWorkoutFromDay, setBlockByWeek, setBlockWeeks, moveProgramDays, setLiftNumbers, startProgram, moveRun, pushRun, undoPush, pushWeek, undoWeekPush, type WeekPushed, endRun, deleteProgram, programFromCalendar, type WorkoutCopy, type RunKeep } from './planner/programs';
 export { saveProfile } from './planner/profile';
