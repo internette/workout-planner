@@ -38,6 +38,12 @@ Letting an outside assistant (Claude, or ChatGPT) see your training and plan wor
 20. **The coach's check-in** for this week: its headline, summary and suggestions. Suggestions set aside with **Not now** are kept on the person's device, so the assistant still sees them. When the coach is switched off, this says so.
 21. Nothing about Moonwalk's map, appearance settings or the sign-in is shared.
 
+### Saving as the person
+
+22. When the assistant makes a change itself (the small, undoable changes of option B, built in the next steps), Moonshot saves it with the same saving code the app uses, so it counts for streaks, XP, bests and the rest exactly as if done in the app.
+23. It saves signed in as the person the connector verified, for five minutes at a time, so the database's own rule that each person sees and changes only their own rows applies to every save, as it does in the app. The app in the browser is unchanged.
+24. This needs one server setting (Supabase's JWT secret, see the README). Without it the assistant can still read and send plans, but makes no changes itself.
+
 ## Words on screen
 
 | Where | Words |
@@ -49,7 +55,8 @@ Letting an outside assistant (Claude, or ChatGPT) see your training and plan wor
 ## Decisions and why
 
 - Built before the project's current notes; the connector is set up as described in the README's "Assistant connector" section.
-- Reading everything the app shows (2026-12-31): the first step of letting the assistant do what the app does (option B: reads everything, does small undoable things straight away, and sends bigger changes as cards to look over). Reading comes first, on its own.
+- Reading everything the app shows (2026-12-31): the first step of letting the assistant do what the app does (option B: reads everything, does small undoable things straight away, and sends bigger changes as cards to look over). Reading comes first, on its own (PR #427). The reading code reuses the app's own plan and Progress code, with a lint exception for those connector files, rather than moving them to shared code (Antoinette's call).
+- Saving as the person (2026-12-31): the assistant's changes go through the app's own saving code, signed in as the person with a short-lived token, rather than the server's master key with a copy of each save (Antoinette's call).
 
 ## Not doing
 
@@ -63,6 +70,7 @@ Letting an outside assistant (Claude, or ChatGPT) see your training and plan wor
 ## For developers
 
 - Connector: `/api/mcp` (`backend/api/mcp.ts`), tools in `backend/mcp/tools.ts` (`get_training_context`, `save_plan`, and the reading tools `get_calendar`, `get_workout`, `get_exercise_history`, `get_programs`, `get_chronicle`, `get_progress`, `get_coach_checkin`), token check in `backend/mcp/auth.ts`.
+- Saving as the person: `backend/mcp/asPerson.ts` signs a five-minute HS256 token (`sub`, role `authenticated`) with `SUPABASE_JWT_SECRET` and runs the save in an `AsyncLocalStorage` scope; the app's client in `frontend/data/supabase.ts` is a proxy that uses the client in scope (`setClientScope`), else the page's own.
 - The reading tools load the person's rows (`backend/mcp/rows.ts`, every query filtered to them), build the app's own plan model and derive stages from them (`backend/mcp/picture.ts`: `buildModel`, then `buildContext` and `progressVals` with the person's today), and write out what the tool asks for (`backend/mcp/views.ts`, tested in `views.test.ts`). It reads and writes with the Supabase service role key, always filtered to the verified person.
 - Screen: `features/summon/SummonPlan.tsx`; plan shape and checks in `src/shared/planDraft.ts`; data `plan_drafts` (migration 20261001000000_plan_drafts.sql).
 - Setup steps (Auth0 API and applications, environment variables): README, "Assistant connector".
