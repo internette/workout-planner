@@ -7,7 +7,8 @@ import type { buildContext } from './context';
 
 // The context the derive stages build up, one stage at a time (see context.ts): what each stage can read is what the
 // stages before it added.
-export type StartCtx = { logic: PlannerLogic };
+/** `now`: the moment to work from, when it isn't this one (the connector works from the person's own today). */
+export type StartCtx = { logic: PlannerLogic; now?: Date };
 export type BaseCtx = StartCtx & ReturnType<typeof baseStage>;
 export type EntriesCtx = BaseCtx & ReturnType<typeof entriesStage>;
 export type CalendarCtx = EntriesCtx & ReturnType<typeof calendarStage>;

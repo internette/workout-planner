@@ -6,7 +6,7 @@ export function baseStage(ctx: StartCtx) {
   const { logic } = ctx;
   const st = logic.state;
   const { EX, EXV, SEED, DIARY } = logic.model;
-  const nowDate = new Date();
+  const nowDate = ctx.now ?? new Date();
   const Y = nowDate.getFullYear();
   const TODAY_M = nowDate.getMonth();
   const TODAY_D = nowDate.getDate();
