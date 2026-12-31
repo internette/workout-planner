@@ -1,4 +1,4 @@
-import type { Exercise, PlanRows, SetLog } from '@/frontend/data/plannerData';
+import type { Exercise, PlanRows, PlanTargets, SetChange, SetLog, WeightChange, WorkoutEdit } from '@/frontend/data/plannerData';
 import { exerciseRow, parseSets } from '@/frontend/data/planner/convert';
 
 /** Part of a workout done with no signal, waiting to be saved (see PlannerLogic.waiting): its exercises after a swap,
@@ -10,6 +10,13 @@ export type Waiting = {
   /** Edit's "Only this workout" (or a change to the session's date or ride logged): columns of the session's own copy
    * of its workout (`workout`) and of the session itself (`entry`), see patchSession. */
   patch?: { workout?: Record<string, unknown>; entry?: Record<string, unknown> };
+  /** Edit's "This one and the saved workout" or "This workout and later ones": the edit, saved to the workout itself
+   * (updateWorkoutTemplate, mode update), with the list the editor showed and the workout's columns, so this session
+   * shows it at once. */
+  template?: { edit: WorkoutEdit; todayIso: string; list: Exercise[]; workout: Record<string, unknown> };
+  /** Weights or sets carried to a program's later sessions, in the order they were changed: what changed, and once it
+   * was first sent, the numbers that makes of each later session (`targets`), so sending it again is always right. */
+  spread?: SpreadWaiting[];
   rideDone?: boolean;
   finish?: { ride: boolean; minutes: number; dist?: string; elev?: string };
   diary?: { mood: string | null; rpe: number | null; note: string };
@@ -22,8 +29,20 @@ export function mergeWaiting(was: Waiting | undefined, next: Waiting): Waiting {
   const patch = next.patch
     ? { workout: { ...before.patch?.workout, ...next.patch.workout }, entry: { ...before.patch?.entry, ...next.patch.entry } }
     : before.patch;
-  return { ...before, ...next, ...(patch ? { patch } : {}) };
+  const spread = next.spread ? [...(before.spread || []), ...next.spread] : before.spread;
+  return { ...before, ...next, ...(patch ? { patch } : {}), ...(spread ? { spread } : {}) };
 }
+
+/** One carry to a program's later sessions (see Waiting.spread): Save set's "Use in later workouts too" (`sets`) or the
+ * workout editor's "This workout and later ones" (`weights`). */
+export type SpreadWaiting = {
+  runId: string;
+  entryId: string;
+  todayIso: string;
+  sets?: SetChange[];
+  weights?: WeightChange[];
+  targets?: PlanTargets;
+};
 
 const completion = (completed: boolean, row: any) => ({
   status: completed ? 'completed' : 'planned',
@@ -45,11 +64,11 @@ export function withWaiting(
   const copies: any[] = [];
   const copiedExercises: any[] = [];
   const swapped = (r: any) => {
-    const list = waiting[r.id]?.swap;
+    const list = waiting[r.id]?.swap || waiting[r.id]?.template?.list;
     const w = list && workouts.find((x) => x.id === r.workout_id);
     if (!list || !w) return r.workout_id;
     const id = 'swap-' + r.id;
-    copies.push({ ...w, ...waiting[r.id]?.patch?.workout, id, archived: true, repeat_enabled: false });
+    copies.push({ ...w, ...waiting[r.id]?.template?.workout, ...waiting[r.id]?.patch?.workout, id, archived: true, repeat_enabled: false });
     list.forEach((e, i) =>
       copiedExercises.push({
         ...exerciseRow(e),
@@ -67,7 +86,7 @@ export function withWaiting(
     const w = waiting[r.id];
     if (!t && !w) return r;
     let row = { ...r };
-    if (w?.swap) row = { ...row, workout_id: swapped(r) };
+    if (w?.swap || w?.template) row = { ...row, workout_id: swapped(r) };
     if (w?.patch?.entry) row = { ...row, ...w.patch.entry };
     if (t) row = { ...row, done_exercises: t.names, ...completion(t.completed, row), ...(t.log && 'set_log' in row ? { set_log: t.log } : {}) };
     if (w?.rideDone != null) row = { ...row, ...completion(w.rideDone, row) };

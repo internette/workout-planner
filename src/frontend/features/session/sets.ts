@@ -484,10 +484,7 @@ export function setsFor(ctx: Ctx) {
         const log = ((u.saved.fixed ? u.prev.setLog : st.setLog) || {})[u.key];
         logic.saveTicks(u.key, names, completedOf(back, names, exercisesOf(back.av)), log);
       }
-      if (later)
-        logic.save(() =>
-          import('@/frontend/data/plannerData').then((db) => db.spreadPlanSets(later.runId, later.entryId, isoOf(new Date()), later.changes.map(backChange))),
-        );
+      if (later) logic.carryLater(later.runId, later.entryId, isoOf(new Date()), later.changes.map(backChange));
       return;
     }
     const at = entry(u.key);
@@ -757,11 +754,8 @@ export function setsFor(ctx: Ctx) {
       announce: text,
     });
     if (ticked || (fixed && logic.model.setLogReady)) logic.saveTicks(d.id, doneNow, completedOf(at, doneNow, list), logNow);
-    if (later)
-      logic.save(
-        // Loaded when used, so the set logic (and its tests) doesn't pull in the database client.
-        () => import('@/frontend/data/plannerData').then((db) => db.spreadPlanSets(later.runId, later.entryId, isoOf(new Date()), later.changes)),
-      );
+    // Kept on the phone and sent, so a weak signal doesn't lose it (live workout spec).
+    if (later) logic.carryLater(later.runId, later.entryId, isoOf(new Date()), later.changes);
   };
   /** The sheet's switches: "Same for both sides" and "Use in later workouts too"; and "Sets and rest" opened. */
   const flagDraft = (key: 'both' | 'later' | 'more', on: boolean) => {

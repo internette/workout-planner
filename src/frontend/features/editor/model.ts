@@ -1153,15 +1153,27 @@ export function editVals(ctx: Ctx) {
           const names = was.map((n) => to[n] || n);
           return { names, completed: completed(names) };
         };
-        const saveOnPhone = (withList: boolean) => {
+        const shown = () => selList.map((e) => (iconPick(e.name) ? { ...e, i: iconPick(e.name) } : e));
+        // `withList`: Only this workout (the session's own copy, with the list shown). `toWorkout`: the choice that
+        // changes the workout itself, with the weights to carry to a program's later workouts (`carry`).
+        const saveOnPhone = (withList: boolean, toWorkout?: { carry?: { runId: string; weights: any[] } }) => {
+          // A change still waiting shows this session on a list that's only on this phone: the workout itself can be
+          // changed once that has synced (Only this workout works either way).
+          if (toWorkout && logic.hasWaitingList(selAct.id))
+            return logic.fail(new Error('Your last change to this workout hasn’t synced yet. Save this as “Only this workout”, or try again once it has.'));
           const t = phoneTicks();
           const onEntry = db.entryPatch(edit);
+          const carry = toWorkout?.carry;
           return logic.saveOnPhone(
             'workout',
             selAct.id,
             {
-              ...(withList ? { swap: selList.map((e) => (iconPick(e.name) ? { ...e, i: iconPick(e.name) } : e)) } : {}),
+              ...(withList ? { swap: shown() } : {}),
               ...(withList || Object.keys(onEntry).length ? { patch: { workout: withList ? db.workoutPatch(edit) : {}, entry: onEntry } } : {}),
+              ...(toWorkout ? { template: { edit, todayIso, list: shown(), workout: db.workoutPatch(edit) } } : {}),
+              ...(carry && carry.weights.length
+                ? { spread: [{ runId: carry.runId, entryId: selAct.id, todayIso, weights: carry.weights }] }
+                : {}),
               ...(t ? { ticks: t } : {}),
             },
             after,
@@ -1296,8 +1308,10 @@ export function editVals(ctx: Ctx) {
                     { value: 'update', title: 'This workout and later ones', description },
                   ],
                   apply: (mode) =>
-                    mode === 'new' && onPhone
-                      ? saveOnPhone(true)
+                    onPhone
+                      ? mode === 'new'
+                        ? saveOnPhone(true)
+                        : saveOnPhone(false, { carry: { runId: plan.runId, weights } })
                       : logic.saveOnce(
                           'workout',
                           () =>
@@ -1354,8 +1368,8 @@ export function editVals(ctx: Ctx) {
                   },
                 ],
                 apply: (mode) =>
-                  mode === 'new' && onPhone
-                    ? saveOnPhone(true)
+                  onPhone
+                    ? saveOnPhone(mode === 'new', mode === 'new' ? undefined : {})
                     : logic.saveOnce(
                         'workout',
                         () =>

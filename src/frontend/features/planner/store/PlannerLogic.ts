@@ -294,7 +294,7 @@ export class PlannerLogic extends DCLogic<PlannerState> {
   get waitingCount() {
     return (
       Object.keys(this.unsaved).length +
-      Object.values(this.waiting).reduce((n, w) => n + (w.swap || w.patch ? 1 : 0) + (w.rideDone != null ? 1 : 0) + (w.finish ? 1 : 0) + (w.diary ? 1 : 0), 0)
+      Object.values(this.waiting).reduce((n, w) => n + (w.swap || w.patch || w.template ? 1 : 0) + (w.spread?.length || 0) + (w.rideDone != null ? 1 : 0) + (w.finish ? 1 : 0) + (w.diary ? 1 : 0), 0)
     );
   }
   // A save of them didn't reach the database. Until then a change that's simply on its way isn't "waiting": every
@@ -370,13 +370,21 @@ export class PlannerLogic extends DCLogic<PlannerState> {
   // ride done, its finish, then its entry.
   private async flushRest() {
     for (const id of Object.keys(this.waiting)) {
-      for (const part of ['swap', 'patch', 'rideDone', 'finish', 'diary'] as const) {
+      for (const part of ['swap', 'patch', 'template', 'spread', 'rideDone', 'finish', 'diary'] as const) {
         const w = this.waiting[id];
         if (!w || w[part] == null) continue;
+        if (part === 'spread') {
+          await this.sendSpreads(id);
+          continue;
+        }
         const value = w[part];
         try {
           if (part === 'swap') await db.setSessionExercises(id, value as NonNullable<Waiting['swap']>);
           else if (part === 'patch') await db.patchSession(id, value as NonNullable<Waiting['patch']>);
+          else if (part === 'template') {
+            const t = value as NonNullable<Waiting['template']>;
+            await db.updateWorkoutTemplate(t.edit, { mode: 'update', updateUpcoming: true, todayIso: t.todayIso });
+          }
           else if (part === 'rideDone') await db.setRideDone(id, !!value);
           else if (part === 'finish') await db.finishSession(id, value as NonNullable<Waiting['finish']>);
           else await db.saveDiary(id, value as NonNullable<Waiting['diary']>);
@@ -399,6 +407,47 @@ export class PlannerLogic extends DCLogic<PlannerState> {
           this.keepTicks();
         }
       }
+    }
+  }
+  // A session's carries to its program's later sessions, one at a time, in order. Each first works out the numbers it
+  // makes of each later session and keeps them with it, then gives them: so a carry cut off halfway, sent again, lands
+  // on the same numbers rather than moving them twice.
+  private async sendSpreads(id: string) {
+    for (;;) {
+      const first = this.waiting[id]?.spread?.[0];
+      if (!first) return;
+      let sent = first;
+      try {
+        if (!sent.targets) {
+          const targets = sent.sets
+            ? await db.planSetTargets(sent.runId, sent.entryId, sent.todayIso, sent.sets)
+            : await db.planWeightTargets(sent.runId, sent.entryId, sent.todayIso, sent.weights || []);
+          sent = { ...first, targets };
+          const now = this.waiting[id];
+          if (now?.spread?.[0] === first) {
+            this.waiting = { ...this.waiting, [id]: { ...now, spread: [sent, ...now.spread.slice(1)] } };
+            this.keepTicks();
+          }
+        }
+        await db.spreadPlanTargets(sent.runId, sent.entryId, sent.todayIso, sent.targets!);
+      } catch (e) {
+        if (unreachable(e)) {
+          this.ticksStuck = true;
+          throw e;
+        }
+        this.refused(e, this.ticksStuck);
+      }
+      const now = this.waiting[id];
+      if (!now?.spread || (now.spread[0] !== sent && now.spread[0] !== first)) return;
+      const spread = now.spread.slice(1);
+      const { spread: _was, ...rest } = now;
+      const left = spread.length ? { ...rest, spread } : rest;
+      if (Object.keys(left).length) this.waiting = { ...this.waiting, [id]: left };
+      else {
+        const { [id]: _gone, ...others } = this.waiting;
+        this.waiting = others;
+      }
+      this.keepTicks();
     }
   }
   /** Saves everything waiting. With no connection it all goes on waiting, and that isn't an error: this resolves
@@ -432,8 +481,9 @@ export class PlannerLogic extends DCLogic<PlannerState> {
     const lines: string[] = [];
     Object.keys(this.unsaved).forEach((id) => lines.push('Sets and ticks on ' + name(id)));
     Object.entries(this.waiting).forEach(([id, w]) => {
-      if (w.patch) lines.push('Changes to ' + name(id));
+      if (w.patch || w.template) lines.push('Changes to ' + name(id));
       else if (w.swap) lines.push('Exercises swapped on ' + name(id));
+      (w.spread || []).forEach(() => lines.push('Later workouts after ' + name(id)));
       if (w.rideDone != null) lines.push((w.rideDone ? 'Marking ' : 'Unmarking ') + name(id) + ' done');
       if (w.finish) lines.push('Finishing ' + name(id));
       if (w.diary) lines.push('Chronicle entry for ' + name(id));
@@ -468,9 +518,10 @@ export class PlannerLogic extends DCLogic<PlannerState> {
     const got = await Promise.race([sent, slow]);
     clearTimeout(timer);
     this.inFlight.delete(key);
-    if (this.refusedCount !== refusedBefore) return this.forceUpdate();
+    if (this.refusedCount !== refusedBefore || !patch) return this.forceUpdate();
     const left = this.waiting[id];
-    const through = got === 'sent' && !this.ticksStuck && !left?.swap && !left?.patch && !(w.ticks && this.unsaved[id]);
+    const through =
+      got === 'sent' && !this.ticksStuck && !left?.swap && !left?.patch && !left?.template && !left?.spread && !(w.ticks && this.unsaved[id]);
     this.setState(through || !patch?.notice ? patch : { ...patch, ...noticePatch(PHONE_SAVED, patch.notice.screen) });
   }
   /** Saves a session's ticks: `names` done, and whether that completes it, with what each set was (`log`) once the
@@ -560,6 +611,19 @@ export class PlannerLogic extends DCLogic<PlannerState> {
     return el.getAttribute('aria-label') || (el.textContent || '').trim().slice(0, 80) || null;
   }
 
+  /** Carries a set's change to the program's later sessions (Save set's "Use in later workouts too", or its Undo):
+   * kept on the phone and sent, like the set itself. */
+  carryLater(runId: string, entryId: string, todayIso: string, sets: db.SetChange[]) {
+    if (!sets.length) return;
+    this.queueWaiting(entryId, { spread: [{ runId, entryId, todayIso, sets }] });
+    void this.save(() => this.flushWaiting(), {}, true);
+  }
+  /** The session has a change waiting that shows it on a list of its own (a swap or an edit), which only exists on
+   * this phone until it's sent. */
+  hasWaitingList(id: string) {
+    const w = this.waiting[id];
+    return !!(w?.swap || w?.template);
+  }
   /** The request didn't reach the server (no signal, or a weak one), as against one the server refused. */
   isUnreachable(e: unknown) {
     return unreachable(e);

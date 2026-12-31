@@ -1,12 +1,12 @@
 jest.mock('../supabase', () => ({ supabase: {} }));
-import { setPatches, weightPatches, weightStep } from './planWeights';
+import { setPatches, targetPatches, targetsFrom, weightPatches, weightStep } from './planWeights';
 import { withSide } from '@/frontend/shared/sides';
 
 // docs/specs/workout-editor.md rule 31: "This workout and later ones" moves every later workout in the plan
 // with the same exercise by the same amount (a change with no "before" weight just sets the new one). Rows are as
 // stored (weight_value + weight_unit), not as shown.
 
-const row = (x: Record<string, unknown>) => ({
+const row = (x: Record<string, unknown>): Record<string, any> => ({
   id: 'r1',
   name: 'Squat',
   sets: 3,
@@ -179,5 +179,40 @@ describe('weightStep', () => {
   it("can't measure without a weight before", () => {
     expect(weightStep({ name: 'Squat', weight: '45 lb' })).toBeNull();
     expect(weightStep({ name: 'Squat', weight: '45 lb', from: '—' })).toBeNull();
+  });
+});
+
+// docs/specs/workout-editor.md rule 38 and live-workout.md rule 28b: a carry kept on the phone works out its numbers
+// once, then gives them, so sending it again never moves a later workout twice.
+describe('targetsFrom and targetPatches: a carry sent twice moves the plan once', () => {
+  const later = [
+    { id: 'wk2', workout_id: 'w2' },
+    { id: 'wk3', workout_id: 'w3' },
+  ];
+  const exercises = [
+    row({ id: 'a', workout_id: 'w2', weight_value: 90 }),
+    row({ id: 'b', workout_id: 'w3', weight_value: 100 }),
+    row({ id: 'c', workout_id: 'w3', name: 'Bench Press', weight_value: 60 }),
+  ];
+  const change = [{ name: 'Squat', from: { w: 90, r: 8 }, to: { w: 95, r: 8 } }];
+
+  it('works out what each later session is to have, by the same amount as the set moved', () => {
+    expect(targetsFrom(later, exercises, (rows) => setPatches(rows, change))).toEqual({
+      wk2: { Squat: { weight: '95 lb' } },
+      wk3: { Squat: { weight: '105 lb' } },
+    });
+  });
+
+  it('changes rows not yet at those numbers, and nothing once they are', () => {
+    const targets = targetsFrom(later, exercises, (rows) => setPatches(rows, change));
+    const w3 = exercises.filter((x) => x.workout_id === 'w3');
+    expect(targetPatches(w3, ['wk3'], targets)).toEqual([{ id: 'b', patch: { weight: '105 lb' } }]);
+    // Sent again after the first try landed: already there, so nothing more.
+    const landed = w3.map((x) => (x.id === 'b' ? { ...x, weight_value: 105 } : x));
+    expect(targetPatches(landed, ['wk3'], targets)).toEqual([]);
+  });
+
+  it('leaves workouts of sessions it has no numbers for alone', () => {
+    expect(targetPatches(exercises, ['other'], { wk2: { Squat: { weight: '95 lb' } } })).toEqual([]);
   });
 });
