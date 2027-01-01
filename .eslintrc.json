@@ -48,6 +48,31 @@
     },
     {
       "files": [
+        "packages/design-system/src/native/**"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "react",
+                  "react-*",
+                  "next",
+                  "next/*",
+                  "**/*.css",
+                  "**/*.tsx"
+                ],
+                "message": "The phone app's tokens are plain TypeScript: no React, CSS or components here."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
         "src/frontend/**"
       ],
       "rules": {

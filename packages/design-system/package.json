@@ -57,7 +57,8 @@
     "./typography": "./src/typography/index.ts",
     "./utils": "./src/utils/index.ts",
     "./week-strip": "./src/week-strip/index.ts",
-    "./weekday-toggles": "./src/weekday-toggles/index.ts"
+    "./weekday-toggles": "./src/weekday-toggles/index.ts",
+    "./native": "./src/native/index.ts"
   },
   "dependencies": {
     "next": "^14.2.35",

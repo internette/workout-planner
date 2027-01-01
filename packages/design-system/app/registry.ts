@@ -119,6 +119,17 @@ export const sections: Section[] = [
     ],
   },
   {
+    slug: 'native',
+    title: 'On the phone',
+    category: 'foundations',
+    description: 'The same tokens for the phone app, as numbers and plain colors.',
+    anchors: [
+      { id: 'use', title: 'How to use it' },
+      { id: 'numbers', title: 'Numbers' },
+      { id: 'colors', title: 'Colors' },
+    ],
+  },
+  {
     slug: 'interaction',
     title: 'Interaction',
     category: 'foundations',
