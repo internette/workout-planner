@@ -30,9 +30,15 @@ export async function POST(request: Request) {
         }
         case 'save': {
           // Nothing but the session's own date: saved without touching the workout.
+          const copies = async () => {
+            if (!ask.copy) return;
+            const c = await import('@/frontend/data/planner/sessions');
+            await c.copySession(ask.edit.entryId, ask.copy.dates, ask.copy.changes);
+          };
           if (ask.mode === 'plain') {
             const w = await import('@/frontend/data/planner/workouts');
             await w.updateWorkout(ask.edit);
+            await copies();
             return { ok: true };
           }
           const t = await import('@/frontend/data/planner/workoutTemplate');
@@ -41,6 +47,8 @@ export async function POST(request: Request) {
             const p = await import('@/frontend/data/planner/planWeights');
             await p.spreadPlanWeights(ask.plan.runId, ask.edit.entryId, ask.todayIso, ask.plan.weights);
           }
+          // The copies, once the edit is saved: of the workout the session is on by then, so they have the edit.
+          await copies();
           return { ok: true, workoutId: r.workoutId };
         }
         case 'spellbook': {

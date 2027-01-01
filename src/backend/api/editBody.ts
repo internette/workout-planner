@@ -24,6 +24,8 @@ export type EditAsk =
       todayIso: string;
       /** A program session's weights, carried by as much to its later workouts. */
       plan: { runId: string; weights: WeightChange[] } | null;
+      /** Copy to other days: the dates, and the numbers to use when copying with what you did (rule 24). */
+      copy: { dates: string[]; changes: { name: string; sets: string; weight: string }[] } | null;
     }
   /** New exercises picked from a photo, saved to the Spellbook as they go into the workout (rule 20). */
   | { do: 'spellbook'; exercises: Exercise[]; todayIso: string };
@@ -122,7 +124,15 @@ export function readEdit(b: any): EditAsk | null {
         if (!isId(b.plan.runId) || !weights || b.mode !== 'update') return null;
         plan = { runId: b.plan.runId, weights };
       }
-      return { do: 'save', edit, mode: b.mode, todayIso: b.todayIso, plan };
+      let copy: { dates: string[]; changes: { name: string; sets: string; weight: string }[] } | null = null;
+      if (b.copy != null) {
+        const c = b.copy;
+        if (!c || !Array.isArray(c.dates) || !c.dates.length || c.dates.length > 60 || !c.dates.every(isIso)) return null;
+        const changes = Array.isArray(c.changes) && c.changes.length <= 60 ? c.changes : null;
+        if (!changes || !changes.every((x: any) => x && named(x.name) && short(x.sets, 40) && short(x.weight, 40))) return null;
+        copy = { dates: [...new Set<string>(c.dates)], changes: changes.map((x: any) => ({ name: x.name, sets: x.sets, weight: x.weight })) };
+      }
+      return { do: 'save', edit, mode: b.mode, todayIso: b.todayIso, plan, copy };
     }
     case 'spellbook': {
       if (!Array.isArray(b.exercises) || !b.exercises.length || b.exercises.length > 20) return null;

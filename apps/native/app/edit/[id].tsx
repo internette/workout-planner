@@ -14,6 +14,10 @@ import { Button } from '../../src/ui/Button';
 import { DateField } from '../../src/ui/DateField';
 import { Sheet, SwitchRow } from '../../src/ui/Sheet';
 import { kindOf, liftTypeChoices, typeChip, WARMUP_NOTE } from '@moonshot/core/editor/kind';
+import { COPY_NOTE, copyDays, copySaveLabel, copyWeek, toggleDay } from '@moonshot/core/editor/copy';
+import { copyAskVals } from '@moonshot/core/lastAsk';
+import { sessionOffers } from '@moonshot/core/lastNumbers';
+import { shortDay } from '@moonshot/core/helpers';
 import type { WorkoutKind } from '@moonshot/core/editor/save';
 import { SyncPill } from '../../src/ui/SyncPill';
 import { useTheme } from '../../src/ui/theme';
@@ -61,6 +65,12 @@ export default function Edit() {
   const [kind, setKind] = useState<WorkoutKind | null>(null);
   const [warmup, setWarmup] = useState<boolean | null>(null);
   const [retype, setRetype] = useState(false);
+  // Copy to other days (rule 24): the switch, the days picked, the week shown, and "Copy with what you did?" on Save.
+  const [copyOn, setCopyOn] = useState(false);
+  const [copyPicked, setCopyPicked] = useState<string[]>([]);
+  const [copyWeekAt, setCopyWeekAt] = useState(0);
+  const [copyAsk, setCopyAsk] = useState<{ more: boolean } | null>(null);
+  const copyNow = useRef<{ dates: string[]; changes: { name: string; sets: string; weight: string }[] } | null>(null);
   // Back from "Browse the full Spellbook" with an exercise added: says so until the next change.
   const [browsed, setBrowsed] = useState('');
   const listNow = useRef<Exercise[]>([]);
@@ -147,7 +157,7 @@ export default function Edit() {
   };
   const send = async (mode: 'plain' | 'session' | 'update', plan: { runId: string; weights: ReturnType<typeof weightChanges> } | null = null) => {
     setBusy(true);
-    const ok = await saveEdit(session.idToken, edit, mode, todayIso, plan);
+    const ok = await saveEdit(session.idToken, edit, mode, todayIso, plan, copyNow.current);
     setBusy(false);
     if (!ok) {
       setHint(SIGNAL);
@@ -157,7 +167,9 @@ export default function Edit() {
     await done();
   };
 
-  const save = async () => {
+  const copyTo = copyOn ? copyDays(copyPicked, at.iso) : [];
+  const copyOffers = copyTo.length ? sessionOffers(list, (s && s.setLog) || model.setLog[id]) : [];
+  const save = async (copyUse: boolean | null = null) => {
     const problem = nameError || (!(name || '').trim() ? 'Name this workout to save it.' : '') || (!list.length ? 'Add at least one exercise to save it.' : '') || countProblem(list);
     if (problem) {
       setHint(problem);
@@ -165,7 +177,10 @@ export default function Edit() {
       return;
     }
     setHint('');
-    if (!changesWorkout(edit)) return edit.moveTo ? send('plain') : router.back();
+    // Copying with logged sets that differ from the plan asks first whether the copies use them.
+    if (copyOffers.length && copyUse === null) return setCopyAsk({ more: false });
+    copyNow.current = copyTo.length ? { dates: copyTo, changes: copyUse ? copyOffers.map((o) => ({ name: o.name, sets: o.sets, weight: o.weight })) : [] } : null;
+    if (!changesWorkout(edit)) return edit.moveTo || copyTo.length ? send('plain') : router.back();
     const workoutName = av.name;
     const plan = av.program;
     if (plan && plan.runId) {
@@ -233,6 +248,55 @@ export default function Edit() {
               <Body tone="slate">{typeChip(kind ?? kindOf(av)).label}</Body>
             </Pressable>
           ) : null}
+        </View>
+
+        {/* Copy to other days: a week strip from this session's week on. Picks in other weeks are kept. */}
+        <View style={{ backgroundColor: t.colors.surface, borderRadius: t.radius.lg, boxShadow: t.elevation.hairline, paddingHorizontal: t.space[4], paddingBottom: t.space[3], marginTop: t.space[4] }}>
+          <SwitchRow label="Copy to other days" note={COPY_NOTE} value={copyOn} onChange={setCopyOn} />
+          {copyOn ? (() => {
+            const w = copyWeek({ ownIso: at.iso, week: copyWeekAt, picked: copyPicked, todayIso, workoutName: av.name, onDay: (iso) => model.entries.filter((x) => x.iso === iso && idOf(x.av) !== id).map((x) => x.av) });
+            return (
+              <View style={{ marginTop: t.space[3] }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                  <Pressable accessibilityRole="button" accessibilityLabel="Previous week" onPress={() => setCopyWeekAt(copyWeekAt - 1)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+                    <Body tone="accent" bold>‹</Body>
+                  </Pressable>
+                  <Body bold style={{ flex: 1, textAlign: 'center' }}>{w.range}</Body>
+                  <Pressable accessibilityRole="button" accessibilityLabel="Next week" onPress={() => setCopyWeekAt(copyWeekAt + 1)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+                    <Body tone="accent" bold>›</Body>
+                  </Pressable>
+                </View>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: t.space[2] }}>
+                  {w.days.map((d) => (
+                    <Pressable
+                      key={d.iso}
+                      accessibilityRole="checkbox"
+                      accessibilityLabel={d.aria}
+                      accessibilityState={{ checked: d.on, disabled: d.disabled }}
+                      disabled={d.disabled}
+                      onPress={() => setCopyPicked(toggleDay(copyPicked, d.iso))}
+                      style={{ width: 44, minHeight: 64, alignItems: 'center', justifyContent: 'center', gap: 2, borderRadius: t.radius.md, borderWidth: d.today ? 1.5 : 0, borderColor: t.colors.accent, backgroundColor: d.on ? t.colors.accent : d.own ? t.colors.mist : 'transparent' }}
+                    >
+                      <Text style={{ color: d.on ? t.colors.surface : t.colors.muted, fontSize: t.text.sm }}>{d.letter}</Text>
+                      <Text style={{ color: d.on ? t.colors.surface : t.colors.ink, fontSize: t.text.base, fontWeight: t.weight.semibold }}>{d.num}</Text>
+                      <View style={{ flexDirection: 'row', gap: 2, height: 6 }}>
+                        {d.dots.map((dot, i) => (
+                          <View key={i} style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: d.on ? t.colors.surface : dot === 'calm' ? t.colors.teal : t.colors.accent }} />
+                        ))}
+                      </View>
+                    </Pressable>
+                  ))}
+                </View>
+                {w.pickedNote ? <Body tone="muted" style={{ marginTop: t.space[2], fontSize: t.text.sm }}>{w.pickedNote}</Body> : null}
+                {w.picks.map((p) => (
+                  <View key={p.iso} style={{ marginTop: t.space[2] }}>
+                    <Body bold>{p.day}</Body>
+                    <Body tone="muted" style={{ fontSize: t.text.sm }}>{p.detail}</Body>
+                  </View>
+                ))}
+              </View>
+            );
+          })() : null}
         </View>
 
         {/* Whether it's a warm-up, whatever its kind: a workout, a stretch or yoga can each be one. */}
@@ -310,7 +374,7 @@ export default function Edit() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2], marginTop: t.space[5] }}>
           <Button variant="quiet" label="Cancel" onPress={leave} />
           <View style={{ flex: 1 }}>
-            <Button label={busy ? 'Saving…' : 'Update workout'} busy={busy} onPress={save} />
+            <Button label={busy ? 'Saving…' : copyTo.length ? copySaveLabel(copyTo) : 'Update workout'} busy={busy} onPress={() => save()} />
           </View>
         </View>
       </ScrollView>
@@ -332,6 +396,44 @@ export default function Edit() {
         />
       ) : null}
 
+      {copyAsk ? (() => {
+        const v = copyAskVals(copyOffers, {
+          day: shortDay(new Date(Number(at.iso.slice(0, 4)), Number(at.iso.slice(5, 7)) - 1, Number(at.iso.slice(8, 10)))),
+          more: copyAsk.more,
+          showMore: () => setCopyAsk({ more: true }),
+          use: () => {
+            setCopyAsk(null);
+            void save(true);
+          },
+          keep: () => {
+            setCopyAsk(null);
+            void save(false);
+          },
+          close: () => setCopyAsk(null),
+          busy,
+        });
+        return (
+          <Sheet open onClose={v.close} title={v.title}>
+            <Body tone="muted" style={{ marginTop: t.space[2] }}>{v.note}</Body>
+            {v.rows.map((r) => (
+              <View key={r.name} style={{ marginTop: t.space[3] }}>
+                <Body bold>{r.name}</Body>
+                <Body tone="muted" style={{ fontSize: t.text.sm }}>{r.plan}</Body>
+                <Body style={{ fontSize: t.text.sm }}>{r.last}</Body>
+              </View>
+            ))}
+            {v.moreLabel ? (
+              <Pressable accessibilityRole="button" onPress={v.showMore} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
+                <Body tone="accent" bold>{v.moreLabel}</Body>
+              </Pressable>
+            ) : null}
+            <View style={{ gap: t.space[2], marginTop: t.space[4] }}>
+              <Button label={v.useLabel} onPress={v.use} />
+              <Button variant="outline" label={v.keepLabel} onPress={v.keep} />
+            </View>
+          </Sheet>
+        );
+      })() : null}
       <Sheet open={retype} onClose={() => setRetype(false)} title="What kind of workout?">
         {liftTypeChoices({ stretch: !!model.stretchReady, yoga: !!model.yogaReady, run: !!model.runReady }).map((c) => {
           const on = c.kind !== null && c.kind === (kind ?? kindOf(av));
