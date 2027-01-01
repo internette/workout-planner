@@ -9,7 +9,7 @@ Letting an outside assistant (Claude, or ChatGPT) see your training and plan wor
 ## Where you find it
 
 - In the assistant: Moonshot added as a connector (signed in with the same account as Moonshot).
-- In Moonshot: a **plan card** on the Calendar, saying which assistant sent it.
+- In Moonshot: a **plan card** on the Calendar, saying which assistant sent it (a plan of workouts, or a whole program).
 
 ## How it works
 
@@ -70,11 +70,19 @@ Letting an outside assistant (Claude, or ChatGPT) see your training and plan wor
 43. The notice's ✕ puts them away (rule 40). **Undo** saves through the app's usual save, so the calendar shows it put back at once; the notice then says "Put back as it was." If it doesn't go through: "That didn't go through. Try again in a moment."
 44. When the changes can't be read (offline, say), nothing shows.
 
+### Programs to look over
+
+45. **A program.** The assistant can send a whole program, shaped like one from the coach's program wizard: a name, a sentence or two on why, its workouts, and one to four blocks of 1 to 12 weeks with the workouts on each weekday, week by week or the same every week. Moonshot checks its shape as it checks the coach's (names, sets with reps or a hold, every workout on a day, no day listed twice), but not against wizard answers, since the person told the assistant what they want. Exercises not in their Spellbook are marked **New to you** and saved there when it's kept.
+46. It's a draft, like a plan: a newer plan or program replaces one waiting, and it shows as the card on the Calendar ("Claude sent you a program", its name, weeks and days a week, **Look it over**).
+47. **Look it over** opens the coach's look-over page (coach spec, rule 31), saying "Draft from Claude · not saved yet", with "Claude:" before its reasons. **Start program** keeps it and opens the usual Start sheet; **Save for later** keeps it in Your programs; **Ask Claude for changes** opens Claude with "In Moonshot, change my program “Ski Season Strong”: " typed in, and the changed program comes as a new card; **Don’t keep it** lets it go. The ✕ closes the page and the card stays.
+48. Kept, it's an ordinary program, like one from the coach (coach spec, rule 35), and the usual notice says "“Ski Season Strong” is in your programs." It uses no coach requests.
+
 ## Words on screen
 
 | Where | Words |
 |-------|-------|
 | Plan card | "Claude sent you a new program", "Add 6 workouts", "Ask Claude for changes", "Don’t keep it" |
+| Program card | "Claude sent you a program", "Look it over", "Draft from Claude · not saved yet", "Claude:", "Start program", "Save for later", "Ask Claude for changes", "Don’t keep it" |
 | After adding | "Your new program is on the calendar: 6 workouts, starting Dec 21." |
 | Assistant's changes | "Claude logged Leg Day on Tue, Dec 29: …", "Claude made 3 changes in Moonshot.", "Undo", "See them", "Changes from Claude", "Made in your chats this week. Each can be undone for a week.", "Undo the later change first", "Undone", "Done", "Put back as it was." |
 | Errors | "That didn't go through. Try again in a moment." |
@@ -87,6 +95,7 @@ Letting an outside assistant (Claude, or ChatGPT) see your training and plan wor
 - Changes straight away, first part (2027-01-01): log a workout, write a Chronicle entry, move a workout, and undo. Push back, lighter week and readiness checks follow in their own PR; the notice in the app comes after, from a mockup.
 - Showing what the assistant changed (2027-01-01): option A of the mockup (https://claude.ai/artifact/76iWNpkeSCrsJw9SJrWw8j), the usual notice with Undo, and See them for several changes, over B (a tag on each changed workout) and C (a list on Progress only). Built in two steps: undoing from the app first, then the notice.
 - Changes straight away, second part (2027-01-01): push a program or a week back, take a lighter week, and add, answer or remove readiness checks, each through the app's own saving code and undone like the first part. Moving up a step stays in the app, where the workout it changes is shown.
+- Programs and changes to look over (2027-01-01): option A of the mockup (https://claude.ai/artifact/KV83MtcSvPQJNuGSySn944), one card on the Calendar that opens the screen Moonshot already has for that kind of thing (a program opens the coach's look-over page, a change opens Make this change), over B (one look-over window for everything) and C (changes waiting on Progress). Built in two steps: programs first, then changes. A program is kept in `plan_drafts` with the plans, so only one card waits at a time and no migration is needed.
 
 ## Not doing
 
@@ -97,6 +106,7 @@ Letting an outside assistant (Claude, or ChatGPT) see your training and plan wor
 - A link can't pick the connector in Claude: the message names Moonshot, and Claude uses it once it's connected.
 - The reading tools haven't been tried in Claude or ChatGPT yet: checked by tests and build only.
 - The notice (rules 41–44) hasn't been tried in the app: checked by tests and build only.
+- Programs from the assistant (rules 45–48) haven't been tried in Claude or the app: checked by tests and build only.
 - The changes (rules 25–37) haven't been tried against the real database or in Claude yet: checked by tests and build only.
 
 ## For developers
@@ -106,4 +116,5 @@ Letting an outside assistant (Claude, or ChatGPT) see your training and plan wor
 - Saving as the person: `backend/mcp/asPerson.ts` signs a five-minute HS256 token (`sub`, role `authenticated`) with `SUPABASE_JWT_SECRET` and runs the save in an `AsyncLocalStorage` scope; the app's client in `frontend/data/supabase.ts` is a proxy that uses the client in scope (`setClientScope`), else the page's own.
 - The reading tools load the person's rows (`backend/mcp/rows.ts`, every query filtered to them), build the app's own plan model and derive stages from them (`backend/mcp/picture.ts`: `buildModel`, then `buildContext` and `progressVals` with the person's today), and write out what the tool asks for (`backend/mcp/views.ts`, tested in `views.test.ts`). It reads and writes with the Supabase service role key, always filtered to the verified person.
 - Screen: `features/summon/SummonPlan.tsx`; plan shape and checks in `packages/core/src/planDraft.ts`; data `plan_drafts` (migration 20261001000000_plan_drafts.sql).
+- Programs: `save_program` in `backend/mcp/tools.ts` checks with the coach's `checkProgram` (`packages/core/src/programDraft.ts`) in its `assistant` mode, which skips the wizard-answer rules, and saves `{ program }` as a `plan_drafts` row's plan. The card is in `SummonPlan.tsx`; the page is `features/summon/AssistantProgram.tsx`, reusing the wizard's `LookOver`, and keeps it with `programBuild.keep`.
 - Setup steps (Auth0 API and applications, environment variables): README, "Assistant connector".
