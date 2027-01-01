@@ -3,7 +3,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Alert, Linking, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { DOWFULL, MON3 } from '@moonshot/core/constants';
-import { formatElapsed, idOf, isoOf, monDay, plural, toMinutes } from '@moonshot/core/helpers';
+import { formatElapsed, idOf, isTimed, isoOf, monDay, plural, toMinutes } from '@moonshot/core/helpers';
+import { didItAll, pastRows, plannedMinutes, savePast, stepPast } from '@moonshot/core/session/past';
+import { planSet } from '@moonshot/core/session/setLog';
 import { typeLabelOf } from '@moonshot/core/calendar/day';
 import { lastTimeLine } from '@moonshot/core/session/setLog';
 import { reopenSave } from '@moonshot/core/plan/sessionSaves';
@@ -39,6 +41,7 @@ import { ExerciseSheet, FixRows } from '../../src/workout/ExerciseSheet';
 import { FixSet, type FixDraft } from '../../src/workout/FixSet';
 import { SwapSheet } from '../../src/workout/SwapSheet';
 import { ScanMachine } from '../../src/workout/ScanMachine';
+import { doItToday } from '../../src/workout/doToday';
 import type { PhotoScan } from '@moonshot/core/coach/scanWords';
 import { playChime, playTick } from '../../src/workout/cue';
 import { inTime } from '../../src/data/sync';
@@ -57,7 +60,7 @@ const SIGNAL = 'Your signal dropped before this could save. Try again in a momen
 export default function Workout() {
   const t = useTheme();
   const router = useRouter();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, moved } = useLocalSearchParams<{ id: string; moved?: string }>();
   const { model, session, sync, liveOf, setLive, save, queue, db, patchModel, reload } = usePlanContext();
   const [now, setNow] = useState(Date.now());
   const [notice, setNotice] = useState<{ text: string; undo?: LiveState; back?: Exercise[]; laterBack?: LaterChange[] } | null>(null);
@@ -69,6 +72,9 @@ export default function Workout() {
   const [fixOne, setFixOne] = useState<FixDraft | null>(null);
   const [swapping, setSwapping] = useState<{ name: string; q: string; pick: string | null; scan?: PhotoScan | null } | null>(null);
   const [logFix, setLogFix] = useState<{ name: string; rows: { w: string; r: string }[] } | null>(null);
+  // A day gone by: the exercise opened to log its sets, and what I did it ticked off, for Cancel to put back.
+  const [past, setPast] = useState<{ name: string; rows: { w: string; r: string }[] } | null>(null);
+  const [didItBack, setDidItBack] = useState<LiveState | null>(null);
 
   const at = model ? model.entries.find((e) => idOf(e.av) === id) : null;
   const av = at ? at.av : null;
@@ -80,6 +86,15 @@ export default function Workout() {
   const todayIso = isoOf(new Date(now));
   const before = useMemo(() => (model && id ? setsBefore(model, id, todayIso) : {}), [model, id, todayIso]);
   const v = s && id ? liveView({ id, list, s, finished, now, before, lastTime: (name) => (model ? lastTimeLine(model.entries, model.setLog, id, name, todayIso) : '') }) : null;
+
+  // Moved to today from the Calendar's Do it today instead: said once here, as the web says it on the workout.
+  const movedSaid = useRef(false);
+  useEffect(() => {
+    if (moved && av && !movedSaid.current) {
+      movedSaid.current = true;
+      setNotice({ text: '“' + av.name + '” moved to today.' });
+    }
+  }, [moved, av]);
 
   // The clock, the rest and a timed set move on each second.
   useEffect(() => {
@@ -177,6 +192,46 @@ export default function Workout() {
   const [y, m, d] = at!.iso.split('-').map(Number);
   const date = new Date(y, m - 1, d);
   const dayLabel = DOWFULL[date.getDay()] + ', ' + MON3[m - 1] + ' ' + d;
+  // Its day gone by or still ahead (live-workout rules 42–44): not timed, and ahead, nothing to tick off yet.
+  const isPast = at!.iso < todayIso;
+  const isFuture = at!.iso > todayIso;
+  const allDone = list.length > 0 && list.every((e) => s.done.includes(e.name));
+  const showCard = !isFuture && (!!s.clock || (!allDone && !finished && !isPast));
+  const isMissed = isPast && !allDone && !hasProgress && !finished && !s.clock;
+  const missedNote = 'Not done yet · planned for ' + DOWFULL[date.getDay()] + ', ' + monDay(date) + '.';
+
+  // Do it today (rule 42): moved, the page is today's workout, with the timer waiting for Start.
+  const doItTodayNow = () =>
+    doItToday({
+      db,
+      model,
+      id,
+      todayIso,
+      moved: (text) => {
+        setNotice({ text });
+        say(text);
+        reload();
+      },
+      failed: () => setNotice({ text: SIGNAL }),
+    });
+
+  // A day gone by: an exercise opens to fill in its sets (Log sets, or Change sets once done), and Save sets ticks it off.
+  const openPast = (name: string) => {
+    if (past && past.name === name) return setPast(null);
+    const e = list.find((x) => x.name === name);
+    if (e) setPast({ name, rows: pastRows(e, s.setLog[name] || []) });
+  };
+  // Only an exercise counted in weight or reps, not a timed one.
+  const pastOk = (name: string) => {
+    const e = list.find((x) => x.name === name);
+    return isPast && !!e && !isTimed(e.sets);
+  };
+  const savePastNow = () => {
+    if (!past) return;
+    const step = savePast(s, list, past.name, past.rows, finished);
+    setPast(null);
+    if (step) apply(step);
+  };
 
   // Finish workout: the clock stops and the Finish sheet opens at its time (rule 36). Keep going carries the clock on
   // as it was; Save records the workout, and if it doesn't go through, the clock stays to finish from again.
@@ -190,8 +245,27 @@ export default function Workout() {
   };
   const finMinutes = fin ? toMinutes(fin.hrs, fin.mins) : 0;
   const recap = fin ? liftRecap({ list, done: s.done, setsDone: s.setsDone, setLog: s.setLog, before, minutes: finMinutes }) : null;
+  // I did it, on a missed workout: every set logged as planned, then the Finish sheet at the planned length (rule 44).
+  const didIt = () => {
+    const step = didItAll(s, list, finished);
+    setDidItBack(s);
+    apply(step, { text: step.notice });
+    const planned = plannedMinutes(String(av.time || ''));
+    setFinError('');
+    setFin({ hrs: planned >= 60 ? String(Math.floor(planned / 60)) : '', mins: planned ? String(planned % 60) : '', editTime: false, wasRunning: false });
+  };
   const keepGoing = () => {
     const was = fin && fin.wasRunning;
+    // Cancel, after I did it, takes the sets back off.
+    if (didItBack) {
+      const back = didItBack;
+      setDidItBack(null);
+      setFin(null);
+      setNotice(null);
+      setLive(id, back);
+      save(id, { names: back.done, completed: false, log: back.setLog });
+      return;
+    }
     setFin(null);
     if (was && s.clock && !s.clock.runningSince) setLive(id, toggleClock(s, Date.now()).s);
   };
@@ -208,6 +282,7 @@ export default function Workout() {
     patchModel((m) => ({ ...m, entries: m.entries.map((e) => (idOf(e.av) === id ? { ...e, av: { ...e.av, s: 'c' as const, actual: { ...(e.av.actual || { dist: '', elev: '' }), hrs, mins } } } : e)) }));
     setLive(id, { ...s, clock: null, rest: null, hold: null, justDone: null });
     setFin(null);
+    setDidItBack(null);
     // Straight on to writing about it, or to Workout sealed if it's already written about (live-workout rule 37).
     const line = recap ? recap.line : '';
     const entry = model.DIARY[id];
@@ -348,7 +423,26 @@ export default function Workout() {
           {at!.iso === todayIso ? <Body tone="accent" bold>Today</Body> : null}
         </View>
 
-        {card}
+        {showCard ? card : null}
+
+        {/* A day ahead: one line, since the date line above already says when it's planned (rule 42). */}
+        {isFuture && !allDone ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: t.space[3], marginTop: t.space[3] }}>
+            <Body tone="slate">Doing it now?</Body>
+            <Button variant="outline" size="sm" label="Do it today" onPress={doItTodayNow} />
+          </View>
+        ) : null}
+        {/* Missed: done after all, just not logged, or done today instead (rule 44). */}
+        {isMissed ? (
+          <View style={{ marginTop: t.space[4], backgroundColor: t.colors.surface, borderRadius: t.radius.lg, boxShadow: t.elevation.hairline, padding: t.space[4], gap: t.space[3] }}>
+            <View>
+              <Micro style={{ color: t.colors.slate }}>Not done</Micro>
+              <Body style={{ marginTop: t.space[1] }}>{missedNote}</Body>
+            </View>
+            <Button label="I did it" onPress={didIt} />
+            <Button variant="outline" label="Do it today instead" onPress={doItTodayNow} />
+          </View>
+        ) : null}
 
         {notice ? (
           <View style={{ marginTop: t.space[4], flexDirection: 'row', alignItems: 'center', gap: t.space[2], backgroundColor: t.colors.accentTint, borderColor: t.colors.accent, borderWidth: 1, borderRadius: t.radius.md, paddingLeft: t.space[3] }}>
@@ -379,13 +473,25 @@ export default function Workout() {
         <View style={{ marginTop: t.space[4], gap: t.space[2] }}>
           {v.rows.map((r) => (
             <View key={r.name} style={{ backgroundColor: t.colors.surface, borderRadius: t.radius.lg, boxShadow: t.elevation.hairline, padding: t.space[4], flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: t.space[3] }}>
-              <View style={{ flex: 1, minWidth: 0 }}>
+              <Pressable
+                disabled={!pastOk(r.name)}
+                accessibilityRole={pastOk(r.name) ? 'button' : undefined}
+                accessibilityState={pastOk(r.name) ? { expanded: !!past && past.name === r.name } : undefined}
+                accessibilityLabel={pastOk(r.name) ? (past && past.name === r.name ? 'Close ' : 'Log sets of ') + r.name : undefined}
+                onPress={() => openPast(r.name)}
+                style={{ flex: 1, minWidth: 0, minHeight: 44 }}
+              >
                 <Text style={{ color: r.isDone ? t.colors.muted : t.colors.ink, fontSize: t.text.lg, fontWeight: t.weight.semibold, textDecorationLine: r.isDone ? 'line-through' : 'none' }}>{r.name}</Text>
                 <Body tone="muted" style={{ marginTop: t.space[1] }}>
                   {r.detail}
                   {r.bestNote ? <Text style={{ color: t.colors.accentDeep, fontWeight: t.weight.semibold }}>{' · ✦ ' + r.bestNote}</Text> : null}
                 </Body>
-              </View>
+                {pastOk(r.name) ? (
+                  <Body tone="accent" bold style={{ marginTop: t.space[1] }}>
+                    {past && past.name === r.name ? 'Close ▴' : r.isDone ? 'Change sets ▾' : 'Log sets ▾'}
+                  </Body>
+                ) : null}
+              </Pressable>
               {canSwap(r.name) && !(v.setCard && v.setCard.name === r.name) ? (
                 <Pressable
                   accessibilityRole="button"
@@ -396,7 +502,7 @@ export default function Workout() {
                   <Text style={{ color: t.colors.accentDeep, fontSize: t.text.lg }}>⇄</Text>
                 </Pressable>
               ) : null}
-              {r.edit ? (
+              {r.edit && !isPast && !isFuture ? (
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={pencilAria(r.name, r.edit === 'fix')}
@@ -406,6 +512,7 @@ export default function Workout() {
                   <Text style={{ color: t.colors.accent, fontSize: t.text.lg }}>✎</Text>
                 </Pressable>
               ) : null}
+              {isFuture ? null : (
               <Pressable
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: r.isDone }}
@@ -420,12 +527,14 @@ export default function Workout() {
                   {r.isDone ? <Text style={{ color: t.colors.surface, fontSize: t.text.base, fontWeight: t.weight.bold }}>✓</Text> : null}
                 </View>
               </Pressable>
-              {r.showSets ? (
+              )}
+              {r.showSets && !isPast && !isFuture ? (
                 <View style={{ flexBasis: '100%', flexDirection: 'row', alignItems: 'center', gap: t.space[3] }}>
                   <Pips pips={r.pips} />
                   <Body tone="slate">{r.setsLabel}</Body>
                 </View>
               ) : null}
+              {past && past.name === r.name ? <PastLog e={list.find((x) => x.name === r.name)!} rows={past.rows} setRows={(rows) => setPast({ ...past, rows })} onCancel={() => setPast(null)} onSave={savePastNow} /> : null}
             </View>
           ))}
         </View>
@@ -460,9 +569,26 @@ export default function Workout() {
         error={finError}
         busy={finBusy}
         onKeepGoing={keepGoing}
+        cancelLabel={didItBack ? 'Cancel' : 'Keep going'}
         onSave={saveFinish}
       />
     </SafeAreaView>
+  );
+}
+
+/** A day gone by's exercise, opened: each set's weight and reps, with − and +, then Cancel or Save sets (rule 43). */
+function PastLog({ e, rows, setRows, onCancel, onSave }: { e: Exercise; rows: { w: string; r: string }[]; setRows: (rows: { w: string; r: string }[]) => void; onCancel: () => void; onSave: () => void }) {
+  const t = useTheme();
+  const plan = planSet(e);
+  const labels = rows.map((_, i) => ({ label: 'Set ' + (i + 1), weight: plan.w != null, reps: plan.r != null }));
+  return (
+    <View style={{ flexBasis: '100%' }}>
+      <FixRows e={e} rows={rows} labels={labels} onChange={setRows} step={(cur, key, dir) => stepPast(e, cur, key, dir)} aria={{ less: 'Lighter', more: 'Heavier' }} />
+      <View style={{ flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: t.space[2], marginTop: t.space[4] }}>
+        <Button variant="quiet" label="Cancel" onPress={onCancel} />
+        <Button size="sm" label="Save sets" onPress={onSave} />
+      </View>
+    </View>
   );
 }
 

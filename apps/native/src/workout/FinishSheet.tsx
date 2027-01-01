@@ -26,6 +26,7 @@ export function FinishSheet({
   busy,
   onKeepGoing,
   onSave,
+  cancelLabel = 'Keep going',
 }: {
   open: boolean;
   draft: FinishDraft;
@@ -36,6 +37,8 @@ export function FinishSheet({
   busy: boolean;
   onKeepGoing: () => void;
   onSave: () => void;
+  /** "Cancel" after I did it, which takes the sets back off (live-workout rule 44). */
+  cancelLabel?: string;
 }) {
   const t = useTheme();
   const minutes = toMinutes(draft.hrs, draft.mins);
@@ -92,7 +95,7 @@ export function FinishSheet({
           )}
           {error ? <Body tone="accent" style={{ marginTop: t.space[3] }}>{error}</Body> : null}
           <View style={{ flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: t.space[2], marginTop: t.space[5] }}>
-            <Button variant="quiet" label="Keep going" onPress={onKeepGoing} />
+            <Button variant="quiet" label={cancelLabel} onPress={onKeepGoing} />
             <View style={{ flex: 1 }}>
               <Button label="Save" onPress={onSave} busy={busy} disabled={minutes <= 0 || busy} />
             </View>

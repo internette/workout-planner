@@ -4,6 +4,7 @@ import type { Ctx } from '../planner/store/types';
 import type { PlannerState } from '../planner/store/state';
 import type { Entry, Exercise, LoggedSet, SetLog } from '@moonshot/core/types';
 import { weightStep, stepWeight } from '@moonshot/core/weightSteps';
+import { pastRows, pastSets, stepPast as stepPastValue, typePast } from '@moonshot/core/session/past';
 import { offPlan, planSet, setLabel, startSet as startFrom, typedSet } from '@moonshot/core/session/setLog';
 import { bestIn, bestSpoken } from '@moonshot/core/session/bests';
 import { countAt } from '@moonshot/core/session/clock';
@@ -313,10 +314,7 @@ export function setsFor(ctx: Ctx) {
   /** Opens an exercise of a past session: its sets as logged, else each as the plan has it. Closes it if it's open. */
   const openPast = (id: string, e: Exercise) => {
     if (pastOf(id, e.name)) return logic.s({ pastDraft: null });
-    const logged = logOf(id, e.name);
-    const plan = planSet(e);
-    const sets = Array.from({ length: Math.max(setsIn(e), logged.length) }, (_, i) => logged[i] || logged[logged.length - 1] || plan);
-    logic.s({ pastDraft: { id, name: e.name, sets: sets.map((x) => ({ w: draftStr(x.w), r: draftStr(x.r) })) } });
+    logic.s({ pastDraft: { id, name: e.name, sets: pastRows(e, logOf(id, e.name)) } });
   };
   const putPast = (i: number, key: 'w' | 'r', text: string) => {
     const d = logic.state.pastDraft;
@@ -324,13 +322,10 @@ export function setsFor(ctx: Ctx) {
     const sets = d.sets.map((x, j) => (j === i ? { ...x, [key]: text } : x));
     logic.s({ pastDraft: { ...d, sets } });
   };
-  const typePast = (i: number, key: 'w' | 'r', text: string) =>
-    putPast(i, key, key === 'w' ? text.replace(/[^0-9.]/g, '') : text.replace(/[^0-9]/g, ''));
+  const typePastIn = (i: number, key: 'w' | 'r', text: string) => putPast(i, key, typePast(key, text));
   const stepPast = (e: Exercise, i: number, key: 'w' | 'r', dir: 1 | -1) => {
     const d = logic.state.pastDraft;
-    const cur = d && d.sets[i] ? d.sets[i][key] : '';
-    const next = key === 'w' ? stepWeight(cur, dir, weightStep(e)) : String(Math.max(0, (parseInt(cur, 10) || 0) + dir));
-    putPast(i, key, next === '0' ? '' : next);
+    putPast(i, key, stepPastValue(e, d && d.sets[i] ? d.sets[i][key] : '', key, dir));
   };
   /** Saves the open exercise's sets as typed, and ticks it off. */
   const savePast = () => {
@@ -341,8 +336,7 @@ export function setsFor(ctx: Ctx) {
     const list = exercisesOf(at.av);
     const e = list.find((x) => x.name === d.name);
     if (!e) return logic.s({ pastDraft: null });
-    const plan = planSet(e);
-    const sets = d.sets.map((x) => typedSet(plan, x.w, x.r));
+    const sets = pastSets(e, d.sets);
     const done = (st.done || {})[d.id] || [];
     const names = done.indexOf(d.name) === -1 ? done.concat([d.name]) : done;
     const log = Object.assign({}, (st.setLog || {})[d.id], { [d.name]: sets });
@@ -603,7 +597,7 @@ export function setsFor(ctx: Ctx) {
     completeEvery,
     pastOf,
     openPast,
-    typePast,
+    typePast: typePastIn,
     stepPast,
     savePast,
     cancelPast: () => logic.s({ pastDraft: null }),

@@ -99,11 +99,28 @@ export function ExerciseSheet({
 }
 
 /** Today's done sets of an exercise, a weight and reps row for each: "Set 1", then its boxes. */
-export function FixRows({ e, rows, labels, onChange }: { e: Exercise; rows: { w: string; r: string }[]; labels: { label: string; weight: boolean; reps: boolean }[]; onChange: (rows: { w: string; r: string }[]) => void }) {
+export function FixRows({
+  e,
+  rows,
+  labels,
+  onChange,
+  step,
+  aria,
+}: {
+  e: Exercise;
+  rows: { w: string; r: string }[];
+  labels: { label: string; weight: boolean; reps: boolean }[];
+  onChange: (rows: { w: string; r: string }[]) => void;
+  /** − or + on a box, when it steps differently (a day gone by's Log sets). */
+  step?: (cur: string, key: 'w' | 'r', dir: 1 | -1) => string;
+  /** The weight's − and + labels, when they differ. */
+  aria?: { less: string; more: string };
+}) {
   const t = useTheme();
   const lb = weightStep(e);
   const put = (i: number, key: 'w' | 'r', value: string) => onChange(rows.map((x, j) => (j === i ? { ...x, [key]: value } : x)));
   const bump = (i: number, key: 'w' | 'r', dir: 1 | -1) => {
+    if (step) return put(i, key, step(rows[i][key], key, dir));
     const d = stepIn({ name: e.name, w: rows[i].w, r: rows[i].r, sets: '', rest: '', t: '', more: false, both: false, later: false, fix: null }, e, 0, key, dir);
     put(i, key, d[key]);
   };
@@ -112,7 +129,7 @@ export function FixRows({ e, rows, labels, onChange }: { e: Exercise; rows: { w:
       {labels.map((l, i) => (
         <View key={l.label} style={{ marginTop: t.space[3] }}>
           <Body bold>{l.label}</Body>
-          {l.weight ? <StepperRow label="Weight" unit="lb" decimal value={rows[i].w} onChange={(x) => put(i, 'w', x.replace(/[^0-9.]/g, ''))} onLess={() => bump(i, 'w', -1)} onMore={() => bump(i, 'w', 1)} lessAria={lb + ' lb lighter'} moreAria={lb + ' lb heavier'} /> : null}
+          {l.weight ? <StepperRow label="Weight" unit="lb" decimal value={rows[i].w} onChange={(x) => put(i, 'w', x.replace(/[^0-9.]/g, ''))} onLess={() => bump(i, 'w', -1)} onMore={() => bump(i, 'w', 1)} lessAria={aria ? aria.less : lb + ' lb lighter'} moreAria={aria ? aria.more : lb + ' lb heavier'} /> : null}
           {l.reps ? <StepperRow label="Reps" value={rows[i].r} onChange={(x) => put(i, 'r', x.replace(/[^0-9]/g, ''))} onLess={() => bump(i, 'r', -1)} onMore={() => bump(i, 'r', 1)} lessAria="One rep fewer" moreAria="One rep more" /> : null}
         </View>
       ))}

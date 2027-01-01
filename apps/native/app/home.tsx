@@ -1,6 +1,6 @@
 import { Redirect, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { DOW1, MON3 } from '@moonshot/core/constants';
 import { isoOf, shortDay } from '@moonshot/core/helpers';
@@ -14,6 +14,7 @@ import { Button } from '../src/ui/Button';
 import { StatusDot } from '../src/ui/StatusDot';
 import { useTheme } from '../src/ui/theme';
 import { SyncPill } from '../src/ui/SyncPill';
+import { doItToday } from '../src/workout/doToday';
 
 /**
  * The Calendar's Day view, as the web app has it (calendar spec, Day view; phone-app spec, rules 8–12): the dates row, the
@@ -21,7 +22,7 @@ import { SyncPill } from '../src/ui/SyncPill';
  */
 export default function Home() {
   const t = useTheme();
-  const { model, failed, loading, reload, session, liveOf, setLive } = usePlanContext();
+  const { model, failed, loading, reload, session, liveOf, setLive, db } = usePlanContext();
   const router = useRouter();
   const today = new Date();
   const todayIso = isoOf(today);
@@ -41,11 +42,27 @@ export default function Home() {
   };
   // Until the phone has the screen a button leads to, it opens the web app there.
   const onWeb = () => Linking.openURL(WEB_URL + '/calendar');
-  // Today's lifting workout opens on the phone (Start workout starts its clock, Keep going carries it on, as on the web).
-  // The rest still opens the web app.
+  // A lifting workout opens on the phone, on any day (Start workout starts today's clock, Keep going carries it on, as
+  // on the web). Write about it opens its writing page; Do it today instead moves it to today and opens it there. The
+  // rest still opens the web app.
   const onAction = (card: Card, action: string) => {
-    if (dayIso !== todayIso || card.isRide || (action !== 'open' && action !== 'main')) return onWeb();
-    if (action === 'main' && (card.button === 'Write about it' || card.button === 'View Chronicle entry')) return onWeb();
+    if (card.isRide) return onWeb();
+    if (action === 'doToday' && model)
+      return doItToday({
+        db,
+        model,
+        id: card.id,
+        todayIso,
+        moved: () => {
+          reload();
+          setDayIso(todayIso);
+          router.push({ pathname: '/workout/[id]', params: { id: card.id, moved: '1' } });
+        },
+        failed: () => Alert.alert('Not moved', 'Your signal dropped before this could save. Try again in a moment.'),
+      });
+    if (action !== 'open' && action !== 'main') return onWeb();
+    if (action === 'main' && card.button === 'Write about it') return router.push({ pathname: '/write/[id]', params: { id: card.id, line: '' } });
+    if (action === 'main' && card.button === 'View Chronicle entry') return onWeb();
     const live = liveOf(card.id);
     if (live && action === 'main' && (card.button === 'Start workout' ? !live.clock : card.button === 'Keep going' && (!live.clock || !live.clock.runningSince)))
       setLive(card.id, toggleClock(live, Date.now()).s);
