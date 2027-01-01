@@ -1,20 +1,25 @@
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Model, SetLog } from '@moonshot/core/types';
-import { idOf } from '@moonshot/core/helpers';
+import { idOf, isoOf } from '@moonshot/core/helpers';
 import { sessionFrom, type LiveState } from '@moonshot/core/session/live';
 import { usePlan } from './usePlan';
 import { database } from '../api';
 import { saveTicks } from './sessions';
+import { keptLives, keptName, livesFrom } from './kept';
+import { keep, readKept } from './store';
 
 // The plan and each workout's live state (its clock, sets done, rest), kept once for every screen, so the Day view and
-// the workout page show the same thing and leaving the workout page keeps its clock going.
+// the workout page show the same thing and leaving the workout page keeps its clock going. Today's are kept on the
+// phone too, so Android closing the app mid-workout loses nothing (phone-app spec, rule 25).
 
 type Ticks = { names: string[]; completed: boolean; log?: SetLog };
 
 interface Plan {
   model: Model | null;
   failed: boolean;
+  /** The plan showing is the one kept on the phone (no fresh read has come in). */
+  fromPhone: boolean;
   loading: boolean;
   reload: () => Promise<void>;
   session: ReturnType<typeof usePlan>['session'];
@@ -62,6 +67,32 @@ export function PlanProvider({ children }: { children: ReactNode }) {
   );
 
   const setLive = useCallback((id: string, s: LiveState) => setLives((all) => ({ ...all, [id]: s })), []);
+
+  // Kept on the phone: read back once the account and plan are known, written after each change.
+  const sub = plan.session.user?.sub || '';
+  const isoOfEntry = useCallback((id: string) => {
+    const m = modelRef.current;
+    const at = m && m.entries.find((e) => idOf(e.av) === id);
+    return at ? at.iso : null;
+  }, []);
+  const readBack = useRef('');
+  const [keptRead, setKeptRead] = useState('');
+  useEffect(() => {
+    if (!sub || !model || readBack.current === sub) return;
+    readBack.current = sub;
+    readKept(keptName(sub, 'live')).then((v) => {
+      const back = livesFrom(v, isoOfEntry, isoOf(new Date()));
+      // What's happened on this visit wins over what was kept.
+      if (Object.keys(back).length) setLives((all) => ({ ...back, ...all }));
+      setKeptRead(sub);
+    });
+  }, [sub, model, isoOfEntry]);
+  useEffect(() => {
+    // Only once what was kept has been read back, so it isn't written over first.
+    if (!sub || keptRead !== sub) return;
+    const t = setTimeout(() => keep(keptName(sub, 'live'), keptLives(lives, isoOfEntry, isoOf(new Date()))), 300);
+    return () => clearTimeout(t);
+  }, [lives, sub, keptRead, isoOfEntry]);
 
   const save = useCallback(
     async (id: string, ticks: Ticks) => {
