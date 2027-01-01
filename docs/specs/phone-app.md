@@ -32,6 +32,11 @@ Moonshot as an Android app (Android first), next to the web app. It adds what th
 10. Everything is drawn from the design system's phone tokens: the same colors, spacing, corners and type sizes as the web. It follows the phone's light or dark setting, in pink until the color picked in Settings reaches the phone.
 11. Buttons follow the web's levels: one solid button at most for the main action, outlined for the rest. Touch targets are at least 48 px tall.
 
+### Same as the web app
+
+12. For now the phone app matches the web app one to one: the same screens, words, buttons and flows, laid out for the phone. A screen comes to the phone as the web has it, not redrawn (see Decisions, 2027-01-01).
+13. The phone builds your plan from your data with the web's own loading rules (shared, not copied), so both show the same workouts, ticks, programs and Chronicle, and the same fixes to old data are saved back.
+
 ## Words on screen
 
 | Where | Words |
@@ -47,6 +52,7 @@ Moonshot as an Android app (Android first), next to the web app. It adds what th
 - **2027-01-01:** the Android app is `app.moonshot.planner`. The phone's sign-in page opens in the phone's browser (not inside the app), which Google requires.
 - **2027-01-01:** the app needs Android 8 or newer, because Auth0's Android sign-in library does.
 - **2027-01-01:** the first screens mirror the web's front door and words; the phone's own screens get mockups before they're built.
+- **2027-01-01:** Today, the live workout and Finish: option A, "same as the web app", picked from the mockup. Antoinette: for now the web app and the phone app should be 1:1. Over B (a full-screen set card with Done set at the bottom) and C (B plus swiping between exercises).
 
 ## Not doing
 
@@ -55,7 +61,7 @@ Moonshot as an Android app (Android first), next to the web app. It adds what th
 
 ## Not yet checked
 
-- Not phone-tested: no test build has been installed yet.
+- Signing in with Google was tried on a Pixel on 2027-01-01 and works. Apple and signing out aren't phone-tested yet.
 - iPhone: not planned yet.
 
 ## For developers
@@ -63,4 +69,5 @@ Moonshot as an Android app (Android first), next to the web app. It adds what th
 - The app: `apps/native` (Expo, Expo Router). It keeps its own install (`cd apps/native && npm ci`), because it uses a newer React than the web app. Metro reads `@moonshot/core/*` and `@moonshot/design-system/native` straight from `packages/` (`metro.config.js`).
 - Sign-in: `react-native-auth0` (`src/auth/useSession.ts`; the rules in `src/auth/session.ts`, tested by the root `npm test`). Data and server calls: `src/api.ts` (Supabase with the ID token; the server with `Authorization: Bearer`).
 - Settings (`app.config.ts`): on your computer in `.env.expo` at the repo's root (git ignores it; copy `.env.expo.example`), and in the Expo project's environment variables for cloud builds. Never in the repo: `AUTH0_DOMAIN`, `EXPO_PUBLIC_AUTH0_CLIENT_ID`, `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY`, `EXPO_PUBLIC_API_URL`.
+- The plan: which tables and columns are read (`PLAN_READS`) and how their rows become the plan (`planFromRows`) are in `packages/core/src/plan/`, used by the web app, its server and the phone. Each runs the reads with its own database client (`src/shared/planRows.ts` for the web and server, `apps/native/src/data/plan.ts` for the phone) and saves back the fixes `planFromRows` returns.
 - Builds: `eas.json` (`preview` makes an installable APK). Checks: `npm run typecheck` in `apps/native`, and `npx expo export --platform android` bundles it.

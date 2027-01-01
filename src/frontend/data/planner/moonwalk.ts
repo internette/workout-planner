@@ -1,18 +1,9 @@
 // Moonwalk's Finds: one row each in moonwalk_finds (see the migration 20261108000000_moonwalk.sql).
 
 import { supabase } from '../supabase';
-import type { CharmRow, FoundRow } from '@moonshot/core/types';
 import { ok } from './db';
 
-export const toFound = (r: any): FoundRow => ({
-  id: String(r.id),
-  slot: Number(r.slot) || 0,
-  findId: Number(r.find_id),
-  source: r.source,
-  entryId: r.plan_entry_id || null,
-  at: String(r.found_at),
-  spent: !!r.spent_at,
-});
+export { toFound, toCharm } from '@moonshot/core/plan/convert';
 
 /** Saves a finished session's pouch: one row per Find, by its place in the pouch. A pouch already saved is left as
  * it was, so saving it again (a retry, another device) never adds copies. */
@@ -35,17 +26,6 @@ export const saveGlimmer = (entryId: string, findId: number, slot: number) =>
       .from('moonwalk_finds')
       .upsert([{ plan_entry_id: entryId, find_id: findId, source: 'glimmer', slot }], { onConflict: 'plan_entry_id,source,slot', ignoreDuplicates: true }),
   );
-
-export const toCharm = (r: any): CharmRow => ({
-  id: String(r.id),
-  kind: r.kind === 'recipe' ? 'recipe' : 'charm',
-  charm: String(r.charm),
-  at: String(r.created_at),
-  used: !!r.used_at,
-  usedDay: r.used_day || null,
-  usedEntry: r.used_entry || null,
-  usedFor: r.used_for || null,
-});
 
 /** Crafts a charm: spends the satchel Finds and held charms it takes, then adds the charm. */
 export async function craftCharm(charm: string, findRowIds: string[], charmRowIds: string[]) {
