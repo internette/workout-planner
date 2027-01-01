@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { checkFromGoal, type Check } from '@moonshot/core/readiness/readiness';
-import { resultOf, toCheck, toGoal } from '@moonshot/core/readiness/rows';
+import { mondayOf, resultOf, toCheck, toGoal } from '@moonshot/core/readiness/rows';
 
 // Readiness checks on the phone (progress spec, Readiness): the same coach_checkins rows the web app reads and writes
 // (kind "readiness"), read and written by @moonshot/core/readiness/rows. Only sending them is the phone's own.
@@ -29,6 +29,12 @@ export async function listChecks(db: SupabaseClient, todayIso: string): Promise<
     out.push({ ...check, id: String(r.id) });
   }
   return out;
+}
+
+/** Saves a new check. Returns it with its id, or null when it couldn't be saved. */
+export async function addCheck(db: SupabaseClient, check: Omit<Check, 'id'>, todayIso: string): Promise<Check | null> {
+  const { data, error } = await db.from('coach_checkins').insert({ week_start: mondayOf(todayIso), result: resultOf(check) }).select('id, result').single();
+  return error ? null : toCheck(data);
 }
 
 export async function removeCheck(db: SupabaseClient, id: string): Promise<boolean> {

@@ -16,7 +16,8 @@ import { TextField } from '@moonshot/design-system/text-field';
 import { SectionLabel, Text } from '@moonshot/design-system/typography';
 import { checkRowLine } from '@moonshot/core/progress/progressParts';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
-import { weightProblem, type Check, type CheckType, type Pill } from '@moonshot/core/readiness/readiness';
+import type { CheckType, Pill } from '@moonshot/core/readiness/readiness';
+import { addProblem, blankQuick, checkFromDraft, MAX_QUICK, skillStartLine, weightHint, type AddDraft, type QuickDraft } from '@moonshot/core/readiness/add';
 import type { Sign, SkillId } from '@moonshot/core/skills';
 import { isoOf, plural } from '@moonshot/core/helpers';
 import { askCoach, requestNote } from '@/frontend/features/progress/askCoach';
@@ -330,33 +331,6 @@ function CheckSheet({ v, check, onClose }: { v: PlannerVals; check: CheckRow | n
   );
 }
 
-/** A quick check being written, in Add. */
-interface QuickDraft {
-  question: string;
-  unit: string;
-  target: string;
-  lower: boolean;
-}
-const blankQuick = (): QuickDraft => ({ question: '', unit: '', target: '', lower: false });
-
-/** A written quick check as a sign, or null when it isn't finished. */
-function quickSign(q: QuickDraft, i: number): Extract<Sign, { kind: 'check' }> | null {
-  const question = q.question.trim();
-  const target = q.target.trim() === '' ? NaN : Number(q.target);
-  if (!question || !Number.isFinite(target)) return null;
-  const unit = q.unit.trim();
-  const ask = /\?$/.test(question) ? question : question + '?';
-  return {
-    kind: 'check',
-    id: 'q' + (i + 1),
-    title: question.replace(/\?\s*$/, '') + ': ' + (q.lower ? 'down to ' : '') + target + (unit ? ' ' + unit : ''),
-    question: ask,
-    unit,
-    target,
-    ...(q.lower ? { lower: true } : {}),
-  };
-}
-
 /** Your own quick checks, one to four (rule 22). */
 function QuickChecks({ list, onChange }: { list: QuickDraft[]; onChange: (list: QuickDraft[]) => void }) {
   const set = (i: number, patch: Partial<QuickDraft>) => onChange(list.map((q, j) => (j === i ? { ...q, ...patch } : q)));
@@ -394,7 +368,7 @@ function QuickChecks({ list, onChange }: { list: QuickDraft[]; onChange: (list: 
           </div>
         </Card>
       ))}
-      {list.length < 4 ? (
+      {list.length < MAX_QUICK ? (
         <Button tone="secondary" size="sm" onClick={() => onChange([...list, blankQuick()])} style={{ alignSelf: 'flex-start' }}>
           Add a quick check
         </Button>
@@ -422,36 +396,17 @@ function AddCheckSheet({ v, onClose }: { v: PlannerVals; onClose: () => void }) 
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState('');
 
-  const start = v.skillStart(skill);
-  const best = lift ? v.weightBest(lift) : 0;
-  const reps = lift ? v.weightReps(lift) : 8;
-  // A quick check left blank is skipped; one half written isn't.
-  const written = quick.filter((q) => q.question.trim() || q.target.trim());
-  const signs = written.map(quickSign);
-  const allSigns = [...(type === 'event' ? suggested : []), ...signs.filter((s): s is NonNullable<typeof s> => !!s)].map((s, i) => ({ ...s, id: 's' + (i + 1) }));
   const today = isoOf(new Date());
-  const error = (() => {
-    if (type === 'weight') return lift ? weightProblem(Number(target), best) : 'Log a lift with a weight first.';
-    if (type === 'event' || type === 'own') {
-      if (!name.trim()) return type === 'event' ? 'Name it, like Ski season.' : 'Name what you’re getting ready for.';
-      if (type === 'event' && (!date || date < today)) return 'Pick its date, today or later.';
-      if (signs.some((s) => !s)) return 'Give each quick check a question and where it’s ready.';
-      if (!allSigns.length) return type === 'event' ? 'Add a quick check, or ask the coach to suggest signs.' : 'Add a quick check.';
-    }
-    return null;
-  })();
+  // The rules for what's wrong and what's saved are shared with the phone (@moonshot/core/readiness/add).
+  const draft: AddDraft = { type, skill, lift, target, name, date, quick, suggested };
+  const ctx = v.addContext();
+  const error = addProblem(draft, ctx);
 
   const save = async () => {
     setTried(true);
     if (error) return;
     setSaving(true);
-    const check: Omit<Check, 'id' | 'setOn'> =
-      type === 'skill'
-        ? { type, name: v.skillChoices.find((k) => k.id === skill)?.name ?? '', skill, step: start.step, stepSince: today }
-        : type === 'weight'
-          ? { type, name: lift, target: Number(target), weightStep: 5, reps }
-          : { type, name: name.trim(), signs: allSigns, ...(type === 'event' ? { date } : {}) };
-    const ok = await v.addCheck(check);
+    const ok = await v.addCheck(checkFromDraft(draft, ctx));
     setSaving(false);
     if (ok) onClose();
     else setProblem(SAVE_FAILED);
@@ -490,7 +445,7 @@ function AddCheckSheet({ v, onClose }: { v: PlannerVals; onClose: () => void }) 
               onChange={(k) => setSkill(k as SkillId)}
             />
             <Text variant="small" as="p" tone="slate" style={{ margin: 'var(--space-2) 0 0' }}>
-              {'You’re on step ' + (start.step + 1) + ' of ' + start.count + ': ' + start.name.toLowerCase() + '. We worked that out from your logs.'}
+              {skillStartLine(skill, ctx.facts).line}
             </Text>
           </ChoiceCard>
           <ChoiceCard
@@ -511,12 +466,7 @@ function AddCheckSheet({ v, onClose }: { v: PlannerVals; onClose: () => void }) 
               value={target}
               onChange={(e) => setTarget(e.target.value)}
               suffix="lb"
-              hint={
-                'Your best: ' +
-                best +
-                ' lb.' +
-                (Number(target) > best ? ' Ready when ' + (Number(target) - 5) + ' lb × ' + reps + ' feels steady twice in 2 weeks.' : '')
-              }
+              hint={weightHint(lift, target, ctx)}
               error={shown}
               containerStyle={{ marginTop: 'var(--space-3)' }}
             />

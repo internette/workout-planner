@@ -78,6 +78,24 @@ const rangeOf = (start: Date, end: Date) =>
     : MON3[start.getMonth()] + ' ' + start.getDate() + ' – ' + MON3[end.getMonth()] + ' ' + end.getDate();
 const kindOf = (av: Entry) => [av.warmup ? 'Warm-up' : '', av.stretch ? 'Stretching' : av.yoga ? 'Yoga' : ''].filter(Boolean).join(' · ');
 
+/** Each lift's heaviest weight up to today: the heaviest set logged in a session, else, ticked without its sets
+ * logged, the weight that session had. Lifts with no weight aren't in it. */
+export function liftBests(model: Model, todayIso: string): Record<string, number> {
+  const out: Record<string, number> = {};
+  model.entries.forEach((x) => {
+    if (x.iso > todayIso || x.av.ride) return;
+    const ticked = model.done[idOf(x.av)] || [];
+    const logged = (model.setLog || {})[idOf(x.av)] || {};
+    (model.EXV[x.av.exKey] || []).forEach((e) => {
+      const most = heaviest(logged[e.name]);
+      if (!ticked.includes(e.name) && most == null) return;
+      const w = most != null ? most : parseFloat(numericOnly(String(e.weight)));
+      if (!isNaN(w) && w > (out[e.name] || 0)) out[e.name] = w;
+    });
+  });
+  return out;
+}
+
 /** `pick`: the bar picked on the chart (0 the oldest week, 7 this one), or null for none yet. */
 export function numbersPage(model: Model, todayIso: string, pick: number | null = null): NumbersPage {
   const today = dateOf(todayIso);
@@ -88,20 +106,13 @@ export function numbersPage(model: Model, todayIso: string, pick: number | null 
 
   // Personal bests (rule 38): the heaviest set logged in a session up to today, else, ticked without its sets
   // logged, the weight it had; the two longest holds from finished sessions, as planned; the longest ride and run.
-  const bestByEx: Record<string, number> = {};
+  const bestByEx = liftBests(model, todayIso);
   const holds: { name: string; seconds: number }[] = [];
   const doneSessions: { day: number; names: string[] }[] = [];
   past.forEach((x) => {
     const ticked = model.done[idOf(x.av)] || [];
     const logged = (model.setLog || {})[idOf(x.av)] || {};
     const list = model.EXV[x.av.exKey] || [];
-    if (!x.av.ride)
-      list.forEach((e) => {
-        const most = heaviest(logged[e.name]);
-        if (!ticked.includes(e.name) && most == null) return;
-        const w = most != null ? most : parseFloat(numericOnly(String(e.weight)));
-        if (!isNaN(w) && w > (bestByEx[e.name] || 0)) bestByEx[e.name] = w;
-      });
     if (!done(x.av)) return;
     const names = [x.av.name];
     list.forEach((e) => {
