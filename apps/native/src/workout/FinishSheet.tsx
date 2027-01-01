@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Modal, Pressable, Text, TextInput, View } from 'react-native';
 import { digitsOnly, rollMinutes, toMinutes } from '@moonshot/core/helpers';
 import { tookLine, type LiftRecap } from '@moonshot/core/session/finish';
@@ -27,6 +27,7 @@ export function FinishSheet({
   onKeepGoing,
   onSave,
   cancelLabel = 'Keep going',
+  extra,
 }: {
   open: boolean;
   draft: FinishDraft;
@@ -39,6 +40,8 @@ export function FinishSheet({
   onSave: () => void;
   /** "Cancel" after I did it, which takes the sets back off (live-workout rule 44). */
   cancelLabel?: string;
+  /** Under what was done: Readiness's news, with Move up (progress spec, rule 23). */
+  extra?: ReactNode;
 }) {
   const t = useTheme();
   const minutes = toMinutes(draft.hrs, draft.mins);
@@ -72,6 +75,7 @@ export function FinishSheet({
               ))}
             </View>
           ) : null}
+          {extra}
           {editing ? (
             <View style={{ flexDirection: 'row', gap: t.space[3], marginTop: t.space[4] }}>
               <Field label="Hours" value={draft.hrs} onChange={(hrs) => setDraft({ ...draft, hrs: digitsOnly(hrs).slice(0, 2) })} />

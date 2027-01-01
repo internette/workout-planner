@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import type { DayCard as Card } from '@moonshot/core/calendar/day';
 import { Button } from '../ui/Button';
@@ -7,7 +7,18 @@ import { useTheme } from '../ui/theme';
 // A workout on the Day view, as the web's DayWorkoutCard draws it (calendar spec, rules 4–8): open with its exercises
 // and buttons, or folded to a row that opens when tapped.
 
-export function DayCard({ card, onOpenCard, onAction }: { card: Card; onOpenCard: (id: string) => void; onAction: (card: Card, action: string) => void }) {
+export function DayCard({
+  card,
+  onOpenCard,
+  onAction,
+  extra,
+}: {
+  card: Card;
+  onOpenCard: (id: string) => void;
+  onAction: (card: Card, action: string) => void;
+  /** Shown inside the card above its buttons, such as Readiness's Move up. */
+  extra?: ReactNode;
+}) {
   const t = useTheme();
   const [more, setMore] = useState(false);
   const cardStyle = { backgroundColor: t.colors.surface, borderRadius: t.radius.lg, boxShadow: t.elevation.hairline } as const;
@@ -75,6 +86,7 @@ export function DayCard({ card, onOpenCard, onAction }: { card: Card; onOpenCard
           <Text style={{ color: t.colors.slate, fontSize: t.text.base, fontWeight: t.weight.semibold }}>{more ? 'Show less' : '+ ' + card.hiddenCount + ' more'}</Text>
         </Pressable>
       ) : null}
+      {extra}
       <View style={{ marginTop: t.space[5], gap: t.space[2] }}>
         <Button label={card.button} onPress={() => onAction(card, 'main')} />
         {card.startOver ? <Button variant="quiet" label="Start over" onPress={() => onAction(card, 'startOver')} /> : null}

@@ -3,7 +3,7 @@ import { goalFromCheck } from '@/frontend/features/programs/programGoals';
 import { shieldText, weekRow } from '@moonshot/core/progress/weekRow';
 import { stuckWith } from '@moonshot/core/progress/stuckWith';
 import { weightChoices } from '@moonshot/core/readiness/add';
-import { answerPatch, checkRows, checksFull, prepLook, quickCheck, readyPatch } from '@moonshot/core/readiness/card';
+import { answerPatch, checkRows, checksFull, prepLook, quickCheck, readyPatch, movedUpText } from '@moonshot/core/readiness/card';
 import { longestHolds } from '@moonshot/core/progress/holds';
 import {
   checkView,
@@ -189,7 +189,7 @@ export function progressVals(ctx: Ctx) {
       if (!(await db.patchCheck(checkId, () => after))) throw new Error('That didn’t save. Try again once you’re back online.');
     });
     if (!ok || !undo) return false;
-    const text = c.type === 'weight' ? c.name + ' is at ' + plan.name + ' from now on.' : 'Moved up to ' + plan.name + '.';
+    const text = movedUpText(c);
     patchLocal(checkId, after);
     logic.s({ movedUp: { checkId, where, text, before: beforeMoveUp(c), undo }, announce: text });
     return true;

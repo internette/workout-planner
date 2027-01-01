@@ -52,6 +52,9 @@ import { historyFor } from '@moonshot/core/session/setLog';
 import { splitSide } from '@moonshot/core/sides';
 import type { Exercise } from '@moonshot/core/types';
 import { SyncPill } from '../../src/ui/SyncPill';
+import { finishReadiness } from '@moonshot/core/readiness/card';
+import { useChecks } from '../../src/data/ChecksContext';
+import { FinishReadiness } from '../../src/progress/MoveUp';
 
 // Today's lifting workout, as the web's workout page has it (live-workout spec; phone-app spec, rule 18): the date line,
 // the workout card (timer, progress, set card, rest), a notice with Undo, and the exercise list with ticks. What the
@@ -87,6 +90,16 @@ export default function Workout() {
   const finished = !!av && !!av.actual && toMinutes(av.actual.hrs, av.actual.mins) > 0;
   const todayIso = isoOf(new Date(now));
   const before = useMemo(() => (model && id ? setsBefore(model, id, todayIso) : {}), [model, id, todayIso]);
+  // Readiness on the Finish sheet (progress spec, rule 23): what finishing this workout does to the checks, counted
+  // with today's ticks and sets as they are on the page.
+  const { checks } = useChecks();
+  const finNews = useMemo(
+    () =>
+      fin && model && id && s && checks?.length
+        ? finishReadiness(checks, { ...model, done: { ...model.done, [id]: s.done }, setLog: { ...model.setLog, [id]: s.setLog } }, id, todayIso)
+        : null,
+    [!!fin, model, id, s, checks, todayIso], // eslint-disable-line react-hooks/exhaustive-deps
+  );
   const v = s && id ? liveView({ id, list, s, finished, now, before, lastTime: (name) => (model ? lastTimeLine(model.entries, model.setLog, id, name, todayIso) : '') }) : null;
 
   // Moved to today from the Calendar's Do it today instead: said once here, as the web says it on the workout.
@@ -617,6 +630,7 @@ export default function Workout() {
         onKeepGoing={keepGoing}
         cancelLabel={didItBack ? 'Cancel' : 'Keep going'}
         onSave={saveFinish}
+        extra={fin ? <FinishReadiness news={finNews} /> : null}
       />
     </SafeAreaView>
   );

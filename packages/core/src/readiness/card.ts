@@ -6,10 +6,10 @@ import { isoDay, weekendOf } from '../helpers';
 import { streakNow } from '../streak/now';
 import type { Model } from '../types';
 import { checkView, moveUpLine, quickChecksDue, stepMarks, stepsOf, toGetThere, MAX_CHECKS, readyIn, type Check, type CheckView, type ReadinessFacts } from './readiness';
-import { plannedFrom, plannedWith, workoutsFrom } from './readinessData';
+import { plannedFrom, plannedWith, withSession, workoutsFrom } from './readinessData';
 import { daysText as prepDaysText, prepDose, prepPlan, trainDays, type PrepItem } from './prep';
 import { trialLine } from './trials';
-import type { PlannedWorkout } from './moveUp';
+import { finishNews, moveUpOffers, moveUpPlan, type Offer, type PlannedWorkout } from './moveUp';
 
 export interface CheckRow extends CheckView {
   /** A skill's "Step 3 of 5: slow lowers", or ''. */
@@ -128,3 +128,26 @@ export function answerPatch(c: Check, signId: string, value: number | null, last
 }
 
 export { readyIn };
+
+/** Move up on the Day view (rule 24): each ready check's offer, on the next planned workout that holds its step. */
+export function dayOffers(checks: Check[], model: Model, todayIso: string): Offer[] {
+  return checks.length ? moveUpOffers(checks, readinessFacts(model, todayIso), plannedNow(model, checks, todayIso)) : [];
+}
+
+/** The Finish sheet's readiness news (rule 23): what finishing this workout does to the checks, counted with it and
+ * without it. Null when there's nothing to say. */
+export function finishReadiness(checks: Check[], model: Model, entryId: string, todayIso: string) {
+  if (!checks.length) return null;
+  const data = { ...model, done: model.done || {}, setLog: model.setLog || {} };
+  const streak = streakNow(model, todayIso);
+  const f = (done: boolean): ReadinessFacts => ({ today: todayIso, workouts: workoutsFrom(withSession(data, entryId, done)), streak });
+  const news = finishNews(checks, f(false), f(true), plannedNow(model, checks, todayIso).filter((p) => p.entryId !== entryId));
+  return news.ready || news.also ? news : null;
+}
+
+/** What Move up says once done, with Undo: "Moved up to slow lowers.", or "Deadlift is at 135 lb from now on." */
+export function movedUpText(c: Check): string {
+  const plan = moveUpPlan(c);
+  if (!plan) return '';
+  return c.type === 'weight' ? c.name + ' is at ' + plan.name + ' from now on.' : 'Moved up to ' + plan.name + '.';
+}

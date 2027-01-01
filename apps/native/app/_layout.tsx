@@ -4,6 +4,7 @@ import { Auth0Provider } from 'react-native-auth0';
 import Constants from 'expo-constants';
 import { useTheme } from '../src/ui/theme';
 import { PlanProvider } from '../src/data/PlanContext';
+import { ChecksProvider } from '../src/data/ChecksContext';
 
 const domain = (Constants.expoConfig?.extra?.auth0Domain as string) || '';
 const clientId = process.env.EXPO_PUBLIC_AUTH0_CLIENT_ID || '';
@@ -14,7 +15,9 @@ export default function RootLayout() {
     <Auth0Provider domain={domain} clientId={clientId}>
       <StatusBar style={t.theme === 'dark' ? 'light' : 'dark'} />
       <PlanProvider>
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.colors.canvas } }} />
+        <ChecksProvider>
+          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.colors.canvas } }} />
+        </ChecksProvider>
       </PlanProvider>
     </Auth0Provider>
   );
