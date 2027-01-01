@@ -5,7 +5,8 @@ import { usePathname } from 'next/navigation';
 import { CALENDAR_KEY, PlannerLogic } from './store/PlannerLogic';
 import { useViewport } from './useViewport';
 import { pathForState, stateForPath } from './routes';
-import { exerciseDraftDirty, workoutDraftDirty } from '@/frontend/shared/helpers';
+import { exerciseDraftDirty, noticePatch, workoutDraftDirty } from '@/frontend/shared/helpers';
+import { draftToKeep, draftToRestore } from '../editor/draftKeep';
 import type { Account } from '@/shared/auth';
 import { logoutUrl } from '../auth/links';
 import { forgetPlan, keepBuildFiles } from '@/frontend/data/offlinePlan';
@@ -431,6 +432,51 @@ export default function Planner({ account = null }: { account?: Account | null }
       // Storage unavailable: sets done last until a reload, like the timer.
     }
   }, [setsDone, rest, hold, justDone, setSaved, liveEx, setsKey]);
+  // Edit's draft for a workout on the calendar, kept on the phone as it's made (workout editor spec, rule 40): if the
+  // app was closed before Save, opening it again goes back to Edit with the changes. Checked once the plan has loaded
+  // (the session must still exist), and only when the app opened on the calendar or a workout, not another page.
+  const draftKey = 'moonshot.editDraft.' + (account?.email || 'local');
+  const draftChecked = useRef(false);
+  const draftKept = useRef('');
+  useEffect(() => {
+    if (logic.status !== 'ready' || draftChecked.current) return;
+    draftChecked.current = true;
+    const at = logic.state.screen;
+    try {
+      const kept = JSON.parse(window.localStorage.getItem(draftKey) || 'null');
+      const back =
+        at === 'day' || at === 'detail'
+          ? draftToRestore(kept, Date.now(), (id) => {
+              const place = logic.placeFor({ screen: 'detail', entryId: id });
+              if (place.screen !== 'detail') return null;
+              const { screen: _s, entryId: _e, ...day } = place;
+              return day;
+            })
+          : null;
+      if (!back) {
+        if (kept && at !== 'day' && at !== 'detail') return; // opened on another page: offered next time instead
+        window.localStorage.removeItem(draftKey);
+        return;
+      }
+      logic.setState(back.detail);
+      logic.nav({ ...back.edit, ...noticePatch('Your changes are still here.', 'edit') });
+    } catch {
+      // Unreadable or unavailable storage: nothing to bring back.
+    }
+  }, [logic, logic.status, draftKey]);
+  useEffect(() => {
+    if (!draftChecked.current) return;
+    const keep = draftToKeep(logic.state, Date.now());
+    const same = keep ? JSON.stringify({ ...keep, at: 0 }) : '';
+    if (same === draftKept.current) return;
+    draftKept.current = same;
+    try {
+      if (keep) window.localStorage.setItem(draftKey, JSON.stringify(keep));
+      else window.localStorage.removeItem(draftKey);
+    } catch {
+      // Storage unavailable: the draft lasts until the app is closed, as before.
+    }
+  });
   const walks = logic.state.moonwalk;
   useEffect(() => {
     try {
