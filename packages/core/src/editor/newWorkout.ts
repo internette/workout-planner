@@ -2,7 +2,8 @@
 // Repeat weekly for some weeks, and a day gone by logged as done; what that adds, said the same way before and after
 // saving. Shared by the web's editor and the phone's New workout; saving is each app's.
 
-import { isoOf, plural, shortDay } from '../helpers';
+import { isoOf, longDay, monDay, plural, shortDay } from '../helpers';
+import { DOWFULL } from '../constants';
 import { DEFAULT_WEEKS, dayNames, pickedDays, planDays } from '../schedule';
 
 /** "Tue, Sep 29, Thu, Oct 1 and Sat, Oct 3" (the year added for a day in another year than `year`). */
@@ -56,6 +57,7 @@ export function newDays(c: NewDaysChoice) {
   const plan = planDays({ start: c.start, days, repeat: c.repeat, weeks, today: todayDate, has: (d) => c.has(d, c.name) });
   const manyDays = c.schedule && (c.repeat || plan.dates.length !== 1 || plan.dates[0].getTime() !== c.start.getTime());
   const year = c.start.getFullYear();
+  const yearNote = year !== todayDate.getFullYear() ? ', ' + year : '';
   const planned = plannedText({ dates: plan.dates, skipped: plan.skipped, repeat: c.repeat, days, weeks, year });
   return {
     pastDay,
@@ -74,6 +76,14 @@ export function newDays(c: NewDaysChoice) {
       'Every ' + dayNames(days) + ', ' + plural(plan.dates.length, 'session') + ' in all.' +
       (plan.skipped ? ' ' + plural(plan.skipped, 'day') + ' that already have it are left out.' : ''),
     planned,
+    /** Under "Add to calendar": where it goes, or that it's only saved. */
+    scheduleNote: !c.schedule
+      ? 'Only saved to your Spellbook. You can add it to the calendar any time.'
+      : manyDays
+        ? 'Puts it on the calendar, and keeps it in your Spellbook.'
+        : 'Puts it on ' + longDay(plan.dates[0] || c.start) + yearNote + ', and keeps it in your Spellbook.',
+    /** Over "Or one from your Spellbook". */
+    savedChoicesNote: 'Tap one to put it on ' + DOWFULL[c.start.getDay()] + ', ' + monDay(c.start) + yearNote + (logDone ? ', logged as done.' : '.'),
     /** What's sent with the workout. */
     send: { dates: c.schedule ? plan.dates.map(isoOf) : [], repeatDays: c.schedule && c.repeat ? days : [], done: c.schedule && logDone },
     notice: (savedName: string) => createdNotice(savedName, c.schedule, planned, plan.dates.length > 1),

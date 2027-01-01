@@ -1,5 +1,5 @@
-import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 import { workoutPage } from '@moonshot/core/spellbook/pages';
 import { WEB_URL } from '../../src/api';
@@ -8,6 +8,7 @@ import { Button } from '../../src/ui/Button';
 import { Card, Chips, DeleteLink, SpellbookPage, Stats } from '../../src/spellbook/Page';
 import { ScheduleSheet } from '../../src/spellbook/ScheduleSheet';
 import { useTheme } from '../../src/ui/theme';
+import { takeAfterEdit } from '../../src/workout/afterEdit';
 
 /**
  * A saved or built-in workout's page, as the web app has it (spellbook spec, rules 14 and 17): read-only, with no
@@ -22,6 +23,13 @@ export default function TemplatePage() {
   const v = useMemo(() => (model && id ? workoutPage(model, id) : null), [model, id]);
   const [scheduling, setScheduling] = useState(false);
   const [added, setAdded] = useState<{ text: string; day: string } | null>(null);
+  // Just made with New workout and saved only: "“Pull day” is written into your Spellbook.", said once.
+  useFocusEffect(
+    useCallback(() => {
+      const text = id ? takeAfterEdit('template:' + id) : null;
+      if (text) setAdded({ text, day: '' });
+    }, [id]),
+  );
   if (!session.loading && !session.signedIn) return <Redirect href="/sign-in" />;
   const web = (path: string) => () => Linking.openURL(WEB_URL + path);
   if (!v) {
@@ -52,7 +60,7 @@ export default function TemplatePage() {
       {added ? (
         <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[3], marginTop: t.space[3], padding: t.space[3], borderRadius: t.radius.lg, borderWidth: 1, borderColor: t.colors.accent, backgroundColor: t.colors.surface }}>
           <Text style={{ flex: 1, color: t.colors.ink, fontSize: t.text.base, lineHeight: t.lineHeight(t.text.base) }}>{'✓ ' + added.text}</Text>
-          <Button variant="quiet" size="sm" label="View day" onPress={() => router.navigate({ pathname: '/home', params: { day: added.day } })} />
+          {added.day ? <Button variant="quiet" size="sm" label="View day" onPress={() => router.navigate({ pathname: '/home', params: { day: added.day } })} /> : null}
         </View>
       ) : null}
       {model ? (

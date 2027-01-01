@@ -1,4 +1,4 @@
-import type { WorkoutEdit } from '@moonshot/core/types';
+import type { NewWorkout, WorkoutEdit } from '@moonshot/core/types';
 import type { WeightChange } from '@moonshot/core/plan/planTargets';
 import { api } from '../api';
 
@@ -37,3 +37,9 @@ export const saveEdit = (
 
 /** New exercises picked from a photo, saved to the Spellbook as they go into the workout. */
 export const saveToSpellbook = (idToken: TokenSource, exercises: object[], todayIso: string) => post<{ ok: true }>(idToken, { do: 'spellbook', exercises, todayIso });
+
+/** A new workout (rules 1–6, 21–22): saved to the Spellbook, and on the calendar on its days unless saved only. It
+ * needs a connection, as on the web. Comes back with its session on the first day (if any) and the name it was saved
+ * under. */
+export const createNew = (idToken: TokenSource, workout: NewWorkout, todayIso: string) =>
+  post<{ entryId: string | null; workoutId: string; name: string }>(idToken, { do: 'create', workout, todayIso });

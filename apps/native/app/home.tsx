@@ -1,6 +1,6 @@
-import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AccessibilityInfo, ActivityIndicator, Alert, Linking, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { DOW1, DOW3, DOWFULL, MON3 } from '@moonshot/core/constants';
 import { isoOf, shortDay } from '@moonshot/core/helpers';
@@ -25,6 +25,7 @@ import { SyncPill } from '../src/ui/SyncPill';
 import { TabBar } from '../src/ui/TabBar';
 import { doItToday } from '../src/workout/doToday';
 import { useDraftBack } from '../src/workout/editDraft';
+import { takeAfterEdit } from '../src/workout/afterEdit';
 
 /**
  * The Calendar's Day view, as the web app has it (calendar spec, Day view; phone-app spec, rules 8–12): the dates row, the
@@ -35,6 +36,16 @@ export default function Home() {
   const { model, failed, loading, reload, session, liveOf, setLive, db } = usePlanContext();
   // Edit's draft kept from before the app was closed (workout editor spec, rule 40) opens Edit again.
   useDraftBack(session.user?.sub || '', model);
+  // Back from New workout: what it added, said once ("“Pull day” is on Tue, Jan 5. That day has a quest now.").
+  const [notice, setNotice] = useState('');
+  useFocusEffect(
+    useCallback(() => {
+      const text = takeAfterEdit('home');
+      if (!text) return;
+      setNotice(text);
+      AccessibilityInfo.announceForAccessibility(text);
+    }, []),
+  );
   const router = useRouter();
   const today = new Date();
   const todayIso = isoOf(today);
@@ -103,6 +114,8 @@ export default function Home() {
       setLive(card.id, toggleClock(live, Date.now()).s);
     router.push({ pathname: '/workout/[id]', params: { id: card.id } });
   };
+  // Add workout: New workout on that day (workout editor spec, rules 1–6 and 21–22).
+  const addOn = (iso: string) => router.push({ pathname: '/new-workout', params: { day: iso } });
   const title = datesTitle(cal, shown, today.getFullYear());
   // Away from today: the title comes back to it. On the Week and Month views, away means another week or month.
   const away = cal === 'Day' ? dayIso !== todayIso : title !== datesTitle(cal, today, today.getFullYear());
@@ -123,6 +136,14 @@ export default function Home() {
         refreshControl={<RefreshControl refreshing={loading && !!model} onRefresh={reload} tintColor={t.colors.accent} />}
       >
         <SyncPill />
+        {notice ? (
+          <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2], marginBottom: t.space[3], paddingLeft: t.space[3], borderRadius: t.radius.md, borderWidth: 1, borderColor: t.colors.accent, backgroundColor: t.colors.surface }}>
+            <Text style={{ flex: 1, color: t.colors.ink, fontSize: t.text.base, lineHeight: t.lineHeight(t.text.base), paddingVertical: t.space[3] }}>{notice}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="Dismiss" onPress={() => setNotice('')} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ color: t.colors.muted, fontSize: t.text.base }}>✕</Text>
+            </Pressable>
+          </View>
+        ) : null}
         {/* The dates row: the day as the title between arrows that step a day. Away from today, the title goes back. */}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[1] }}>
           <StepButton label={"Previous " + unitName} glyph="‹" onPress={() => step(-1)} />
@@ -228,7 +249,7 @@ export default function Home() {
                 ))}
               </View>
             ))}
-            <Button label="+ Add workout" onPress={onWeb} />
+            <Button label="+ Add workout" onPress={() => addOn(dayIso)} />
           </View>
         ) : null}
 
@@ -239,7 +260,7 @@ export default function Home() {
               No quest {away ? 'on ' + shortDay(shown) + (y !== today.getFullYear() ? ', ' + y : '') : 'today'}. Rest is how the power comes back — or add a workout if you’re
               feeling it.
             </Text>
-            <Button label="+ Add workout" onPress={onWeb} />
+            <Button label="+ Add workout" onPress={() => addOn(dayIso)} />
           </View>
         ) : null}
 
@@ -250,7 +271,7 @@ export default function Home() {
           <WeekList
             v={weekV}
             onOpen={openRow}
-            onAdd={onWeb}
+            onAdd={addOn}
             onPush={onWeb}
             onSave={onWeb}
             onSeeWeek={() => Linking.openURL(WEB_URL + '/progress')}
@@ -277,7 +298,7 @@ export default function Home() {
                 <Text style={{ color: t.colors.slate, fontSize: t.text.base, textAlign: 'center', lineHeight: t.lineHeight(t.text.base) }}>
                   Put a workout on a day and that day gets a quest. The editor lets you pick any day.
                 </Text>
-                <Button variant="outline" size="sm" label={'+ ' + addLabel} onPress={onWeb} />
+                <Button variant="outline" size="sm" label={'+ ' + addLabel} onPress={() => addOn(isoOf(shown))} />
               </View>
             ) : null}
             {/* Today's workouts under this month's grid. */}

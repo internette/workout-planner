@@ -12,12 +12,15 @@ describe('a new workout’s days (workout editor spec, rules 21–22)', () => {
     expect(d.manyDays).toBe(false);
     expect(d.daysNote).toBe('');
     expect(d.notice('Pull day')).toBe('“Pull day” is on Tue, Jan 5. That day has a quest now.');
+    expect(d.scheduleNote).toBe('Puts it on Tuesday, January 5, and keeps it in your Spellbook.');
+    expect(d.savedChoicesNote).toBe('Tap one to put it on Tuesday, Jan 5.');
   });
 
   it('goes on the weekdays picked in the week from it, and names them', () => {
     const d = newDays({ ...base, start: new Date(2027, 0, 5), picked: [4, 2] });
     expect(d.send.dates).toEqual(['2027-01-05', '2027-01-07']);
     expect(d.daysNote).toBe('Tue, Jan 5 · Thu, Jan 7');
+    expect(d.scheduleNote).toBe('Puts it on the calendar, and keeps it in your Spellbook.');
     expect(d.notice('Pull day')).toBe('“Pull day” is on Tue, Jan 5 and Thu, Jan 7. Those days have quests now.');
   });
 
@@ -34,6 +37,7 @@ describe('a new workout’s days (workout editor spec, rules 21–22)', () => {
     expect(d.pastDay).toBe(true);
     expect(d.showDays).toBe(false);
     expect(d.send).toEqual({ dates: ['2026-12-29'], repeatDays: [], done: true });
+    expect(d.savedChoicesNote).toBe('Tap one to put it on Tuesday, Dec 29, 2026, logged as done.');
     expect(newDays({ ...base, start: new Date(2026, 11, 29), logDone: false }).send.done).toBe(false);
   });
 
@@ -41,6 +45,7 @@ describe('a new workout’s days (workout editor spec, rules 21–22)', () => {
     const d = newDays({ ...base, start: new Date(2027, 0, 5), schedule: false, repeat: true });
     expect(d.send).toEqual({ dates: [], repeatDays: [], done: false });
     expect(d.showDays).toBe(false);
+    expect(d.scheduleNote).toBe('Only saved to your Spellbook. You can add it to the calendar any time.');
     expect(d.notice('Pull day 2')).toBe('“Pull day 2” is written into your Spellbook.');
     expect(createdNotice('Row day', false)).toBe('“Row day” is written into your Spellbook.');
   });

@@ -27,6 +27,7 @@ export function ScheduleSheet({
   onClose,
   onAdded,
   idToken,
+  startIso,
 }: {
   model: Model;
   id: string;
@@ -34,9 +35,11 @@ export function ScheduleSheet({
   onClose: () => void;
   onAdded: (text: string, dayIso: string) => void;
   idToken: () => Promise<string | null>;
+  /** The day it starts on to begin with: today unless given (New workout's day). */
+  startIso?: string;
 }) {
   const t = useTheme();
-  const [choice, setChoice] = useState<ScheduleChoice>({ date: isoOf(new Date()), repeat: false });
+  const [choice, setChoice] = useState<ScheduleChoice>({ date: startIso || isoOf(new Date()), repeat: false });
   const [asking, setAsking] = useState(false);
   const [more, setMore] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -49,7 +52,7 @@ export function ScheduleSheet({
     setAsking(false);
     setMore(false);
     setError('');
-    setChoice({ date: isoOf(new Date()), repeat: false });
+    setChoice({ date: startIso || isoOf(new Date()), repeat: false });
     onClose();
   };
   const add = async (withLast: boolean) => {
