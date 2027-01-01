@@ -6,6 +6,7 @@ import { PUSH_WEEKS } from '@moonshot/core/programs';
 import { weekPushPlan } from '@moonshot/core/weekPush';
 import * as db from '@/frontend/data/plannerData';
 import { shortDate, type PlanDraft } from '@moonshot/core/planDraft';
+import { appliedText, planIn, type Plan, type Suggestion } from '@moonshot/core/coach/checkIn';
 import { datesTitle, stepUnit, weekPrograms, weekRange, type CalendarView } from './header';
 import type { Ctx } from '../planner/store/types';
 
@@ -105,6 +106,20 @@ export function calendarVals(ctx: Ctx) {
       });
     },
     addingPlan: logic.busy('plan-draft'),
+    // A change from an assistant (docs/specs/assistant-plans.md rules 49 to 52): what it would do to the plan as it is
+    // now, worked out as the coach's Make this change works it out, and saving it the same way.
+    assistantChangePlan: (s: Suggestion): Plan =>
+      logic.model ? planIn(logic.model, s, isoOf(new Date())) : { kind: 'none', why: 'Your plan is still loading.', short: 'Still loading' },
+    applyAssistantChange: (draft: PlanDraft, s: Suggestion, p: Plan) => {
+      if (p.kind === 'none') return;
+      const today = isoOf(new Date());
+      return logic.saveOnce('plan-draft', async () => {
+        if (p.kind === 'exercise') await db.patchSessions(p.exercise, p.plan, today);
+        else if (p.kind === 'add') await db.addToSessions(p.exercise, p.entryIds, today);
+        else await db.moveSession(p.entryId, p.to);
+        await db.decidePlanDraft(draft.id, 'added');
+      }, noticePatch(appliedText(s.kind, p, shortDate) + '.', 'day'));
+    },
     // Keyboard movement in the month grid: arrows by day and week, Home and End to the ends of the week,
     // PageUp and PageDown by month. The selected day is the grid's only tab stop, so focus follows it.
     monthKeyDown: (e) => {

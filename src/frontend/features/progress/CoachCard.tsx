@@ -9,6 +9,7 @@ import { SectionLabel, Text } from '@moonshot/design-system/typography';
 import { isoOf, plural } from '@moonshot/core/helpers';
 import * as db from '@/frontend/data/plannerData';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
+import { ChangeSheet, dayText, sheetTitle } from '@/frontend/features/coach/ChangeSheet';
 import { LighterWeekSheet, undoLighter, type LighterApplied } from '@/frontend/features/coach/LighterWeekSheet';
 import { lighterOn, nextWeek, rangeText, writeLighter } from '@/frontend/shared/lighterWeek';
 import { arrangeSuggestions } from '@moonshot/core/progress/coachDone';
@@ -93,10 +94,6 @@ async function planFor(s: Suggestion, today: string): Promise<Plan> {
   return exercisePlan(s, await db.upcomingWithExercise(s.exercise, today, s.workout));
 }
 
-const dayText = (iso: string, weekday = false) => {
-  const [y, m, d] = iso.split('-').map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString(undefined, { ...(weekday ? { weekday: 'short' as const } : {}), month: 'short', day: 'numeric' });
-};
 const buttonFor = (p: Plan) => coreButtonFor(p, (iso) => dayText(iso, true));
 
 // Changes made from this week's check-in, on this device: what the suggestion now says it did, and what Undo needs to
@@ -603,108 +600,17 @@ export function CoachCard({
         }}
       />
 
-      <Dialog
+      <ChangeSheet
         open={!!sheet}
-        onClose={() => !saving && setSheet(null)}
-        variant="sheet"
-        size="sm"
-        title={
-          sheet
-            ? sheet.s.kind === 'move_day'
-              ? sheet.s.workout ?? 'Move a day'
-              : sheet.s.kind === 'add'
-                ? 'Add ' + (sheet.s.change?.new_exercise ?? 'an exercise')
-                : sheet.s.exercise ?? 'Make this change'
-            : ''
-        }
-        actions={
-          <>
-            <Button tone="neutral" variant="ghost" size="md" onClick={() => setSheet(null)} disabled={saving}>
-              {p?.kind === 'none' ? 'Close' : 'Cancel'}
-            </Button>
-            {p && p.kind !== 'none' ? (
-              <Button tone="primary" size="md" onClick={confirm} disabled={saving}>
-                {saving ? 'Saving…' : p.kind === 'move' ? 'Move it' : p.kind === 'add' ? `Add to ${plural(p.entryIds.length, 'workout')}` : `Change ${plural(p.count, 'workout')}`}
-              </Button>
-            ) : null}
-          </>
-        }
-      >
-        <div aria-live="polite" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)', marginTop: 'var(--space-3)' }}>
-          {!p ? (
-            <Text variant="body" as="p" tone="slate" style={{ margin: 0 }}>
-              Looking at your upcoming workouts…
-            </Text>
-          ) : p.kind === 'none' ? (
-            <Text variant="body" as="p" tone="slate" style={{ margin: 0 }}>
-              {p.why}
-            </Text>
-          ) : (
-            <>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', gap: 'var(--space-2)', background: 'var(--color-mist)', borderRadius: 'var(--radius-md)', padding: 'var(--space-3)', textAlign: 'center' }}>
-                <span>
-                  <Text variant="micro" as="span" tone="muted" style={{ display: 'block' }}>
-                    {p.kind === 'exercise' && p.steps.length > 1 ? 'Next workout' : 'Now'}
-                  </Text>
-                  <Text variant="heading" as="span" tone="muted" style={{ display: 'block' }}>
-                    {p.kind === 'move' ? dayText(p.from, true) : p.before}
-                  </Text>
-                </span>
-                <span aria-hidden="true">→</span>
-                <span>
-                  <Text variant="micro" as="span" tone="muted" style={{ display: 'block' }}>
-                    New
-                  </Text>
-                  <Text variant="heading" as="span" tone="accent" style={{ display: 'block' }}>
-                    {p.kind === 'move' ? dayText(p.to, true) : p.after}
-                  </Text>
-                </span>
-              </div>
-              {p.kind === 'exercise' && p.steps.length > 1 ? (
-                // The plan changes week by week: each run of sessions with its own before and after, so it's clear
-                // every week moves by the same step and none goes the other way.
-                <div>
-                  <Text variant="body" as="p" weight="semibold" tone="ink" style={{ margin: 0 }}>
-                    {sheet?.s.kind === 'lighter' ? 'Every week goes down ' : 'Every week goes up '}
-                    {p.by}, so your plan keeps its steps:
-                  </Text>
-                  <ul style={{ listStyle: 'none', margin: 'var(--space-2) 0 0', padding: 0 }}>
-                    {p.steps.map((st, k) => (
-                      <li
-                        key={k}
-                        style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 'var(--space-1) var(--space-3)', padding: 'var(--space-2) 0', borderTop: k ? '1px solid var(--color-line)' : undefined }}
-                      >
-                        <Text variant="body" tone="slate">
-                          {st.from === st.to ? dayText(st.from, true) : dayText(st.from) + ' to ' + dayText(st.to)}
-                        </Text>
-                        <Text variant="body" tone="ink" style={{ fontVariantNumeric: 'tabular-nums' }}>
-                          {st.before} → <b>{st.after}</b>
-                        </Text>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
-              <Text variant="body" as="p" tone="slate" style={{ margin: 0 }}>
-                {p.kind === 'move'
-                  ? 'Only this one workout moves. The rest of your plan stays where it is.'
-                  : p.kind === 'add'
-                    ? `${p.exercise.name}, ${p.exercise.sets}, goes at the end of ${p.workout} in ${plural(p.entryIds.length, 'upcoming workout')} (${
-                        p.dates.length === 1 ? dayText(p.dates[0]) : dayText(p.dates[0]) + ' to ' + dayText(p.dates[p.dates.length - 1])
-                      }). Workouts you’ve done keep what they had.`
-                    : `In ${plural(p.count, 'upcoming workout')} (${p.workouts.join(', ')}), ${
-                      p.dates.length === 1 ? dayText(p.dates[0]) : dayText(p.dates[0]) + ' to ' + dayText(p.dates[p.dates.length - 1])
-                    }. Workouts you’ve done keep what they had.`}
-              </Text>
-            </>
-          )}
-          {sheetProblem ? (
-            <Callout tone="danger" role="alert">
-              {sheetProblem}
-            </Callout>
-          ) : null}
-        </div>
-      </Dialog>
+        title={sheet ? sheetTitle(sheet.s) : ''}
+        plan={p}
+        lighter={sheet?.s.kind === 'lighter'}
+        saving={saving}
+        problem={sheetProblem}
+        onClose={() => setSheet(null)}
+        onConfirm={confirm}
+        cancelLabel={p?.kind === 'none' ? 'Close' : 'Cancel'}
+      />
     </Card>
   );
 }
