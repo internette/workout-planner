@@ -1,24 +1,27 @@
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 import { workoutPage } from '@moonshot/core/spellbook/pages';
 import { WEB_URL } from '../../src/api';
 import { usePlanContext } from '../../src/data/PlanContext';
 import { Button } from '../../src/ui/Button';
 import { Card, Chips, DeleteLink, SpellbookPage, Stats } from '../../src/spellbook/Page';
+import { ScheduleSheet } from '../../src/spellbook/ScheduleSheet';
 import { useTheme } from '../../src/ui/theme';
 
 /**
  * A saved or built-in workout's page, as the web app has it (spellbook spec, rules 14 and 17): read-only, with no
  * date. Its time and target areas, what it needs, its notes, and its exercises (each opening its page) or ride plan.
- * Add to calendar, Edit (Copy for a built-in one) and Delete workout still open the web app.
+ * Add to calendar opens its sheet here; Edit (Copy for a built-in one) and Delete workout still open the web app.
  */
 export default function TemplatePage() {
   const t = useTheme();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { model, session } = usePlanContext();
+  const { model, session, reload } = usePlanContext();
   const v = useMemo(() => (model && id ? workoutPage(model, id) : null), [model, id]);
+  const [scheduling, setScheduling] = useState(false);
+  const [added, setAdded] = useState<{ text: string; day: string } | null>(null);
   if (!session.loading && !session.signedIn) return <Redirect href="/sign-in" />;
   const web = (path: string) => () => Linking.openURL(WEB_URL + path);
   if (!v) {
@@ -44,8 +47,27 @@ export default function TemplatePage() {
         </Card>
       ) : null}
       <View style={{ marginTop: t.space[4] }}>
-        <Button label="Add to calendar" onPress={web(page)} />
+        <Button label="Add to calendar" onPress={() => setScheduling(true)} />
       </View>
+      {added ? (
+        <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[3], marginTop: t.space[3], padding: t.space[3], borderRadius: t.radius.lg, borderWidth: 1, borderColor: t.colors.accent, backgroundColor: t.colors.surface }}>
+          <Text style={{ flex: 1, color: t.colors.ink, fontSize: t.text.base, lineHeight: t.lineHeight(t.text.base) }}>{'✓ ' + added.text}</Text>
+          <Button variant="quiet" size="sm" label="View day" onPress={() => router.navigate({ pathname: '/home', params: { day: added.day } })} />
+        </View>
+      ) : null}
+      {model ? (
+        <ScheduleSheet
+          model={model}
+          id={v.id}
+          open={scheduling}
+          onClose={() => setScheduling(false)}
+          idToken={session.idToken}
+          onAdded={(text, day) => {
+            setAdded({ text, day });
+            void reload();
+          }}
+        />
+      ) : null}
       {v.ride ? (
         <Card>
           <Stats stats={v.ride.stats} />
