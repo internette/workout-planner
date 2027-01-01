@@ -173,8 +173,11 @@ export default function Workout() {
       patchModel((m) => ({ ...m, entries: m.entries.map((e) => (idOf(e.av) === id ? { ...e, av: { ...e.av, s: 'c' as const, actual: { ...(e.av.actual || { dist: '', elev: '' }), hrs, mins } } } : e)) }));
       setLive(id, { ...s, clock: null, rest: null, hold: null, justDone: null });
       setFin(null);
-      say(finMinutes + ' minutes recorded.');
-      router.back();
+      // Straight on to writing about it, or to Workout sealed if it's already written about (live-workout rule 37).
+      const line = recap ? recap.line : '';
+      const entry = model.DIARY[id];
+      if (entry) router.replace({ pathname: '/sealed/[id]', params: { id, line, wrote: '1', mood: entry.mood || '', rpe: String(entry.rpe || '') } });
+      else router.replace({ pathname: '/write/[id]', params: { id, line } });
     } catch {
       setFinError(SIGNAL);
     } finally {

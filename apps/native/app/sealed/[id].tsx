@@ -1,0 +1,87 @@
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { idOf, isoOf, toMinutes } from '@moonshot/core/helpers';
+import { sealedLine, upNext } from '@moonshot/core/chronicle/afterFinish';
+import type { Entry } from '@moonshot/core/types';
+import { WEB_URL } from '../../src/api';
+import { usePlanContext } from '../../src/data/PlanContext';
+import { Button } from '../../src/ui/Button';
+import { useTheme } from '../../src/ui/theme';
+import { Body, Subheading } from '../../src/ui/Type';
+
+// Workout sealed, the workout's celebration after Finish (chronicle spec, rule 6): what was written and what was done,
+// Read this entry (or Write about it when skipped), Up next, See your progress and Back to calendar. What you earned
+// and the pages these rows open come to the phone later; until then they open the web app.
+
+export default function Sealed() {
+  const t = useTheme();
+  const router = useRouter();
+  const { id, line, wrote, mood, rpe } = useLocalSearchParams<{ id: string; line?: string; wrote?: string; mood?: string; rpe?: string }>();
+  const { model } = usePlanContext();
+  const at = model && id ? model.entries.find((e) => idOf(e.av) === id) : null;
+  if (!model || !at || !id) return null;
+  const todayIso = isoOf(new Date());
+  const isDone = (av: Entry) => {
+    const list = model.EXV[av.exKey] || [];
+    const done = model.done[idOf(av)] || [];
+    return av.ride ? !!model.rideDone[idOf(av)] : (list.length > 0 && list.every((e) => done.includes(e.name))) || (!!av.actual && toMinutes(av.actual.hrs, av.actual.mins) > 0);
+  };
+  const next = upNext(model, id, todayIso, isDone);
+  const onWeb = (path: string) => () => Linking.openURL(WEB_URL + path);
+  const home = () => router.dismissTo('/home');
+  const goNext = () => {
+    const n = next.id ? model.entries.find((e) => idOf(e.av) === next.id) : null;
+    if (n && n.iso === todayIso && !n.av.ride) return router.replace({ pathname: '/workout/[id]', params: { id: next.id! } });
+    onWeb('/calendar')();
+  };
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: t.colors.canvas }}>
+      <ScrollView contentContainerStyle={{ padding: t.space[5], paddingTop: t.space[7] * 2, paddingBottom: t.space[7] * 2, alignItems: 'stretch' }}>
+        <View style={{ alignSelf: 'center', width: 96, height: 96, borderRadius: t.radius.full, backgroundColor: t.colors.accentTint, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: 66, height: 66, borderRadius: t.radius.full, backgroundColor: t.colors.surface, boxShadow: t.elevation.raised, alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ color: t.colors.accent, fontSize: t.text['3xl'], fontWeight: t.weight.bold }}>✓</Text>
+          </View>
+        </View>
+        <Text accessibilityRole="header" style={{ marginTop: t.space[6], color: t.colors.ink, fontSize: t.text['2xl'], fontWeight: t.weight.bold, textAlign: 'center' }}>
+          Workout sealed
+        </Text>
+        <Body tone="muted" style={{ marginTop: t.space[3], textAlign: 'center', alignSelf: 'center', maxWidth: 340 }}>
+          {sealedLine({ wrote: !!wrote, mood: mood || null, rpe: Number(rpe) || null, name: at.av.name, line: line || '' })}
+        </Body>
+        <View style={{ marginTop: t.space[7], gap: t.space[2] }}>
+          {wrote ? (
+            <Row title="Read this entry" meta="Change it any time" onPress={onWeb('/chronicle')} />
+          ) : (
+            <Row title="Write about it" meta="How it felt, in your Chronicle" onPress={() => router.replace({ pathname: '/write/[id]', params: { id, line: line || '' } })} />
+          )}
+          <Row title={next.title} meta={next.meta} onPress={goNext} />
+          <Row title="See your progress" meta="Streak, week and month totals" onPress={onWeb('/progress')} />
+        </View>
+        <View style={{ marginTop: t.space[5] }}>
+          <Button variant="quiet" label="Back to calendar" onPress={home} />
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+/** A list row with a chevron, as the design system's ListRow: a title, a line under it, and it opens something. */
+function Row({ title, meta, onPress }: { title: string; meta: string; onPress: () => void }) {
+  const t = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={title + '. ' + meta}
+      onPress={onPress}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: t.space[3], minHeight: 56, padding: t.space[4], borderRadius: t.radius.lg, backgroundColor: pressed ? t.colors.mist : t.colors.surface, boxShadow: t.elevation.hairline })}
+    >
+      <View style={{ flex: 1 }}>
+        <Subheading>{title}</Subheading>
+        <Body tone="muted" style={{ marginTop: t.space[1] }}>{meta}</Body>
+      </View>
+      <Text style={{ color: t.colors.accentDeep, fontSize: t.text.xl }}>›</Text>
+    </Pressable>
+  );
+}
