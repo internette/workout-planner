@@ -2,11 +2,14 @@
 // each check's row and what it says when opened, what to save when one turns Ready, and the weekend's quick check. For
 // screens that don't have the web's derive stages, such as the phone's Progress. No screen code here.
 
-import { weekendOf } from '../helpers';
+import { isoDay, weekendOf } from '../helpers';
 import { streakNow } from '../streak/now';
 import type { Model } from '../types';
 import { checkView, moveUpLine, quickChecksDue, stepMarks, stepsOf, toGetThere, MAX_CHECKS, readyIn, type Check, type CheckView, type ReadinessFacts } from './readiness';
-import { plannedWith, workoutsFrom } from './readinessData';
+import { plannedFrom, plannedWith, workoutsFrom } from './readinessData';
+import { daysText as prepDaysText, prepDose, prepPlan, trainDays, type PrepItem } from './prep';
+import { trialLine } from './trials';
+import type { PlannedWorkout } from './moveUp';
 
 export interface CheckRow extends CheckView {
   /** A skill's "Step 3 of 5: slow lowers", or ''. */
@@ -16,6 +19,34 @@ export interface CheckRow extends CheckView {
   /** What changes when you move up, or '' once reached. */
   moveUp: string;
   steps: { name: string; state: 'met' | 'part' | 'open' }[];
+  /** A season or event's date, or ''. */
+  date: string;
+  /** The signs still left, by name, for Build my prep. */
+  left: string[];
+  /** Build my prep (coach spec, rule 42): the weekdays trained before a dated check's date, while it isn't ready and
+   * its date is still ahead. Empty otherwise. */
+  prepDays: number[];
+  /** A Trial waiting on the calendar (rule 27): "Trial on Sat, Jan 9". */
+  trial: { line: string; iso: string } | null;
+}
+
+/** The planned workouts from today on, leaving out any Trial waiting on the calendar: a Trial is its own session,
+ * never a day for Move up or prep (rule 27). */
+export function plannedNow(model: Model, checks: Check[], todayIso: string): PlannedWorkout[] {
+  const trials = new Set(checks.map((c) => c.trial?.entryId).filter(Boolean));
+  return plannedFrom(model, todayIso).filter((p) => !trials.has(p.entryId));
+}
+
+/** Build my prep's look-over (coach spec, rules 42 and 43): each exercise and its days, the line above them, and what
+ * Add to my plan saves. */
+export function prepLook(items: PrepItem[], planned: PlannedWorkout[], todayIso: string, date: string) {
+  const plan = prepPlan(items, planned, todayIso, date);
+  return {
+    lines: plan.items.map((x) => ({ text: prepDose(x), days: prepDaysText(x.days) })),
+    summary: 'Adds to your ' + prepDaysText(Array.from(new Set(plan.items.flatMap((x) => x.days)))) + ' workouts through ' + isoDay(date) + '.',
+    workouts: plan.workouts,
+    items: plan.items.map((x) => ({ exercise: x.exercise, sets: x.sets + ' × ' + (x.seconds ? x.seconds + ' sec' : x.reps ?? 1), entryIds: x.entryIds })),
+  };
 }
 
 export interface QuickCheck {
@@ -39,6 +70,7 @@ export function readinessFacts(model: Model, todayIso: string): ReadinessFacts {
 }
 
 export function checkRows(checks: Check[], model: Model, f: ReadinessFacts): CheckRow[] {
+  let planned: PlannedWorkout[] | null = null;
   return checks.map((c) => {
     const view = checkView(c, f);
     const steps = stepsOf(c);
@@ -48,6 +80,10 @@ export function checkRows(checks: Check[], model: Model, f: ReadinessFacts): Che
       getThere: view.ready ? [] : toGetThere(c, view, (ex) => plannedWith(model, ex, f.today), f.today),
       moveUp: view.pill === 'reached' ? '' : moveUpLine(c),
       steps: stepMarks(c, view.pill === 'reached'),
+      date: c.date ?? '',
+      left: view.signs.filter((s) => !s.met).map((s) => s.title),
+      prepDays: c.date && !view.ready && view.pill !== 'passed' ? trainDays((planned ??= plannedNow(model, checks, f.today)), f.today, c.date) : [],
+      trial: c.trial ? { line: trialLine(c.trial.iso), iso: c.trial.iso } : null,
     };
   });
 }

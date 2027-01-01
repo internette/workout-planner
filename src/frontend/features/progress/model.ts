@@ -3,7 +3,7 @@ import { goalFromCheck } from '@/frontend/features/programs/programGoals';
 import { shieldText, weekRow } from '@moonshot/core/progress/weekRow';
 import { stuckWith } from '@moonshot/core/progress/stuckWith';
 import { weightChoices } from '@moonshot/core/readiness/add';
-import { answerPatch, checkRows, checksFull, quickCheck, readyPatch } from '@moonshot/core/readiness/card';
+import { answerPatch, checkRows, checksFull, prepLook, quickCheck, readyPatch } from '@moonshot/core/readiness/card';
 import { longestHolds } from '@moonshot/core/progress/holds';
 import {
   checkView,
@@ -306,20 +306,12 @@ export function progressVals(ctx: Ctx) {
     // Readiness: undefined until loaded; the card stays hidden when the checks can't be read.
     checksLoaded: st.checks !== undefined,
     checksReadable: st.checks != null,
-    checks: checkRows(checkList, logic.model, readyFacts()).map((row, i) => {
-      const c = checkList[i];
-      return {
-        ...row,
-        type: c.type,
-        date: c.date ?? '',
-        trial: c.trial ? { line: trialLine(c.trial.iso), iso: c.trial.iso } : null,
-        // Build my prep (coach spec, rule 42): a dated check, not ready, its date still ahead, with days trained before it.
-        left: row.signs.filter((s) => !s.met).map((s) => s.title),
-        prepDays: c.date && !row.ready && row.pill !== 'passed' ? trainDays(plannedNow(), todayIso, c.date) : [],
-        // What the program wizard asks the coach to build in, if it's picked (coach spec, rules 45 and 46).
-        programGoal: goalFromCheck(c, row),
-      };
-    }),
+    checks: checkRows(checkList, logic.model, readyFacts()).map((row, i) => ({
+      ...row,
+      type: checkList[i].type,
+      // What the program wizard asks the coach to build in, if it's picked (coach spec, rules 45 and 46).
+      programGoal: goalFromCheck(checkList[i], row),
+    })),
     checksFull: checksFull(checkList),
     skillChoices: SKILLS.map((k) => ({ id: k.id, name: k.name })),
     // Where a new skill check would start (rule 22): "You're on step 3 of 5: slow lowers."
@@ -441,15 +433,7 @@ export function progressVals(ctx: Ctx) {
       return news.ready || news.also ? news : null;
     })(),
     // Build my prep's look-over and Add to my plan (coach spec, rules 42 and 43).
-    prepLook: (items: PrepItem[], date: string) => {
-      const plan = prepPlan(items, plannedNow(), todayIso, date);
-      return {
-        lines: plan.items.map((x) => ({ text: prepDose(x), days: prepDaysText(x.days) })),
-        summary: 'Adds to your ' + prepDaysText(Array.from(new Set(plan.items.flatMap((x) => x.days)))) + ' workouts through ' + isoDay(date) + '.',
-        workouts: plan.workouts,
-        items: plan.items.map((x) => ({ exercise: x.exercise, sets: x.sets + ' × ' + (x.seconds ? x.seconds + ' sec' : x.reps ?? 1), entryIds: x.entryIds })),
-      };
-    },
+    prepLook: (items: PrepItem[], date: string) => prepLook(items, plannedNow(), todayIso, date),
     addPrep: (items: { exercise: string; sets: string; entryIds: string[] }[]) => logic.save(() => db.addPrep(items, todayIso)),
     undoPrep: (items: { exercise: string; entryIds: string[] }[]) => logic.save(() => db.removePrep(items, todayIso)),
     // The weekend's quick checks, in the week in review (rule 25): the first one still to ask.

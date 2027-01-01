@@ -3,6 +3,7 @@ import { Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-nati
 import { addProblem, blankQuick, checkFromDraft, coachTrouble, COACH_FAILED, MAX_QUICK, requestNote, skillStartLine, weightChoices, weightHint, type AddContext, type QuickDraft } from '@moonshot/core/readiness/add';
 import { signFrom, signTitle, type Check, type CheckType } from '@moonshot/core/readiness/readiness';
 import { SKILLS, type Sign, type SkillId } from '@moonshot/core/skills';
+import type { PrepItem } from '@moonshot/core/readiness/prep';
 import { Button } from '../ui/Button';
 import { DateField } from '../ui/DateField';
 import { Sheet } from '../ui/Sheet';
@@ -207,10 +208,10 @@ export function AddCheckSheet({ open, ctx, onClose, onSave, askCoach }: { open: 
   );
 }
 
-/** What the server says to Suggest signs, in plain words. */
-export async function readAsk(res: Response): Promise<{ signs?: Sign[]; left: number | null; problem: string }> {
+/** What the server says to Suggest signs or Build my prep, in plain words. */
+export async function readAsk(res: Response): Promise<{ signs?: Sign[]; prep?: PrepItem[]; left: number | null; problem: string }> {
   const data = await res.json().catch(() => null);
   const left = typeof data?.left === 'number' ? data.left : null;
-  if (data?.state === 'ok') return { signs: data.signs, left, problem: '' };
+  if (data?.state === 'ok') return { signs: data.signs, prep: data.prep, left, problem: '' };
   return { left, problem: coachTrouble(data?.state) };
 }
