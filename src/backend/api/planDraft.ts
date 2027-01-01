@@ -8,8 +8,8 @@ import { readPlanDraft } from './planDraftBody';
 
 // The phone's plan card from Claude or ChatGPT (assistant-plans spec, rules 3–9): the newest draft waiting, with which
 // assistants are switched on (the phone can't read the web's settings), adding one to the calendar with the web's own
-// saving code (data/planner/drafts.ts addPlanDraft), keeping a program (programs.ts createProgramFromDraft), and letting
-// one go. It runs signed in as the caller, so row-level
+// saving code (data/planner/drafts.ts addPlanDraft), keeping a program (programs.ts createProgramFromDraft), marking a
+// change made (the change itself goes through /api/coach/change, as the check-in's does), and letting one go. It runs signed in as the caller, so row-level
 // security keeps it to their drafts and the rows written are exactly the web's. The web app calls its data layer
 // directly and doesn't use this.
 
@@ -44,6 +44,15 @@ export async function POST(request: Request) {
           if (!draft.plan?.workouts?.length) return { error: 'bad_request' };
           const { buildModel, fetchPlanRows } = await import('@/frontend/data/planner/read');
           await d.addPlanDraft(draft, buildModel(await fetchPlanRows(), new Date(), false));
+          return { ok: true };
+        }
+        case 'applied': {
+          // A change an assistant sent (rule 51), once the phone has made it through /api/coach/change, as the web
+          // marks it after its own save.
+          const draft = await d.waitingPlanDraft(ask.id);
+          if (!draft) return { error: 'gone' };
+          if (!draft.plan?.change) return { error: 'bad_request' };
+          await d.decidePlanDraft(draft.id, 'added');
           return { ok: true };
         }
         case 'keep': {

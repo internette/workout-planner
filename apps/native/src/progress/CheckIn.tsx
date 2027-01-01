@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
@@ -24,7 +24,7 @@ import { useTheme } from '../ui/theme';
 type Theme = ReturnType<typeof useTheme>;
 type Token = () => Promise<string | null>;
 
-const dayText = (iso: string, weekday = false) => {
+export const dayText = (iso: string, weekday = false) => {
   const [y, m, d] = iso.split('-').map(Number);
   return new Date(y, m - 1, d).toLocaleDateString(undefined, { ...(weekday ? { weekday: 'short' as const } : {}), month: 'short', day: 'numeric' });
 };
@@ -388,14 +388,53 @@ export function CheckInCard({ model, idToken, db, todayIso, reload }: { model: M
 
 /** Make this change: the before and after (each run of weeks when the plan steps up week by week), which upcoming
  * workouts it changes, and one more tap to save it. */
-function ChangeSheet({ sheet, saving, problem, onClose, onConfirm, t }: { sheet: { s: Suggestion; plan: Plan }; saving: boolean; problem: string | null; onClose: () => void; onConfirm: () => void; t: Theme }) {
+/** Make this change's sheet. A change from Claude (assistant-plans spec, rules 51–52) shows it with "from Claude", Claude's
+ * reason and Ask Claude for changes (`aside`, `extra`), Don't keep it in place of Cancel, and, when the calendar has
+ * changed so it would do nothing, why, with only Don't keep it. */
+export function ChangeSheet({
+  sheet,
+  saving,
+  problem,
+  onClose,
+  onConfirm,
+  t,
+  aside,
+  extra,
+  cancel,
+}: {
+  sheet: { s: Suggestion; plan: Plan };
+  saving: boolean;
+  problem: string | null;
+  onClose: () => void;
+  onConfirm: () => void;
+  t: Theme;
+  aside?: string;
+  extra?: ReactNode;
+  cancel?: { label: string; onPress: () => void };
+}) {
   const { s, plan: p } = sheet;
-  if (p.kind === 'none') return null;
   const title = s.kind === 'move_day' ? s.workout ?? 'Move a day' : s.kind === 'add' ? 'Add ' + (s.change?.new_exercise ?? 'an exercise') : s.exercise ?? 'Make this change';
+  const cancelButton = <Button variant="quiet" label={cancel?.label ?? 'Cancel'} onPress={cancel?.onPress ?? onClose} disabled={saving} />;
+  const head = aside ? <Text style={[body(t, 'muted'), { marginTop: t.space[1] }]}>{aside}</Text> : null;
+  if (p.kind === 'none') {
+    if (!cancel) return null;
+    return (
+      <Sheet open onClose={onClose} title={title}>
+        {head}
+        <View style={{ gap: t.space[3], marginTop: t.space[3] }}>
+          <Text style={body(t, 'slate')}>{p.why}</Text>
+          {extra}
+          {problem ? <Text accessibilityRole="alert" style={{ color: t.colors.danger, fontSize: t.text.base }}>{problem}</Text> : null}
+        </View>
+        <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginTop: t.space[5] }}>{cancelButton}</View>
+      </Sheet>
+    );
+  }
   const span = (dates: string[]) => (dates.length === 1 ? dayText(dates[0]) : dayText(dates[0]) + ' to ' + dayText(dates[dates.length - 1]));
   const steps = p.kind === 'exercise' && p.steps.length > 1 ? p.steps : null;
   return (
     <Sheet open onClose={onClose} title={title}>
+      {head}
       <View accessibilityLiveRegion="polite" style={{ gap: t.space[3], marginTop: t.space[3] }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: t.colors.mist, borderRadius: t.radius.md, padding: t.space[3] }}>
           <View style={{ flex: 1, alignItems: 'center' }}>
@@ -430,6 +469,7 @@ function ChangeSheet({ sheet, saving, problem, onClose, onConfirm, t }: { sheet:
               ? `${p.exercise.name}, ${p.exercise.sets}, goes at the end of ${p.workout} in ${plural(p.entryIds.length, 'upcoming workout')} (${span(p.dates)}). Workouts you’ve done keep what they had.`
               : `In ${plural(p.count, 'upcoming workout')} (${p.workouts.join(', ')}), ${span(p.dates)}. Workouts you’ve done keep what they had.`}
         </Text>
+        {extra}
         {problem ? (
           <View accessibilityRole="alert" style={{ borderRadius: t.radius.md, borderWidth: 1, borderColor: t.colors.danger, padding: t.space[3] }}>
             <Text style={{ color: t.colors.danger, fontSize: t.text.base }}>{problem}</Text>
@@ -437,7 +477,7 @@ function ChangeSheet({ sheet, saving, problem, onClose, onConfirm, t }: { sheet:
         ) : null}
       </View>
       <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: t.space[2], marginTop: t.space[5] }}>
-        <Button variant="quiet" label="Cancel" onPress={onClose} disabled={saving} />
+        {cancelButton}
         <Button
           label={saving ? 'Saving…' : p.kind === 'move' ? 'Move it' : p.kind === 'add' ? 'Add to ' + plural(p.entryIds.length, 'workout') : 'Change ' + plural(p.count, 'workout')}
           busy={saving}

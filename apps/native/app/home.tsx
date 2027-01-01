@@ -170,6 +170,7 @@ export default function Home() {
 
         {/* A plan from Claude or ChatGPT, to look over (assistant-plans spec, rules 3–9). Added, the calendar opens on
             its first day with the notice. */}
+        {model ? (
         <PlanCard
           idToken={session.idToken}
           onAdded={async (text, firstIso) => {
@@ -180,12 +181,20 @@ export default function Home() {
             setNotice(text);
             AccessibilityInfo.announceForAccessibility(text);
           }}
+          model={model}
+          todayIso={todayIso}
+          onChanged={async (text) => {
+            await reload();
+            setNotice(text);
+            AccessibilityInfo.announceForAccessibility(text);
+          }}
           onKept={async (text, programId) => {
             await reload();
             setAfterEdit('program:' + programId, text);
             router.push({ pathname: '/program/[id]', params: { id: programId } });
           }}
         />
+        ) : null}
 
         {cal === 'Day' ? (
         <>

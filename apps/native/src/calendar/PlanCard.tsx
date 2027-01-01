@@ -1,6 +1,13 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AppState, Linking, ScrollView, Text, View } from "react-native";
+import {
+  AppState,
+  Linking,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+} from "react-native";
 import {
   addedNotice,
   askUrl,
@@ -21,6 +28,15 @@ import { WEB_URL } from "../api";
 import { decideDraft, keepProgram, latestDraft } from "../data/planDraft";
 import { keptNotice, programLine } from "@moonshot/core/assistant/programLook";
 import { ProgramLook } from "./ProgramLook";
+import {
+  appliedText,
+  changeRequest,
+  planIn,
+} from "@moonshot/core/coach/checkIn";
+import { changeLine } from "@moonshot/core/coach/assistantChange";
+import type { Model } from "@moonshot/core/types";
+import { sendChange } from "../data/coach";
+import { ChangeSheet, dayText } from "../progress/CheckIn";
 import { Button } from "../ui/Button";
 import { GemCard, GemIcon } from "../ui/GemCard";
 import { Sheet } from "../ui/Sheet";
@@ -39,11 +55,19 @@ export function PlanCard({
   idToken,
   onAdded,
   onKept,
+  onChanged,
+  model,
+  todayIso,
 }: {
   idToken: () => Promise<string | null>;
   onAdded: (notice: string, firstIso: string) => Promise<unknown>;
   /** A program kept (Start program or Save for later): opens its page with the notice. */
   onKept: (notice: string, programId: string) => Promise<unknown>;
+  /** A change made (rule 51): the Calendar reloads and says what changed. */
+  onChanged: (notice: string) => Promise<unknown>;
+  /** The plan on the phone, which a change is worked out from, as it is now. */
+  model: Model;
+  todayIso: string;
 }) {
   const t = useTheme();
   const [waiting, setWaiting] = useState<PlanDraft | null>(null);
@@ -82,6 +106,9 @@ export function PlanCard({
   const kind = draftKind(d);
   const lookOver = kind === "plan";
   const program = kind === "program" ? d.plan.program! : null;
+  const change = kind === "change" ? d.plan.change! : null;
+  // Worked out from the calendar as it is now, each time it's shown (rules 51–52).
+  const changePlan = change ? planIn(model, change, todayIso) : null;
   const close = () => {
     setOpen(false);
     setProblem("");
@@ -102,6 +129,25 @@ export function PlanCard({
   const ask = () => {
     void Linking.openURL(askUrl(d, assistants));
     close();
+  };
+  // Made, a change saves through the server as the check-in's does, then its draft is marked made; not made, it says
+  // why and the sheet stays.
+  const makeChange = async () => {
+    const req = changePlan ? changeRequest(changePlan, todayIso) : null;
+    if (!change || !changePlan || !req) return;
+    setBusy(true);
+    setProblem("");
+    const ok = await sendChange(idToken, req.body);
+    if (!ok) {
+      setBusy(false);
+      return setProblem(AGAIN);
+    }
+    await decideDraft(idToken, d.id, "applied");
+    setBusy(false);
+    decided.current.add(d.id);
+    setWaiting(null);
+    close();
+    await onChanged(appliedText(change.kind, changePlan, shortDate) + ".");
   };
   // Kept, a program opens on its page with the notice (rule 48); not kept, it says why and the page stays.
   const keep = async () => {
@@ -146,19 +192,22 @@ export function PlanCard({
                   ? `${d.title} · ${countLabel(d.plan.workouts.length)}`
                   : program
                     ? programLine(program)
-                    : d.title}
+                    : changePlan
+                      ? changeLine(changePlan, (iso) => dayText(iso, true)) ||
+                        d.title
+                      : d.title}
               </Body>
             </View>
             <Button
               size="sm"
               label="Look it over"
               a11y={
-                lookOver || program
+                kind !== "empty"
                   ? undefined
                   : "Look it over, opens in the web app"
               }
               onPress={() =>
-                lookOver || program
+                kind !== "empty"
                   ? setOpen(true)
                   : void Linking.openURL(WEB_URL + "/calendar")
               }
@@ -166,6 +215,59 @@ export function PlanCard({
           </View>
         </GemCard>
       </View>
+      {change && changePlan && open ? (
+        <ChangeSheet
+          sheet={{ s: change, plan: changePlan }}
+          saving={busy}
+          problem={problem || null}
+          onClose={close}
+          onConfirm={() => void makeChange()}
+          t={t}
+          aside={`from ${senderName(d.source)}`}
+          cancel={{
+            label: "Don’t keep it",
+            onPress: () => void decide("discard"),
+          }}
+          extra={
+            <>
+              {change.text ? (
+                <Body tone="slate">
+                  <Text
+                    style={{
+                      color: t.colors.ink,
+                      fontWeight: t.weight.semibold,
+                    }}
+                  >
+                    {senderName(d.source)}:{" "}
+                  </Text>
+                  {change.text}
+                </Body>
+              ) : null}
+              {assistants.length ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={ask}
+                  style={{
+                    minHeight: 44,
+                    justifyContent: "center",
+                    alignSelf: "flex-start",
+                  }}
+                >
+                  <Text
+                    style={{
+                      color: t.colors.accentDeep,
+                      fontSize: t.text.base,
+                      fontWeight: t.weight.semibold,
+                    }}
+                  >
+                    Ask {ASSISTANTS[changeWith(d, assistants)].name} for changes
+                  </Text>
+                </Pressable>
+              ) : null}
+            </>
+          }
+        />
+      ) : null}
       {program && open ? (
         <ProgramLook
           program={program}
