@@ -1,5 +1,5 @@
 import type { Exercise } from '../types';
-import { addable, addRow, addTo, areasOf, pickList } from './add';
+import { addable, addRow, addTo, allIn, areasOf, browsedText, pickList } from './add';
 
 // docs/specs/workout-editor.md, rules 14 and 18: Add exercise's From Spellbook.
 
@@ -69,5 +69,20 @@ describe('adding one', () => {
   });
   it("won't add one twice", () => {
     expect(addTo([ex('Row')], ex('Row'))).toBeNull();
+  });
+});
+
+describe('Browse the full Spellbook', () => {
+  it('marks an exercise "In workout" only when all of it is there', () => {
+    expect(allIn(['Row'], 'Row')).toBe(true);
+    expect(allIn(['Row'], 'Fly')).toBe(false);
+    expect(allIn(['Single-Arm Row · Left'], 'Single-Arm Row')).toBe(false);
+    expect(allIn(['Single-Arm Row · Left', 'Single-Arm Row · Right'], 'Single-Arm Row')).toBe(true);
+    expect(allIn(['Single-Arm Row'], 'Single-Arm Row')).toBe(true);
+  });
+
+  it('says what came back', () => {
+    expect(browsedText('Row', 1)).toBe('“Row” added. Save to keep it.');
+    expect(browsedText('Single-Arm Row', 2)).toBe('“Single-Arm Row” added (left and right sides). Save to keep it.');
   });
 });

@@ -97,3 +97,14 @@ export function addTo(list: Exercise[], e: Exercise): { list: Exercise[]; text: 
   }
   return { list: out, text: e.name + ' added for the ' + missing.toLowerCase() + ' side.' };
 }
+
+/** "Browse the full Spellbook" (rule 18): whether the workout already has all of an exercise, for the Spellbook's "In
+ * workout". A side counts as the exercise itself; one done on each side is only all there with both sides (or as one
+ * plain row, from before it went in twice). */
+export function allIn(names: string[], name: string) {
+  const have = names.filter((n) => splitSide(n).base === name);
+  return have.length > 0 && (!oneSided(name) || have.length >= 2 || have.some((n) => !splitSide(n).side));
+}
+
+/** What coming back from the Spellbook says: "“Row” added (left and right sides). Save to keep it." */
+export const browsedText = (name: string, count: number) => '“' + name + '” added' + (count > 1 ? ' (left and right sides)' : '') + '. Save to keep it.';

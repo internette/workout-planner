@@ -34,6 +34,7 @@ export function AddExerciseSheet({
   idToken,
   onAdd,
   onFresh,
+  onBrowse,
   onClose,
 }: {
   model: Model;
@@ -45,6 +46,8 @@ export function AddExerciseSheet({
   onAdd: (list: Exercise[]) => void;
   /** New exercises from a photo, to save to the Spellbook; false when that didn't work. */
   onFresh: (fresh: Exercise[]) => Promise<boolean>;
+  /** "Browse the full Spellbook": Edit opens the Spellbook to pick from. */
+  onBrowse: () => void;
   onClose: () => void;
 }) {
   const t = useTheme();
@@ -133,6 +136,19 @@ export function AddExerciseSheet({
               </Pressable>
             ) : null}
             {p.more ? <Body tone="muted" style={{ marginTop: t.space[3] }}>{p.more}</Body> : null}
+            {/* Opens the real Spellbook, which comes back with the exercise added. */}
+            <Pressable
+              accessibilityRole="button"
+              onPress={onBrowse}
+              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', minHeight: 48, marginTop: t.space[2], borderTopWidth: 1, borderTopColor: t.colors.line, backgroundColor: pressed ? t.colors.mist : 'transparent' })}
+            >
+              <Body bold style={{ flex: 1 }}>
+                Browse the full Spellbook
+              </Body>
+              <Text importantForAccessibility="no" style={{ color: t.colors.muted, fontSize: t.text.xl }}>
+                ›
+              </Text>
+            </Pressable>
               </View>
             ) : mode === 'photo' ? (
               <PhotoAdd
