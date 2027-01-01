@@ -2,14 +2,13 @@ import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, BackHandler, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { exLine, idOf, isoOf } from '@moonshot/core/helpers';
-import { countProblem, moveTo, putBack, takeOut, type TakenOut } from '@moonshot/core/editor/list';
+import { idOf, isoOf } from '@moonshot/core/helpers';
+import { countProblem } from '@moonshot/core/editor/list';
 import { changesWorkout, editOf, nameTaken, otherThanWeight, planQuestion, sessionQuestion, weightChanges, type SaveQuestion } from '@moonshot/core/editor/save';
-import { lastTimeLine } from '@moonshot/core/session/setLog';
 import { withLive } from '@moonshot/core/session/sheet';
 import type { Exercise } from '@moonshot/core/types';
 import { usePlanContext } from '../../src/data/PlanContext';
-import { planScope, saveEdit, saveToSpellbook, sessionScope } from '../../src/data/edit';
+import { planScope, saveEdit, sessionScope } from '../../src/data/edit';
 import { REFUSED } from '../../src/data/sync';
 import { setAfterEdit } from '../../src/workout/afterEdit';
 import { forgetDraft, keepDraft, takeDraft } from '../../src/workout/editDraft';
@@ -27,10 +26,7 @@ import type { WorkoutKind } from '@moonshot/core/editor/save';
 import { SyncPill } from '../../src/ui/SyncPill';
 import { useTheme } from '../../src/ui/theme';
 import { Body, Micro } from '../../src/ui/Type';
-import { EditExerciseSheet } from '../../src/workout/EditExerciseSheet';
-import { AddExerciseSheet } from '../../src/workout/AddExerciseSheet';
-import { setPick } from '../../src/workout/pick';
-import { addTo, areasOf, browsedText } from '@moonshot/core/editor/add';
+import { ExerciseEditor } from '../../src/workout/ExerciseEditor';
 
 // Edit for a workout on the calendar, as the web's editor (workout editor spec): its name, its date, each exercise
 // with its pencil (the exercise's sheet), moving them, taking one out with Undo, Add exercise from the Spellbook, and
@@ -58,10 +54,6 @@ export default function Edit() {
   const [name, setName] = useState<string | null>(null);
   const [notes, setNotes] = useState<string | null>(null);
   const [date, setDate] = useState<string | null>(null);
-  const [split, setSplit] = useState<Record<string, boolean>>({});
-  const [open, setOpen] = useState<string | null>(null);
-  const [adding, setAdding] = useState(false);
-  const [undo, setUndo] = useState<{ text: string; taken: TakenOut } | null>(null);
   const [ask, setAsk] = useState<{ q: SaveQuestion; choice: 'new' | 'update'; run: (mode: 'new' | 'update') => Promise<void> } | null>(null);
   const [leaving, setLeaving] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -76,12 +68,8 @@ export default function Edit() {
   const [copyWeekAt, setCopyWeekAt] = useState(0);
   const [copyAsk, setCopyAsk] = useState<{ more: boolean } | null>(null);
   const copyNow = useRef<{ dates: string[]; changes: { name: string; sets: string; weight: string }[] } | null>(null);
-  // Back from "Browse the full Spellbook" with an exercise added: says so until the next change.
-  const [browsed, setBrowsed] = useState('');
   // Opened again on a draft kept from before the app was closed: says so until dismissed.
   const [draftBack, setDraftBack] = useState(false);
-  const listNow = useRef<Exercise[]>([]);
-  listNow.current = list || [];
 
   useEffect(() => {
     if (av && list === null) {
@@ -168,25 +156,6 @@ export default function Edit() {
   }
 
   const say = (text: string) => text && AccessibilityInfo.announceForAccessibility(text);
-  // "Browse the full Spellbook": the Spellbook picks for this workout, then comes back with the exercise in it.
-  const browse = () => {
-    setAdding(false);
-    setPick({
-      title: name ?? '',
-      names: () => listNow.current.map((e) => e.name),
-      areas: areasOf(listNow.current),
-      onPick: (e) => {
-        const before = listNow.current;
-        const r = addTo(before, e);
-        if (!r) return;
-        setList(r.list);
-        const text = browsedText(e.name, r.list.length - before.length);
-        setBrowsed(text);
-        say(text);
-      },
-    });
-    router.push({ pathname: '/spellbook', params: { pick: '1' } });
-  };
   // Saved: today's changes from the exercise's sheet are in the workout now, so the set card follows what was saved.
   // Back to the workout, with the notice saying so.
   const done = async (text: string, fresh = true) => {
@@ -270,19 +239,6 @@ export default function Edit() {
     const others = model.entries.filter((x) => x.av.workoutId === av.workoutId && idOf(x.av) !== id).length;
     const q = sessionQuestion(workoutName, scope ? scope.others : others, scope ? scope.upcoming : 0);
     setAsk({ q, choice: q.choice, run: (mode) => (onPhone ? (mode === 'new' ? keep(true) : keep(false, {})) : send(mode === 'new' ? 'session' : 'update')) });
-  };
-
-  const remove = (names: string[], text: string) => {
-    const out = takeOut(list, names);
-    setList(out.list);
-    setOpen(null);
-    setUndo({ text, taken: out.taken });
-    say(text);
-  };
-  const move = (name: string, to: number) => {
-    const m = moveTo(list, name, to);
-    setList(m.list);
-    say(m.announce);
   };
 
   return (
@@ -385,58 +341,17 @@ export default function Edit() {
           </View>
         ) : null}
 
-        {list.map((e, ix) => (
-          <View key={e.name} style={{ backgroundColor: t.colors.surface, borderRadius: t.radius.lg, boxShadow: t.elevation.hairline, padding: t.space[3], marginTop: t.space[3], flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
-            <View style={{ gap: 0 }}>
-              <Arrow label={'Move ' + e.name + ' up, ' + (ix + 1) + ' of ' + list.length} glyph="↑" off={ix === 0} onPress={() => move(e.name, ix - 1)} />
-              <Arrow label={'Move ' + e.name + ' down, ' + (ix + 1) + ' of ' + list.length} glyph="↓" off={ix === list.length - 1} onPress={() => move(e.name, ix + 1)} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Body bold>{e.name}</Body>
-              {!e.id || !saved.some((x) => x.id === e.id) ? <Body tone="accent">New</Body> : null}
-              <Body tone="muted" style={{ marginTop: t.space[1] }}>{exLine(e, true)}</Body>
-            </View>
-            <Pressable accessibilityRole="button" accessibilityLabel={'Change ' + e.name} onPress={() => setOpen(e.name)} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ color: t.colors.accentDeep, fontSize: t.text.lg }}>✎</Text>
-            </Pressable>
-          </View>
-        ))}
-
-        {browsed ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2], marginTop: t.space[4], backgroundColor: t.colors.surface, borderColor: t.colors.accent, borderWidth: 1, borderRadius: t.radius.md, paddingLeft: t.space[3] }}>
-            <Body style={{ flex: 1 }}>{browsed}</Body>
-            <Pressable accessibilityRole="button" accessibilityLabel="Dismiss" onPress={() => setBrowsed('')} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-              <Body tone="muted">✕</Body>
-            </Pressable>
-          </View>
-        ) : null}
-
-        {/* Just taken out of the list: says so, with a way to put it back. */}
-        {undo ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2], marginTop: t.space[4], backgroundColor: t.colors.surface, borderColor: t.colors.accent, borderWidth: 1, borderRadius: t.radius.md, paddingLeft: t.space[3] }}>
-            <Body style={{ flex: 1 }}>{undo.text}</Body>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => {
-                setList(putBack(list, undo.taken));
-                setUndo(null);
-                say('Put back.');
-              }}
-              style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: t.space[2] }}
-            >
-              <Body tone="accent" bold>
-                Undo
-              </Body>
-            </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Dismiss" onPress={() => setUndo(null)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-              <Body tone="muted">✕</Body>
-            </Pressable>
-          </View>
-        ) : null}
-
-        <View style={{ marginTop: t.space[4] }}>
-          <Button variant="outline" size="lg" label="+ Add exercise" a11y="Add exercise" onPress={() => setAdding(true)} />
-        </View>
+        <ExerciseEditor
+          model={model}
+          list={list}
+          onList={setList}
+          isNew={(e) => !e.id || !saved.some((x) => x.id === e.id)}
+          entryId={id}
+          workoutName={name ?? ''}
+          todayIso={todayIso}
+          online={!(sync.pill && sync.pill.tone === 'offline')}
+          idToken={session.idToken}
+        />
 
         <Micro style={{ marginTop: t.space[6] }}>Workout notes</Micro>
         <TextInput
@@ -457,23 +372,6 @@ export default function Edit() {
           </View>
         </View>
       </ScrollView>
-
-      {open ? (
-        <EditExerciseSheet
-          list={list}
-          name={open}
-          timeReady={!!model.holdReady}
-          lastTime={lastTimeLine(model.entries, model.setLog, id, open, todayIso)}
-          split={split[open]}
-          onCancel={() => setOpen(null)}
-          onSave={(next, sp) => {
-            setList(next);
-            if (sp !== undefined) setSplit({ ...split, [open]: sp });
-            setOpen(null);
-          }}
-          onRemove={remove}
-        />
-      ) : null}
 
       {copyAsk ? (() => {
         const v = copyAskVals(copyOffers, {
@@ -538,19 +436,6 @@ export default function Edit() {
           );
         })}
       </Sheet>
-      {adding ? <AddExerciseSheet
-          model={model}
-          list={list}
-          timeReady={!!model.holdReady}
-          workoutName={name ?? ''}
-          online={!(sync.pill && sync.pill.tone === 'offline')}
-          idToken={session.idToken}
-          onAdd={setList}
-          onFresh={async (fresh) => !!(await saveToSpellbook(session.idToken, fresh, todayIso))}
-          onBrowse={browse}
-          onClose={() => setAdding(false)}
-        /> : null}
-
       <Sheet open={!!ask} onClose={() => setAsk(null)} title="How should this change be saved?">
         {ask ? (
           <View>
@@ -608,14 +493,5 @@ export default function Edit() {
         </View>
       </Sheet>
     </SafeAreaView>
-  );
-}
-
-function Arrow({ label, glyph, off, onPress }: { label: string; glyph: string; off: boolean; onPress: () => void }) {
-  const t = useTheme();
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: off }} disabled={off} onPress={onPress} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: off ? 0.35 : 1 }}>
-      <Text style={{ color: t.colors.slate, fontSize: t.text.lg }}>{glyph}</Text>
-    </Pressable>
   );
 }

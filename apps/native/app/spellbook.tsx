@@ -128,7 +128,7 @@ export default function Spellbook() {
             Spellbook
           </Text>
           <Text style={{ flex: 1, color: t.colors.muted, fontSize: t.text.base }}>{v?.count ?? ''}</Text>
-          <Button size="sm" label="+ New" a11y={view === 'workouts' ? 'New workout' : view === 'programs' ? 'New program' : 'New exercise'} onPress={web('/spellbook')} />
+          <Button size="sm" label="+ New" a11y={view === 'workouts' ? 'New workout' : view === 'programs' ? 'New program' : 'New exercise'} onPress={view === 'workouts' ? () => router.push({ pathname: '/new-workout', params: { from: 'spellbook' } }) : web('/spellbook')} />
         </View>
 
         {/* Stays in view at the top, so it's clear the Spellbook is picking for a workout. */}
