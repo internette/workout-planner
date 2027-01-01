@@ -7,9 +7,12 @@ const createJestConfig = nextJest({ dir: './' });
 
 module.exports = createJestConfig({
   testEnvironment: 'node',
+  modulePathIgnorePatterns: ['<rootDir>/apps/native/node_modules'],
   testMatch: [
     '<rootDir>/src/**/*.test.ts',
     '<rootDir>/packages/design-system/src/**/*.test.ts',
     '<rootDir>/packages/core/src/**/*.test.ts',
+    // The phone app's rules that have no phone code in them (it keeps its own install; see apps/native).
+    '<rootDir>/apps/native/src/**/*.test.ts',
   ],
 });

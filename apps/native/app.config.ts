@@ -1,0 +1,26 @@
+import type { ExpoConfig } from 'expo/config';
+
+// The phone app's settings. Values that differ per setup come from the environment (EAS keeps them for builds):
+// - AUTH0_DOMAIN: Moonshot's Auth0 tenant, such as moonshot.us.auth0.com (the same as the web app's).
+// - EXPO_PUBLIC_AUTH0_CLIENT_ID: the phone app's own Auth0 application (a Native one). Not a secret.
+// - EXPO_PUBLIC_SUPABASE_URL, EXPO_PUBLIC_SUPABASE_ANON_KEY: the same as the web app's NEXT_PUBLIC_ ones. Not secrets.
+// - EXPO_PUBLIC_API_URL: the web app's address, for the server's own features (the coach). No trailing slash.
+const domain = process.env.AUTH0_DOMAIN || 'moonshot.example.auth0.com';
+
+const config: ExpoConfig = {
+  name: 'Moonshot',
+  slug: 'moonshot',
+  scheme: 'moonshot',
+  version: '0.1.0',
+  orientation: 'portrait',
+  userInterfaceStyle: 'automatic',
+  android: {
+    // Google Play never lets this change once the app is published. Auth0's callback URL is built from it.
+    package: 'app.moonshot.planner',
+  },
+  plugins: ['expo-router', 'expo-secure-store', 'expo-font', ['react-native-auth0', { domain }]],
+  experiments: { typedRoutes: false },
+  extra: { auth0Domain: domain },
+};
+
+export default config;
