@@ -81,3 +81,12 @@ it('the set just done offers Change, except a timed set (rule 21)', () => {
   const v = liveView({ id: 'p', list, s, finished: false, now: T });
   expect(v.justDone!.change).toEqual({ name: 'Row', index: 0, aria: 'Change set 1 of Row: 40 lb × 8' });
 });
+
+it('Use in later workouts too hands back each change from the plan, and the notice says how many (rule 28b)', () => {
+  const s = sessionFrom(list, [], {});
+  const d = { ...openSheet(s, list, 'Bench Press')!, w: '45', later: true };
+  const step = saveSheet(s, list, d, false, true, 3)!;
+  expect(step.later).toEqual([{ name: 'Bench Press', from: { w: 40, r: 8 }, to: { w: 45, r: 8 } }]);
+  expect(step.notice).toBe('Bench Press: sets 1–3 now 45 lb × 8. Also in 3 later workouts.');
+  expect(saveSheet(s, list, { ...d, later: false }, false, true, 3)!.later).toBeNull();
+});

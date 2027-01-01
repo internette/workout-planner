@@ -1,7 +1,8 @@
 // The exercise's sheet on today's workout (docs/specs/live-workout.md, rules 28–30), as plain data: opened from the set
 // card's pencil or an exercise's pencil, it changes every set still to do (weight and reps, or a timed set's time), and
 // its sets and rest for today; "Fix sets already done" fixes what was logged; Change on the set just done fixes that one
-// set. Shared by the web app and the phone app. "Use in later workouts too" is the web's for now.
+// set. Shared by the web app and the phone app. "Use in later workouts too" hands back each exercise's change from the
+// plan, for the app to carry to the program's later workouts (rule 28b).
 
 import { pairName, splitSide } from '../sides';
 import type { Exercise, LoggedSet } from '../types';
@@ -20,6 +21,8 @@ export interface SheetDraft {
   t: string;
   more: boolean;
   both: boolean;
+  /** "Use in later workouts too": off each time the sheet opens. */
+  later: boolean;
   fix: { w: string; r: string }[] | null;
 }
 
@@ -33,7 +36,7 @@ export function openSheet(s: LiveState, list: Exercise[], name: string): SheetDr
   const e = list.find((x) => x.name === name);
   if (!e) return null;
   const start = startOf(s, e);
-  return { name, w: str(start.w), r: str(start.r), sets: String(setsIn(e)), rest: String(restIn(e)), t: timeIn(e) ? String(timeIn(e)) : '', more: false, both: true, fix: null };
+  return { name, w: str(start.w), r: str(start.r), sets: String(setsIn(e)), rest: String(restIn(e)), t: timeIn(e) ? String(timeIn(e)) : '', more: false, both: true, later: false, fix: null };
 }
 
 /** Types into the weight (numbers and a point) or reps (whole numbers) box. */
@@ -100,10 +103,14 @@ export const toggleFix = (s: LiveState, d: SheetDraft): SheetDraft => ({ ...d, f
 
 type Step = { s: LiveState; notice: string; ticks?: { names: string[]; completed: boolean; log?: Record<string, LoggedSet[]> } };
 
+/** A set's change for the program's later workouts: from the plan's numbers to the new ones. */
+export type LaterChange = { name: string; from: { w: number | null; r: number | null }; to: { w: number | null; r: number | null } };
+
 /** Save (rule 28): every set still to do takes the new weight and reps (or time), never one set on its own; sets already
  * done keep their log. Sets and rest change for today; as many sets as are done finishes the exercise. With "Same for
- * both sides", the other side's sets still to do too. Fixed done sets are saved with it. */
-export function saveSheet(s: LiveState, list: Exercise[], d: SheetDraft, finished: boolean, setLogReady: boolean): Step | null {
+ * both sides", the other side's sets still to do too. Fixed done sets are saved with it. With "Use in later workouts
+ * too" and `laterCount` later workouts to reach, `later` holds each exercise's change from the plan (rule 28b). */
+export function saveSheet(s: LiveState, list: Exercise[], d: SheetDraft, finished: boolean, setLogReady: boolean, laterCount = 0): (Step & { later: LaterChange[] | null }) | null {
   const e = list.find((x) => x.name === d.name);
   if (!e) return null;
   const timed = !!timeIn(e);
@@ -114,11 +121,14 @@ export function saveSheet(s: LiveState, list: Exercise[], d: SheetDraft, finishe
   const saved = { ...(s.saved || {}) };
   const live = { ...(s.liveEx || {}) };
   const done = s.done.slice();
+  const changes: LaterChange[] = [];
   for (const x of other ? [e, other] : [e]) {
     const had = s.setsDone[x.name] || 0;
     if (!timed) {
       const xs = startOf(s, x);
-      saved[x.name] = { set: had + 1, w: xs.w == null ? null : now.w, r: xs.r == null ? null : now.r, only: false };
+      const to = { w: xs.w == null ? null : now.w, r: xs.r == null ? null : now.r };
+      saved[x.name] = { set: had + 1, ...to, only: false };
+      changes.push({ name: x.name, from: planSet(x), to });
     }
     const xv = { ...v, sets: Math.max(v.sets, had) };
     live[x.name] = { ...(live[x.name] || {}), ...liveFieldsOf(x, xv) };
@@ -129,11 +139,13 @@ export function saveSheet(s: LiveState, list: Exercise[], d: SheetDraft, finishe
   const fixed = !!fix && fix.changed.length > 0;
   const setLog = fixed ? { ...s.setLog, [e.name]: fix!.sets } : s.setLog;
   const label = [timed ? v.t + ' sec' : setLabel(now), v.rest !== restIn(e) ? (v.rest > 0 ? v.rest + ' sec rest' : 'no rest') : ''].filter(Boolean).join(', ');
-  const notice = changedNote(e.name, v.sets > set - 1 ? set : v.sets + 1, v.sets, label || 'as planned', !!other, 0) + (fixed ? ' ' + fixedPart(fix!.changed) : '');
+  const reach = !timed && d.later && laterCount > 0 ? laterCount : 0;
+  const notice = changedNote(e.name, v.sets > set - 1 ? set : v.sets + 1, v.sets, label || 'as planned', !!other, reach) + (fixed ? ' ' + fixedPart(fix!.changed) : '');
   return {
     s: { ...s, saved, liveEx: live, done, setLog, justDone: ticked ? null : s.justDone },
     notice,
     ticks: ticked || (fixed && setLogReady) ? { names: done, completed: done.length === list.length || finished, log: setLog } : undefined,
+    later: reach ? changes : null,
   };
 }
 

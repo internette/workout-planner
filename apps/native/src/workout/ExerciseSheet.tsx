@@ -11,7 +11,7 @@ import { Body } from '../ui/Type';
 
 // The exercise's sheet, as the web's (live-workout spec, rules 28–30): weight and reps (or a timed set's time) for every
 // set still to do, "Sets and rest" folded to one line, "Fix sets already done", "Same for both sides", then Cancel or
-// Save. "Use in later workouts too" stays on the web for now.
+// Save, with "Use in later workouts too" in a program (rule 28b).
 
 export function ExerciseSheet({
   s,
@@ -19,6 +19,7 @@ export function ExerciseSheet({
   draft,
   setDraft,
   lastTime,
+  later,
   onCancel,
   onSave,
 }: {
@@ -27,6 +28,8 @@ export function ExerciseSheet({
   draft: SheetDraft | null;
   setDraft: (d: SheetDraft) => void;
   lastTime: string;
+  /** In a program: its later workouts with this exercise ("Bench Press in 3 later workouts, through Jan 14."). */
+  later: string;
   onCancel: () => void;
   onSave: () => void;
 }) {
@@ -80,21 +83,8 @@ export function ExerciseSheet({
               </View>
             ) : null}
             {lastTime ? <Body tone="muted" style={{ marginTop: t.space[4], fontVariant: ['tabular-nums'] }}>{lastTime}</Body> : null}
-            {other ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[3], marginTop: t.space[4], minHeight: 48 }}>
-                <View style={{ flex: 1 }}>
-                  <Body bold>Same for both sides</Body>
-                  <Body tone="muted">{(splitSide(other.name).side || 'The other side') + ' takes these numbers too.'}</Body>
-                </View>
-                <Switch
-                  accessibilityLabel="Same for both sides"
-                  value={d.both}
-                  onValueChange={(both) => setDraft({ ...d, both })}
-                  trackColor={{ true: t.colors.accent, false: t.colors.outline }}
-                  thumbColor={t.colors.surface}
-                />
-              </View>
-            ) : null}
+            {other ? <SwitchRow label="Same for both sides" description={(splitSide(other.name).side || 'The other side') + ' takes these numbers too.'} value={d.both} onChange={(both) => setDraft({ ...d, both })} /> : null}
+            {later && !v.time ? <SwitchRow label="Use in later workouts too" description={later} value={d.later} onChange={(on) => setDraft({ ...d, later: on })} /> : null}
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2], marginTop: t.space[5] }}>
               <Button variant="quiet" label="Cancel" onPress={onCancel} />
               <View style={{ flex: 1 }}>
@@ -114,7 +104,7 @@ export function FixRows({ e, rows, labels, onChange }: { e: Exercise; rows: { w:
   const lb = weightStep(e);
   const put = (i: number, key: 'w' | 'r', value: string) => onChange(rows.map((x, j) => (j === i ? { ...x, [key]: value } : x)));
   const bump = (i: number, key: 'w' | 'r', dir: 1 | -1) => {
-    const d = stepIn({ name: e.name, w: rows[i].w, r: rows[i].r, sets: '', rest: '', t: '', more: false, both: false, fix: null }, e, 0, key, dir);
+    const d = stepIn({ name: e.name, w: rows[i].w, r: rows[i].r, sets: '', rest: '', t: '', more: false, both: false, later: false, fix: null }, e, 0, key, dir);
     put(i, key, d[key]);
   };
   return (
@@ -126,6 +116,20 @@ export function FixRows({ e, rows, labels, onChange }: { e: Exercise; rows: { w:
           {l.reps ? <StepperRow label="Reps" value={rows[i].r} onChange={(x) => put(i, 'r', x.replace(/[^0-9]/g, ''))} onLess={() => bump(i, 'r', -1)} onMore={() => bump(i, 'r', 1)} lessAria="One rep fewer" moreAria="One rep more" /> : null}
         </View>
       ))}
+    </View>
+  );
+}
+
+/** A switch with its label and a line under it, as the web's switch Checkbox. */
+function SwitchRow({ label, description, value, onChange }: { label: string; description: string; value: boolean; onChange: (on: boolean) => void }) {
+  const t = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[3], marginTop: t.space[4], minHeight: 48 }}>
+      <View style={{ flex: 1 }}>
+        <Body bold>{label}</Body>
+        <Body tone="muted">{description}</Body>
+      </View>
+      <Switch accessibilityLabel={label} value={value} onValueChange={onChange} trackColor={{ true: t.colors.accent, false: t.colors.outline }} thumbColor={t.colors.surface} />
     </View>
   );
 }
