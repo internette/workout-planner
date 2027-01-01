@@ -10,10 +10,10 @@ import { useTheme } from './theme';
 
 export type Tab = 'calendar' | 'chronicle' | 'spellbook' | 'progress' | 'profile';
 
-const TABS: { id: Tab; label: string; route: '/home' | '/chronicle' | '/profile' | null; web: string }[] = [
+const TABS: { id: Tab; label: string; route: '/home' | '/chronicle' | '/spellbook' | '/profile' | null; web: string }[] = [
   { id: 'calendar', label: 'Calendar', route: '/home', web: '/calendar' },
   { id: 'chronicle', label: 'Chronicle', route: '/chronicle', web: '/chronicle' },
-  { id: 'spellbook', label: 'Spellbook', route: null, web: '/spellbook' },
+  { id: 'spellbook', label: 'Spellbook', route: '/spellbook', web: '/spellbook' },
   { id: 'progress', label: 'Progress', route: null, web: '/progress' },
   { id: 'profile', label: 'Profile', route: '/profile', web: '/profile' },
 ];
