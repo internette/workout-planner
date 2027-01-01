@@ -27,6 +27,7 @@ import { areaToggles, draftBand, draftWeighted, plainExercise, DRAFT_CLEARED, dr
 import { forWorkout, oneSided, otherSide, pairName, splitSide, withSide } from '@moonshot/core/sides';
 import { programOfWorkout } from '@moonshot/core/programs';
 import { editWaiting, UNSYNCED } from '@moonshot/core/editor/onPhone';
+import { createdNotice, plannedText as plannedOf } from '@moonshot/core/editor/newWorkout';
 import { bandLevelOf, bandWeight, takesWeight, usesBand, type BandLevel } from '@moonshot/core/bands';
 import type { BuiltinWorkout, WorkoutSummary } from '@moonshot/core/types';
 
@@ -155,19 +156,9 @@ export function editVals(ctx: Ctx) {
     });
   // A session's repeats: the plan from its day, without the session itself.
   const repeatsAfter = (name) => planFor(name, true).dates.filter((d) => d.getTime() !== startDate.getTime());
-  // "Tue, Sep 29, Thu, Oct 1 and Sat, Oct 3".
-  const dayList = (dates: Date[]) => {
-    const each = dates.map((d) => shortDay(d) + (d.getFullYear() !== Y ? ', ' + d.getFullYear() : ''));
-    return each.length > 1 ? each.slice(0, -1).join(', ') + ' and ' + each[each.length - 1] : each[0] || '';
-  };
   // What adding them does, said the same way before and after saving.
   const plannedText = (dates: Date[], skipped: number) =>
-    (st.repeat
-      ? 'every ' + dayNames(repeatDays) + ' for ' + repeatWeeks + ' weeks, ' + plural(dates.length, 'session') + ' in all'
-      : dates.length > 3
-        ? plural(dates.length, 'day')
-        : dayList(dates)) +
-    (skipped ? ' (' + plural(skipped, 'day') + ' that already ' + (skipped === 1 ? 'has' : 'have') + ' it left out)' : '');
+    plannedOf({ dates, skipped, repeat: !!st.repeat, days: repeatDays, weeks: repeatWeeks, year: Y });
   // A new workout needs a name, and a lifting one at least one exercise, before it can be saved: an empty
   // "Untitled workout" used to land in the Spellbook with one tap.
   // The same holds when editing: a saved workout or session can't be left without a name, or a lift without exercises.
@@ -1324,13 +1315,8 @@ export function editVals(ctx: Ctx) {
             st.pendingNav
               ? {}
               : scheduled
-                ? noticePatch(
-                    '“' +
-                      r.name +
-                      '” is on ' + plannedText(plan.dates, plan.skipped) + '. ' + (plan.dates.length > 1 ? 'Those days have quests now.' : 'That day has a quest now.'),
-                    'day',
-                  )
-                : noticePatch('“' + r.name + '” is written into your Spellbook.', 'template'),
+                ? noticePatch(createdNotice(r.name, true, plannedText(plan.dates, plan.skipped), plan.dates.length > 1), 'day')
+                : noticePatch(createdNotice(r.name, false), 'template'),
           ),
       );
     },

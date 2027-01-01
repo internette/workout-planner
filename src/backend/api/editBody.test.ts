@@ -91,4 +91,45 @@ describe("the phone's Edit", () => {
     const long = { ...edit, exercises: { ...edit.exercises, update: [{ id: 'x1', patch: { sets: 'x'.repeat(41) } }] } };
     expect(readEdit({ do: 'save', edit: long, mode: 'session', todayIso: today })).toBeNull();
   });
+
+  it('reads a new workout: its exercises whole, its days, its weekdays, nothing else (rules 1–6, 21–22)', () => {
+    const workout = {
+      name: ' Pull day ',
+      isRide: false,
+      durationMinutes: 40,
+      ride: null,
+      icon: null,
+      iconColor: null,
+      exercises: [{ name: 'Row', sets: '3 × 10', weight: '40 lb', rest: '90 sec', i: '', areas: ['Back'], id: 'sneaky' }],
+      dates: ['2027-01-07', '2027-01-05', '2027-01-05'],
+      repeatDays: [4, 2],
+      notes: '',
+      done: false,
+      sneaky: true,
+    };
+    expect(readEdit({ do: 'create', todayIso: today, workout })).toEqual({
+      do: 'create',
+      todayIso: today,
+      workout: {
+        name: 'Pull day',
+        isRide: false,
+        durationMinutes: 40,
+        ride: null,
+        icon: null,
+        iconColor: null,
+        exercises: [{ name: 'Row', sets: '3 × 10', weight: '40 lb', rest: '90 sec', i: '', areas: ['Back'] }],
+        dates: ['2027-01-05', '2027-01-07'],
+        repeatDays: [2, 4],
+        notes: '',
+      },
+    });
+    // Saved only: no days.
+    expect(readEdit({ do: 'create', todayIso: today, workout: { ...workout, dates: [], repeatDays: [] } })).not.toBeNull();
+    expect(readEdit({ do: 'create', todayIso: today, workout: { ...workout, dates: [], repeatDays: [2] } })).toBeNull();
+    expect(readEdit({ do: 'create', todayIso: today, workout: { ...workout, exercises: [] } })).toBeNull();
+    expect(readEdit({ do: 'create', todayIso: today, workout: { ...workout, isRide: true } })).toBeNull();
+    expect(readEdit({ do: 'create', todayIso: today, workout: { ...workout, repeatDays: [7] } })).toBeNull();
+    expect(readEdit({ do: 'create', todayIso: today, workout: { ...workout, name: '  ' } })).toBeNull();
+    expect(readEdit({ do: 'create', todayIso: today, workout: { ...workout, stretch: true, yoga: true } })).toBeNull();
+  });
 });

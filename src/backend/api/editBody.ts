@@ -2,7 +2,7 @@
 // Save's question shows), and the edit itself with the choice picked. Anything else is turned away before it reaches
 // the database.
 
-import type { Exercise, WorkoutEdit } from '@moonshot/core/types';
+import type { Exercise, NewWorkout, WorkoutEdit } from '@moonshot/core/types';
 import type { WeightChange } from '@moonshot/core/plan/planTargets';
 
 const isIso = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
@@ -28,7 +28,10 @@ export type EditAsk =
       copy: { dates: string[]; changes: { name: string; sets: string; weight: string }[] } | null;
     }
   /** New exercises picked from a photo, saved to the Spellbook as they go into the workout (rule 20). */
-  | { do: 'spellbook'; exercises: Exercise[]; todayIso: string };
+  | { do: 'spellbook'; exercises: Exercise[]; todayIso: string }
+  /** A new workout (rules 1–6, 21–22): saved to the Spellbook, and on the calendar on its days (repeating weekly on
+   * its weekdays) unless saved only. A lift, a stretch or yoga; a ride's plan isn't sent from the phone yet. */
+  | { do: 'create'; workout: NewWorkout; todayIso: string };
 
 /** One exercise's fields, as an edit sends them: only those an exercise has, each the right shape. */
 function exerciseFields(p: unknown, whole: boolean): Partial<Exercise> | null {
@@ -104,6 +107,40 @@ function editOf(e: any): WorkoutEdit | null {
   };
 }
 
+/** A new workout as the phone sends it: each field the right shape, its exercises checked one by one. */
+function newWorkoutOf(w: any): NewWorkout | null {
+  if (!w || typeof w !== 'object' || Array.isArray(w) || !named(w.name) || w.isRide !== false || w.ride != null) return null;
+  if (!Array.isArray(w.exercises) || !w.exercises.length || w.exercises.length > 60) return null;
+  const exercises = w.exercises.map((e: unknown) => exerciseFields(e, true));
+  if (exercises.some((e: unknown) => !e)) return null;
+  if (!Array.isArray(w.dates) || w.dates.length > 100 || !w.dates.every(isIso)) return null;
+  const days = w.repeatDays;
+  if (!Array.isArray(days) || days.length > 7 || !days.every((d: unknown) => Number.isInteger(d) && (d as number) >= 0 && (d as number) <= 6)) return null;
+  if (days.length && !w.dates.length) return null;
+  const minutes = w.durationMinutes;
+  if (!Number.isInteger(minutes) || minutes < 1 || minutes > 600) return null;
+  if (!(w.icon === null || short(w.icon, 40)) || !(w.iconColor === null || short(w.iconColor, 40))) return null;
+  if (!short(w.notes, 2000)) return null;
+  for (const f of ['done', 'warmup', 'stretch', 'yoga']) if (w[f] !== undefined && typeof w[f] !== 'boolean') return null;
+  if (w.stretch && w.yoga) return null;
+  return {
+    name: w.name.trim(),
+    isRide: false,
+    durationMinutes: minutes,
+    ride: null,
+    icon: w.icon,
+    iconColor: w.iconColor,
+    exercises: exercises as Exercise[],
+    dates: [...new Set<string>(w.dates)].sort(),
+    repeatDays: [...new Set<number>(days)].sort((a, b) => a - b),
+    notes: w.notes,
+    ...(w.done ? { done: true } : {}),
+    ...(w.warmup ? { warmup: true } : {}),
+    ...(w.stretch ? { stretch: true } : {}),
+    ...(w.yoga ? { yoga: true } : {}),
+  };
+}
+
 export function readEdit(b: any): EditAsk | null {
   if (!b || typeof b.do !== 'string' || !isIso(b.todayIso)) return null;
   switch (b.do) {
@@ -138,6 +175,10 @@ export function readEdit(b: any): EditAsk | null {
       if (!Array.isArray(b.exercises) || !b.exercises.length || b.exercises.length > 20) return null;
       const exercises = b.exercises.map((e: unknown) => exerciseFields(e, true));
       return exercises.every(Boolean) ? { do: 'spellbook', exercises: exercises as Exercise[], todayIso: b.todayIso } : null;
+    }
+    case 'create': {
+      const workout = newWorkoutOf(b.workout);
+      return workout ? { do: 'create', workout, todayIso: b.todayIso } : null;
     }
   }
   return null;

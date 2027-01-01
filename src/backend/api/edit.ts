@@ -5,7 +5,7 @@ import { asPerson, PERSON_CONFIGURED } from '@/backend/mcp/asPerson';
 import { readEdit } from './editBody';
 
 // The phone's Edit (workout editor spec, rules 20, 30–33): how far a change reaches, for Save's question, saving it
-// with the choice picked, and saving new exercises from a photo to the Spellbook. It runs the web editor's own saving code (data/planner/workoutTemplate.ts, planWeights.ts)
+// with the choice picked, a new workout, and saving new exercises from a photo to the Spellbook. It runs the web editor's own saving code (data/planner/workoutTemplate.ts, planWeights.ts)
 // signed in as the caller, so row-level security keeps it to their rows and the rows written are exactly the web's.
 // The web app calls its data layer directly and doesn't use this.
 
@@ -50,6 +50,10 @@ export async function POST(request: Request) {
           // The copies, once the edit is saved: of the workout the session is on by then, so they have the edit.
           await copies();
           return { ok: true, workoutId: r.workoutId };
+        }
+        case 'create': {
+          const w = await import('@/frontend/data/planner/workouts');
+          return w.createWorkout(ask.workout);
         }
         case 'spellbook': {
           const x = await import('@/frontend/data/planner/exercises');
