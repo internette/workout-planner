@@ -1,5 +1,5 @@
-import { Redirect, useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Linking, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { DOW1, DOW3, DOWFULL, MON3 } from '@moonshot/core/constants';
@@ -31,7 +31,12 @@ export default function Home() {
   const router = useRouter();
   const today = new Date();
   const todayIso = isoOf(today);
-  const [dayIso, setDayIso] = useState(todayIso);
+  // "View day" from elsewhere (a workout just added to the calendar) opens on that day.
+  const { day } = useLocalSearchParams<{ day?: string }>();
+  const [dayIso, setDayIso] = useState(day && /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : todayIso);
+  useEffect(() => {
+    if (day && /^\d{4}-\d{2}-\d{2}$/.test(day)) setDayIso(day);
+  }, [day]);
   const [tapped, setTapped] = useState<string | null>(null);
   // Day, Week or Month (calendar spec, Where you find it). It always opens on today's Day view.
   const [cal, setCal] = useState<CalendarView>('Day');
