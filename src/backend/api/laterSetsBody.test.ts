@@ -1,0 +1,22 @@
+import { readLaterSets } from './laterSetsBody';
+
+// docs/specs/live-workout.md rule 28b: what the phone may send for "Use in later workouts too".
+
+const good = { runId: 'r1', entryId: 'e1', todayIso: '2027-01-01', changes: [{ name: 'Bench Press', from: { w: 40, r: 8 }, to: { w: 45, r: 8 } }] };
+
+it('takes a run, a session, today and each set’s change', () => {
+  expect(readLaterSets(good)).toEqual(good);
+});
+it('keeps only the fields it needs', () => {
+  expect(readLaterSets({ ...good, extra: 1, changes: [{ ...good.changes[0], evil: true }] })!.changes[0]).toEqual(good.changes[0]);
+});
+it('turns away anything else', () => {
+  expect(readLaterSets(null)).toBeNull();
+  expect(readLaterSets({ ...good, todayIso: 'today' })).toBeNull();
+  expect(readLaterSets({ ...good, changes: [] })).toBeNull();
+  expect(readLaterSets({ ...good, changes: [{ name: 'X', from: { w: -5, r: 8 }, to: { w: 45, r: 8 } }] })).toBeNull();
+  expect(readLaterSets({ ...good, changes: [{ name: 'X', from: { w: '40', r: 8 }, to: { w: 45, r: 8 } }] })).toBeNull();
+});
+it('allows no weight or no reps', () => {
+  expect(readLaterSets({ ...good, changes: [{ name: 'Plank', from: { w: null, r: 10 }, to: { w: null, r: 12 } }] })).not.toBeNull();
+});

@@ -157,7 +157,10 @@
         "src/backend/mcp/moreChanges.ts",
         "src/backend/mcp/moreChanges.test.ts",
         "src/backend/mcp/changeTools.ts",
-        "src/backend/mcp/testRows.ts"
+        "src/backend/mcp/testRows.ts",
+        "src/backend/api/laterSets.ts",
+        "src/backend/api/laterSetsBody.ts",
+        "src/backend/api/laterSetsBody.test.ts"
       ],
       "rules": {
         "no-restricted-imports": [
