@@ -4,24 +4,28 @@ import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { isoOf } from '@moonshot/core/helpers';
 import { numbersPage } from '@moonshot/core/progress/numbers';
+import { coachNumbersIn } from '@moonshot/core/coach/numbers';
+import { exerciseIdByName } from '@moonshot/core/spellbook/exerciseId';
 import { WEB_URL } from '../src/api';
 import { usePlanContext } from '../src/data/PlanContext';
+import { Effort, Lifts, Muscles, PastCheckIns } from '../src/progress/CoachNumbers';
 import { Card } from '../src/spellbook/Page';
 import { SyncPill } from '../src/ui/SyncPill';
 import { useTheme } from '../src/ui/theme';
 
 /**
  * The numbers, Progress's own page, as the web's (progress spec, How it works and rules 36–38): Personal bests and All
- * time (with Sessions per week and this month) first, then What you stuck with and How it feels. The coach's numbers
- * (Lifts, Muscles, Effort and Past check-ins) still open in the web app. Back says "Progress".
+ * time (with Sessions per week and this month) first, then Lifts, What you stuck with, Muscles, Effort, How it feels
+ * and Past check-ins, as the web orders them. Back says "Progress".
  */
 export default function Numbers() {
   const t = useTheme();
   const router = useRouter();
-  const { model, session } = usePlanContext();
+  const { model, session, db, reload } = usePlanContext();
   const [pick, setPick] = useState<number | null>(null);
   const todayIso = isoOf(new Date());
   const v = useMemo(() => (model ? numbersPage(model, todayIso, pick) : null), [model, todayIso, pick]);
+  const coach = useMemo(() => (model ? coachNumbersIn(model, todayIso) : null), [model, todayIso]);
   if (!session.loading && !session.signedIn) return <Redirect href="/sign-in" />;
   const moodColor = { Happy: t.colors.accent, Neutral: t.colors.slate, Sad: t.colors.periwinkle, Mad: t.colors.danger };
   const muted = { color: t.colors.muted, fontSize: t.text.base, fontWeight: t.weight.semibold } as const;
@@ -144,19 +148,16 @@ export default function Numbers() {
               </Pressable>
             </Card>
 
-            {/* The coach's numbers aren't on the phone yet. */}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Lifts, muscles, effort and past check-ins. Opens in the web app"
-              onPress={() => Linking.openURL(WEB_URL + '/progress/numbers')}
-              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: t.space[3], minHeight: 60, marginTop: t.space[4], padding: t.space[4], borderRadius: t.radius.lg, backgroundColor: pressed ? t.colors.mist : t.colors.surface, boxShadow: t.elevation.hairline })}
-            >
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: t.colors.ink, fontSize: t.text.lg, fontWeight: t.weight.semibold }}>Lifts, muscles, effort and past check-ins</Text>
-                <Text style={{ color: t.colors.muted, fontSize: t.text.base, marginTop: t.space[1] }}>Opens in the web app</Text>
-              </View>
-              <Text importantForAccessibility="no" style={{ color: t.colors.muted, fontSize: t.text.xl }}>›</Text>
-            </Pressable>
+            {/* The coach's numbers: Lifts here, Muscles and Effort after What you stuck with, Past check-ins last. */}
+            {coach ? (
+              <Lifts
+                c={coach}
+                openLift={(l) => {
+                  const id = model ? exerciseIdByName(model, model.EX, l.name) : null;
+                  return id ? () => router.push({ pathname: '/exercise/[id]', params: { id } }) : null;
+                }}
+              />
+            ) : null}
 
             <Text accessibilityRole="header" style={{ color: t.colors.ink, fontSize: t.text.sm, fontWeight: t.weight.semibold, letterSpacing: 0.6, marginTop: t.space[6] }}>
               WHAT YOU STUCK WITH
@@ -174,6 +175,13 @@ export default function Numbers() {
               )}
             </View>
 
+            {coach && model ? (
+              <>
+                <Muscles c={coach} model={model} todayIso={todayIso} idToken={session.idToken} reload={reload} />
+                <Effort c={coach} db={db} todayIso={todayIso} />
+              </>
+            ) : null}
+
             <Card title="How it feels" aside="All time">
               {!v.moods.length ? <Text style={muted}>Write about a session in the Chronicle and your moods gather here.</Text> : null}
               <View style={{ gap: t.space[3], marginTop: t.space[3] }}>
@@ -189,6 +197,8 @@ export default function Numbers() {
                 ))}
               </View>
             </Card>
+
+            <PastCheckIns idToken={session.idToken} todayIso={todayIso} />
           </>
         ) : null}
       </ScrollView>

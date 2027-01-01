@@ -17,8 +17,9 @@ import { isoOf, isoDay, plural } from '@moonshot/core/helpers';
 import * as db from '@/frontend/data/plannerData';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import type { CoachMuscle } from './model';
+import { effortTrend, lighterLine } from '@moonshot/core/coach/numbers';
 import { LighterWeekSheet, undoLighter, type LighterApplied } from './LighterWeekSheet';
-import { LIGHTER_EVENT, rangeText, readLighter, weeksSince, writeLighter } from '@/frontend/shared/lighterWeek';
+import { LIGHTER_EVENT, rangeText, readLighter, writeLighter } from '@/frontend/shared/lighterWeek';
 
 type Coach = NonNullable<PlannerVals['coach']>;
 type PastCheckIn = {
@@ -378,33 +379,8 @@ function Effort({ c, v }: { c: Coach; v: PlannerVals }) {
     };
   }, []);
 
-  const known = c.effort.filter((w) => w.avg != null).map((w) => w.avg as number);
-  let climbing = 0;
-  for (let k = c.effort.length - 1; k > 0; k--) {
-    const a = c.effort[k].avg;
-    const b = c.effort[k - 1].avg;
-    if (a == null || b == null || a <= b) break;
-    climbing++;
-  }
-  const trend =
-    known.length < 2
-      ? ''
-      : climbing >= 2
-        ? `Up ${climbing} weeks running.`
-        : known[known.length - 1] > known[known.length - 2]
-          ? 'Up a little from last week.'
-          : known[known.length - 1] < known[known.length - 2]
-            ? 'Down from last week.'
-            : 'Steady.';
-  const ahead = marks.find((m) => m.to >= today);
-  const since = weeksSince(marks, today);
-  const last = ahead
-    ? `${rangeText(ahead.from, ahead.to)} is a lighter week.`
-    : since == null
-      ? 'You haven’t had a lighter week yet.'
-      : since === 0
-        ? 'Your last lighter week just ended.'
-        : `Your last lighter week was ${plural(since, 'week')} ago.`;
+  const trend = effortTrend(c.effort);
+  const { line: last, ahead } = lighterLine(marks, today, rangeText);
 
   const undo = async () => {
     if (!applied) return;
