@@ -1,4 +1,4 @@
-import { exLine, formatElapsed, isTimed, joinSetsReps, joinSetsTime, holdInName, setsDraft, setsRepsOk, splitSetsReps, plural, fromIso, isoDay, nextSunday, weekendOf } from './helpers';
+import { exLine, formatElapsed, isTimed, joinSetsReps, joinSetsTime, holdInName, setsDraft, setsRepsOk, splitSetsReps, plural, fromIso, isoDay, nextSunday, weekendOf } from '@moonshot/core/helpers';
 
 // Sets are one field ("4 × 8", "3 × 45 sec") everywhere but the editor's boxes (docs/specs/workout-editor.md).
 

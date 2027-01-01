@@ -1,5 +1,5 @@
 import type { StartCtx } from '../types';
-import type { Entry } from '@/frontend/data/plannerData';
+import type { Entry } from '@moonshot/core/types';
 
 // Clock, layout breakpoints and the selected screen: the values every other stage builds on.
 export function baseStage(ctx: StartCtx) {

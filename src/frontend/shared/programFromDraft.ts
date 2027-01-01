@@ -4,7 +4,7 @@
 import { DEFAULT_ZONE } from '@moonshot/core/planDraft';
 import type { DraftExercise, DraftWorkout, ProgramDraft } from '@moonshot/core/programDraft';
 import { forWorkout } from '@moonshot/core/sides';
-import type { Exercise } from '@/frontend/data/planner/types';
+import type { Exercise } from '@moonshot/core/types';
 import type { WorkoutCopy } from '@/frontend/data/planner/programs';
 
 export type DraftBlockCopy = { name: string; weeks: number; byWeek?: boolean; workouts: { days: number[]; week?: number | null; workout: WorkoutCopy }[] };

@@ -9,7 +9,7 @@ import { Chip, ChipGroup } from '@moonshot/design-system/chip';
 import { Button } from '@moonshot/design-system/buttons';
 import { ChevronRight, Copy, Pencil, Plus } from '@moonshot/design-system/icons';
 import { StatRow } from '@moonshot/design-system/stat';
-import { isTimed } from '@/frontend/shared/helpers';
+import { isTimed } from '@moonshot/core/helpers';
 
 export function ExerciseScreen({ v }: { v: PlannerVals }) {
   return (

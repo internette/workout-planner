@@ -44,9 +44,9 @@ import {
   type Stretching,
 } from '@moonshot/core/programDraft';
 import { draftExercises, draftShape } from '@/frontend/shared/programFromDraft';
-import { isoOf } from '@/frontend/shared/helpers';
+import { isoOf } from '@moonshot/core/helpers';
 import { usePhotoScan } from '@/frontend/shared/usePhotoScan';
-import { answersFromStory, fromYourTraining, storyLines, type TrainingStory } from '@/frontend/shared/trainingStory';
+import { answersFromStory, fromYourTraining, storyLines, type TrainingStory } from '@moonshot/core/trainingStory';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { goalChoices, goalPlaces } from '@/frontend/features/programs/programGoals';
 

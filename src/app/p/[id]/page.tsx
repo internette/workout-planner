@@ -2,7 +2,7 @@ import { cache } from 'react';
 import { ProgramPage } from '@/frontend/features/share/ProgramPage';
 import { AUTH_REQUIRED, PROVIDERS } from '@/shared/auth';
 import { getAuth0, AUTH0_CONFIGURED } from '@/backend/auth0/client';
-import { isShareId, readProgram, type SharedProgram } from '@/frontend/shared/sharedProgram';
+import { isShareId, readProgram, type SharedProgram } from '@moonshot/core/sharedProgram';
 
 export const dynamic = 'force-dynamic';
 

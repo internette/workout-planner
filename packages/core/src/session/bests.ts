@@ -1,4 +1,4 @@
-import type { LoggedSet } from '@/frontend/data/plannerData';
+import type { LoggedSet } from '../types';
 import { setLabel } from './setLog';
 
 // New bests, set by set: a set is one when it beats everything done on that exercise in the sessions before this one.

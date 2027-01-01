@@ -70,5 +70,5 @@ Who you are in the app (picture, name, rank) and your collections, plus the sett
 ## For developers
 
 - Screens: `src/frontend/features/profile/` (ProfileScreen, profileRows (the rows' lines), ProfileHeaderCard, QuestsScreen, BossesScreen, SettingsScreen, AppearanceSetting, LiveSetting, InstallSetting, YourDataSetting, AccountCard, SignOutDialog, DeleteAccount, MoodSplitCard, QuestsClearedCard).
-- Export: `features/export/exportData.ts`. Delete: `POST /api/account/delete` (`backend/api/accountDelete.ts`, Auth0 management).
+- Export: `packages/core/src/export/exportData.ts`. Delete: `POST /api/account/delete` (`backend/api/accountDelete.ts`, Auth0 management).
 - Themes: `Accent` in `packages/design-system/src/colors/themes.ts`; boss-loot themes in `features/boss/loot.ts`. Workout settings in localStorage `moonshot.live.*`.

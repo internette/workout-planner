@@ -1,5 +1,5 @@
 import type { Ctx } from '../planner/store/types';
-import type { Entry } from '@/frontend/data/plannerData';
+import type { Entry } from '@moonshot/core/types';
 
 /** A session's clock, as kept in state: seconds banked, plus when it was last started if it's going. */
 export type LiveClock = { elapsed: number; runningSince: number | null };

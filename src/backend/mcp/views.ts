@@ -1,11 +1,11 @@
 import { ACHIEVEMENTS } from '@/frontend/features/achievements/catalog';
 import { bossName, bossRank } from '@/frontend/features/boss/bosses';
-import { doneLine, historyFor, lastTimeLine } from '@/frontend/features/session/setLog';
+import { doneLine, historyFor, lastTimeLine } from '@moonshot/core/session/setLog';
 import { DOWFULL, RANKS } from '@/frontend/shared/constants';
-import { exLine, isTimed } from '@/frontend/shared/helpers';
-import { runPlace } from '@/frontend/shared/programs';
+import { exLine, isTimed } from '@moonshot/core/helpers';
+import { runPlace } from '@moonshot/core/programs';
 import { splitSide } from '@moonshot/core/sides';
-import type { Entry, Exercise } from '@/frontend/data/planner/types';
+import type { Entry, Exercise } from '@moonshot/core/types';
 import type { Picture } from './picture';
 
 // What each reading tool answers, written out from the app's own picture of the person's training (picture.ts). Plain

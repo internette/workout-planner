@@ -9,7 +9,7 @@ import { Callout } from '@moonshot/design-system/callout';
 import { Dialog } from '@moonshot/design-system/dialog';
 import { SegmentedControl } from '@moonshot/design-system/segmented-control';
 import { Text } from '@moonshot/design-system/typography';
-import { isoOf, plural } from '@/frontend/shared/helpers';
+import { isoOf, plural } from '@moonshot/core/helpers';
 import * as db from '@/frontend/data/plannerData';
 import { nextWeek, rangeText, readLighter, restOfWeek, shortDay, writeLighter } from '@/frontend/shared/lighterWeek';
 

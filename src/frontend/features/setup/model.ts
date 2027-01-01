@@ -5,12 +5,12 @@
 import { savedAccent, setAccent, type Accent } from '@moonshot/design-system/theme';
 import { DOW3, DOWFULL, EQUIPMENT, MON3, RANKS } from '@/frontend/shared/constants';
 import { isoOf, monthPatch, noticePatch, plural, questSeed, fromIso } from '@/frontend/shared/helpers';
-import { kitChip } from '@/frontend/shared/equipment';
+import { kitChip } from '@moonshot/core/equipment';
 import { iconSvg } from '@/frontend/shared/icons';
 import * as db from '@/frontend/data/plannerData';
-import type { Profile } from '@/frontend/data/plannerData';
+import type { Profile } from '@moonshot/core/types';
 import type { Ctx } from '../planner/store/types';
-import { suggestProgram } from './suggest';
+import { suggestProgram } from '@moonshot/core/setup/suggest';
 import { vendorOn } from '@/shared/vendors';
 
 /** Where they are in it and what they've said so far. */

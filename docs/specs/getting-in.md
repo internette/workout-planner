@@ -79,7 +79,7 @@ Everything around reaching the app: the landing page and sign-in, staying signed
 ## For developers
 
 - Sign-in: `src/middleware.ts`, `src/backend/auth0/` (session lengths in `client.ts`), `/api/token`; providers in `vendors.config.ts` and `src/shared/auth.ts`. Landing: `features/auth/`.
-- Setup and tour: `features/setup/` (`suggest.ts` picks the program), `features/tour/` (seen flag in localStorage).
+- Setup and tour: `features/setup/` (`packages/core/src/setup/suggest.ts` picks the program), `features/tour/` (seen flag in localStorage).
 - Install: `features/install/` (`installOffer.ts` keeps the answer in localStorage).
 - The phone's bars: `planner/TabBar.tsx` sets `data-tabbar` on `<html>` while it's shown; `html[data-tabbar] body` in `src/app/planner.css` paints the body in the surface color; `PlannerView`'s page wrapper paints the canvas.
 - Offline: service worker, plan rows in IndexedDB, waiting queue in `planner/store` (`queueWaiting` / `flushWaiting`), `planner/SyncPill.tsx`.

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Checkbox } from '@moonshot/design-system/checkbox';
 import { SegmentedControl } from '@moonshot/design-system/segmented-control';
 import { Text } from '@moonshot/design-system/typography';
-import { REPEAT_WEEKS } from '@/frontend/shared/schedule';
+import { REPEAT_WEEKS } from '@moonshot/core/schedule';
 
 export interface RepeatWeeklyProps {
   on: boolean;

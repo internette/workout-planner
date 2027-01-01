@@ -1,4 +1,4 @@
-import type { CharmRow, Entry, Model } from '@/frontend/data/plannerData';
+import type { CharmRow, Entry, Model } from '../types';
 import { shieldedDays, shieldsFromPlan, weekOfDayNum } from './shields';
 
 // docs/specs/progress.md, Streak shields (rules 4–7): one free shield a week, Sunday to Saturday, on the first

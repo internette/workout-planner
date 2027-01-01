@@ -1,4 +1,4 @@
-import { plural } from '@/frontend/shared/helpers';
+import { plural } from '../helpers';
 // The week in review on Progress: what a week (Sunday to Saturday) added up to. Pure, from data the app already has.
 // See docs/specs/progress.md, Week in review.
 

@@ -1,6 +1,6 @@
-import type { Entry, Exercise } from '@/frontend/data/plannerData';
+import type { Entry, Exercise } from '@moonshot/core/types';
 import type { CalendarCtx } from '@/frontend/features/planner/store/types';
-import { RANK_XP } from '@/frontend/shared/constants';
+import { RANK_XP } from '@moonshot/core/constants';
 import { bossStage } from './derive';
 import { BOSS_COUNT, BOSS_XP, bossHp, bossName, bossRank } from './bosses';
 

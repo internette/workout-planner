@@ -1,7 +1,9 @@
 // The shapes the planner's screens work with, as the data layer hands them over.
 
-import type { Mood } from '@moonshot/design-system/icons';
-import type { SharedProgram } from '@/frontend/shared/sharedProgram';
+import type { SharedProgram } from './sharedProgram';
+
+/** How a Chronicle entry felt. */
+export type Mood = 'Happy' | 'Neutral' | 'Sad' | 'Mad';
 
 export interface Exercise {
   id?: string;

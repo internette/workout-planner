@@ -4,7 +4,7 @@
 // keep the weight they had.
 
 import { supabase } from '../supabase';
-import type { WorkoutEdit } from './types';
+import type { WorkoutEdit } from '@moonshot/core/types';
 import { parseSets, parseWeight, toExercise } from './convert';
 import { ok, isFinished, SESSION_COLS } from './db';
 import { updateWorkout } from './workouts';

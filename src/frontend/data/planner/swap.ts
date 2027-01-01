@@ -2,7 +2,7 @@
 // its workout of its own, so the saved workout, the program and every other session stay as they are.
 
 import { supabase } from '../supabase';
-import type { Exercise } from './types';
+import type { Exercise } from '@moonshot/core/types';
 import { ok, workoutById, insertExercises } from './db';
 
 /**

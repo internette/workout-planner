@@ -1,6 +1,6 @@
 // docs/specs/coach.md, "Your goals in the program": rule 45 (which goals are offered), rule 46 (what the coach is asked
 // to build in for each kind) and rule 48 (where each goal sits in the draft).
-import type { Sign } from '@/frontend/shared/skills';
+import type { Sign } from '@moonshot/core/skills';
 import { checkView, type Check, type DoneWorkout, type ReadinessFacts } from '@/frontend/features/progress/readiness';
 import type { ProgramDraft } from '@moonshot/core/programDraft';
 import { goalChoices, goalFromCheck, goalPlaces } from './programGoals';

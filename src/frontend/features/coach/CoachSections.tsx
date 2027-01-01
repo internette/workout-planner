@@ -13,7 +13,7 @@ import { ChevronRight } from '@moonshot/design-system/icons';
 import { SectionLabel, Text } from '@moonshot/design-system/typography';
 import { readApplied, readHidden } from '@/frontend/features/progress/CoachCard';
 import { vendorOn } from '@/shared/vendors';
-import { isoOf, isoDay, plural } from '@/frontend/shared/helpers';
+import { isoOf, isoDay, plural } from '@moonshot/core/helpers';
 import * as db from '@/frontend/data/plannerData';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import type { CoachMuscle } from './model';

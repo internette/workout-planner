@@ -2,7 +2,7 @@
 // plannerData.
 
 import { supabase } from '../supabase';
-import type { Exercise } from './types';
+import type { Exercise } from '@moonshot/core/types';
 import { exerciseRow, nameKey, toExercise } from './convert';
 
 export async function ok<T>(q: PromiseLike<{ data: T; error: any }>): Promise<T> {

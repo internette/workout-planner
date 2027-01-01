@@ -1,5 +1,5 @@
-import { sessionOffers } from './lastNumbers';
-import { copyAskVals, lastAskVals } from './lastAsk';
+import { sessionOffers } from '@moonshot/core/lastNumbers';
+import { copyAskVals, lastAskVals } from '@moonshot/core/lastAsk';
 
 // Spec: Workout editor, item 24 ("Copy with what you did?").
 

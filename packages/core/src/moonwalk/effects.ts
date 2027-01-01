@@ -1,7 +1,7 @@
 // What the charms used so far do, for the stages that work out XP, boss fights and streaks. A charm is used on a day
 // (one a day), and does its part on that day's sessions, or covers a missed day for the streak.
-import type { CharmRow, Model } from '@/frontend/data/plannerData';
-import { charmByKey, type Effect } from '@moonshot/core/moonwalk/charms';
+import type { CharmRow, Model } from '../types';
+import { charmByKey, type Effect } from './charms';
 
 export type Use = { row: CharmRow; effect: Effect };
 

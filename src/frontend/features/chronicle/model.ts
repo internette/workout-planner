@@ -1,4 +1,4 @@
-import { DOW3, MON3, MONTHS } from '@/frontend/shared/constants';
+import { DOW3, MON3, MONTHS } from '@moonshot/core/constants';
 import { isoOf, mod12, monDay, monthPatch, noticePatch, plural, shortDay } from '@/frontend/shared/helpers';
 import { moodSvg } from '@/frontend/shared/icons';
 import { MOOD_COLORS } from '@moonshot/design-system/icons';

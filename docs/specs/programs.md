@@ -110,7 +110,7 @@ Multi-week training plans: blocks of weeks with workouts on set weekdays, which 
 
 ## For developers
 
-- Last numbers on Start: `programLifts` / `programChanges` in `shared/lastNumbers.ts`, `setLiftNumbers` in `data/planner/programs.ts`.
+- Last numbers on Start: `programLifts` / `programChanges` in `packages/core/src/lastNumbers.ts`, `setLiftNumbers` in `data/planner/programs.ts`.
 - Screens: `src/frontend/features/programs/` (ProgramList, ProgramScreen, ProgramEditScreen, ProgramRunScreen, ProgramRunsScreen, ProgramScanScreen, ShareProgramDialog); values in `programs/model.ts`, `history.model.ts`, `scan.model.ts`. Public page: `features/share/ProgramPage.tsx`, `app/p/[id]`.
-- Calendar maths: `shared/programs.ts`. Pushes: `runPlace` and `runEnd` take a run's pushes (`unpushed` maps a date back), `pushMoves` and `pushStarts` work out a push; `pushRun` / `undoPush` in `data/planner/programs.ts` save it as a `coach_checkins` row with `result.kind = 'push_back'` (`runId`, `from`, `weeks`, `ids`; no `weeks` means 1), read into `ProgramRun.pushes`. Shared snapshot: `shared/sharedProgram.ts` (read back as untrusted). PDF: `shared/programPdf.ts`.
+- Calendar maths: `packages/core/src/programs.ts`. Pushes: `runPlace` and `runEnd` take a run's pushes (`unpushed` maps a date back), `pushMoves` and `pushStarts` work out a push; `pushRun` / `undoPush` in `data/planner/programs.ts` save it as a `coach_checkins` row with `result.kind = 'push_back'` (`runId`, `from`, `weeks`, `ids`; no `weeks` means 1), read into `ProgramRun.pushes`. Shared snapshot: `packages/core/src/sharedProgram.ts` (read back as untrusted). PDF: `shared/programPdf.ts`.
 - Data: `program_blocks.by_week`, `workouts.program_week` (`weeksReady`), `plan_entries.program_run_id`; programs only once `programsReady`.

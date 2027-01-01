@@ -1,9 +1,9 @@
 // Sessions on the calendar: ticking off, finishing, scheduling and counting them, and their Chronicle entries.
 
 import { supabase } from '../supabase';
-import { isoWeekday, seriesWeekdays } from '@/frontend/shared/helpers';
+import { isoWeekday, seriesWeekdays } from '@moonshot/core/helpers';
 import { numOrNull, completionCols, exerciseRow, toExercise } from './convert';
-import type { SetLog } from './types';
+import type { SetLog } from '@moonshot/core/types';
 import { ok, workoutById, isAhead, untouchedIds, SESSION_COLS, savedWorkoutOf } from './db';
 
 /** A session's ticks: the exercises done and whether that completes it, and, once the set log migration has run, what

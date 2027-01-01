@@ -1,4 +1,4 @@
-import { digitsOnly, joinSetsReps, joinSetsTime, splitSetsReps, withSec } from '@/frontend/shared/helpers';
+import { digitsOnly, joinSetsReps, joinSetsTime, splitSetsReps, withSec } from '../helpers';
 
 // The − and + in an exercise's sheet in Edit (docs/specs/workout-editor.md, rule 9): sets and reps a step of 1, never
 // under 1; a timed set's time 5 seconds, never under 5; rest 15 seconds, never below nothing. The weight has its own

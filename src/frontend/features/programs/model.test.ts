@@ -1,5 +1,5 @@
 jest.mock('../../data/supabase', () => ({ supabase: {} }));
-import type { BuiltinProgram, BuiltinWorkout, Exercise } from '@/frontend/data/plannerData';
+import type { BuiltinProgram, BuiltinWorkout, Exercise } from '@moonshot/core/types';
 import { BUILTIN, liftsLine, metaOf, shownBuiltin } from './model';
 
 // docs/specs/programs.md: a program is blocks of weeks with workouts on weekdays (rule 1); a built-in one opens

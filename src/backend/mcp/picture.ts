@@ -3,7 +3,7 @@ import { buildModel, type PlanRows } from '@/frontend/data/planner/read';
 import { toCheck } from '@/frontend/data/planner/readiness';
 import { buildContext } from '@/frontend/features/planner/store/context';
 import { progressVals } from '@/frontend/features/progress/model';
-import { MONTHS } from '@/frontend/shared/constants';
+import { MONTHS } from '@moonshot/core/constants';
 import type { Check } from '@/frontend/features/progress/readiness';
 
 // The person's training as the app works it out: the same plan model (buildModel) and the same derive stages

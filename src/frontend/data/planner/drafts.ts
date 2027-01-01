@@ -5,9 +5,9 @@
 
 import { supabase } from '../supabase';
 import { DEFAULT_ZONE, type PlanDraft, type PlanWorkout } from '@moonshot/core/planDraft';
-import type { Exercise, Model } from './types';
+import type { Exercise, Model } from '@moonshot/core/types';
 import { numStr, estimateMinutes } from './convert';
-import { isTimed } from '@/frontend/shared/helpers';
+import { isTimed } from '@moonshot/core/helpers';
 import { ok, okOr } from './db';
 import { createWorkout } from './workouts';
 

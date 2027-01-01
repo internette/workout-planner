@@ -11,7 +11,7 @@ import { PageHeader } from '@moonshot/design-system/page-header';
 import { Gear } from '@moonshot/design-system/icons';
 import { SectionLabel } from '@moonshot/design-system/typography';
 import { ProfileHeaderCard } from '@/frontend/features/profile/ProfileHeaderCard';
-import { achievementsMeta, bossesMeta, moonwalkRows, programMeta, programsMeta, questsMeta } from './profileRows';
+import { achievementsMeta, bossesMeta, moonwalkRows, programMeta, programsMeta, questsMeta } from '@moonshot/core/profile/profileRows';
 
 /** One of the page's sections: its small-capital name over one card of rows, each under a line but the first. */
 function Section({ title, rows }: { title: string; rows: ReactNode[] }) {

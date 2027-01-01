@@ -11,10 +11,10 @@ import { Text } from '@moonshot/design-system/typography';
 import { Check, Copy, Download, Info } from '@moonshot/design-system/icons';
 import { savePdf } from '@/frontend/shared/programPdf';
 import { Callout } from '@moonshot/design-system/callout';
-import { MON3 } from '@/frontend/shared/constants';
-import { plural } from '@/frontend/shared/helpers';
+import { MON3 } from '@moonshot/core/constants';
+import { plural } from '@moonshot/core/helpers';
 import * as db from '@/frontend/data/plannerData';
-import { programWeeks } from '@/frontend/shared/sharedProgram';
+import { programWeeks } from '@moonshot/core/sharedProgram';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 
 type Share = NonNullable<PlannerVals['programShare']>;

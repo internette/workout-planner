@@ -2,10 +2,10 @@
 // exercises) as it was when they shared it. Kept as JSON behind a link (supabase/migrations/20261012000000_shared_programs.sql),
 // read by the public page and copied by whoever opens it. Both sides use this file: the planner writes one, the server reads it back.
 
-import { ICON_KEYS } from './icons';
+import { ICON_KEYS } from './constants';
 import { EQUIPMENT, TARGET_AREAS } from './constants';
 import { kitOfAll } from './equipment';
-import { DEFAULT_ZONE, RIDE_ZONES } from '@moonshot/core/planDraft';
+import { DEFAULT_ZONE, RIDE_ZONES } from './planDraft';
 
 export interface SharedExercise {
   name: string;

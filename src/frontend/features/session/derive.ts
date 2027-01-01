@@ -1,10 +1,10 @@
-import { idOf, longDay, monthPatch, splitMinutes, toMinutes } from '@/frontend/shared/helpers';
+import { idOf, longDay, monthPatch, splitMinutes, toMinutes } from '@moonshot/core/helpers';
 import type { StatsCtx } from '../planner/store/types';
 import { colors } from '@moonshot/design-system/colors';
 import { oneSided, splitSide } from '@moonshot/core/sides';
-import { programOfWorkout } from '@/frontend/shared/programs';
+import { programOfWorkout } from '@moonshot/core/programs';
 import { typeIcon } from '@/frontend/shared/icons';
-import type { Entry, Exercise } from '@/frontend/data/plannerData';
+import type { Entry, Exercise } from '@moonshot/core/types';
 
 // The selected workout: ride plan and actuals, exercise list, icons and completion state.
 export function workoutStage(ctx: StatsCtx) {

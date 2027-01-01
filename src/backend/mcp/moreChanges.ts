@@ -1,8 +1,8 @@
 import { checkTitle, MAX_CHECKS, signsOf, weightProblem, type Check } from '@/frontend/features/progress/readiness';
-import { MON3 } from '@/frontend/shared/constants';
+import { MON3 } from '@moonshot/core/constants';
 import { isoAdd, nextWeek, restOfWeek } from '@/frontend/shared/lighterWeek';
-import { PUSH_WEEKS, pushMoves, pushStarts } from '@/frontend/shared/programs';
-import { SKILLS, type Sign } from '@/frontend/shared/skills';
+import { PUSH_WEEKS, pushMoves, pushStarts } from '@moonshot/core/programs';
+import { SKILLS, type Sign } from '@moonshot/core/skills';
 import { weekPushPlan } from '@moonshot/core/weekPush';
 import { dayName } from './changes';
 import type { Picture } from './picture';

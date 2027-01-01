@@ -2,11 +2,11 @@ import { typeLabelOf } from '@/frontend/components/KindTag';
 import { DOW1, DOW3, MON3, MONTHS, ACCENT } from '@/frontend/shared/constants';
 import { longDay, mod12, monthPatch, newWorkoutPatch } from '@/frontend/shared/helpers';
 import { iconSvg, typeIcon } from '@/frontend/shared/icons';
-import { programPlace } from '@/frontend/shared/programs';
+import { programPlace } from '@moonshot/core/programs';
 import type { EntriesCtx } from '../planner/store/types';
 import type { DayStatus } from '@moonshot/design-system/status-dot';
-import type { Entry } from '@/frontend/data/plannerData';
-import { shieldsFromPlan } from '@/frontend/features/streak/shields';
+import type { Entry } from '@moonshot/core/types';
+import { shieldsFromPlan } from '@moonshot/core/streak/shields';
 import { statusWord } from './header';
 import { dropDone } from '@/frontend/components/workoutRow';
 

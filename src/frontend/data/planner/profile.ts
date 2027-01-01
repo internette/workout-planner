@@ -1,8 +1,8 @@
 // What a person said in "Customize your experience": one row each, in profiles.
 
 import { supabase } from '../supabase';
-import { EQUIPMENT } from '@/frontend/shared/constants';
-import type { Profile } from './types';
+import { EQUIPMENT } from '@moonshot/core/constants';
+import type { Profile } from '@moonshot/core/types';
 import { ok } from './db';
 
 const TRAINS: Profile['trains'] = ['lift', 'ride', 'run', 'stretch', 'yoga'];

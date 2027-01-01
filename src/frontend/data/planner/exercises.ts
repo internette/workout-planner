@@ -1,7 +1,7 @@
 // Exercises saved on their own in the Spellbook.
 
 import { supabase } from '../supabase';
-import type { Exercise } from './types';
+import type { Exercise } from '@moonshot/core/types';
 import { exerciseRow, nameKey, freeName } from './convert';
 import { ok, patchExercise } from './db';
 

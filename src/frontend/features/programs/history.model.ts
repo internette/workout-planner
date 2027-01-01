@@ -1,13 +1,13 @@
 // Programs on the Profile: the one running (or the last one run), the list of every program run, and each run's page,
 // with the program as it was when it ran. From there it can be shared, or added to the person's programs again.
-import { DOW3, DOWFULL } from '@/frontend/shared/constants';
+import { DOW3, DOWFULL } from '@moonshot/core/constants';
 import { exLine, isoOf, minText, noticePatch, plural, dayAbbr, fromIso, isoDay, nextSunday } from '@/frontend/shared/helpers';
 import { iconSvg } from '@/frontend/shared/icons';
-import { runPlace, runWeeks } from '@/frontend/shared/programs';
-import { blockWorkouts, daysOf, programWeeks, trainingDays, type SharedProgram } from '@/frontend/shared/sharedProgram';
+import { runPlace, runWeeks } from '@moonshot/core/programs';
+import { blockWorkouts, daysOf, programWeeks, trainingDays, type SharedProgram } from '@moonshot/core/sharedProgram';
 import { displayName } from '@/shared/auth';
 import * as db from '@/frontend/data/plannerData';
-import type { Program, ProgramRun } from '@/frontend/data/plannerData';
+import type { Program, ProgramRun } from '@moonshot/core/types';
 import type { Ctx } from '../planner/store/types';
 
 const blockLabel = (b: { name: string }, i: number) => b.name || 'Block ' + (i + 1);

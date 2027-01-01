@@ -9,7 +9,7 @@ import { Button } from '@moonshot/design-system/buttons';
 import { Calendar, Plus, Quill } from '@moonshot/design-system/icons';
 import { EmptyState } from '@moonshot/design-system/empty-state';
 import { ChronicleRow } from '@/frontend/features/chronicle/ChronicleRow';
-import { plural } from '@/frontend/shared/helpers';
+import { plural } from '@moonshot/core/helpers';
 
 type Scope = 'all' | 'week' | 'month' | 'range';
 const SCOPES: { value: Scope; label: string }[] = [

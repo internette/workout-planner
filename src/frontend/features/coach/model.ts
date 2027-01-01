@@ -1,6 +1,6 @@
 import type { Ctx } from '../planner/store/types';
-import { idOf, isoOf, numericOnly, isoDay, plural } from '@/frontend/shared/helpers';
-import { heaviest } from '@/frontend/features/session/setLog';
+import { idOf, isoOf, numericOnly, isoDay, plural } from '@moonshot/core/helpers';
+import { heaviest } from '@moonshot/core/session/setLog';
 import { exerciseIdByName as exerciseIdOf } from '@moonshot/core/spellbook/exerciseId';
 import { MUSCLES_BY_AREA, areaOfMuscle } from '@moonshot/core/muscles';
 import { CLIMBING_MUSCLES, LOW_PER_WEEK, countBalance, exercisesFor, isClimbing, perWeek, type BalanceSession } from '@moonshot/core/muscleBalance';

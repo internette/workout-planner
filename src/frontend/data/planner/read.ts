@@ -2,10 +2,10 @@ import { splitSide, unlabeledPairs, withSide } from '@moonshot/core/sides';
 // Loading everything the planner shows, in one go.
 
 import { supabase } from '../supabase';
-import { isoMonthDay, isoOf, isoWeekday, seriesWeekdays, splitMinutes } from '@/frontend/shared/helpers';
-import type { Exercise, Entry, WorkoutSummary, BuiltinWorkout, BuiltinProgram, Model, Program, ProgramRun, ProgramWorkout } from './types';
-import { pushesByRun, runEnd, runPlace } from '@/frontend/shared/programs';
-import { readProgram } from '@/frontend/shared/sharedProgram';
+import { isoMonthDay, isoOf, isoWeekday, seriesWeekdays, splitMinutes } from '@moonshot/core/helpers';
+import type { Exercise, Entry, WorkoutSummary, BuiltinWorkout, BuiltinProgram, Model, Program, ProgramRun, ProgramWorkout } from '@moonshot/core/types';
+import { pushesByRun, runEnd, runPlace } from '@moonshot/core/programs';
+import { readProgram } from '@moonshot/core/sharedProgram';
 import { toProfile } from './profile';
 import { toCharm, toFound } from './moonwalk';
 import { setHoldColumn, toExercise, areasOf, numStr, workoutView, estimateMinutes } from './convert';

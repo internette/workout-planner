@@ -1,9 +1,9 @@
 // Trials (docs/specs/progress.md, rules 26 to 28): a short test workout for a check that's Almost. Which check gets
 // one and on which day, what the Trial holds, how it went, and what finishing it saves. Pure: pass in the checks, the
 // facts and the planned workouts.
-import { skillById, type Sign } from '@/frontend/shared/skills';
+import { skillById, type Sign } from '@moonshot/core/skills';
 import { checkView, lastAnswer, signsOf, signTitle, type Check, type DoneWorkout, type ReadinessFacts } from './readiness';
-import { isoDay, plural } from '@/frontend/shared/helpers';
+import { isoDay, plural } from '@moonshot/core/helpers';
 import type { PlannedWorkout } from './moveUp';
 
 const GAP = 14;

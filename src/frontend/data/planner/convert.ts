@@ -2,9 +2,9 @@
 
 import { colors } from '@moonshot/design-system/colors';
 import { DEFAULT_ZONE } from '@moonshot/core/planDraft';
-import { LIFT_MINUTES, RIDE_MINUTES } from '@/frontend/shared/constants';
-import { holdInName, minText } from '@/frontend/shared/helpers';
-import type { Exercise, WorkoutEdit } from './types';
+import { LIFT_MINUTES, RIDE_MINUTES } from '@moonshot/core/constants';
+import { holdInName, minText } from '@moonshot/core/helpers';
+import type { Exercise, WorkoutEdit } from '@moonshot/core/types';
 import { bandOfLevel, levelOfBand } from '@moonshot/core/bands';
 
 // A held exercise's sets are timed, "3 × 45 sec", from hold_seconds in place of reps.

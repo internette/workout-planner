@@ -1,5 +1,5 @@
 import { RANKS } from '@/frontend/shared/constants';
-import { plural } from '@/frontend/shared/helpers';
+import { plural } from '@moonshot/core/helpers';
 import type { Ctx } from '../planner/store/types';
 import { ACCENTS } from '@moonshot/design-system/colors';
 import { FINDS, PER_SET, SETS } from '@moonshot/core/moonwalk/catalog';

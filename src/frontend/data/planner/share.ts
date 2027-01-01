@@ -1,10 +1,10 @@
 // Sharing a program behind a link, and copying one someone shared (shared/sharedProgram.ts has what one is).
 
 import { supabase } from '../supabase';
-import { isoOf } from '@/frontend/shared/helpers';
+import { isoOf } from '@moonshot/core/helpers';
 import { typeIcon } from '@/frontend/shared/icons';
-import { newShareId, daysOf, blockWorkouts, weeksOf, SHARE_LIMITS, type SharedProgram, type SharedWorkout } from '@/frontend/shared/sharedProgram';
-import type { Entry, Exercise, Model, Program } from './types';
+import { newShareId, daysOf, blockWorkouts, weeksOf, SHARE_LIMITS, type SharedProgram, type SharedWorkout } from '@moonshot/core/sharedProgram';
+import type { Entry, Exercise, Model, Program } from '@moonshot/core/types';
 import { ok, okOr } from './db';
 import { createProgramFrom, type WorkoutCopy } from './programs';
 

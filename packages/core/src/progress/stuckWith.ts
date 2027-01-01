@@ -1,6 +1,6 @@
 // What you stuck with, on Progress: exercises and workouts you started after your first weeks and have kept up.
 // See docs/specs/progress.md, What you stuck with. Pure: the sessions come in already counted.
-import { weekOfDayNum } from '@/frontend/features/streak/shields';
+import { weekOfDayNum } from '../streak/shields';
 
 /** A finished session on its day (days since 1 January 1970): its workout's name and the exercises done in it. */
 export interface DoneSession {

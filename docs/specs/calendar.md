@@ -106,7 +106,7 @@ Seeing and arranging what's planned: today's workouts and quest, the week ahead,
 ## For developers
 
 - Screens: `src/frontend/features/calendar/` (CalendarScreen, DayWorkoutCard, QuestCard, WeekRow, MonthGrid, AddToDayDialog, RestartDialog); values in `calendar/model.ts` and `calendar/derive.ts`; the dates row's title, status words and the week's programs in `calendar/header.ts`; day-card values in `session/model.ts`.
-- Quests: `QUESTS` in `shared/constants.ts`, picked by `questSeed(day, month)` in `shared/helpers.ts`.
-- Shields: `features/streak/shields.ts` (`shieldsFromPlan`), worked out from the plan, nothing stored.
+- Quests: `QUESTS` in `packages/core/src/constants.ts`, picked by `questSeed(day, month)` in `packages/core/src/helpers.ts`.
+- Shields: `packages/core/src/streak/shields.ts` (`shieldsFromPlan`), worked out from the plan, nothing stored.
 - Save as program: `db.createProgramFrom` with `db.weekBlock`, only once `programsReady`.
 - Every year's workouts load; months are counted from January of this year and run into the next or back into the last.

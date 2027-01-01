@@ -1,8 +1,8 @@
 // Saved workouts: creating, editing and archiving them.
 
 import { supabase } from '../supabase';
-import { isoWeekday } from '@/frontend/shared/helpers';
-import type { BuiltinWorkout, Exercise, NewWorkout, WorkoutEdit } from './types';
+import { isoWeekday } from '@moonshot/core/helpers';
+import type { BuiltinWorkout, Exercise, NewWorkout, WorkoutEdit } from '@moonshot/core/types';
 import { exerciseRow, rideCols, nameKey, freeName, workoutPatch, entryPatch } from './convert';
 import { ok, workoutById, savedWorkoutOf, renameDoneExercise, insertExercises, patchExercise, takenWorkoutNames } from './db';
 import { deletePlanEntries, scheduleWorkout, upcomingOfWorkout } from './sessions';
