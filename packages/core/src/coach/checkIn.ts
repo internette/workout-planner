@@ -6,6 +6,7 @@
 // week by week keeps rising (40, 45, 50 with "go to 45" becomes 45, 50, 55), so no later week ever goes the wrong way.
 import { plural } from '../helpers';
 import { nameKey } from '../plan/convert';
+import { mondayOf } from '../readiness/rows';
 import { sameExercise } from '../sides';
 import type { Exercise, Model } from '../types';
 
@@ -261,4 +262,50 @@ export function sessionsNamed(model: Pick<Model, 'entries' | 'EXV'>, workoutName
 export function sessionOnDay(model: Pick<Model, 'entries'>, workoutName: string, iso: string): { entryId: string } | null {
   const hit = model.entries.find((x) => x.iso === iso && x.av.s !== 'c' && nameKey(x.av.name) === nameKey(workoutName));
   return hit ? { entryId: String(hit.av.id) } : null;
+}
+
+/** The next session from today on, not done, with this exercise: where a swap is made (rule 5). */
+export function nextWith(model: Pick<Model, 'entries' | 'EXV'>, exercise: string, today: string): { entryId: string; date: string } | null {
+  const hit = ahead(model, today).find((x) => (model.EXV[x.av.exKey] || []).some((e) => sameExercise(e.name, exercise)));
+  return hit ? { entryId: String(hit.av.id), date: hit.iso } : null;
+}
+
+/** An exercise from the Spellbook by its name: your own first, then the built-ins. */
+export function spellbookNamed(model: Pick<Model, 'library' | 'builtins'>, name: string): Exercise | null {
+  const e = model.library.find((x) => x.name === name) ?? model.builtins.find((x) => x.name === name);
+  if (!e) return null;
+  const { id: _id, ...rest } = e as Exercise & { id?: unknown };
+  return { ...rest, builtin: undefined } as Exercise;
+}
+
+/** What Make this change would do, worked out from a plan already loaded (the phone's), as the web works it out from
+ * the database. */
+export function planIn(model: Pick<Model, 'entries' | 'EXV' | 'library' | 'builtins'>, s: Suggestion, today: string): Plan {
+  if (s.kind === 'move_day') {
+    const c = s.change;
+    const hit = s.workout && c?.from_date && c.to_date && c.to_date >= today ? sessionOnDay(model, s.workout, c.from_date) : null;
+    return movePlan(s, today, hit);
+  }
+  if (s.kind === 'add') {
+    const name = s.change?.new_exercise;
+    if (!s.workout || !name) return addPlan(s, [], null);
+    return addPlan(s, sessionsNamed(model, s.workout, today, name), spellbookNamed(model, name));
+  }
+  if (!s.exercise) return exercisePlan(s, []);
+  return exercisePlan(s, hitsIn(model, s.exercise, today, s.workout));
+}
+
+/** A lighter week taken (kept as coach_checkins rows of kind "lighter_week"). */
+export type LighterMark = { id?: string | number; from: string; to: string };
+
+const addDays = (iso: string, n: number) => {
+  const [y, m, d] = iso.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + n));
+  return dt.toISOString().slice(0, 10);
+};
+
+/** Whether a lighter week suggestion's week (its start, or next week's Monday) is already a lighter week. */
+export function lighterTaken(marks: LighterMark[], s: Suggestion, today: string): boolean {
+  const iso = s.change?.from_date || addDays(mondayOf(today), 7);
+  return marks.some((k) => k.from <= iso && iso <= k.to);
 }

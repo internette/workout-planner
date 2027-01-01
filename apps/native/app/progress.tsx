@@ -1,6 +1,6 @@
 import { Redirect, useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Linking, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { isoOf } from '@moonshot/core/helpers';
 import { numbersMeta } from '@moonshot/core/progress/progressParts';
@@ -8,11 +8,12 @@ import { yourWeek, type YourWeek } from '@moonshot/core/progress/yourWeek';
 import { liftBests } from '@moonshot/core/progress/numbers';
 import { COACH_OFFLINE } from '@moonshot/core/readiness/add';
 import { answerPatch, checkRows, checksFull, plannedNow, prepLook, quickCheck, readinessFacts, readyPatch } from '@moonshot/core/readiness/card';
-import { api, WEB_URL } from '../src/api';
+import { api } from '../src/api';
 import { usePlanContext } from '../src/data/PlanContext';
 import { addCheck, patchCheck, removeCheck } from '../src/data/readiness';
 import { useChecks } from '../src/data/ChecksContext';
 import { AddCheckSheet, readAsk } from '../src/progress/AddCheck';
+import { CheckInCard } from '../src/progress/CheckIn';
 import { QuickCheckIn, ReadinessCard } from '../src/progress/Readiness';
 import { GemCard, GemIcon } from '../src/ui/GemCard';
 import { StatusDot } from '../src/ui/StatusDot';
@@ -25,7 +26,7 @@ type Theme = ReturnType<typeof useTheme>;
 /**
  * Progress, as the web app has it (progress spec, How it works): three named parts. Your week: the week in review
  * (Saturday and Sunday) and This week, with the streak at the top of the first, or in a card of its own when nothing is
- * planned this week. Up next: the weekly check-in (still in the web app) and Readiness. Look back: The numbers, the
+ * planned this week. Up next: the weekly check-in and Readiness. Look back: The numbers, the
  * Chronicle and Profile.
  */
 export default function Progress() {
@@ -103,7 +104,6 @@ export default function Progress() {
     if (ok) patchLocal(c.id, p);
     return ok;
   };
-  const web = (path: string) => () => Linking.openURL(WEB_URL + path);
 
   const streak = v ? <Streak v={v} t={t} /> : null;
   const line = <View style={{ height: 1, backgroundColor: t.colors.line, marginVertical: t.space[4] }} />;
@@ -168,8 +168,8 @@ export default function Progress() {
             </Part>
 
             <Part title="Up next" t={t}>
-              {/* The weekly check-in isn't on the phone yet: it opens in the web app. */}
-              <Rows t={t} list={[{ title: 'Weekly check-in', meta: 'Opens in the web app', onPress: web('/progress') }]} />
+              {/* The weekly check-in: hidden when the coach is off or not turned on for this person. */}
+              {model ? <CheckInCard model={model} idToken={session.idToken} db={db} todayIso={todayIso} /> : null}
               {/* Readiness: hidden until it's read, and when the checks can't be read. */}
               {checks ? <ReadinessCard rows={rows} full={checksFull(checks)} onRemove={remove} onAdd={() => setAdding(true)} prep={prep} /> : null}
               {adding && addCtx ? <AddCheckSheet open ctx={addCtx} onClose={() => setAdding(false)} onSave={add} askCoach={askSigns} /> : null}

@@ -1,6 +1,6 @@
 // docs/specs/coach.md, rules 3–7: what Make this change does to the upcoming workouts, worked out before it's saved.
 import type { Exercise, Model } from '../types';
-import { addPlan, appliedText, buttonFor, exercisePlan, hitsIn, movePlan, sessionOnDay, sessionsNamed, type Hit, type Suggestion } from './checkIn';
+import { addPlan, appliedText, buttonFor, exercisePlan, hitsIn, lighterTaken, movePlan, nextWith, planIn, sessionOnDay, sessionsNamed, type Hit, type Suggestion } from './checkIn';
 
 const TODAY = '2026-12-19';
 const ex = (name: string, sets: string, weight = ''): Exercise => ({ name, sets, weight, areas: ['Legs'] }) as Exercise;
@@ -70,6 +70,8 @@ describe('the sessions in a plan already loaded (the phone’s)', () => {
       { iso: '2026-12-22', av: { id: 'p', name: 'Pull', exKey: 'p', s: 'p' } },
     ],
     EXV: { l: [ex('Squat', '3 × 8', '40 lb'), ex('Lunge', '3 × 10')], p: [ex('Squat', '3 × 5', '60 lb')] },
+    library: [{ ...ex('Step Up', '3 × 10'), id: 7 }],
+    builtins: [{ ...ex('Step Up', '2 × 8'), id: 9, builtin: true }, ex('Calf Raise', '3 × 15')],
   } as unknown as Model;
 
   it('finds the upcoming sessions with an exercise, of one workout when named', () => {
@@ -81,5 +83,31 @@ describe('the sessions in a plan already loaded (the phone’s)', () => {
     expect(sessionsNamed(model, 'Legs', TODAY, 'Lunge')).toEqual([{ entryId: 'a', date: '2026-12-20', count: 2, has: true }]);
     expect(sessionOnDay(model, 'Legs', '2026-12-20')).toEqual({ entryId: 'a' });
     expect(sessionOnDay(model, 'Legs', '2026-12-21')).toBeNull();
+  });
+
+  it('finds the next session with an exercise, where a swap is made', () => {
+    expect(nextWith(model, 'Lunge', TODAY)).toEqual({ entryId: 'a', date: '2026-12-20' });
+    expect(nextWith(model, 'Deadlift', TODAY)).toBeNull();
+  });
+
+  it('works out Make this change from the plan as the web does from the database', () => {
+    const up = planIn(model, sug('heavier', { workout: null, change: change({ weight_lb: 45 }) }), TODAY);
+    expect(up.kind === 'exercise' && up.plan.map((x) => x.entryId)).toEqual(['a', 'p']);
+    const move = planIn(model, sug('move_day', { change: change({ from_date: '2026-12-20', to_date: '2026-12-23' }) }), TODAY);
+    expect(move).toMatchObject({ kind: 'move', entryId: 'a', to: '2026-12-23' });
+    // Adding takes your own Step Up before the built-in one, as the web does.
+    const add = planIn(model, sug('add', { change: change({ new_exercise: 'Step Up' }) }), TODAY);
+    expect(add.kind === 'add' && add.exercise.sets).toBe('3 × 10');
+    expect(add.kind === 'add' && 'id' in add.exercise).toBe(false);
+    expect(planIn(model, sug('add', { change: change({ new_exercise: 'Nope' }) }), TODAY)).toMatchObject({ kind: 'none', short: 'Not in your Spellbook' });
+  });
+});
+
+describe('a lighter week suggestion', () => {
+  const marks = [{ from: '2026-12-21', to: '2026-12-27' }];
+  it('is taken when its week, or next week when it names none, is already a lighter week', () => {
+    expect(lighterTaken(marks, sug('lighter_week'), TODAY)).toBe(true);
+    expect(lighterTaken(marks, sug('lighter_week', { change: change({ from_date: '2026-12-28' }) }), TODAY)).toBe(false);
+    expect(lighterTaken([], sug('lighter_week'), TODAY)).toBe(false);
   });
 });
