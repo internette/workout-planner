@@ -33,3 +33,6 @@ export const saveEdit = (
   todayIso: string,
   plan: { runId: string; weights: WeightChange[] } | null = null,
 ) => post<{ ok: true }>(idToken, { do: 'save', edit, mode, todayIso, plan });
+
+/** New exercises picked from a photo, saved to the Spellbook as they go into the workout. */
+export const saveToSpellbook = (idToken: TokenSource, exercises: object[], todayIso: string) => post<{ ok: true }>(idToken, { do: 'spellbook', exercises, todayIso });

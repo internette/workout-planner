@@ -55,6 +55,14 @@ describe("the phone's Edit", () => {
     expect(readEdit({ do: 'planScope', runId: 'r1', entryId: 'e1', todayIso: today, weights: [] })).toBeNull();
   });
 
+  it('reads new exercises for the Spellbook, whole ones only', () => {
+    const fly = { name: 'Cable Fly', sets: '3 × 10', weight: '—', rest: '60 sec', i: 'h', areas: ['Chest'], equipment: ['Cable machine'], muscles: null, id: 'x' };
+    expect(readEdit({ do: 'spellbook', exercises: [fly], todayIso: today })).toEqual({ do: 'spellbook', todayIso: today, exercises: [{ name: 'Cable Fly', sets: '3 × 10', weight: '—', rest: '60 sec', i: 'h', areas: ['Chest'], equipment: ['Cable machine'], muscles: null }] });
+    expect(readEdit({ do: 'spellbook', exercises: [], todayIso: today })).toBeNull();
+    expect(readEdit({ do: 'spellbook', exercises: [{ name: 'Fly' }], todayIso: today })).toBeNull();
+    expect(readEdit({ do: 'spellbook', exercises: Array(21).fill(fly), todayIso: today })).toBeNull();
+  });
+
   it('turns away anything malformed', () => {
     expect(readEdit(null)).toBeNull();
     expect(readEdit({ do: 'save', edit, mode: 'everything', todayIso: today })).toBeNull();

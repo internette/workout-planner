@@ -11,17 +11,12 @@ import { Chip, ChipGroup, ChoiceChips } from '@moonshot/design-system/chip';
 import { PhotoPicker } from '@moonshot/design-system/photo-picker';
 import { SectionLabel, Text } from '@moonshot/design-system/typography';
 import { EQUIPMENT } from '@moonshot/core/constants';
-import { exLine, plural } from '@moonshot/core/helpers';
+import { addLabel, addNote, ALL, byKit, FIRST_KIT, foundNote, photoList, startArea as firstArea, type PhotoResult } from '@moonshot/core/editor/photo';
 import { usePhotoScan } from '@/frontend/shared/usePhotoScan';
-import { musclesOf } from '@moonshot/core/muscles';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 
-type Found = { name: string; known: boolean; areas: string[]; muscles: string[]; equipment: string[]; how: string; detail?: string };
-type Result = { equipment: string[]; what: string; exercises: Found[]; fromPhoto: boolean };
-
-// The equipment shown before "More": the pieces most gyms have.
-const FIRST = ['Cable machine', 'Dumbbells', 'Barbell', 'Leg press', 'Bench', 'Kettlebell'];
-const ALL = 'All';
+type Result = PhotoResult;
+const FIRST = FIRST_KIT;
 
 export function PhotoAdd({ v }: { v: PlannerVals }) {
   const p = v.photoAdd;
@@ -34,7 +29,7 @@ export function PhotoAdd({ v }: { v: PlannerVals }) {
   const { photo, busy, problem, setProblem, left, online } = scanner;
 
   // Results start on the workout's first area, when anything found trains it.
-  const startArea = (list: Found[]) => p.areas.find((a) => list.some((x) => x.areas.includes(a))) ?? ALL;
+  const startArea = (list: Result['exercises']) => firstArea(p.areas, list);
   const show = (r: Result) => {
     setResult(r);
     setTicked([]);
@@ -49,13 +44,9 @@ export function PhotoAdd({ v }: { v: PlannerVals }) {
 
   // Picking equipment by hand: the Spellbook exercises that use it.
   const pick = (kit: string) => {
-    const exercises = p
-      .addable()
-      .filter((e) => (e.equipment || []).includes(kit))
-      .sort((a, b) => a.name.localeCompare(b.name))
-      .map((e): Found => ({ name: e.name, known: true, areas: e.areas || [], muscles: musclesOf(e), equipment: e.equipment || [], how: '', detail: exLine(e) }));
-    setProblem(exercises.length ? '' : 'Nothing in your Spellbook uses ' + kit.toLowerCase() + ' yet. Try a photo for new ideas.');
-    show({ equipment: [kit], what: '', exercises, fromPhoto: false });
+    const r = byKit(p.addable(), kit);
+    setProblem(r.problem);
+    show(r.result);
   };
 
   const remove = () => {
@@ -65,22 +56,10 @@ export function PhotoAdd({ v }: { v: PlannerVals }) {
 
   // Ones added since leave the list (they're in the workout now).
   // A Spellbook one says its sets and weight, as in the Spellbook list.
-  const open = useMemo(() => {
-    if (!result) return [];
-    const lib = p.addable();
-    return result.exercises
-      .filter((x) => !p.inWorkout(x.name))
-      .map((x) => {
-        const hit = x.known && !x.detail ? lib.find((e) => e.name.toLowerCase() === x.name.toLowerCase()) : null;
-        return hit ? { ...x, detail: exLine(hit) } : x;
-      });
-  }, [result, p]);
-  const areas = [ALL, ...['Legs', 'Back', 'Chest', 'Shoulders', 'Arms', 'Core'].filter((a) => open.some((x) => x.areas.includes(a)))];
-  const shown = open.filter((x) => area === ALL || x.areas.includes(area));
-  const groups = [
-    { label: 'In your Spellbook', items: shown.filter((x) => x.known) },
-    { label: 'New to you', items: shown.filter((x) => !x.known) },
-  ].filter((g) => g.items.length);
+  const view = useMemo(() => (result ? photoList(result, p.addable(), p.list, area) : null), [result, p, area]);
+  const open = view ? view.open : [];
+  const areas = view ? view.areas : [];
+  const groups = view ? view.groups : [];
   const chosen = open.filter((x) => ticked.includes(x.name));
   const anyNew = chosen.some((x) => !x.known);
 
@@ -172,7 +151,7 @@ export function PhotoAdd({ v }: { v: PlannerVals }) {
 
       {result && open.length ? (
         <div style={{ marginTop: 'var(--space-5)' }}>
-          {areas.length > 2 ? (
+          {areas.length ? (
             <ChoiceChips label="Show exercises for" size="sm" options={areas.map((a) => ({ value: a, label: a }))} value={area} onChange={setArea} />
           ) : null}
           {groups.map((g) => (
@@ -184,7 +163,7 @@ export function PhotoAdd({ v }: { v: PlannerVals }) {
                     key={x.name}
                     checked={ticked.includes(x.name)}
                     onChange={(on) => setTicked((t) => (on ? t.concat(x.name) : t.filter((n) => n !== x.name)))}
-                    description={[x.muscles.join(' · ') || x.areas.join(' · '), x.known ? x.detail : x.how].filter(Boolean).join(' — ')}
+                    description={foundNote(x)}
                   >
                     {x.name}
                     {x.known ? null : (
@@ -199,19 +178,15 @@ export function PhotoAdd({ v }: { v: PlannerVals }) {
           ))}
           <div style={{ marginTop: 'var(--space-5)' }}>
             <Button tone="primary" size="lg" fullWidth disabled={!chosen.length} onClick={add}>
-              {chosen.length
-                ? 'Add ' + chosen.length + ' to ' + (p.workoutName || 'workout')
-                : 'Tick the ones you want'}
+              {addLabel(chosen.length, p.workoutName)}
             </Button>
             <Text variant="small" tone="slate" as="p" style={{ margin: 'var(--space-2) 0 0', textAlign: 'center' }}>
-              {[anyNew ? 'New ones go in your Spellbook too' : '', left != null ? plural(left, 'coach request') + ' left today' : '']
-                .filter(Boolean)
-                .join(' · ')}
+              {addNote(anyNew, left)}
             </Text>
           </div>
         </div>
       ) : null}
-      {result && result.exercises.length && !open.length ? (
+      {view?.allIn ? (
         <Text variant="body" tone="muted" as="p" style={{ margin: 'var(--space-4) 0 0' }}>
           Everything found is in this workout now.
         </Text>

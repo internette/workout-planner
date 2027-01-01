@@ -21,6 +21,7 @@ import { countProblem } from '@moonshot/core/editor/list';
 import { kindOf } from '@/frontend/components/KindTag';
 import { DEFAULT_ZONE } from '@moonshot/core/planDraft';
 import { stepWeight, weightStep } from '@moonshot/core/weightSteps';
+import { addFound, inWorkout, type Found } from '@moonshot/core/editor/photo';
 import { areaToggles, draftBand, draftWeighted, plainExercise, DRAFT_CLEARED, draftClash, draftHint, draftItem, draftOpened, draftReady, equipmentKnown, equipmentToggles } from '@moonshot/core/exerciseDraft';
 import { forWorkout, oneSided, otherSide, pairName, splitSide, withSide } from '@moonshot/core/sides';
 import { programOfWorkout } from '@moonshot/core/programs';
@@ -637,42 +638,19 @@ export function editVals(ctx: Ctx) {
       // The workout's own areas: results start on the first, and the coach puts it first.
       areas: picked,
       workoutName: (selName || '').trim(),
+      // The workout as it stands, so what it has already is left out of the results.
+      list: selList,
       // Exercises that could still go in, for picking equipment without a photo.
       addable: () => libraryFor(),
       // Already in this workout (by its name without a side), so it's left out of the results.
-      inWorkout: (name: string) => selList.some((x) => splitSide(x.name).base.toLowerCase() === name.trim().toLowerCase()),
+      inWorkout: (name: string) => inWorkout(selList, name),
       // Puts the ticked ones in, each side for one done a side at a time. A Spellbook one goes in as it is there; a new
       // one with 3 × 10 and 60 sec rest, and is saved to the Spellbook too.
-      add: (picks: { name: string; areas: string[]; muscles: string[]; equipment: string[] }[]) => {
-        const lib = libraryFor();
-        const items: any[] = [];
-        const fresh: any[] = [];
-        const names: string[] = [];
-        picks.forEach((p) => {
-          const hit = lib.find((e) => e.name.toLowerCase() === p.name.trim().toLowerCase());
-          if (hit) {
-            items.push(...forWorkout(hit));
-            names.push(hit.name);
-            return;
-          }
-          if (selList.some((x) => splitSide(x.name).base.toLowerCase() === p.name.trim().toLowerCase())) return;
-          const item = {
-            name: p.name.trim(),
-            sets: '3 × 10',
-            weight: '—',
-            rest: '60 sec',
-            i: 'h',
-            areas: p.areas,
-            ...(equipmentKnown(logic.model) ? { equipment: p.equipment } : {}),
-            ...(musclesKnown(logic.model) ? { muscles: p.muscles.length ? p.muscles : null } : {}),
-          };
-          fresh.push(item);
-          items.push(...forWorkout(item));
-          names.push(item.name);
-        });
-        if (!items.length) return;
-        logic.s({ ...putIn(items), ...addedPatch(names.length === 1 ? names[0] + ' added.' : plural(names.length, 'exercise') + ' added.') });
-        if (fresh.length) logic.save(() => Promise.all(fresh.map((e) => db.createLibraryExercise(e))), {}, true);
+      add: (picks: Found[]) => {
+        const r = addFound(selList, libraryFor(), picks, { kit: equipmentKnown(logic.model), muscles: musclesKnown(logic.model) });
+        if (!r) return;
+        logic.s({ ...putIn(r.list.slice(selList.length)), ...addedPatch(r.text) });
+        if (r.fresh.length) logic.save(() => Promise.all(r.fresh.map((e) => db.createLibraryExercise(e))), {}, true);
       },
     },
     // "Browse the full Spellbook": opens the real Spellbook, remembering this workout so "Add to workout" there puts
