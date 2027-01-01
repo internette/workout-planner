@@ -18,11 +18,15 @@ export async function POST(request: Request) {
   const ask = readLaterSets(await request.json().catch(() => null));
   if (!ask) return respond({ error: 'bad_request' }, 400);
   try {
-    const changed = await asPerson(who.sub, async () => {
-      const { spreadPlanSets } = await import('@/frontend/data/planner/planWeights');
-      return spreadPlanSets(ask.runId, ask.entryId, ask.todayIso, ask.changes);
+    const out = await asPerson(who.sub, async () => {
+      const w = await import('@/frontend/data/planner/planWeights');
+      // A change kept on the phone with no signal comes in two steps, so sending it again is always right: first the
+      // numbers it makes of each later workout (nothing changes), then exactly those numbers.
+      if ('targets' in ask) return { changed: await w.spreadPlanTargets(ask.runId, ask.entryId, ask.todayIso, ask.targets) };
+      if (ask.plan) return { targets: await w.planSetTargets(ask.runId, ask.entryId, ask.todayIso, ask.changes) };
+      return { changed: await w.spreadPlanSets(ask.runId, ask.entryId, ask.todayIso, ask.changes) };
     });
-    return respond({ changed }, 200);
+    return respond(out, 200);
   } catch {
     return respond({ error: 'not_saved' }, 500);
   }

@@ -1,6 +1,5 @@
-jest.mock('../supabase', () => ({ supabase: {} }));
-import { setPatches, targetPatches, targetsFrom, weightPatches, weightStep } from './planWeights';
-import { withSide } from '@moonshot/core/sides';
+import { setPatches, targetPatches, targetsFrom, weightPatches, weightStep } from './planTargets';
+import { withSide } from '../sides';
 
 // docs/specs/workout-editor.md rule 31: "This workout and later ones" moves every later workout in the plan
 // with the same exercise by the same amount (a change with no "before" weight just sets the new one). Rows are as
