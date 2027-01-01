@@ -25,14 +25,15 @@ export const planScope = (idToken: TokenSource, runId: string, entryId: string, 
   post<{ count: number; last: string | null }>(idToken, { do: 'planScope', runId, entryId, todayIso, weights });
 
 /** Saves the edit: 'plain' for only the session's own date, 'session' for Only this workout, 'update' for the saved
- * workout or the program's later ones too (with the weights to carry). */
+ * workout or the program's later ones too (with the weights to carry), then any copies to other days. */
 export const saveEdit = (
   idToken: TokenSource,
   edit: WorkoutEdit,
   mode: 'plain' | 'session' | 'update',
   todayIso: string,
   plan: { runId: string; weights: WeightChange[] } | null = null,
-) => post<{ ok: true }>(idToken, { do: 'save', edit, mode, todayIso, plan });
+  copy: { dates: string[]; changes: { name: string; sets: string; weight: string }[] } | null = null,
+) => post<{ ok: true }>(idToken, { do: 'save', edit, mode, todayIso, plan, copy });
 
 /** New exercises picked from a photo, saved to the Spellbook as they go into the workout. */
 export const saveToSpellbook = (idToken: TokenSource, exercises: object[], todayIso: string) => post<{ ok: true }>(idToken, { do: 'spellbook', exercises, todayIso });

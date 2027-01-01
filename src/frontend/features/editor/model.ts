@@ -22,6 +22,7 @@ import { kindOf } from '@/frontend/components/KindTag';
 import { DEFAULT_ZONE } from '@moonshot/core/planDraft';
 import { stepWeight, weightStep } from '@moonshot/core/weightSteps';
 import { addFound, inWorkout, type Found } from '@moonshot/core/editor/photo';
+import { COPY_NOTE, copiedText, copyDays, copySaveLabel, copyWeek, toggleDay as toggleCopyDay } from '@moonshot/core/editor/copy';
 import { areaToggles, draftBand, draftWeighted, plainExercise, DRAFT_CLEARED, draftClash, draftHint, draftItem, draftOpened, draftReady, equipmentKnown, equipmentToggles } from '@moonshot/core/exerciseDraft';
 import { forWorkout, oneSided, otherSide, pairName, splitSide, withSide } from '@moonshot/core/sides';
 import { programOfWorkout } from '@moonshot/core/programs';
@@ -382,77 +383,29 @@ export function editVals(ctx: Ctx) {
     const [y, mo, d] = iso.split('-').map(Number);
     return new Date(y, mo - 1, d);
   };
-  const copyTo = copyable && st.copyOn ? [...new Set(st.copyDates || [])].filter((d) => d !== ownIso).sort() : [];
+  const copyTo = copyable && st.copyOn ? copyDays(st.copyDates || [], ownIso) : [];
   // "Copy with what you did?": the lifts whose logged sets in this session differ from the plan as edited here.
   const copyOffers = copyTo.length ? sessionOffers(selList, (st.setLog || {})[listKey]) : [];
   const copyAnswered = !!st.copyAsk && st.copyAsk.use != null;
   const copyChanges = copyOffers.length && st.copyAsk && st.copyAsk.use ? copyOffers : [];
-  // "Sat, Nov 14", "Sat, Nov 14 and Mon, Nov 16", "Sat, Nov 14, Mon, Nov 16 and Tue, Nov 17".
-  const copyList = (() => {
-    const days = copyTo.map((d) => shortDay(isoDate(d)));
-    return days.length < 2 ? days.join('') : days.slice(0, -1).join(', ') + ' and ' + days[days.length - 1];
-  })();
   const copyVals = (() => {
     if (!copyable) return null;
     const week = st.copyWeek || 0;
-    const own = new Date(Y, mi, selDay);
-    const first = new Date(own.getFullYear(), own.getMonth(), own.getDate() - own.getDay() + 7 * week);
-    const last = new Date(first.getFullYear(), first.getMonth(), first.getDate() + 6);
     const picked = st.copyDates || [];
     // What else is on a day: every session but this one (which may be moving).
     const onDay = (iso: string) => logic.model.entries.filter((x) => x.iso === iso && x.av.id !== selAct!.id).map((x) => x.av);
-    const toggle = (iso: string) =>
-      logic.s({ copyDates: picked.includes(iso) ? picked.filter((d) => d !== iso) : picked.concat(iso), copyAsk: null });
+    const w = copyWeek({ ownIso, week, picked, todayIso, workoutName: baseName, onDay });
     return {
       on: !!st.copyOn,
       setOn: (on: boolean) => logic.s({ copyOn: on, copyAsk: null }),
-      note: 'Each copy is this workout as you’ve edited it, ready to start.',
-      range:
-        monDay(first) + ' – ' + (first.getMonth() === last.getMonth() ? String(last.getDate()) : monDay(last)),
+      note: COPY_NOTE,
+      range: w.range,
       // How many days are picked, and how many of them are in weeks not shown, so picks made in another week aren't lost.
-      pickedNote: (() => {
-        if (!copyTo.length) return '';
-        const from = isoOf(first);
-        const to = isoOf(last);
-        const away = copyTo.filter((d) => d < from || d > to).length;
-        return plural(copyTo.length, 'day') + ' picked' + (away ? ' · ' + away + ' in other ' + (away === 1 ? 'week' : 'weeks') : '');
-      })(),
+      pickedNote: w.pickedNote,
       prev: () => logic.s({ copyWeek: week - 1 }),
       next: () => logic.s({ copyWeek: week + 1 }),
-      days: Array.from({ length: 7 }, (_, i) => {
-        const dt = new Date(first.getFullYear(), first.getMonth(), first.getDate() + i);
-        const iso = isoOf(dt);
-        const others = onDay(iso);
-        const isOwn = iso === ownIso;
-        const on = !isOwn && picked.includes(iso);
-        return {
-          letter: DOW1[dt.getDay()],
-          num: dt.getDate(),
-          own: isOwn,
-          disabled: isOwn,
-          on,
-          today: iso === todayIso,
-          // A dot for each workout already on it: teal for a stretch or yoga, pink for the rest.
-          dots: others.map((a) => (a.stretch || a.yoga ? 'calm' : 'work')),
-          aria:
-            longDay(dt) +
-            (isOwn ? ', this session' : '') +
-            (others.length ? ', ' + plural(others.length, 'workout') + ' on it' : ''),
-          toggle: isOwn ? undefined : () => toggle(iso),
-        };
-      }),
-      picks: copyTo.map((iso) => {
-        const others = onDay(iso);
-        const twice = others.some((a) => sameName(a.name, baseName));
-        return {
-          day: shortDay(isoDate(iso)),
-          detail: twice
-            ? 'It’s already on that day, so it would be there twice.'
-            : others.length
-              ? 'With ' + others.map((a) => a.name).join(', ')
-              : 'Nothing else on it',
-        };
-      }),
+      days: w.days.map((d) => ({ ...d, toggle: d.own ? undefined : () => logic.s({ copyDates: toggleCopyDay(picked, d.iso), copyAsk: null }) })),
+      picks: w.picks,
     };
   })();
 
@@ -911,7 +864,7 @@ export function editVals(ctx: Ctx) {
         ? 'Save changes'
         : st.editing
         ? copyTo.length
-          ? 'Save and copy to ' + plural(copyTo.length, 'day')
+          ? copySaveLabel(copyTo)
           : 'Update workout'
         : creating && st.schedule === false
           ? 'Save to Spellbook'
@@ -1095,7 +1048,7 @@ export function editVals(ctx: Ctx) {
                     ? ' Repeats every ' + dayNames(repeatDays) + ', ' +
                       plural(edit.repeatDates.length, 'more session') + ' on the calendar.'
                     : '') +
-                  (copyTo.length ? ' Copied to ' + copyList + (copyChanges.length ? ' with what you did.' : '.') : ''),
+                  copiedText(copyTo, copyChanges.length > 0),
                 'detail',
               ),
         );

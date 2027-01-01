@@ -24,6 +24,7 @@ describe("the phone's Edit", () => {
       mode: 'session',
       todayIso: today,
       plan: null,
+      copy: null,
       edit: {
         entryId: 'e1',
         workoutId: 'w1',
@@ -42,6 +43,14 @@ describe("the phone's Edit", () => {
   it('takes a change of kind or warm-up, as true or false only', () => {
     expect(readEdit({ do: 'save', edit: { ...edit, warmup: true, stretch: false, yoga: true }, mode: 'session', todayIso: today })).toMatchObject({ edit: { warmup: true, stretch: false, yoga: true } });
     expect(readEdit({ do: 'save', edit: { ...edit, yoga: 'yes' }, mode: 'session', todayIso: today })).toBeNull();
+  });
+
+  it('takes days to copy to, with what you did when asked', () => {
+    const copy = { dates: ['2027-01-06', '2027-01-06', '2027-01-08'], changes: [{ name: 'Row', sets: '3 × 10', weight: '50 lb' }] };
+    expect(readEdit({ do: 'save', edit, mode: 'plain', todayIso: today, copy })).toMatchObject({ copy: { dates: ['2027-01-06', '2027-01-08'], changes: copy.changes } });
+    expect(readEdit({ do: 'save', edit, mode: 'session', todayIso: today })).toMatchObject({ copy: null });
+    expect(readEdit({ do: 'save', edit, mode: 'session', todayIso: today, copy: { dates: ['soon'], changes: [] } })).toBeNull();
+    expect(readEdit({ do: 'save', edit, mode: 'session', todayIso: today, copy: { dates: [], changes: [] } })).toBeNull();
   });
 
   it('takes a new name and notes', () => {
