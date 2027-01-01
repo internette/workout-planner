@@ -2,7 +2,7 @@ import type { Track } from '@moonshot/core/moonwalk/track';
 import type { SetupDraft } from '@/frontend/features/setup/model';
 import type { Exercise, SetLog } from '@moonshot/core/types';
 import type { Mood } from '@moonshot/design-system/icons';
-import type { Check } from '@/frontend/features/progress/readiness';
+import type { Check } from '@moonshot/core/readiness/readiness';
 import type { Dose } from '@moonshot/core/skills';
 
 // The planner's UI state: which screen is open, what's selected, and every form and panel's contents until they are

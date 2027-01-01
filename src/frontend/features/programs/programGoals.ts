@@ -2,7 +2,7 @@
 // the coach is asked to build in, and where each goal ended up in the draft it wrote.
 
 import { checkRowLine } from '@moonshot/core/progress/progressParts';
-import { doseText, signTitle, signsOf, stepsOf, type Check, type CheckView } from '@/frontend/features/progress/readiness';
+import { doseText, signTitle, signsOf, stepsOf, type Check, type CheckView } from '@moonshot/core/readiness/readiness';
 import type { ProgramDraft, ProgramGoal } from '@moonshot/core/programDraft';
 
 const DAY3 = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];

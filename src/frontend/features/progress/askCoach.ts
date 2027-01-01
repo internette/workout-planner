@@ -1,7 +1,7 @@
 // Readiness with the coach (docs/specs/coach.md, rules 41 to 44): Suggest signs and Build my prep, sent to
 // POST /api/coach/readiness, with what went wrong in plain words.
 import type { Sign } from '@moonshot/core/skills';
-import type { PrepItem } from './prep';
+import type { PrepItem } from '@moonshot/core/readiness/prep';
 
 const TROUBLE: Record<string, string> = {
   unfit: 'The coach couldn’t come up with anything here. Try again, or add your own.',

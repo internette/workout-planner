@@ -9,7 +9,7 @@ import { Sparkle } from '@moonshot/design-system/icons';
 import { Stepper } from '@moonshot/design-system/stepper';
 import { Text } from '@moonshot/design-system/typography';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
-import { moveUpPlace, showsMoveUp } from './moveUp';
+import { moveUpPlace, showsMoveUp } from '@moonshot/core/readiness/moveUp';
 
 /** Readiness is read once per visit wherever Move up can show, so the Day view and the Finish sheet don't wait for
  * Progress to be opened. */

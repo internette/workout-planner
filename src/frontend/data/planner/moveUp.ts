@@ -3,7 +3,7 @@
 // as with the coach's changes (see coachChanges.ts). Each can be undone.
 
 import type { Dose } from '@moonshot/core/skills';
-import { doseSets, moveUpEdit } from '@/frontend/features/progress/moveUp';
+import { doseSets, moveUpEdit } from '@moonshot/core/readiness/moveUp';
 import type { Exercise } from '@moonshot/core/types';
 import { addToSessions, editSessions, patchSessions, removeFromSessions, spellbookExercise, upcomingWithExercise } from './coachChanges';
 import { createLibraryExercise } from './exercises';

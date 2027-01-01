@@ -16,12 +16,12 @@ import { TextField } from '@moonshot/design-system/text-field';
 import { SectionLabel, Text } from '@moonshot/design-system/typography';
 import { checkRowLine } from '@moonshot/core/progress/progressParts';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
-import { weightProblem, type Check, type CheckType, type Pill } from '@/frontend/features/progress/readiness';
+import { weightProblem, type Check, type CheckType, type Pill } from '@moonshot/core/readiness/readiness';
 import type { Sign, SkillId } from '@moonshot/core/skills';
 import { isoOf, plural } from '@moonshot/core/helpers';
 import { askCoach, requestNote } from '@/frontend/features/progress/askCoach';
-import { signFrom, signTitle } from '@/frontend/features/progress/readiness';
-import type { PrepItem } from '@/frontend/features/progress/prep';
+import { signFrom, signTitle } from '@moonshot/core/readiness/readiness';
+import type { PrepItem } from '@moonshot/core/readiness/prep';
 
 const SAVE_FAILED = 'That didn’t save. Try again once you’re back online.';
 type CheckRow = NonNullable<PlannerVals['checks']>[number];
