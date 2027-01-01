@@ -1,4 +1,4 @@
-import { Redirect } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { AccessibilityInfo, Linking, Modal, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -17,10 +17,11 @@ import { useTheme } from '../src/ui/theme';
 /**
  * The Spellbook, as the web app has it (spellbook spec, rules 1–6): the title with how many, + New, the Workouts /
  * Exercises / Programs switch, Search the Spellbook and Filter (kind, target areas, equipment), the filters on as chips,
- * and the groups. A workout's, exercise's or program's own page, and + New, still open the web app.
+ * and the groups. A workout or exercise opens its page; a program's page, and + New, still open the web app.
  */
 export default function Spellbook() {
   const t = useTheme();
+  const router = useRouter();
   const { model, loading, reload, session } = usePlanContext();
   const { equipment } = useSettings();
   const [view, setView] = useState<SpellbookView>('workouts');
@@ -160,7 +161,7 @@ export default function Spellbook() {
               ? v.workouts.map((g) => (
                   <View key={g.label || 'mine'}>
                     {section(g.label, g.count)}
-                    {rowCard(g.items.map((w) => ({ key: w.id, eyebrow: w.typeLabel, title: w.name, meta: w.meta, onPress: web('/spellbook/workouts/' + encodeURIComponent(w.id)) })))}
+                    {rowCard(g.items.map((w) => ({ key: w.id, eyebrow: w.typeLabel, title: w.name, meta: w.meta, onPress: () => router.push({ pathname: '/template/[id]', params: { id: w.id } }) })))}
                   </View>
                 ))
               : null}
@@ -168,7 +169,7 @@ export default function Spellbook() {
               ? v.exercises.map((g) => (
                   <View key={g.label}>
                     {section(g.label, g.count)}
-                    {rowCard(g.items.map((e, i) => ({ key: e.id + i, title: e.name, meta: e.detail, onPress: web('/spellbook/exercises/' + encodeURIComponent(e.id)) })))}
+                    {rowCard(g.items.map((e, i) => ({ key: e.id + i, title: e.name, meta: e.detail, onPress: () => router.push({ pathname: '/exercise/[id]', params: { id: e.id } }) })))}
                   </View>
                 ))
               : null}
