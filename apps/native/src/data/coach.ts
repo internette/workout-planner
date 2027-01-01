@@ -72,3 +72,17 @@ export async function sendChange(idToken: TokenSource, body: object): Promise<bo
 /** Whether the check-in was shown last time, so the card holds its place while it loads. */
 export const readSeen = async () => (await readKept('coach-seen')) === true;
 export const writeSeen = (seen: boolean) => keep('coach-seen', seen);
+
+/** An earlier week's check-in, for Past check-ins. */
+export type PastCheckIn = { headline: string; weekStart: string; suggestions: { kind: string; exercise: string | null; workout: string | null; text: string }[] };
+
+/** The latest check-in of each earlier week (up to eight), or none when the coach is off or they can't be read. */
+export async function readPast(idToken: TokenSource, today: string): Promise<PastCheckIn[]> {
+  try {
+    const res = await api(idToken, '/api/coach?past=1&today=' + today);
+    const r = (await res.json()) as { state: string; past?: PastCheckIn[] };
+    return r.state === 'ok' ? r.past ?? [] : [];
+  } catch {
+    return [];
+  }
+}
