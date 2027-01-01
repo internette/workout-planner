@@ -105,7 +105,7 @@ export default function Progress() {
               <Rows
                 t={t}
                 list={[
-                  { title: 'The numbers', meta: numbersMeta(true), onPress: web('/progress/numbers') },
+                  { title: 'The numbers', meta: numbersMeta(true), onPress: () => router.push('/numbers') },
                   { title: 'Chronicle', meta: v.chronicle, onPress: () => router.navigate('/chronicle') },
                   // The game (quests, bosses, achievements) lives on Profile.
                   { title: 'Quests, bosses and achievements', meta: 'On your Profile', onPress: () => router.navigate('/profile') },
