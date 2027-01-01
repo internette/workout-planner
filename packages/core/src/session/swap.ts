@@ -22,7 +22,7 @@ export const setsText = (like: Exercise, own: Exercise | null, count: number) =>
 /** What an exercise needs, in a few words: "Dumbbells, Bench", "Bodyweight", or '' when it isn't known. */
 export const kitLine = (e: Exercise) => (Array.isArray(e.equipment) ? (e.equipment.length ? e.equipment.join(', ') : 'Bodyweight') : '');
 
-const words = (list: string[]) => (list.length <= 1 ? list[0] || '' : list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1]);
+export const words = (list: string[]) => (list.length <= 1 ? list[0] || '' : list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1]);
 
 /** Everything that could go in: the exercises of saved workouts, then the person's own, then the built-in ones (the
  * first by a name wins), by their name without a side. */

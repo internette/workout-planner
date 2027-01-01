@@ -3,25 +3,10 @@
 // sheet's "Scan another machine": the photo on screen, whether it's being read, what went wrong in plain words, and
 // how many coach requests are left today. The photo is shrunk on the phone, sent once and not kept.
 import { useEffect, useState } from 'react';
+import { readScanAnswer, SCAN_FAILED, type PhotoScan } from '@moonshot/core/coach/scanWords';
 import { shrinkPhoto } from './photo';
 
-/** One exercise for the equipment, as the server sends it: from the Spellbook (`known`) or new. */
-export type ScanExercise = { name: string; known: boolean; areas: string[]; muscles: string[]; equipment: string[]; how: string };
-export type PhotoScan = { equipment: string[]; what: string; exercises: ScanExercise[] };
-
-/** What each answer from the server means for the person. `fallback` is what they can do instead, if anything. */
-const trouble = (fallback: string): Record<string, string> => ({
-  unclear: 'Couldn’t tell what this is. Try a closer photo' + (fallback ? ', or ' + fallback : '') + '.',
-  limit: 'That’s all your coach requests for today.' + (fallback ? ' You can ' + fallback + ' instead.' : ' Try a photo tomorrow.'),
-  off: 'Reading photos is off for your account.' + (fallback ? ' You can ' + fallback + ' instead.' : ''),
-  not_configured: 'The coach isn’t set up, so photos can’t be read.' + (fallback ? ' You can ' + fallback + ' instead.' : ''),
-  not_ready: 'The coach isn’t set up yet, so photos can’t be read.' + (fallback ? ' You can ' + fallback + ' instead.' : ''),
-  refused: 'The coach couldn’t help with this photo. Try another one.',
-  busy: 'The coach is busy right now. Try again in a minute.',
-  bad_photo: 'Couldn’t send that photo. Try another one.',
-  signed_out: 'You’ve been signed out. Sign in again to read a photo.',
-});
-const FAILED = 'Couldn’t reach the coach. Check your connection and try again.';
+export type { PhotoScan, ScanExercise } from '@moonshot/core/coach/scanWords';
 
 /** `fallback` finishes "Try a closer photo, or …", such as "pick it from the list". */
 export function usePhotoScan(onScan: (scan: PhotoScan) => void, fallback = '') {
@@ -58,12 +43,12 @@ export function usePhotoScan(onScan: (scan: PhotoScan) => void, fallback = '') {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ photo: shrunk.data, type: shrunk.type, area }),
       });
-      const body = await res.json().catch(() => null);
-      if (typeof body?.left === 'number') setLeft(body.left);
-      if (body?.state === 'ok' && body.scan) return onScan(body.scan as PhotoScan);
-      setProblem(trouble(fallback)[body?.state] ?? FAILED);
+      const answer = readScanAnswer(await res.json().catch(() => null), fallback);
+      if (answer.left != null) setLeft(answer.left);
+      if (answer.scan) return onScan(answer.scan);
+      setProblem(answer.problem);
     } catch {
-      setProblem(FAILED);
+      setProblem(SCAN_FAILED);
     } finally {
       setBusy(false);
     }
