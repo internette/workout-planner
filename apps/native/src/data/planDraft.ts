@@ -44,11 +44,11 @@ export async function keepProgram(idToken: TokenSource, id: string): Promise<{ p
   return r.status === 409 ? 'gone' : null;
 }
 
-/** Add N workouts, or Don't keep it: 'gone' when it was already added or let go (on another device, say). */
+/** Add N workouts, Don't keep it, or a change marked made once it's saved: 'gone' when it was already added or let go (on another device, say). */
 export async function decideDraft(
   idToken: TokenSource,
   id: string,
-  how: "add" | "discard",
+  how: "add" | "discard" | "applied",
 ): Promise<"ok" | "gone" | "failed"> {
   const r = await post(idToken, { do: how, id });
   if (!r) return "failed";
