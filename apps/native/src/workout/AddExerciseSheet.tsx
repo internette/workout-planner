@@ -1,22 +1,35 @@
 import { useState } from 'react';
 import { AccessibilityInfo, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { addable, addRow, addTo, areasOf, pickList } from '@moonshot/core/editor/add';
+import { addNew, AREAS, draftProblem, inWorkout, newDraft, sidedOf, toggleArea, type NewDraft } from '@moonshot/core/editor/create';
 import type { Exercise, Model } from '@moonshot/core/types';
 import { Button } from '../ui/Button';
+import { SegmentedControl } from '../ui/SegmentedControl';
+import { SwitchRow } from '../ui/Sheet';
+import { StepperRow } from '../ui/Stepper';
 import { useTheme } from '../ui/theme';
 import { Body } from '../ui/Type';
 
-// Add exercise's From Spellbook, as the web's (workout editor spec, rule 18): narrowed to the workout's target areas
-// ("Showing exercises for Chest and Arms." with Show everything), searchable, and open for several adds in a row. Each
-// row's + adds it (both sides for one done a side at a time), and it leaves the list.
+// Add exercise, as the web's (workout editor spec, rules 17–19). From Spellbook: narrowed to the workout's target areas
+// ("Showing exercises for Chest and Arms." with Show everything), searchable, and open for several adds in a row; each
+// row's + adds it (both sides for one done a side at a time), and it leaves the list. Create new: a name, Reps or Time,
+// sets, weight and rest (3 × 10, 60 sec rest, no weight to start), target areas and Each side, then Add to workout.
+// From a photo is still on the web.
 
-export function AddExerciseSheet({ model, list, onAdd, onClose }: { model: Model; list: Exercise[]; onAdd: (list: Exercise[]) => void; onClose: () => void }) {
+const num = (text: string, n: number, min: number) => String(Math.max(min, (parseInt(text, 10) || 0) + n));
+
+export function AddExerciseSheet({ model, list, timeReady, onAdd, onClose }: { model: Model; list: Exercise[]; timeReady: boolean; onAdd: (list: Exercise[]) => void; onClose: () => void }) {
   const t = useTheme();
   // Narrowed to the areas the workout had when the list opened, so adding one doesn't shrink the list under you.
   const [areas] = useState(() => areasOf(list));
   const [everything, setEverything] = useState(false);
   const [q, setQ] = useState('');
   const [note, setNote] = useState('');
+  const [mode, setMode] = useState<'lib' | 'new'>('lib');
+  const [d, setD] = useState<NewDraft>(newDraft());
+  const clash = inWorkout(d, list);
+  const problem = clash ? '' : draftProblem(d);
+  const put = (patch: Partial<NewDraft>) => setD({ ...d, ...patch });
   const p = pickList(addable(model, list), { areas, everything, q });
   const say = (text: string) => text && AccessibilityInfo.announceForAccessibility(text);
   return (
@@ -27,9 +40,12 @@ export function AddExerciseSheet({ model, list, onAdd, onClose }: { model: Model
             <Text accessibilityRole="header" style={{ color: t.colors.ink, fontSize: t.text.xl, fontWeight: t.weight.bold }}>
               Add exercise
             </Text>
-            <Body tone="slate" bold style={{ marginTop: t.space[3] }}>
-              From Spellbook
-            </Body>
+            <View style={{ marginTop: t.space[3] }}>
+              <SegmentedControl label="Add exercise from" options={['From Spellbook', 'Create new']} value={mode === 'new' ? 'Create new' : 'From Spellbook'} onChange={(v) => setMode(v === 'Create new' ? 'new' : 'lib')} />
+            </View>
+            {note ? <Body style={{ marginTop: t.space[3] }}>{note}</Body> : null}
+            {mode === 'lib' ? (
+              <View>
             <TextInput
               accessibilityLabel="Search exercises"
               value={q}
@@ -51,7 +67,6 @@ export function AddExerciseSheet({ model, list, onAdd, onClose }: { model: Model
                 </Pressable>
               </View>
             ) : null}
-            {note ? <Body style={{ marginTop: t.space[2] }}>{note}</Body> : null}
             {p.items.map((e) => {
               const row = addRow(list, e);
               return (
@@ -78,9 +93,77 @@ export function AddExerciseSheet({ model, list, onAdd, onClose }: { model: Model
               );
             })}
             {p.emptyNote ? <Body tone="muted" style={{ marginTop: t.space[3] }}>{p.emptyNote}</Body> : null}
+            {/* Searched for one that isn't there: make it, under that name. */}
+            {q.trim() && !p.items.length ? (
+              <Pressable accessibilityRole="button" onPress={() => { setD(newDraft(q.trim())); setMode('new'); }} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
+                <Body tone="accent" bold>{'Create “' + q.trim() + '”'}</Body>
+              </Pressable>
+            ) : null}
             {p.more ? <Body tone="muted" style={{ marginTop: t.space[3] }}>{p.more}</Body> : null}
-            <View style={{ marginTop: t.space[5] }}>
-              <Button variant="outline" label="Done" onPress={onClose} />
+              </View>
+            ) : (
+              <View>
+                <TextInput
+                  accessibilityLabel="Exercise name"
+                  value={d.name}
+                  onChangeText={(name) => put({ name })}
+                  placeholder="Name"
+                  placeholderTextColor={t.colors.muted}
+                  style={{ color: t.colors.ink, fontSize: t.text.base, minHeight: 48, backgroundColor: t.colors.surface, borderColor: clash ? t.colors.danger : t.colors.line, borderWidth: 1, borderRadius: t.radius.md, paddingHorizontal: t.space[3] }}
+                />
+                {clash ? <Text style={{ color: t.colors.danger, fontSize: t.text.sm, marginTop: t.space[1] }}>{clash}</Text> : null}
+                {timeReady ? (
+                  <View style={{ marginTop: t.space[3] }}>
+                    <SegmentedControl label="Counted by" options={['Reps', 'Time']} value={d.time !== undefined ? 'Time' : 'Reps'} onChange={(v) => put({ time: v === 'Time' ? d.time || '30' : undefined })} />
+                  </View>
+                ) : null}
+                <StepperRow label="Sets" value={d.sets} onChange={(x) => put({ sets: x.replace(/[^0-9]/g, '') })} onLess={() => put({ sets: num(d.sets, -1, 1) })} onMore={() => put({ sets: num(d.sets, 1, 1) })} lessAria="One set fewer" moreAria="One set more" />
+                {d.time !== undefined ? (
+                  <StepperRow label="Time" unit="sec" value={d.time} onChange={(x) => put({ time: x.replace(/[^0-9]/g, '') })} onLess={() => put({ time: num(d.time!, -5, 5) })} onMore={() => put({ time: num(d.time!, 5, 5) })} lessAria="5 seconds less" moreAria="5 seconds more" />
+                ) : (
+                  <StepperRow label="Reps" value={d.reps} onChange={(x) => put({ reps: x.replace(/[^0-9]/g, '') })} onLess={() => put({ reps: num(d.reps, -1, 1) })} onMore={() => put({ reps: num(d.reps, 1, 1) })} lessAria="One rep fewer" moreAria="One rep more" />
+                )}
+                {d.time === undefined ? (
+                  <StepperRow label="Weight" unit="lb" decimal value={d.weight} onChange={(x) => put({ weight: x.replace(/[^0-9.]/g, '') })} onLess={() => put({ weight: num(d.weight, -5, 0).replace(/^0$/, '') })} onMore={() => put({ weight: num(d.weight, 5, 0) })} lessAria="5 lb lighter" moreAria="5 lb heavier" />
+                ) : null}
+                <StepperRow label="Rest" unit="sec" value={d.rest} onChange={(x) => put({ rest: x.replace(/[^0-9]/g, '') })} onLess={() => put({ rest: num(d.rest, -15, 0) })} onMore={() => put({ rest: num(d.rest, 15, 0) })} lessAria="15 seconds less rest" moreAria="15 seconds more rest" />
+                <Body tone="slate" bold style={{ marginTop: t.space[4] }}>
+                  Target areas
+                </Body>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[2], marginTop: t.space[2] }}>
+                  {AREAS.map((a) => {
+                    const on = d.areas.includes(a);
+                    return (
+                      <Pressable key={a} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => setD(toggleArea(d, a))} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: t.space[3], borderRadius: t.radius.full, borderWidth: 1.5, borderColor: on ? t.colors.accent : t.colors.line, backgroundColor: t.colors.surface }}>
+                        <Body bold={on}>{a}</Body>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+                {/* Done one side at a time: it goes in twice, as Left and Right. Guessed from the name until switched. */}
+                <SwitchRow label="Each side" note={sidedOf(d) ? 'Goes in twice, once for the left side and once for the right.' : 'Goes in once.'} value={sidedOf(d)} onChange={(on) => put({ sided: on })} />
+                {problem ? <Body tone="muted" style={{ marginTop: t.space[4] }}>{problem}</Body> : null}
+              </View>
+            )}
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2], marginTop: t.space[5] }}>
+              <Button variant="quiet" label="Close" onPress={onClose} />
+              {mode === 'new' ? (
+                <View style={{ flex: 1 }}>
+                  <Button
+                    label="Add to workout"
+                    disabled={!!problem || !!clash}
+                    onPress={() => {
+                      const r = addNew(list, d);
+                      if (!r) return;
+                      onAdd(r.list);
+                      setNote(r.text);
+                      say(r.text);
+                      setD(newDraft());
+                      setMode('lib');
+                    }}
+                  />
+                </View>
+              ) : null}
             </View>
           </ScrollView>
         </View>

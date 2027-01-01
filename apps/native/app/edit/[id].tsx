@@ -270,7 +270,7 @@ export default function Edit() {
         />
       ) : null}
 
-      {adding ? <AddExerciseSheet model={model} list={list} onAdd={setList} onClose={() => setAdding(false)} /> : null}
+      {adding ? <AddExerciseSheet model={model} list={list} timeReady={!!model.holdReady} onAdd={setList} onClose={() => setAdding(false)} /> : null}
 
       <Sheet open={!!ask} onClose={() => setAsk(null)} title="How should this change be saved?">
         {ask ? (
