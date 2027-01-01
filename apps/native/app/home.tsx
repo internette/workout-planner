@@ -18,6 +18,7 @@ import { Button } from '../src/ui/Button';
 import { StatusDot } from '../src/ui/StatusDot';
 import { useTheme } from '../src/ui/theme';
 import { SyncPill } from '../src/ui/SyncPill';
+import { TabBar } from '../src/ui/TabBar';
 import { doItToday } from '../src/workout/doToday';
 
 /**
@@ -73,8 +74,8 @@ export default function Home() {
         failed: () => Alert.alert('Not moved', 'Your signal dropped before this could save. Try again in a moment.'),
       });
     if (action !== 'open' && action !== 'main') return onWeb();
-    if (action === 'main' && card.button === 'Write about it') return router.push({ pathname: '/write/[id]', params: { id: card.id, line: '' } });
-    if (action === 'main' && card.button === 'View Chronicle entry') return onWeb();
+    if (action === 'main' && card.button === 'Write about it') return router.push({ pathname: '/write/[id]', params: { id: card.id, mode: 'new' } });
+    if (action === 'main' && card.button === 'View Chronicle entry') return router.push({ pathname: '/entry/[id]', params: { id: card.id } });
     const live = liveOf(card.id);
     if (live && action === 'main' && (card.button === 'Start workout' ? !live.clock : card.button === 'Keep going' && (!live.clock || !live.clock.runningSince)))
       setLive(card.id, toggleClock(live, Date.now()).s);
@@ -94,7 +95,7 @@ export default function Home() {
   const todayCards = model && cal === 'Month' && m - 1 === today.getMonth() && y === today.getFullYear() ? dayView(model, todayIso, todayIso).groups.flatMap((g) => g.cards) : [];
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: t.colors.canvas }}>
+    <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: t.colors.canvas }}>
       <ScrollView
         contentContainerStyle={{ padding: t.space[5], paddingBottom: t.space[7] }}
         refreshControl={<RefreshControl refreshing={loading && !!model} onRefresh={reload} tintColor={t.colors.accent} />}
@@ -280,6 +281,7 @@ export default function Home() {
           <Button variant="quiet" label="Sign out" onPress={session.signOut} />
         </View>
       </ScrollView>
+      <TabBar current="calendar" />
     </SafeAreaView>
   );
 }

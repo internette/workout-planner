@@ -1,8 +1,8 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { idOf, isoOf, toMinutes } from '@moonshot/core/helpers';
-import { sealedLine, upNext } from '@moonshot/core/chronicle/afterFinish';
+import { idOf, isoOf, monDay, plural, toMinutes } from '@moonshot/core/helpers';
+import { feltLine, sealedLine, upNext } from '@moonshot/core/chronicle/afterFinish';
 import type { Entry } from '@moonshot/core/types';
 import { WEB_URL } from '../../src/api';
 import { usePlanContext } from '../../src/data/PlanContext';
@@ -12,13 +12,14 @@ import { Body, Subheading } from '../../src/ui/Type';
 import { SyncPill } from '../../src/ui/SyncPill';
 
 // Workout sealed, the workout's celebration after Finish (chronicle spec, rule 6): what was written and what was done,
-// Read this entry (or Write about it when skipped), Up next, See your progress and Back to calendar. What you earned
-// and the pages these rows open come to the phone later; until then they open the web app.
+// Read this entry (or Write about it when skipped), Up next, See your progress and Back to calendar. Written about from a
+// workout instead (`chronicle`, rule 5): "Written into your Chronicle", with Read this entry and Read your Chronicle.
+// What you earned and Progress come to the phone later; until then they open the web app.
 
 export default function Sealed() {
   const t = useTheme();
   const router = useRouter();
-  const { id, line, wrote, mood, rpe } = useLocalSearchParams<{ id: string; line?: string; wrote?: string; mood?: string; rpe?: string }>();
+  const { id, line, wrote, mood, rpe, chronicle, marked } = useLocalSearchParams<{ id: string; line?: string; wrote?: string; mood?: string; rpe?: string; chronicle?: string; marked?: string }>();
   const { model } = usePlanContext();
   const at = model && id ? model.entries.find((e) => idOf(e.av) === id) : null;
   if (!model || !at || !id) return null;
@@ -47,17 +48,20 @@ export default function Sealed() {
           </View>
         </View>
         <Text accessibilityRole="header" style={{ marginTop: t.space[6], color: t.colors.ink, fontSize: t.text['2xl'], fontWeight: t.weight.bold, textAlign: 'center' }}>
-          Workout sealed
+          {chronicle ? 'Written into your Chronicle' : 'Workout sealed'}
         </Text>
         <Body tone="muted" style={{ marginTop: t.space[3], textAlign: 'center', alignSelf: 'center', maxWidth: 340 }}>
-          {sealedLine({ wrote: !!wrote, mood: mood || null, rpe: Number(rpe) || null, name: at.av.name, line: line || '' })}
+          {chronicle
+            ? feltLine(mood || null, Number(rpe) || null) + ' on ' + at.av.name + ', ' + monDay(new Date(at.iso + 'T12:00')) + '.'
+            : sealedLine({ wrote: !!wrote, mood: mood || null, rpe: Number(rpe) || null, name: at.av.name, line: line || '' })}
         </Body>
         <View style={{ marginTop: t.space[7], gap: t.space[2] }}>
           {wrote ? (
-            <Row title="Read this entry" meta="Change it any time" onPress={onWeb('/chronicle')} />
+            <Row title="Read this entry" meta="Change it any time" onPress={() => router.replace({ pathname: '/entry/[id]', params: { id } })} />
           ) : (
             <Row title="Write about it" meta="How it felt, in your Chronicle" onPress={() => router.replace({ pathname: '/write/[id]', params: { id, line: line || '' } })} />
           )}
+          {chronicle ? <Row title="Read your Chronicle" meta={plural(Object.keys(model.DIARY).length, 'entry', 'entries') + ' so far'} onPress={() => router.replace('/chronicle')} /> : null}
           <Row title={next.title} meta={next.meta} onPress={goNext} />
           <Row title="See your progress" meta="Streak, week and month totals" onPress={onWeb('/progress')} />
         </View>
