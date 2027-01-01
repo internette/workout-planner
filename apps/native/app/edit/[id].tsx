@@ -1,0 +1,333 @@
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect, useMemo, useState } from 'react';
+import { AccessibilityInfo, BackHandler, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { exLine, idOf, isoOf } from '@moonshot/core/helpers';
+import { countProblem, moveTo, putBack, takeOut, type TakenOut } from '@moonshot/core/editor/list';
+import { changesWorkout, editOf, nameTaken, otherThanWeight, planQuestion, sessionQuestion, weightChanges, type SaveQuestion } from '@moonshot/core/editor/save';
+import { lastTimeLine } from '@moonshot/core/session/setLog';
+import { withLive } from '@moonshot/core/session/sheet';
+import type { Exercise } from '@moonshot/core/types';
+import { usePlanContext } from '../../src/data/PlanContext';
+import { planScope, saveEdit, sessionScope } from '../../src/data/edit';
+import { Button } from '../../src/ui/Button';
+import { DateField } from '../../src/ui/DateField';
+import { Sheet } from '../../src/ui/Sheet';
+import { SyncPill } from '../../src/ui/SyncPill';
+import { useTheme } from '../../src/ui/theme';
+import { Body, Micro } from '../../src/ui/Type';
+import { EditExerciseSheet } from '../../src/workout/EditExerciseSheet';
+
+// Edit for a workout on the calendar, as the web's editor (workout editor spec): its name, its date, each exercise with
+// its pencil (the exercise's sheet), moving them, taking one out with Undo, and notes; then Save, which asks how far a
+// change to the workout goes (rules 30–33): Only this workout or This one and the saved workout, or This workout and
+// later ones in a program. It saves through the server, with the web's own saving. Add exercise, Copy to other days,
+// repeating weekly, the type, warm-up, a ride's plan, areas, muscles and the icon are still on the web for now.
+
+const SIGNAL = 'Your signal dropped before this could save. Try again in a moment.';
+
+export default function Edit() {
+  const t = useTheme();
+  const router = useRouter();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { model, session, liveOf, setLive, reload } = usePlanContext();
+  const at = model && id ? model.entries.find((e) => idOf(e.av) === id) : null;
+  const av = at ? at.av : null;
+  const saved = useMemo(() => (model && av ? model.EXV[av.exKey] || [] : []), [model, av]);
+  const s = id ? liveOf(id) : null;
+  // Edit starts from today's changes made in the exercise's sheet, so they're saved with it.
+  const start = useMemo(() => (s ? withLive(saved, s) : saved), [saved, s]);
+  const todayIso = isoOf(new Date());
+
+  const [list, setList] = useState<Exercise[] | null>(null);
+  const [name, setName] = useState<string | null>(null);
+  const [notes, setNotes] = useState<string | null>(null);
+  const [date, setDate] = useState<string | null>(null);
+  const [split, setSplit] = useState<Record<string, boolean>>({});
+  const [open, setOpen] = useState<string | null>(null);
+  const [undo, setUndo] = useState<{ text: string; taken: TakenOut } | null>(null);
+  const [ask, setAsk] = useState<{ q: SaveQuestion; choice: 'new' | 'update'; run: (mode: 'new' | 'update') => Promise<void> } | null>(null);
+  const [leaving, setLeaving] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [hint, setHint] = useState('');
+
+  useEffect(() => {
+    if (av && list === null) {
+      setList(start);
+      setName(av.name);
+      setNotes(av.notes || '');
+      setDate(at!.iso);
+    }
+  }, [av]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const minutes = av ? parseInt(String(av.time || ''), 10) || 40 : 40;
+  const edit = useMemo(
+    () =>
+      av && list && at
+        ? editOf({
+            entryId: idOf(av),
+            workoutId: av.workoutId,
+            before: saved,
+            now: list,
+            minutes,
+            quick: !!av.warmup || !!av.stretch || !!av.yoga,
+            moveTo: date && date !== at.iso ? date : undefined,
+            name: { was: av.name, now: name || '' },
+            notes: { was: av.notes || '', now: notes || '' },
+          })
+        : null,
+    [av, at, list, saved, minutes, date, name, notes],
+  );
+  const dirty = !!edit && (changesWorkout(edit) || !!edit.moveTo);
+  const nameError = model && av ? nameTaken(model.workouts, name || '', av.name, av.workoutId) : '';
+
+  const leave = () => (dirty ? setLeaving(true) : router.back());
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      leave();
+      return true;
+    });
+    return () => sub.remove();
+  });
+
+  if (!id) return <Redirect href="/home" />;
+  if (!model || !av || !at || !list || !edit) {
+    return (
+      <SafeAreaView style={{ flex: 1, backgroundColor: t.colors.canvas, padding: t.space[5] }}>
+        <Body tone="muted">{model ? 'This workout isn’t on your calendar any more.' : 'Opening your workout…'}</Body>
+      </SafeAreaView>
+    );
+  }
+
+  const say = (text: string) => text && AccessibilityInfo.announceForAccessibility(text);
+  // Saved: today's changes from the exercise's sheet are in the workout now, so the set card follows what was saved.
+  const done = async () => {
+    if (s) setLive(id, { ...s, liveEx: {}, saved: {} });
+    await reload();
+    router.back();
+  };
+  const send = async (mode: 'plain' | 'session' | 'update', plan: { runId: string; weights: ReturnType<typeof weightChanges> } | null = null) => {
+    setBusy(true);
+    const ok = await saveEdit(session.idToken, edit, mode, todayIso, plan);
+    setBusy(false);
+    if (!ok) {
+      setHint(SIGNAL);
+      return;
+    }
+    setAsk(null);
+    await done();
+  };
+
+  const save = async () => {
+    const problem = nameError || (!(name || '').trim() ? 'Name this workout to save it.' : '') || (!list.length ? 'Add at least one exercise to save it.' : '') || countProblem(list);
+    if (problem) {
+      setHint(problem);
+      say(problem);
+      return;
+    }
+    setHint('');
+    if (!changesWorkout(edit)) return edit.moveTo ? send('plain') : router.back();
+    const workoutName = av.name;
+    const plan = av.program;
+    if (plan && plan.runId) {
+      const weights = weightChanges(saved, list);
+      setBusy(true);
+      // The counts come from the server; with a weak signal the question still opens, with plainer wording.
+      const scope = weights.length ? await planScope(session.idToken, plan.runId, id, todayIso, weights) : null;
+      setBusy(false);
+      const q = planQuestion({ workoutName, planName: plan.name, weights, scope, otherChange: otherThanWeight(edit) });
+      setAsk({ q, choice: q.choice, run: (mode) => (mode === 'new' ? send('session') : send('update', { runId: plan.runId, weights })) });
+      return;
+    }
+    setBusy(true);
+    const scope = await sessionScope(session.idToken, av.workoutId, id, todayIso);
+    setBusy(false);
+    const others = model.entries.filter((x) => x.av.workoutId === av.workoutId && idOf(x.av) !== id).length;
+    const q = sessionQuestion(workoutName, scope ? scope.others : others, scope ? scope.upcoming : 0);
+    setAsk({ q, choice: q.choice, run: (mode) => send(mode === 'new' ? 'session' : 'update') });
+  };
+
+  const remove = (names: string[], text: string) => {
+    const out = takeOut(list, names);
+    setList(out.list);
+    setOpen(null);
+    setUndo({ text, taken: out.taken });
+    say(text);
+  };
+  const move = (name: string, to: number) => {
+    const m = moveTo(list, name, to);
+    setList(m.list);
+    say(m.announce);
+  };
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: t.colors.canvas }}>
+      <ScrollView contentContainerStyle={{ padding: t.space[5], paddingBottom: t.space[7] }} keyboardShouldPersistTaps="handled">
+        <SyncPill />
+        <Pressable accessibilityRole="button" accessibilityLabel={'Back to ' + av.name} onPress={leave} style={{ minHeight: 48, justifyContent: 'center', alignSelf: 'flex-start', paddingRight: t.space[3] }}>
+          <Text style={{ color: t.colors.accentDeep, fontSize: t.text.lg, fontWeight: t.weight.semibold }}>‹ {av.name}</Text>
+        </Pressable>
+        <Micro style={{ marginTop: t.space[4] }}>Editing workout</Micro>
+        <TextInput
+          accessibilityLabel="Workout name"
+          value={name || ''}
+          onChangeText={setName}
+          placeholder="Name this workout"
+          placeholderTextColor={t.colors.muted}
+          style={{ color: t.colors.ink, fontSize: t.text['2xl'], fontWeight: t.weight.bold, minHeight: 48, borderBottomWidth: 1, borderBottomColor: nameError ? t.colors.danger : t.colors.line, marginTop: t.space[1] }}
+        />
+        {nameError ? <Text style={{ color: t.colors.danger, fontSize: t.text.sm, marginTop: t.space[1] }}>{nameError}</Text> : null}
+
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[3], marginTop: t.space[4], borderBottomWidth: 1, borderBottomColor: t.colors.line }}>
+          <Body tone="slate" bold>
+            Date
+          </Body>
+          <DateField label="Date" value={date || at.iso} onChange={setDate} />
+          {edit.durationMinutes || av.time ? <Body tone="muted">{'~' + (edit.durationMinutes || minutes) + ' min'}</Body> : null}
+        </View>
+
+        {list.map((e, ix) => (
+          <View key={e.name} style={{ backgroundColor: t.colors.surface, borderRadius: t.radius.lg, boxShadow: t.elevation.hairline, padding: t.space[3], marginTop: t.space[3], flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
+            <View style={{ gap: 0 }}>
+              <Arrow label={'Move ' + e.name + ' up, ' + (ix + 1) + ' of ' + list.length} glyph="↑" off={ix === 0} onPress={() => move(e.name, ix - 1)} />
+              <Arrow label={'Move ' + e.name + ' down, ' + (ix + 1) + ' of ' + list.length} glyph="↓" off={ix === list.length - 1} onPress={() => move(e.name, ix + 1)} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Body bold>{e.name}</Body>
+              {!e.id || !saved.some((x) => x.id === e.id) ? <Body tone="accent">New</Body> : null}
+              <Body tone="muted" style={{ marginTop: t.space[1] }}>{exLine(e, true)}</Body>
+            </View>
+            <Pressable accessibilityRole="button" accessibilityLabel={'Change ' + e.name} onPress={() => setOpen(e.name)} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ color: t.colors.accentDeep, fontSize: t.text.lg }}>✎</Text>
+            </Pressable>
+          </View>
+        ))}
+
+        {/* Just taken out of the list: says so, with a way to put it back. */}
+        {undo ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2], marginTop: t.space[4], backgroundColor: t.colors.surface, borderColor: t.colors.accent, borderWidth: 1, borderRadius: t.radius.md, paddingLeft: t.space[3] }}>
+            <Body style={{ flex: 1 }}>{undo.text}</Body>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                setList(putBack(list, undo.taken));
+                setUndo(null);
+                say('Put back.');
+              }}
+              style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: t.space[2] }}
+            >
+              <Body tone="accent" bold>
+                Undo
+              </Body>
+            </Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="Dismiss" onPress={() => setUndo(null)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+              <Body tone="muted">✕</Body>
+            </Pressable>
+          </View>
+        ) : null}
+
+        <Micro style={{ marginTop: t.space[6] }}>Workout notes</Micro>
+        <TextInput
+          accessibilityLabel="Workout notes"
+          value={notes || ''}
+          onChangeText={setNotes}
+          multiline
+          placeholder="Cues, targets, anything to remember…"
+          placeholderTextColor={t.colors.muted}
+          style={{ color: t.colors.ink, fontSize: t.text.base, minHeight: 88, textAlignVertical: 'top', backgroundColor: t.colors.surface, borderColor: t.colors.line, borderWidth: 1, borderRadius: t.radius.md, padding: t.space[3], marginTop: t.space[2] }}
+        />
+
+        {hint ? <Body tone="muted" style={{ marginTop: t.space[5] }}>{hint}</Body> : null}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2], marginTop: t.space[5] }}>
+          <Button variant="quiet" label="Cancel" onPress={leave} />
+          <View style={{ flex: 1 }}>
+            <Button label={busy ? 'Saving…' : 'Update workout'} busy={busy} onPress={save} />
+          </View>
+        </View>
+      </ScrollView>
+
+      {open ? (
+        <EditExerciseSheet
+          list={list}
+          name={open}
+          timeReady={!!model.holdReady}
+          lastTime={lastTimeLine(model.entries, model.setLog, id, open, todayIso)}
+          split={split[open]}
+          onCancel={() => setOpen(null)}
+          onSave={(next, sp) => {
+            setList(next);
+            if (sp !== undefined) setSplit({ ...split, [open]: sp });
+            setOpen(null);
+          }}
+          onRemove={remove}
+        />
+      ) : null}
+
+      <Sheet open={!!ask} onClose={() => setAsk(null)} title="How should this change be saved?">
+        {ask ? (
+          <View>
+            <Body tone="slate" style={{ marginTop: t.space[2] }}>{ask.q.body}</Body>
+            <View accessibilityRole="radiogroup" accessibilityLabel="How to save your changes" style={{ gap: t.space[3], marginTop: t.space[4] }}>
+              {ask.q.options.map((o) => {
+                const on = ask.choice === o.value;
+                return (
+                  <Pressable
+                    key={o.value}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: on }}
+                    onPress={() => setAsk({ ...ask, choice: o.value })}
+                    style={{ minHeight: 44, borderRadius: t.radius.md, borderWidth: on ? 2 : 1, borderColor: on ? t.colors.accent : t.colors.line, padding: t.space[3] }}
+                  >
+                    <Body bold>{o.title}</Body>
+                    <Body tone="muted" style={{ marginTop: t.space[1] }}>{o.description}</Body>
+                  </Pressable>
+                );
+              })}
+            </View>
+            {hint === SIGNAL ? <Body tone="muted" style={{ marginTop: t.space[3] }}>{SIGNAL}</Body> : null}
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2], marginTop: t.space[5] }}>
+              <Button variant="quiet" label="Cancel" onPress={() => setAsk(null)} />
+              <View style={{ flex: 1 }}>
+                <Button label="Save" busy={busy} onPress={() => void ask.run(ask.choice)} />
+              </View>
+            </View>
+          </View>
+        ) : null}
+      </Sheet>
+
+      {/* Cancel is the same as Back: it asks first if anything would be lost. Closing it means stay. */}
+      <Sheet open={leaving} onClose={() => setLeaving(false)} title="Keep your changes?">
+        <Body tone="slate" style={{ marginTop: t.space[2] }}>{"You've edited this workout. Save what you changed, or leave it as it was."}</Body>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2], marginTop: t.space[5] }}>
+          <Button
+            variant="quiet"
+            tone="danger"
+            label="Discard changes"
+            onPress={() => {
+              setLeaving(false);
+              router.back();
+            }}
+          />
+          <View style={{ flex: 1 }}>
+            <Button
+              label="Save changes"
+              onPress={() => {
+                setLeaving(false);
+                void save();
+              }}
+            />
+          </View>
+        </View>
+      </Sheet>
+    </SafeAreaView>
+  );
+}
+
+function Arrow({ label, glyph, off, onPress }: { label: string; glyph: string; off: boolean; onPress: () => void }) {
+  const t = useTheme();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: off }} disabled={off} onPress={onPress} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: off ? 0.35 : 1 }}>
+      <Text style={{ color: t.colors.slate, fontSize: t.text.lg }}>{glyph}</Text>
+    </Pressable>
+  );
+}
