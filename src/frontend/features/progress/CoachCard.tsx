@@ -12,6 +12,20 @@ import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { LighterWeekSheet, undoLighter, type LighterApplied } from '@/frontend/features/coach/LighterWeekSheet';
 import { lighterOn, nextWeek, rangeText, writeLighter } from '@/frontend/shared/lighterWeek';
 import { arrangeSuggestions } from '@moonshot/core/progress/coachDone';
+import {
+  addPlan,
+  appliedText,
+  buttonFor as coreButtonFor,
+  CHANGES,
+  exercisePlan,
+  KIND_LABELS,
+  movePlan,
+  PROBLEMS,
+  type CheckIn,
+  type Kind,
+  type Plan,
+  type Suggestion,
+} from '@moonshot/core/coach/checkIn';
 
 // Progress: the weekly coach check-in. Claude looks over the last four weeks and suggests what to change; the server
 // (/api/coach) keeps each week's check-in, so opening Progress again shows it without asking Claude again. When the
@@ -22,43 +36,21 @@ import { arrangeSuggestions } from '@moonshot/core/progress/coachDone';
 // is worked out when the card shows, so a button is only offered where it does something. A swap opens the next
 // workout with that exercise in Edit, with the coach's pick searched for. A lighter week opens LighterWeekSheet.
 
-type Kind = 'heavier' | 'lighter' | 'more_reps' | 'longer_hold' | 'move_day' | 'swap' | 'add' | 'lighter_week' | 'keep';
-type Change = {
-  weight_lb: number | null;
-  reps: number | null;
-  sets: number | null;
-  hold_seconds: number | null;
-  from_date: string | null;
-  to_date: string | null;
-  new_exercise: string | null;
-};
-type Suggestion = { kind: Kind; workout: string | null; exercise: string | null; text: string; change?: Change };
-type CheckIn = { headline: string; summary: string; suggestions: Suggestion[]; createdAt: string; weekStart: string };
 type Reply = { state: string; left?: number; checkIn?: CheckIn | null };
 
 const KINDS: Record<Kind, { label: string; color: string }> = {
-  heavier: { label: 'Go heavier', color: 'var(--color-accent-deep)' },
-  lighter: { label: 'Go lighter', color: 'var(--color-accent-deep)' },
-  more_reps: { label: 'More reps', color: 'var(--color-accent-deep)' },
-  longer_hold: { label: 'Longer hold', color: 'var(--color-teal-deep)' },
-  move_day: { label: 'Move a day', color: 'var(--color-periwinkle-deep)' },
-  swap: { label: 'Swap an exercise', color: 'var(--color-periwinkle-deep)' },
-  add: { label: 'Add an exercise', color: 'var(--color-teal-deep)' },
-  lighter_week: { label: 'Lighter week', color: 'var(--color-periwinkle-deep)' },
-  keep: { label: 'Keep it', color: 'var(--color-gold-deep)' },
+  heavier: { label: KIND_LABELS.heavier, color: 'var(--color-accent-deep)' },
+  lighter: { label: KIND_LABELS.lighter, color: 'var(--color-accent-deep)' },
+  more_reps: { label: KIND_LABELS.more_reps, color: 'var(--color-accent-deep)' },
+  longer_hold: { label: KIND_LABELS.longer_hold, color: 'var(--color-teal-deep)' },
+  move_day: { label: KIND_LABELS.move_day, color: 'var(--color-periwinkle-deep)' },
+  swap: { label: KIND_LABELS.swap, color: 'var(--color-periwinkle-deep)' },
+  add: { label: KIND_LABELS.add, color: 'var(--color-teal-deep)' },
+  lighter_week: { label: KIND_LABELS.lighter_week, color: 'var(--color-periwinkle-deep)' },
+  keep: { label: KIND_LABELS.keep, color: 'var(--color-gold-deep)' },
 };
-
-// The suggestions Make this change can save; a swap opens the workout instead.
-const CHANGES: Kind[] = ['heavier', 'lighter', 'more_reps', 'longer_hold', 'move_day', 'add'];
 
 const SEEN_KEY = 'moonshot.coach.seen';
-
-const PROBLEMS: Record<string, string> = {
-  limit: 'You’ve used today’s coach requests. Try again tomorrow.',
-  refused: 'The coach couldn’t write this one. Try again later.',
-  busy: 'The coach is busy right now. Try again in a minute.',
-  error: 'The coach didn’t answer. Try again in a moment.',
-};
 
 // Suggestions set aside with Not now, per week, on this device only.
 const hiddenKey = (weekStart: string) => 'moonshot.coach.hidden.' + weekStart;
@@ -83,189 +75,29 @@ const checkedOn = (iso: string) => {
   return isNaN(dt.getTime()) ? '' : 'Checked in ' + dt.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
 };
 
-// What Make this change will do, worked out from the upcoming workouts before anything is saved. An exercise change
-// moves every upcoming session by the same step, measured from the next one: a plan that rises week by week keeps
-// rising (40, 45, 50 with "go to 45" becomes 45, 50, 55), so no later week ever goes the wrong way. `steps` lists each
-// run of sessions with the same before and after, in date order, for the sheet.
-type Step = { from: string; to: string; before: string; after: string };
-type Plan =
-  | { kind: 'exercise'; exercise: string; before: string; after: string; by: string; steps: Step[]; plan: { entryId: string; patch: db.ExercisePatch }[]; undo: { entryId: string; patch: db.ExercisePatch }[]; count: number; dates: string[]; workouts: string[] }
-  | { kind: 'move'; workout: string; entryId: string; from: string; to: string }
-  | { kind: 'add'; workout: string; exercise: db.Exercise; before: string; after: string; entryIds: string[]; dates: string[] }
-  // `done`: the plan already does what the suggestion says (or there's nothing left to move), so it leaves the card.
-  | { kind: 'none'; why: string; short: string; done?: boolean };
-
-const setsOf = (text: string) => {
-  const h = text.match(/^(\d+)\s*[×x]\s*(\d+)\s*sec/i);
-  if (h) return { sets: Number(h[1]), reps: null as number | null, hold: Number(h[2]) as number | null };
-  const m = text.match(/^(\d+)\s*[×x]\s*(\d+)/);
-  return m ? { sets: Number(m[1]), reps: Number(m[2]) as number | null, hold: null as number | null } : null;
-};
-const lbOf = (weight: string) => (/^\d/.test(weight || '') ? parseFloat(weight) : null);
-const round = (n: number) => Math.round(n * 10) / 10;
-
-/** How far the suggestion moves things, measured from the next session's exercise; null where it doesn't apply. */
-type Delta = { w?: number; sets?: number; reps?: number; hold?: number };
-function deltaFor(s: Suggestion, ex: db.Exercise): Delta | null {
-  const c = s.change;
-  if (!c) return null;
-  if (s.kind === 'heavier' || s.kind === 'lighter') {
-    const w = lbOf(ex.weight);
-    if (c.weight_lb == null || w == null) return null;
-    return { w: round(c.weight_lb - w) };
-  }
-  const cur = setsOf(ex.sets || '');
-  if (!cur) return null;
-  const sets = c.sets != null ? c.sets - cur.sets : 0;
-  if (s.kind === 'more_reps') {
-    if (cur.hold != null || cur.reps == null || (c.reps == null && c.sets == null)) return null;
-    return { sets, reps: c.reps != null ? c.reps - cur.reps : 0 };
-  }
-  if (s.kind === 'longer_hold') {
-    if (cur.hold == null || c.hold_seconds == null) return null;
-    return { sets, hold: c.hold_seconds - cur.hold };
-  }
-  return null;
-}
-
-/** Whether the step goes the way the suggestion says (a "go heavier" that would lower things is no change). */
-function rightWay(kind: Kind, d: Delta): boolean {
-  if (kind === 'heavier') return (d.w ?? 0) > 0;
-  if (kind === 'lighter') return (d.w ?? 0) < 0;
-  if (kind === 'more_reps') return (d.reps ?? 0) >= 0 && (d.sets ?? 0) >= 0 && ((d.reps ?? 0) > 0 || (d.sets ?? 0) > 0);
-  if (kind === 'longer_hold') return (d.hold ?? 0) > 0 && (d.sets ?? 0) >= 0;
-  return false;
-}
-
-/** One session's exercise moved by the step, or null where it doesn't apply (a band, a timed hold for reps). */
-function applyDelta(kind: Kind, d: Delta, ex: db.Exercise): { patch: db.ExercisePatch; before: string; after: string } | null {
-  if (kind === 'heavier' || kind === 'lighter') {
-    const w = lbOf(ex.weight);
-    if (w == null) return null;
-    const after = Math.max(0, round(w + (d.w ?? 0))) + ' lb';
-    return { patch: { weight: after }, before: ex.weight, after };
-  }
-  const cur = setsOf(ex.sets || '');
-  if (!cur) return null;
-  const sets = Math.max(1, cur.sets + (d.sets ?? 0));
-  if (kind === 'more_reps') {
-    if (cur.hold != null || cur.reps == null) return null;
-    const after = sets + ' × ' + Math.max(1, cur.reps + (d.reps ?? 0));
-    return { patch: { sets: after }, before: ex.sets, after };
-  }
-  if (kind === 'longer_hold') {
-    if (cur.hold == null) return null;
-    const after = sets + ' × ' + Math.max(5, cur.hold + (d.hold ?? 0)) + ' sec';
-    return { patch: { sets: after }, before: ex.sets, after };
-  }
-  return null;
-}
-
-/** The step in words, for the sheet and the card: "5 lb", "2 reps", "1 set and 2 reps", "15 sec". */
-function stepText(kind: Kind, d: Delta): string {
-  const n = (x: number, one: string) => Math.abs(x) + ' ' + one + (Math.abs(x) === 1 ? '' : 's');
-  if (kind === 'heavier' || kind === 'lighter') return Math.abs(d.w ?? 0) + ' lb';
-  const parts: string[] = [];
-  if (d.sets) parts.push(n(d.sets, 'set'));
-  if (kind === 'more_reps' && d.reps) parts.push(n(d.reps, 'rep'));
-  if (kind === 'longer_hold' && d.hold) parts.push(Math.abs(d.hold) + ' sec');
-  return parts.join(' and ');
-}
-
+// What Make this change will do (docs/specs/coach.md, rule 5), worked out by @moonshot/core/coach/checkIn from the
+// upcoming sessions read here.
 async function planFor(s: Suggestion, today: string): Promise<Plan> {
   if (s.kind === 'move_day') {
     const c = s.change;
-    if (!s.workout || !c?.from_date || !c.to_date) return { kind: 'none', why: 'The coach didn’t say which day to move.', short: 'No day to move' };
-    if (c.to_date < today) return { kind: 'none', why: 'That day has already passed.', short: 'That day has passed' };
-    const hit = await db.sessionOn(s.workout, c.from_date);
-    if (!hit) return { kind: 'none', why: `There’s no ${s.workout} left to move on that day.`, short: 'Nothing left to move that day', done: true };
-    return { kind: 'move', workout: s.workout, entryId: hit.entryId, from: c.from_date, to: c.to_date };
+    const hit = s.workout && c?.from_date && c.to_date && c.to_date >= today ? await db.sessionOn(s.workout, c.from_date) : null;
+    return movePlan(s, today, hit);
   }
-  if (s.kind === 'add') return addPlan(s, today);
-  if (!s.exercise) return { kind: 'none', why: 'The coach didn’t say which exercise.', short: 'No exercise named' };
-  const hits = await db.upcomingWithExercise(s.exercise, today, s.workout);
-  // The step is measured from the next session the suggestion applies to.
-  let delta: Delta | null = null;
-  for (const h of hits) {
-    delta = deltaFor(s, h.exercise);
-    if (delta) break;
+  if (s.kind === 'add') {
+    const name = s.change?.new_exercise;
+    if (!s.workout || !name) return addPlan(s, [], null);
+    const [sessions, found] = await Promise.all([db.upcomingOfWorkoutNamed(s.workout, today, name), db.spellbookExercise(name)]);
+    return addPlan(s, sessions, found);
   }
-  if (!hits.length) return { kind: 'none', why: `${s.exercise} isn’t in any of your upcoming workouts.`, short: 'Not in your upcoming workouts' };
-  if (!delta || !rightWay(s.kind, delta))
-    return { kind: 'none', why: `Your upcoming workouts already have ${s.exercise} there.`, short: 'Already in your plan', done: true };
-  const plan: { entryId: string; patch: db.ExercisePatch }[] = [];
-  const undo: { entryId: string; patch: db.ExercisePatch }[] = [];
-  const steps: Step[] = [];
-  const dates = new Set<string>();
-  const workouts = new Set<string>();
-  for (const h of hits) {
-    const p = applyDelta(s.kind, delta, h.exercise);
-    if (!p || p.before === p.after) continue;
-    plan.push({ entryId: h.entryId, patch: p.patch });
-    undo.push({ entryId: h.entryId, patch: 'weight' in p.patch ? { weight: h.exercise.weight } : { sets: h.exercise.sets } });
-    dates.add(h.date);
-    workouts.add(h.workoutName);
-    const last = steps[steps.length - 1];
-    if (last && last.before === p.before && last.after === p.after) last.to = h.date;
-    else if (!(last && last.to === h.date && last.before === p.before)) steps.push({ from: h.date, to: h.date, before: p.before, after: p.after });
-  }
-  if (!plan.length) return { kind: 'none', why: `Your upcoming workouts already have ${s.exercise} there.`, short: 'Already in your plan', done: true };
-  return {
-    kind: 'exercise',
-    exercise: s.exercise,
-    before: steps[0].before,
-    after: steps[0].after,
-    by: stepText(s.kind, delta),
-    steps,
-    plan,
-    undo,
-    count: new Set(plan.map((x) => x.entryId)).size,
-    dates: [...dates].sort(),
-    workouts: [...workouts],
-  };
-}
-
-// An exercise added for a muscle that's getting little work: to every upcoming session of the workout the coach
-// named, at the coach's sets and reps, wherever it isn't there already.
-async function addPlan(s: Suggestion, today: string): Promise<Plan> {
-  const name = s.change?.new_exercise;
-  if (!s.workout || !name) return { kind: 'none', why: 'The coach didn’t say what to add where.', short: 'Nothing to add' };
-  const [sessions, found] = await Promise.all([db.upcomingOfWorkoutNamed(s.workout, today, name), db.spellbookExercise(name)]);
-  if (!found) return { kind: 'none', why: `${name} isn’t in your Spellbook.`, short: 'Not in your Spellbook' };
-  if (!sessions.length) return { kind: 'none', why: `There’s no ${s.workout} left in your plan.`, short: `No ${s.workout} coming up` };
-  const open = sessions.filter((x) => !x.has);
-  if (!open.length) return { kind: 'none', why: `${s.workout} already has ${name}.`, short: 'Already in your plan', done: true };
-  const c = s.change;
-  const sets = c?.hold_seconds
-    ? `${c.sets || 3} × ${c.hold_seconds} sec`
-    : c?.reps
-      ? `${c.sets || 3} × ${c.reps}`
-      : found.sets;
-  const exercise: db.Exercise = { ...found, sets };
-  return {
-    kind: 'add',
-    workout: s.workout,
-    exercise,
-    before: plural(open[0].count, 'exercise'),
-    after: plural(open[0].count + 1, 'exercise'),
-    entryIds: open.map((x) => x.entryId),
-    dates: open.map((x) => x.date),
-  };
+  if (!s.exercise) return exercisePlan(s, []);
+  return exercisePlan(s, await db.upcomingWithExercise(s.exercise, today, s.workout));
 }
 
 const dayText = (iso: string, weekday = false) => {
   const [y, m, d] = iso.split('-').map(Number);
   return new Date(y, m - 1, d).toLocaleDateString(undefined, { ...(weekday ? { weekday: 'short' as const } : {}), month: 'short', day: 'numeric' });
 };
-/** The card's button for a change that does something: what one more tap on the sheet will do. */
-const buttonFor = (p: Plan) =>
-  p.kind === 'move'
-    ? 'Move to ' + dayText(p.to, true)
-    : p.kind === 'exercise'
-      ? 'Change ' + plural(p.count, 'workout')
-      : p.kind === 'add'
-        ? 'Add to ' + plural(p.entryIds.length, 'workout')
-        : '';
+const buttonFor = (p: Plan) => coreButtonFor(p, (iso) => dayText(iso, true));
 
 // Changes made from this week's check-in, on this device: what the suggestion now says it did, and what Undo needs to
 // put it back, so Undo is still there after leaving Progress and coming back. (Saved before Undo was kept: text only.)
@@ -507,18 +339,15 @@ export function CoachCard({
     let undo: UndoData;
     if (p.kind === 'exercise') {
       done = await v.coachSave(() => db.patchSessions(p.exercise, p.plan, today));
-      text =
-        p.steps.length > 1
-          ? `${sheet.s.kind === 'lighter' ? 'Down' : 'Up'} ${p.by} in ${plural(p.count, 'workout')}`
-          : `Changed to ${p.after} in ${plural(p.count, 'workout')}`;
+      text = appliedText(sheet.s.kind, p, (iso) => dayText(iso, true));
       undo = { kind: 'exercise', exercise: p.exercise, patches: p.undo };
     } else if (p.kind === 'add') {
       done = await v.coachSave(() => db.addToSessions(p.exercise, p.entryIds, today));
-      text = `Added ${p.exercise.name} to ${plural(p.entryIds.length, 'workout')}`;
+      text = appliedText(sheet.s.kind, p, (iso) => dayText(iso, true));
       undo = { kind: 'add', exercise: p.exercise.name, entryIds: p.entryIds };
     } else {
       done = await v.coachSave(() => db.moveSession(p.entryId, p.to));
-      text = `Moved to ${dayText(p.to, true)}`;
+      text = appliedText(sheet.s.kind, p, (iso) => dayText(iso, true));
       undo = { kind: 'move', entryId: p.entryId, from: p.from };
     }
     setSaving(false);
