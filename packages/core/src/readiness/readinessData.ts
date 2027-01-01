@@ -1,8 +1,8 @@
 // Readiness (docs/specs/progress.md, rules 20 and 21): the finished workouts a check's signs are judged on, and the
 // planned workouts that hold an exercise, built from the loaded planner data. Pure: pass in the data.
-import { parseSets, parseWeight } from '@/frontend/data/planner/convert';
-import type { Exercise, Model, SetLog } from '@moonshot/core/types';
-import { baseName, sessionsFrom } from '@moonshot/core/trainingStory';
+import { parseSets, parseWeight } from '../plan/convert';
+import type { Exercise, Model, SetLog } from '../types';
+import { baseName, sessionsFrom } from '../trainingStory';
 import type { DoneExercise, DoneWorkout } from './readiness';
 import type { PlannedWorkout } from './moveUp';
 

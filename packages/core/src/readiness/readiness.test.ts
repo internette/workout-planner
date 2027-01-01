@@ -1,5 +1,5 @@
 // docs/specs/progress.md, Readiness (rules 19 to 25) and Your goals, before readiness (rule 29).
-import type { Sign } from '@moonshot/core/skills';
+import type { Sign } from '../skills';
 import {
   checkFromGoal,
   checkTitle,

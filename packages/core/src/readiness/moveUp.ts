@@ -1,8 +1,8 @@
 // Moving up (docs/specs/progress.md, Readiness, rules 23 and 24): what the Finish sheet says when a workout made a check
 // Ready, which workout offers Move up, what Move up changes in a workout's exercises, and what it saves on the check.
 // Pure: pass in the checks, the facts before and after, and the planned workouts.
-import { skillById, type Dose } from '@moonshot/core/skills';
-import { baseName } from '@moonshot/core/trainingStory';
+import { skillById, type Dose } from '../skills';
+import { baseName } from '../trainingStory';
 import { checkTitle, checkView, doseText, stepsOf, type Check, type ReadinessFacts } from './readiness';
 
 const lc = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);

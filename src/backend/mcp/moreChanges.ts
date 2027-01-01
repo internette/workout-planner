@@ -1,4 +1,4 @@
-import { checkTitle, MAX_CHECKS, signsOf, weightProblem, type Check } from '@/frontend/features/progress/readiness';
+import { checkTitle, MAX_CHECKS, signsOf, weightProblem, type Check } from '@moonshot/core/readiness/readiness';
 import { MON3 } from '@moonshot/core/constants';
 import { isoAdd, nextWeek, restOfWeek } from '@/frontend/shared/lighterWeek';
 import { PUSH_WEEKS, pushMoves, pushStarts } from '@moonshot/core/programs';

@@ -1,10 +1,10 @@
 // Readiness on Progress (docs/specs/progress.md, Readiness, rules 19 to 25, and Your goals, before readiness, rule 29):
 // which signs of a check are met, what each says, whether the check is Ready, Almost, Not yet, On track or Behind,
 // where a new skill check starts, and which quick checks the weekend asks. Pure: pass in the workouts done.
-import type { SessionKind } from '@moonshot/core/trainingStory';
-import { skillById, type Sign, type SkillId, type SkillStep } from '@moonshot/core/skills';
-import { goalTitle, type Goal } from '@moonshot/core/progress/goals';
-import { isoDay, weekendOf, plural } from '@moonshot/core/helpers';
+import type { SessionKind } from '../trainingStory';
+import { skillById, type Sign, type SkillId, type SkillStep } from '../skills';
+import { goalTitle, type Goal } from '../progress/goals';
+import { isoDay, weekendOf, plural } from '../helpers';
 
 /** One exercise in a finished workout: its sets as done (a ticked exercise without logged sets brings its planned
  * sets), and a timed exercise's planned time a set. */

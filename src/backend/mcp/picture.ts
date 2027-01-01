@@ -4,7 +4,7 @@ import { toCheck } from '@/frontend/data/planner/readiness';
 import { buildContext } from '@/frontend/features/planner/store/context';
 import { progressVals } from '@/frontend/features/progress/model';
 import { MONTHS } from '@moonshot/core/constants';
-import type { Check } from '@/frontend/features/progress/readiness';
+import type { Check } from '@moonshot/core/readiness/readiness';
 
 // The person's training as the app works it out: the same plan model (buildModel) and the same derive stages
 // (buildContext, then Progress's values), run on the server from their rows, as of their own today. So the connector

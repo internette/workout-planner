@@ -18,11 +18,11 @@ import {
   usualReps,
   type Check,
   type ReadinessFacts,
-} from '@/frontend/features/progress/readiness';
-import { plannedFrom, plannedWith, withSession, workoutsFrom } from '@/frontend/features/progress/readinessData';
-import { beforeMoveUp, endsUndo, finishNews, movedUp, moveUpOffers, moveUpPlan } from '@/frontend/features/progress/moveUp';
-import { closeTrial, trialDue, trialExercises, trialLine, trialName, trialResults } from '@/frontend/features/progress/trials';
-import { daysText as prepDaysText, prepDose, prepPlan, trainDays, type PrepItem } from '@/frontend/features/progress/prep';
+} from '@moonshot/core/readiness/readiness';
+import { plannedFrom, plannedWith, withSession, workoutsFrom } from '@moonshot/core/readiness/readinessData';
+import { beforeMoveUp, endsUndo, finishNews, movedUp, moveUpOffers, moveUpPlan } from '@moonshot/core/readiness/moveUp';
+import { closeTrial, trialDue, trialExercises, trialLine, trialName, trialResults } from '@moonshot/core/readiness/trials';
+import { daysText as prepDaysText, prepDose, prepPlan, trainDays, type PrepItem } from '@moonshot/core/readiness/prep';
 import { SKILLS, skillById, type SkillId } from '@moonshot/core/skills';
 import { newBestsIn, weekReview, xpIn } from '@moonshot/core/progress/weekReview';
 import { ACHIEVEMENTS } from '@moonshot/core/achievements/catalog';
