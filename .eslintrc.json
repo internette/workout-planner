@@ -94,7 +94,9 @@
         "src/backend/mcp/rows.ts",
         "src/backend/mcp/picture.ts",
         "src/backend/mcp/views.ts",
-        "src/backend/mcp/views.test.ts"
+        "src/backend/mcp/views.test.ts",
+        "src/backend/mcp/asPerson.ts",
+        "src/backend/mcp/asPerson.test.ts"
       ],
       "rules": {
         "no-restricted-imports": [
