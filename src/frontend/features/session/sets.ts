@@ -8,6 +8,7 @@ import { offPlan, planSet, setLabel, startSet as startFrom, typedSet } from '@mo
 import { bestIn, bestSpoken } from '@moonshot/core/session/bests';
 import { countAt } from '@moonshot/core/session/clock';
 import { pairName, splitSide } from '@moonshot/core/sides';
+import { doneSet, type LiveSession } from '@moonshot/core/session/doneSet';
 
 import { setsIn, restIn, GET_READY, timeIn, nextIn, nextLine, withStart, stillToDo, changedNote, fixedPart, fixedNote, fixLog, todayFields, setsRestLine, sheetNumbers, liveFieldsOf, backChange, justDoneIn, putBackSet, setCardButton } from '@moonshot/core/session/sets';
 import type { NextSet, JustDone } from '@moonshot/core/session/sets';
@@ -109,55 +110,53 @@ export function setsFor(ctx: Ctx) {
     });
   };
 
-  /** Counts a set of an exercise done; the last one ticks it off. Starts the clock if it isn't going. */
+  /** Counts a set of an exercise done; the last one ticks it off. Starts the clock if it isn't going. The step itself
+   * is shared with the phone app (@moonshot/core/session/doneSet). */
   const completeSet = (id: string, name: string) => {
     const at = entry(id);
     if (!at || at.av.ride) return;
     const list = exercisesOf(at.av);
     const e = list.find((x) => x.name === name);
-    const done = (st.done || {})[id] || [];
-    if (!e || done.indexOf(name) !== -1) return;
+    if (!e) return;
     const of = setsIn(e);
     const count = Math.min(of, setsDoneOf(id, name) + 1);
-    const sets = Object.assign({}, (st.setsDone || {})[id], { [name]: count });
-    const patch: Partial<PlannerState> = { setsDone: Object.assign({}, st.setsDone, { [id]: sets }), hold: null, tickUndo: null };
-    const now = Date.now();
-    const clock = (st.workoutTimer || {})[id];
-    if (!clock || !clock.runningSince)
-      patch.workoutTimer = Object.assign({}, st.workoutTimer, {
-        [id]: { elapsed: clock ? clock.elapsed : 0, runningSince: now },
-      });
     // What the set was, unless it's a timed one: as changed on the card, else where it started.
-    let log: SetLog | undefined;
+    let logged: LoggedSet | null = null;
     if (!timeIn(e)) {
       const start = startOf(id, e);
       const d = draftOf(id, name);
       const sv = savedOf(id, name);
-      const prior = logOf(id, name).slice(0, count - 1);
-      const now: LoggedSet = d ? typedSet(start, d.w, d.r) : start;
+      logged = d ? typedSet(start, d.w, d.r) : start;
       // Saved for this set alone: marked, so the next one starts where it would have.
-      if (sv && sv.only && count < of) now.only = true;
-      log = Object.assign({}, (st.setLog || {})[id], { [name]: prior.concat([now]) });
-      patch.setLog = Object.assign({}, st.setLog, { [id]: log });
+      if (sv && sv.only && count < of) logged.only = true;
     }
-    patch.setDraft = null;
-    patch.setSaved = savedWithout(id, name);
-    patch.justDone = { id, name, set: count };
-    const ticked = count >= of;
-    const names = ticked ? done.concat([name]) : done;
-    if (ticked) patch.done = Object.assign({}, st.done, { [id]: names });
-    const next = nextIn(list, names, sets, name);
-    const rest = restIn(e);
-    // Straight on to the other side once this side's sets are all done: that side has rested meanwhile.
-    const toOtherSide = ticked && !!next && next.e.name === pairName(name);
-    patch.rest = next && rest > 0 && !toOtherSide ? { id, after: name, endsAt: now + rest * 1000, total: rest } : null;
-    patch.announce =
-      (ticked ? name + ' done. ' + names.length + ' of ' + list.length + ' exercises done.' : 'Set ' + count + ' of ' + of + ' done.') +
-      (patch.rest ? ' Rest ' + rest + ' seconds.' : '');
+    const before: LiveSession = {
+      done: (st.done || {})[id] || [],
+      setsDone: (st.setsDone || {})[id] || {},
+      setLog: (st.setLog || {})[id] || {},
+      clock: (st.workoutTimer || {})[id] || null,
+      rest: st.rest || null,
+      hold: st.hold || null,
+      justDone: st.justDone || null,
+    };
+    const step = doneSet(before, id, list, name, Date.now(), { logged, finished: actualMinutes(at.av) > 0, setLogReady: !!logic.model.setLogReady });
+    if (!step) return;
+    const after = step.session;
+    const patch: Partial<PlannerState> = {
+      setsDone: Object.assign({}, st.setsDone, { [id]: after.setsDone }),
+      hold: null,
+      tickUndo: null,
+      setDraft: null,
+      setSaved: savedWithout(id, name),
+      justDone: after.justDone,
+      rest: after.rest,
+      announce: step.announce,
+    };
+    if (after.clock !== before.clock) patch.workoutTimer = Object.assign({}, st.workoutTimer, { [id]: after.clock });
+    if (after.setLog !== before.setLog) patch.setLog = Object.assign({}, st.setLog, { [id]: after.setLog });
+    if (after.done !== before.done) patch.done = Object.assign({}, st.done, { [id]: after.done });
     logic.s(patch);
-    // A set that doesn't tick its exercise off is saved too, once its weight and reps can be.
-    if (ticked || (log && logic.model.setLogReady))
-      logic.saveTicks(id, names, names.length === list.length || actualMinutes(at.av) > 0, log);
+    if (step.ticks) logic.saveTicks(id, step.ticks.names, step.ticks.completed, step.ticks.log);
   };
 
   /** What to put back on "Undo" after a whole exercise is ticked off or unticked. */
