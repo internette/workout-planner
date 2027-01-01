@@ -22,20 +22,23 @@ Moonshot as an Android app (Android first), next to the web app. It adds what th
 6. No signal while renewing isn't a sign-out: the app stays signed in and tries again later. Only a sign-in that's really over (refused, or gone) goes back to the front door.
 7. The app reaches your data and the server's features (the coach, deleting the account) as you, with the same rules as the web (getting-in spec, rules 22–25).
 
-### Signed in (for now)
+### Calendar (Day view)
 
-8. The first screen greets you (**Welcome back, Sailor**, your first name from your sign-in; never your email), says **Signed in as** your email, and "Your plan comes to the phone app in the next update." **Sign out** (outlined) is at the bottom. It's there to prove sign-in end to end; the plan and the gym screens replace it in the next steps.
-9. **Sign out** signs out of the app and clears its saved sign-in, even without signal.
+8. Signed in, the app opens on the Calendar's Day view, as the web has it (calendar spec, Day view): the dates row (the day as the title, arrows that step a day; away from today the title goes back to today), the week strip (Sunday to Saturday, each day with its status mark), the day's quest, the day's workouts and **+ Add workout**.
+9. The workouts follow the calendar spec's rules 2, 4–8 with the same rules as the web (shared, not copied): one card open at a time, the others folded to rows with **Done**, **Under way** or **Not done**; each program's sessions under its name and place; the main button by where the workout stands (**Start workout**, **Open workout**, **Keep going** with **Start over**, **Write about it**, **View Chronicle entry**); **Do it today instead** on a day ahead or a missed day; up to three exercises with "+ N more". A rest day says "The city is quiet" and "No quest today. Rest is how the power comes back — or add a workout if you're feeling it." with **+ Add workout**.
+10. Pulling down reloads the plan. If it can't be read, the screen says "Your workouts couldn’t be read just now. Try again in a moment." with **Try again**.
+11. Until the phone has the screen a button leads to (the live workout, Finish, the Chronicle, adding a workout, a program), the button opens the web app's Calendar in the phone's browser. The live workout and Finish come next.
+12. **Sign out** is a quiet link at the foot of the Day view until Profile comes to the phone. It signs out of the app and clears its saved sign-in, even without signal.
 
 ### Looks
 
-10. Everything is drawn from the design system's phone tokens: the same colors, spacing, corners and type sizes as the web. It follows the phone's light or dark setting, in pink until the color picked in Settings reaches the phone.
-11. Buttons follow the web's levels: one solid button at most for the main action, outlined for the rest. Touch targets are at least 48 px tall.
+13. Everything is drawn from the design system's phone tokens: the same colors, spacing, corners and type sizes as the web. It follows the phone's light or dark setting, in pink until the color picked in Settings reaches the phone.
+14. Buttons follow the web's levels: one solid button at most for the main action, outlined for the rest. Touch targets are at least 48 px tall.
 
 ### Same as the web app
 
-12. For now the phone app matches the web app one to one: the same screens, words, buttons and flows, laid out for the phone. A screen comes to the phone as the web has it, not redrawn (see Decisions, 2027-01-01).
-13. The phone builds your plan from your data with the web's own loading rules (shared, not copied), so both show the same workouts, ticks, programs and Chronicle, and the same fixes to old data are saved back.
+15. For now the phone app matches the web app one to one: the same screens, words, buttons and flows, laid out for the phone. A screen comes to the phone as the web has it, not redrawn (see Decisions, 2027-01-01).
+16. The phone builds your plan from your data with the web's own loading rules (shared, not copied), so both show the same workouts, ticks, programs and Chronicle, and the same fixes to old data are saved back.
 
 ## Words on screen
 
@@ -43,7 +46,7 @@ Moonshot as an Android app (Android first), next to the web app. It adds what th
 |-------|-------|
 | Front door | "Welcome back", "Step back through", "Your plan and your Chronicle are right where you left them.", "Continue with Google", "Continue with Apple", "Opening Google…", "No password to lose. We only ever read your name and email." |
 | Sign-in errors | "Sign-in was cancelled. Try again when you are ready.", "Sign-in did not finish. Try again.", "Sign-in is not set up yet." |
-| First screen | "Welcome back, Sailor", "Signed in as …", "Your plan comes to the phone app in the next update.", "Sign out" |
+| Calendar | The calendar spec's Day view words, "The city is quiet", "Your workouts couldn’t be read just now. Try again in a moment.", "Try again", "Sign out" |
 
 ## Decisions and why
 
@@ -59,6 +62,11 @@ Moonshot as an Android app (Android first), next to the web app. It adds what th
 - A wrapper around the web app (see the getting-in spec).
 - A workout notification that updates every second: it buzzed the watch (removed.md).
 
+## Not on the phone yet
+
+- The Calendar's Week and Month views, the boss card, today's charm, the streak row and Your week in review, the Streak Ward question, Move up, and the brand-new account's welcome. The week strip's marks don't show streak shields yet.
+- The tab bar and the other tabs (Chronicle, Spellbook, Progress, Profile).
+
 ## Not yet checked
 
 - Signing in with Google was tried on a Pixel on 2027-01-01 and works. Apple and signing out aren't phone-tested yet.
@@ -69,5 +77,6 @@ Moonshot as an Android app (Android first), next to the web app. It adds what th
 - The app: `apps/native` (Expo, Expo Router). It keeps its own install (`cd apps/native && npm ci`), because it uses a newer React than the web app. Metro reads `@moonshot/core/*` and `@moonshot/design-system/native` straight from `packages/` (`metro.config.js`).
 - Sign-in: `react-native-auth0` (`src/auth/useSession.ts`; the rules in `src/auth/session.ts`, tested by the root `npm test`). Data and server calls: `src/api.ts` (Supabase with the ID token; the server with `Authorization: Bearer`).
 - Settings (`app.config.ts`): on your computer in `.env.expo` at the repo's root (git ignores it; copy `.env.expo.example`), and in the Expo project's environment variables for cloud builds. Never in the repo: `AUTH0_DOMAIN`, `EXPO_PUBLIC_AUTH0_CLIENT_ID`, `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY`, `EXPO_PUBLIC_API_URL`.
+- The Day view: `dayView` and `weekStrip` in `packages/core/src/calendar/day.ts` work out the quest, the cards and the week strip from the plan; the phone draws them (`app/home.tsx`, `src/calendar/DayCard.tsx`).
 - The plan: which tables and columns are read (`PLAN_READS`) and how their rows become the plan (`planFromRows`) are in `packages/core/src/plan/`, used by the web app, its server and the phone. Each runs the reads with its own database client (`src/shared/planRows.ts` for the web and server, `apps/native/src/data/plan.ts` for the phone) and saves back the fixes `planFromRows` returns.
 - Builds: `eas.json` (`preview` makes an installable APK). Checks: `npm run typecheck` in `apps/native`, and `npx expo export --platform android` bundles it.
