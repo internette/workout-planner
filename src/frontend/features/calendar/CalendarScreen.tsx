@@ -141,7 +141,7 @@ export function CalendarScreen({ v }: { v: PlannerVals }) {
         />
       </Stack>
       {SUMMON_ON ? <AssistantChanges onUndo={v.undoAssistantChange} /> : null}
-      {SUMMON_ON ? <SummonPlan onAdd={v.addPlanDraft} adding={!!v.addingPlan} onKeepProgram={v.programBuild.keep} keeping={v.programBuild.busy} /> : null}
+      {SUMMON_ON ? <SummonPlan onAdd={v.addPlanDraft} adding={!!v.addingPlan} onKeepProgram={v.programBuild.keep} keeping={v.programBuild.busy} changePlan={v.assistantChangePlan} onApplyChange={v.applyAssistantChange} /> : null}
       <div role="tabpanel" id="calendar-view" aria-labelledby={'calendar-view-' + v.calendarView}>
       {v.showDay ? (
         <>

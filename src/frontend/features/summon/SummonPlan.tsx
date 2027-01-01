@@ -16,6 +16,9 @@ import { plural } from '@moonshot/core/helpers';
 import type { ProgramDraft } from '@moonshot/core/programDraft';
 import { draftShape } from '@/frontend/shared/programFromDraft';
 import { AssistantProgram } from './AssistantProgram';
+import { changeLine } from '@moonshot/core/coach/assistantChange';
+import type { Plan, Suggestion } from '@moonshot/core/coach/checkIn';
+import { ChangeSheet, dayText, sheetTitle } from '@/frontend/features/coach/ChangeSheet';
 
 // A plan from Claude or ChatGPT: the assistant sends it through Moonshot's connector (backend/api/mcp.ts, at /api/mcp)
 // as a draft, and it shows here as a card, to look over before anything goes on the calendar.
@@ -28,18 +31,21 @@ const ASSISTANTS: Record<Who, {
   chat: (message: string) => string;
   change: (title: string) => string;
   changeProgram: (name: string) => string;
+  changeChange: (what: string) => string;
 }> = {
   claude: {
     name: 'Claude',
     chat: (m) => `https://claude.ai/new?q=${encodeURIComponent(m)}`,
     change: (title) => `In Moonshot, change my plan “${title}”: `,
     changeProgram: (name) => `In Moonshot, change my program “${name}”: `,
+    changeChange: (what) => `In Moonshot, change your suggestion for ${what}: `,
   },
   chatgpt: {
     name: 'ChatGPT',
     chat: (m) => `https://chatgpt.com/?q=${encodeURIComponent(m)}`,
     change: (title) => `In Moonshot, change my plan “${title}”. Ask me what I’d like to change.`,
     changeProgram: (name) => `In Moonshot, change my program “${name}”. Ask me what I’d like to change.`,
+    changeChange: (what) => `In Moonshot, change your suggestion for ${what}. Ask me what I’d like to change.`,
   },
 };
 // Those switched on in vendors.config.ts; ChatGPT also needs its own Auth0 application's Client ID to sign in.
@@ -58,18 +64,25 @@ const openChat = (who: Who, message: string) => window.open(ASSISTANTS[who].chat
 
 /** A whole program an assistant sent (rule 45) rather than dated workouts. */
 const programOf = (d: PlanDraft): ProgramDraft | null => d.plan?.program ?? null;
+/** A change to upcoming workouts an assistant sent (rule 49). */
+const changeOf = (d: PlanDraft): Suggestion | null => d.plan?.change ?? null;
+/** What a change is about, for the message to the assistant: the exercise, or the workout to move or add to. */
+const changeAbout = (s: Suggestion) => (s.kind === 'move_day' || s.kind === 'add' ? s.workout ?? 'my workout' : s.exercise ?? 'my workout');
 /** "Ski Season Strong · 6 weeks, 3 days a week". */
 const programLine = (p: ProgramDraft) => {
   const shape = draftShape(p);
   return `${p.name} · ${plural(shape.weeks, 'week')}, ${shape.days} ${shape.days === 1 ? 'day' : 'days'} a week`;
 };
 
-export function SummonPlan({ onAdd, adding, onKeepProgram, keeping }: {
+export function SummonPlan({ onAdd, adding, onKeepProgram, keeping, changePlan, onApplyChange }: {
   onAdd: (draft: PlanDraft) => Promise<boolean> | undefined;
   adding: boolean;
   /** Keeps a program an assistant sent, with its draft's id (rules 47 and 48). */
   onKeepProgram: (program: ProgramDraft, start: boolean, draftId: string) => Promise<boolean> | undefined;
   keeping: boolean;
+  /** What a change would do to the plan as it is now (rule 51). */
+  changePlan: (s: Suggestion) => Plan;
+  onApplyChange: (draft: PlanDraft, s: Suggestion, p: Plan) => Promise<boolean> | undefined;
 }) {
   const [draft, setDraft] = useState<PlanDraft | null>(null);
   const [waiting, setWaiting] = useState<PlanDraft | null>(null);
@@ -127,7 +140,9 @@ export function SummonPlan({ onAdd, adding, onKeepProgram, keeping }: {
   // Asking for changes opens the assistant; the changed plan shows here as a new card once it's sent.
   const askForChanges = (d: PlanDraft) => {
     const p = programOf(d);
-    openChat(changeWith(d), p ? ASSISTANTS[changeWith(d)].changeProgram(p.name) : ASSISTANTS[changeWith(d)].change(d.title));
+    const c = changeOf(d);
+    const who = ASSISTANTS[changeWith(d)];
+    openChat(changeWith(d), p ? who.changeProgram(p.name) : c ? who.changeChange(changeAbout(c)) : who.change(d.title));
     close();
   };
   // Kept, a program opens in Your programs; not kept (the error banner says why), the card comes back.
@@ -140,8 +155,23 @@ export function SummonPlan({ onAdd, adding, onKeepProgram, keeping }: {
       setWaiting(d);
     }
   };
+  // Made, a change saves through the usual save and its notice says what changed; not made, the card comes back.
+  const applyChange = async (d: PlanDraft, s: Suggestion, p: Plan) => {
+    decided.current.add(d.id);
+    setWaiting(null);
+    close();
+    if ((await onApplyChange(d, s, p)) === false) {
+      decided.current.delete(d.id);
+      setWaiting(d);
+    }
+  };
   const waitingProgram = waiting ? programOf(waiting) : null;
   const draftProgram = draft ? programOf(draft) : null;
+  const waitingChange = waiting ? changeOf(waiting) : null;
+  const draftChange = draft ? changeOf(draft) : null;
+  // Worked out from the calendar as it is now, each time it's shown.
+  const waitingPlan = waitingChange ? changePlan(waitingChange) : null;
+  const draftPlan = draftChange ? changePlan(draftChange) : null;
 
   return (
     <>
@@ -150,10 +180,16 @@ export function SummonPlan({ onAdd, adding, onKeepProgram, keeping }: {
           <Sparkle size={16} color={vars.accent} glow={5} />
           <div style={{ flex: '1 1 180px', minWidth: 0 }}>
             <Text variant="subheading" as="div" tone="ink">
-              {senderName(waiting.source)} sent you {waitingProgram ? 'a program' : 'a new program'}
+              {waitingChange
+                ? `${senderName(waiting.source)} suggested a change`
+                : `${senderName(waiting.source)} sent you ${waitingProgram ? 'a program' : 'a new program'}`}
             </Text>
             <Text variant="body" as="div" tone="slate">
-              {waitingProgram ? programLine(waitingProgram) : `${waiting.title} · ${countLabel(waiting.plan.workouts.length)}`}
+              {waitingPlan
+                ? changeLine(waitingPlan, (iso) => dayText(iso, true)) || waiting.title
+                : waitingProgram
+                  ? programLine(waitingProgram)
+                  : `${waiting.title} · ${countLabel(waiting.plan.workouts.length)}`}
             </Text>
           </div>
           <Button tone="primary" size="sm" onClick={() => setDraft(waiting)}>
@@ -162,7 +198,38 @@ export function SummonPlan({ onAdd, adding, onKeepProgram, keeping }: {
         </Card>
       ) : null}
 
-      {draft && draftProgram ? (
+      {draft && draftChange ? (
+        <ChangeSheet
+          open
+          title={sheetTitle(draftChange)}
+          aside={`from ${senderName(draft.source)}`}
+          plan={draftPlan}
+          lighter={draftChange.kind === 'lighter'}
+          saving={adding}
+          problem={problem || null}
+          onClose={close}
+          onCancel={() => discard(draft)}
+          cancelLabel="Don’t keep it"
+          onConfirm={() => draftPlan && applyChange(draft, draftChange, draftPlan)}
+          extra={
+            <>
+              {draftChange.text ? (
+                <Text variant="body" as="p" tone="slate" style={{ margin: 0 }}>
+                  <Text variant="body" as="span" tone="ink" weight="semibold">
+                    {senderName(draft.source)}:{' '}
+                  </Text>
+                  {draftChange.text}
+                </Text>
+              ) : null}
+              {AVAILABLE.length ? (
+                <Button tone="secondary" variant="link" size="sm" onClick={() => askForChanges(draft)} style={{ alignSelf: 'flex-start' }}>
+                  Ask {ASSISTANTS[changeWith(draft)].name} for changes
+                </Button>
+              ) : null}
+            </>
+          }
+        />
+      ) : draft && draftProgram ? (
         <AssistantProgram
           id={draft.id}
           program={draftProgram}

@@ -4,6 +4,7 @@ import { checkPlan, PLAN_LIMITS, RIDE_ZONES, shortDate } from '@moonshot/core/pl
 import { READ_TOOL_NAMES, READ_TOOLS, runReadTool } from './readTools';
 import { CHANGE_TOOL_NAMES, CHANGE_TOOLS, runChangeTool } from './changeTools';
 import { checkAssistantProgram, PROGRAM_TOOL, programSaved } from './program';
+import { CHANGE_CARD_TOOL, suggestChange } from './changeCard';
 
 // The tools Moonshot's connector gives Claude and ChatGPT. Every query here is filtered to the one person the connector
 // verified (backend/mcp/auth.ts): the service role key skips row-level security, so the filter is what keeps each person's
@@ -22,10 +23,10 @@ export function serviceDb(): SupabaseClient | null {
 /** What the assistant is told about Moonshot when it connects. */
 export const INSTRUCTIONS = `Moonshot is a workout planner with a magical-girl theme: workouts live in the person's Spellbook, sessions sit on a calendar, and their journal is the Chronicle.
 To answer questions about their training, read it: get_calendar (days, statuses, sets logged), get_workout, get_exercise_history, get_programs, get_chronicle, get_progress (streak, bests, rank, readiness) and get_coach_checkin. Always pass today, the person's own date. These only read; they change nothing.
-When the person asks, you can also make small changes straight away: log_workout, write_chronicle_entry, move_workout, push_program_back, push_week_back, take_lighter_week, add_readiness_check, answer_quick_check and remove_readiness_check, and undo_last_change to take the last one back. Only make a change the person asked for, and tell them what changed. Bigger changes go to Moonshot for them to look over: workouts on particular dates through save_plan, a whole program to run week after week through save_program.
+When the person asks, you can also make small changes straight away: log_workout, write_chronicle_entry, move_workout, push_program_back, push_week_back, take_lighter_week, add_readiness_check, answer_quick_check and remove_readiness_check, and undo_last_change to take the last one back. Only make a change the person asked for, and tell them what changed. Bigger changes go to Moonshot for them to look over: workouts on particular dates through save_plan, a whole program to run week after week through save_program, and a change to workouts already planned (heavier, lighter, more reps, a longer hold, an added exercise, a workout on another day) through suggest_change.
 To plan training for someone: call get_training_context first, ask about anything you still need (goal, days they can train, time per session, equipment, experience, injuries), then call save_plan (or save_program for a program).
 Moonshot has three kinds of workout: "lift" (strength or bodyweight exercises with sets and reps), "ride" (a bike ride with minutes, distance and an effort zone) and "run" (a run or walk, planned the same way as a ride, in its ride field). It has no swims or classes; write those as notes, or ask the person how they'd like them handled.
-save_plan and save_program save a draft; nothing goes on their calendar or into their programs until they look it over in Moonshot and keep it.`;
+save_plan, save_program and suggest_change save a draft; nothing goes on their calendar or into their programs until they look it over in Moonshot and keep it.`;
 
 export const TOOLS = [
   {
@@ -98,6 +99,7 @@ export const TOOLS = [
     },
   },
   PROGRAM_TOOL,
+  CHANGE_CARD_TOOL,
   ...READ_TOOLS,
   ...CHANGE_TOOLS,
 ] as const;
@@ -166,7 +168,7 @@ async function savePlan(db: SupabaseClient, sub: string, args: any, source: stri
   );
 }
 
-/** Drafts waiting for a decision are let go, so a newer plan or program replaces one (rules 2 and 46). */
+/** Drafts waiting for a decision are let go, so a newer plan, program or change replaces one (rules 2, 46 and 50). */
 async function supersedeDrafts(db: SupabaseClient, sub: string) {
   const { error } = await db
     .from('plan_drafts').update({ status: 'discarded', decided_at: new Date().toISOString() })
@@ -203,6 +205,7 @@ export async function callTool(name: string, args: unknown, sub: string, source:
     if (name === 'get_training_context') return await trainingContext(db, sub);
     if (name === 'save_plan') return await savePlan(db, sub, args, source);
     if (name === 'save_program') return await saveProgram(db, sub, args, source);
+    if (name === 'suggest_change') return await suggestChange(db, sub, args, source, () => supersedeDrafts(db, sub));
     if (READ_TOOL_NAMES.has(name)) return await runReadTool(db, sub, name, args);
     if (CHANGE_TOOL_NAMES.has(name)) return await runChangeTool(db, sub, name, args, source);
     return reply(`There's no tool called ${name}.`, { isError: true });
