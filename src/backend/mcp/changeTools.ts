@@ -231,7 +231,6 @@ const mondayOf = (iso: string) => isoPlus(iso, -((new Date(iso + 'T00:00:00Z').g
 /** The columns a logged workout changes, so undo can put them back. Ones a migration hasn't added yet are skipped. */
 const LOG_COLS = ['done_exercises', 'set_log', 'status', 'completed_at', 'actual_minutes', 'actual_distance_miles', 'actual_elevation_ft'];
 const pick = (row: Record<string, unknown>, cols: string[]) => Object.fromEntries(cols.filter((c) => c in row).map((c) => [c, row[c]]));
-const UNDO_DAYS = 7;
 
 async function dataLayer() {
   // Loaded only when a change runs: the app's data layer, signed in as the person by asPerson's scope.
@@ -248,9 +247,7 @@ async function dataLayer() {
     ...sessions,
     moveSession: coach.moveSession,
     pushRun: programs.pushRun,
-    undoPush: programs.undoPush,
     pushWeek: programs.pushWeek,
-    undoWeekPush: programs.undoWeekPush,
     ...lighter,
     addCheck: readiness.addCheck,
     patchCheck: readiness.patchCheck,
@@ -393,36 +390,19 @@ async function readiness(db: SupabaseClient, sub: string, name: string, args: an
   });
 }
 
-/** Undoes the assistant's last change not yet undone, up to a week back (rule 29). */
+/** Undoes the assistant's last change not yet undone, up to a week back (rule 29), as the app's own Undo does. */
 async function undo(sub: string, source: string, day: string): Promise<ToolResult> {
   return asPerson(sub, async () => {
-    const d = await dataLayer();
-    const notes =
-      (await one<any[]>(
-        d.supabase.from('coach_checkins').select('id, result, created_at').eq('result->>kind', 'assistant_change').eq('result->>source', source)
-          .gte('created_at', isoPlus(day, -UNDO_DAYS)).order('created_at', { ascending: false }).limit(20),
-      )) ?? [];
-    const last = notes.find((n) => !n.result?.undone);
+    const changes = await import('@/frontend/data/planner/assistantChanges');
+    const list = await changes.listAssistantChanges(day, source);
+    if (list == null) throw new Error("The assistant's changes couldn't be read just now.");
+    const last = list.find((c) => !c.undone);
     if (!last) return problem('There is no change from this assistant in the last week to undo.');
-    const { action, entryId, before, text } = last.result;
-    if (action === 'log_workout') await one(d.supabase.from('plan_entries').update(before).eq('id', entryId));
-    else if (action === 'move_workout') await one(d.supabase.from('plan_entries').update({ scheduled_date: before.scheduled_date }).eq('id', entryId));
-    else if (action === 'write_chronicle_entry') {
-      if (before.diary) await d.saveDiary(entryId, { mood: before.diary.mood, rpe: before.diary.rpe, note: before.diary.notes ?? '' });
-      else await d.deleteDiary(entryId);
-    } else if (action === 'push_program_back') await d.undoPush(before.pushId, before.ids, before.weeks);
-    else if (action === 'push_week_back') await d.undoWeekPush(before.pushed, before.weeks);
-    else if (action === 'take_lighter_week') {
-      await d.patchLighter(before.undo, day);
-      if (before.markId) await d.unmarkLighterWeek(before.markId);
-    } else if (action === 'add_readiness_check') {
-      if (!(await d.removeCheck(before.checkId))) return problem("That didn't go through. Try again in a moment.");
-    } else if (action === 'answer_quick_check') {
-      if (!(await d.patchCheck(before.checkId, () => ({ answers: before.answers })))) return problem('That check is gone, so its answer is gone with it.');
-    } else if (action === 'remove_readiness_check') {
-      await one(d.supabase.from('coach_checkins').insert({ week_start: mondayOf(day), result: before.result }));
-    } else return problem("That change can't be undone here.");
-    await one(d.supabase.from('coach_checkins').update({ result: { ...last.result, undone: true } }).eq('id', last.id));
-    return done(`Undone: ${String(text).replace(/\.$/, '')}. It's back as it was.`);
+    try {
+      await changes.undoAssistantChange(last, day);
+    } catch (e) {
+      return problem(e instanceof Error ? e.message : "That didn't go through. Try again in a moment.");
+    }
+    return done(`Undone: ${last.text.replace(/\.$/, '')}. It's back as it was.`);
   });
 }
