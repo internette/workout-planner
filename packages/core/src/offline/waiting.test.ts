@@ -1,7 +1,7 @@
 // Checked against docs/specs/workout-editor.md rules 35–37 ("Only this workout" kept on the phone, shown at once, on a
 // copy of its own with exactly the list shown) and getting-in.md rule 15 (last write wins).
 import { mergeWaiting, withWaiting } from './waiting';
-import type { PlanRows } from '@/frontend/data/plannerData';
+import type { PlanRows } from '../plan/reads';
 
 const rows = () =>
   ({
