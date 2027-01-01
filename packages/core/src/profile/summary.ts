@@ -78,24 +78,15 @@ export interface ProfileSummary {
   moonwalk: MoonwalkRow[] | null;
 }
 
-export function profileSummary(model: Model, todayIso: string, createdAt: string | null = null): ProfileSummary {
-  const ctx = replayFrom(model, todayIso);
-  const { xpTotal, derivedRank, bossFight: f, bossWins, xpLog } = bossStage(ctx);
+/** How far along to the next rank: the bar's percent and its line ("18% to Dawn guardian"), as Progress and Profile
+ * both say it. A boss standing at this rank holds the next one back until it's beaten, however much XP there is. */
+export function rankStanding(xpTotal: number, derivedRank: number, fight: { k: number } | null): { rankPct: number; rankProgress: string } {
   const ladder = RANK_LADDER;
   const rankFloor = derivedRank === 0 ? 0 : RANK_XP[derivedRank - 1];
   const rankCeil = RANK_XP[derivedRank];
   const rankPct = Math.min(100, Math.round(((xpTotal - rankFloor) / Math.max(1, rankCeil - rankFloor)) * 100));
   const nextRankName = ladder[derivedRank + 1] ? ladder[derivedRank + 1].name : ladder[derivedRank].next;
-  const xpLeft = Math.max(0, rankCeil - xpTotal);
-  // A boss standing at this rank holds the next one back until it's beaten, however much XP there is.
-  const bossHold = f && derivedRank === bossRank(f.k) && ladder[derivedRank + 1] ? bossName(f.k) : '';
-  const xpToGo = bossHold
-    ? xpLeft
-      ? xpLeft.toLocaleString('en-US') + ' more, and beat ' + bossHold + ', to reach ' + nextRankName + '.'
-      : 'Beat ' + bossHold + ' to reach ' + nextRankName + '.'
-    : xpLeft
-      ? xpLeft.toLocaleString('en-US') + ' more to reach ' + nextRankName + '.'
-      : 'The top rank.';
+  const bossHold = fight && derivedRank === bossRank(fight.k) && ladder[derivedRank + 1] ? bossName(fight.k) : '';
   const rankProgress =
     xpTotal === 0
       ? 'Finish your first exercise to start toward ' + nextRankName + '.'
@@ -104,6 +95,25 @@ export function profileSummary(model: Model, todayIso: string, createdAt: string
         : rankPct === 0
           ? 'New rank: ' + ladder[derivedRank].name + '. On to ' + nextRankName + '.'
           : rankPct + '% to ' + nextRankName;
+  return { rankPct, rankProgress };
+}
+
+export function profileSummary(model: Model, todayIso: string, createdAt: string | null = null): ProfileSummary {
+  const ctx = replayFrom(model, todayIso);
+  const { xpTotal, derivedRank, bossFight: f, bossWins, xpLog } = bossStage(ctx);
+  const ladder = RANK_LADDER;
+  const { rankPct, rankProgress } = rankStanding(xpTotal, derivedRank, f);
+  const rankCeil = RANK_XP[derivedRank];
+  const nextRankName = ladder[derivedRank + 1] ? ladder[derivedRank + 1].name : ladder[derivedRank].next;
+  const xpLeft = Math.max(0, rankCeil - xpTotal);
+  const bossHold = f && derivedRank === bossRank(f.k) && ladder[derivedRank + 1] ? bossName(f.k) : '';
+  const xpToGo = bossHold
+    ? xpLeft
+      ? xpLeft.toLocaleString('en-US') + ' more, and beat ' + bossHold + ', to reach ' + nextRankName + '.'
+      : 'Beat ' + bossHold + ' to reach ' + nextRankName + '.'
+    : xpLeft
+      ? xpLeft.toLocaleString('en-US') + ' more to reach ' + nextRankName + '.'
+      : 'The top rank.';
   const nextK = bossWins.length;
   const boss = f
     ? { fighting: true, name: bossName(f.k), away: f.daysLeft === 1 ? 'Last day' : f.daysLeft + ' days left' }
