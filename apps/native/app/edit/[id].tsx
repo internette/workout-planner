@@ -17,12 +17,14 @@ import { SyncPill } from '../../src/ui/SyncPill';
 import { useTheme } from '../../src/ui/theme';
 import { Body, Micro } from '../../src/ui/Type';
 import { EditExerciseSheet } from '../../src/workout/EditExerciseSheet';
+import { AddExerciseSheet } from '../../src/workout/AddExerciseSheet';
 
-// Edit for a workout on the calendar, as the web's editor (workout editor spec): its name, its date, each exercise with
-// its pencil (the exercise's sheet), moving them, taking one out with Undo, and notes; then Save, which asks how far a
-// change to the workout goes (rules 30–33): Only this workout or This one and the saved workout, or This workout and
-// later ones in a program. It saves through the server, with the web's own saving. Add exercise, Copy to other days,
-// repeating weekly, the type, warm-up, a ride's plan, areas, muscles and the icon are still on the web for now.
+// Edit for a workout on the calendar, as the web's editor (workout editor spec): its name, its date, each exercise
+// with its pencil (the exercise's sheet), moving them, taking one out with Undo, Add exercise from the Spellbook, and
+// notes; then Save, which asks how far a change to the workout goes (rules 30–33): Only this workout or This one and
+// the saved workout, or This workout and later ones in a program. It saves through the server, with the web's own
+// saving. Add exercise's Create new and From a photo, Copy to other days, repeating weekly, the type, warm-up, a
+// ride's plan, areas, muscles and the icon are still on the web for now.
 
 const SIGNAL = 'Your signal dropped before this could save. Try again in a moment.';
 
@@ -45,6 +47,7 @@ export default function Edit() {
   const [date, setDate] = useState<string | null>(null);
   const [split, setSplit] = useState<Record<string, boolean>>({});
   const [open, setOpen] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
   const [undo, setUndo] = useState<{ text: string; taken: TakenOut } | null>(null);
   const [ask, setAsk] = useState<{ q: SaveQuestion; choice: 'new' | 'update'; run: (mode: 'new' | 'update') => Promise<void> } | null>(null);
   const [leaving, setLeaving] = useState(false);
@@ -226,6 +229,10 @@ export default function Edit() {
           </View>
         ) : null}
 
+        <View style={{ marginTop: t.space[4] }}>
+          <Button variant="outline" size="lg" label="+ Add exercise" a11y="Add exercise" onPress={() => setAdding(true)} />
+        </View>
+
         <Micro style={{ marginTop: t.space[6] }}>Workout notes</Micro>
         <TextInput
           accessibilityLabel="Workout notes"
@@ -262,6 +269,8 @@ export default function Edit() {
           onRemove={remove}
         />
       ) : null}
+
+      {adding ? <AddExerciseSheet model={model} list={list} onAdd={setList} onClose={() => setAdding(false)} /> : null}
 
       <Sheet open={!!ask} onClose={() => setAsk(null)} title="How should this change be saved?">
         {ask ? (
