@@ -26,12 +26,15 @@ export function usePlan(opts: { overlay: (rows: PlanRows) => PlanRows; beforeOpe
   const lastSub = useRef('');
   // A fresh read has landed: the kept plan no longer takes its place.
   const fresh = useRef(false);
+  // The rows the plan showing was built from (read fresh or kept), so it can be built again with what's waiting.
+  const lastRows = useRef<PlanRows | null>(null);
 
   const reload = useCallback(async () => {
     setLoading(true);
     try {
       const { model: m, rows } = await loadPlan(db, new Date(), t.colors.accent, (r) => optsRef.current.overlay(r));
       fresh.current = true;
+      lastRows.current = rows;
       setModel(m);
       setFromPhone(false);
       setFailed(false);
@@ -57,6 +60,7 @@ export function usePlan(opts: { overlay: (rows: PlanRows) => PlanRows; beforeOpe
       if (gone) return;
       readKept(keptName(sub, 'plan')).then((kept) => {
         if (gone || fresh.current || !isKeptPlan<PlanRows>(kept)) return;
+        lastRows.current = kept.rows;
         setModel(planFromKept(optsRef.current.overlay(kept.rows), new Date(), t.colors.accent));
         setKeptAt(kept.at);
         setFromPhone(true);
@@ -73,9 +77,16 @@ export function usePlan(opts: { overlay: (rows: PlanRows) => PlanRows; beforeOpe
     if (session.loading || session.signedIn || !lastSub.current) return;
     for (const what of ['plan', 'live', 'waiting'] as const) forget(keptName(lastSub.current, what));
     lastSub.current = '';
+    lastRows.current = null;
     fresh.current = false;
     setModel(null);
   }, [session.loading, session.signedIn]);
 
-  return { model, failed, loading, reload, session, fromPhone, keptAt };
+  /** The plan built again from the rows it was last built from, with what's waiting on the phone laid over them:
+   * a change kept on the phone shows at once, with no signal too. */
+  const reshow = useCallback(() => {
+    if (lastRows.current) setModel(planFromKept(optsRef.current.overlay(lastRows.current), new Date(), t.colors.accent));
+  }, [t.colors.accent]);
+
+  return { model, failed, loading, reload, reshow, session, fromPhone, keptAt };
 }

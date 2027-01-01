@@ -12,6 +12,8 @@ function setup(over: Partial<Senders> = {}) {
   const send: Senders = {
     ticks: async (id) => void sent.push('ticks ' + id),
     swap: async (id) => void sent.push('swap ' + id),
+    patch: async (id) => void sent.push('patch ' + id),
+    template: async (id) => void sent.push('template ' + id),
     finish: async (id) => void sent.push('finish ' + id),
     diary: async (id) => void sent.push('diary ' + id),
     planSpread: async () => ({ e9: { Row: { weight: '45 lb' } } }),
@@ -94,4 +96,40 @@ it('picks up what was kept when the app opens again', async () => {
   q.restore({ unsaved: { a: { names: ['Row'], completed: false } }, waiting: { a: { diary: { mood: 'Strong', rpe: 4, note: '' } } } });
   await q.flush();
   expect(sent).toEqual(['ticks a', 'diary a']);
+});
+
+// docs/specs/workout-editor.md rules 35–38 and phone-app.md rule 44: Edit's Save on a weak signal.
+const edit = { entryId: 'a', workoutId: 'w', exercises: { update: [], removeIds: [], add: [] }, repeatDates: [] };
+const row = { name: 'Row', sets: '3 × 10', weight: '40 lb', rest: '90 sec', i: '', areas: [] };
+
+it('Edit: sends the list, then the session’s own columns, then the workout, then later workouts, counting the edit once', async () => {
+  let up = false;
+  const { q, sent } = setup({
+    swap: (id) => (up ? Promise.resolve(void sent.push('swap ' + id)) : offline()),
+    patch: (id) => (up ? Promise.resolve(void sent.push('patch ' + id)) : offline()),
+    template: (id) => (up ? Promise.resolve(void sent.push('template ' + id)) : offline()),
+  });
+  expect(
+    await q.queue('a', {
+      swap: [row],
+      patch: { workout: { name: 'Pull' }, entry: {} },
+      template: { edit, todayIso: '2027-01-01', list: [row], workout: {} },
+      spread: [{ runId: 'r', entryId: 'a', todayIso: '2027-01-01', weights: [{ name: 'Row', weight: '45 lb', from: '40 lb' }] }],
+    }),
+  ).toBe('kept');
+  expect(q.count).toBe(2);
+  expect(q.hasWaitingList('a')).toBe(true);
+  up = true;
+  await q.flush();
+  expect(sent).toEqual(['swap a', 'patch a', 'template a', 'spread {"e9":{"Row":{"weight":"45 lb"}}}']);
+  expect(q.count).toBe(0);
+  expect(q.hasWaitingList('a')).toBe(false);
+});
+
+it('Edit: a newer change to the same session adds its columns to one still waiting (last change wins)', async () => {
+  const { q, kept } = setup({ patch: offline });
+  await q.queue('a', { patch: { workout: { name: 'Pull' }, entry: { scheduled_date: '2027-01-04' } } });
+  await q.queue('a', { patch: { workout: { notes: 'Slow' }, entry: { scheduled_date: '2027-01-05' } } });
+  expect(q.count).toBe(1);
+  expect(kept[kept.length - 1].waiting.a.patch).toEqual({ workout: { name: 'Pull', notes: 'Slow' }, entry: { scheduled_date: '2027-01-05' } });
 });

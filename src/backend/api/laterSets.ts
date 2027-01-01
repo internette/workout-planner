@@ -23,6 +23,7 @@ export async function POST(request: Request) {
       // A change kept on the phone with no signal comes in two steps, so sending it again is always right: first the
       // numbers it makes of each later workout (nothing changes), then exactly those numbers.
       if ('targets' in ask) return { changed: await w.spreadPlanTargets(ask.runId, ask.entryId, ask.todayIso, ask.targets) };
+      if ('weights' in ask) return { targets: await w.planWeightTargets(ask.runId, ask.entryId, ask.todayIso, ask.weights) };
       if (ask.plan) return { targets: await w.planSetTargets(ask.runId, ask.entryId, ask.todayIso, ask.changes) };
       return { changed: await w.spreadPlanSets(ask.runId, ask.entryId, ask.todayIso, ask.changes) };
     });

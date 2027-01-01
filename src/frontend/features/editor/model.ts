@@ -26,6 +26,7 @@ import { COPY_NOTE, copiedText, copyDays, copySaveLabel, copyWeek, toggleDay as 
 import { areaToggles, draftBand, draftWeighted, plainExercise, DRAFT_CLEARED, draftClash, draftHint, draftItem, draftOpened, draftReady, equipmentKnown, equipmentToggles } from '@moonshot/core/exerciseDraft';
 import { forWorkout, oneSided, otherSide, pairName, splitSide, withSide } from '@moonshot/core/sides';
 import { programOfWorkout } from '@moonshot/core/programs';
+import { editWaiting, UNSYNCED } from '@moonshot/core/editor/onPhone';
 import { bandLevelOf, bandWeight, takesWeight, usesBand, type BandLevel } from '@moonshot/core/bands';
 import type { BuiltinWorkout, WorkoutSummary } from '@moonshot/core/types';
 
@@ -1093,23 +1094,12 @@ export function editVals(ctx: Ctx) {
         const saveOnPhone = (withList: boolean, toWorkout?: { carry?: { runId: string; weights: any[] } }) => {
           // A change still waiting shows this session on a list that's only on this phone: the workout itself can be
           // changed once that has synced (Only this workout works either way).
-          if (toWorkout && logic.hasWaitingList(selAct.id))
-            return logic.fail(new Error('Your last change to this workout hasn’t synced yet. Save this as “Only this workout”, or try again once it has.'));
+          if (toWorkout && logic.hasWaitingList(selAct.id)) return logic.fail(new Error(UNSYNCED));
           const t = phoneTicks();
-          const onEntry = db.entryPatch(edit);
-          const carry = toWorkout?.carry;
           return logic.saveOnPhone(
             'workout',
             selAct.id,
-            {
-              ...(withList ? { swap: shown() } : {}),
-              ...(withList || Object.keys(onEntry).length ? { patch: { workout: withList ? db.workoutPatch(edit) : {}, entry: onEntry } } : {}),
-              ...(toWorkout ? { template: { edit, todayIso, list: shown(), workout: db.workoutPatch(edit) } } : {}),
-              ...(carry && carry.weights.length
-                ? { spread: [{ runId: carry.runId, entryId: selAct.id, todayIso, weights: carry.weights }] }
-                : {}),
-              ...(t ? { ticks: t } : {}),
-            },
+            { ...editWaiting({ edit, list: shown(), todayIso, withList, toWorkout }), ...(t ? { ticks: t } : {}) },
             after,
           );
         };
