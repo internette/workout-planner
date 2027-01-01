@@ -28,6 +28,7 @@ export function ExerciseEditor({
   todayIso,
   online,
   idToken,
+  startPick,
 }: {
   model: Model;
   list: Exercise[];
@@ -40,12 +41,16 @@ export function ExerciseEditor({
   todayIso: string;
   online: boolean;
   idToken: () => Promise<string | null>;
+  /** The check-in's Swap in Edit: Add exercise opens at once with the coach's pick searched for. */
+  startPick?: string | null;
 }) {
   const t = useTheme();
   const router = useRouter();
   const [split, setSplit] = useState<Record<string, boolean>>({});
   const [open, setOpen] = useState<string | null>(null);
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState(!!startPick);
+  // Only the first time Add exercise opens; after that it opens empty, as usual.
+  const [pickQ, setPickQ] = useState(startPick ?? '');
   const [undo, setUndo] = useState<{ text: string; taken: TakenOut } | null>(null);
   // Back from "Browse the full Spellbook" with an exercise added: says so until dismissed.
   const [browsed, setBrowsed] = useState('');
@@ -57,6 +62,7 @@ export function ExerciseEditor({
   // "Browse the full Spellbook": the Spellbook picks for this workout, then comes back with the exercise in it.
   const browse = () => {
     setAdding(false);
+    setPickQ('');
     setPick({
       title: workoutName,
       names: () => listNow.current.map((e) => e.name),
@@ -225,7 +231,11 @@ export function ExerciseEditor({
           onAdd={setList}
           onFresh={async (fresh) => !!(await saveToSpellbook(idToken, fresh, todayIso))}
           onBrowse={browse}
-          onClose={() => setAdding(false)}
+          onClose={() => {
+            setAdding(false);
+            setPickQ('');
+          }}
+          startQ={pickQ || undefined}
         />
       ) : null}
     </>

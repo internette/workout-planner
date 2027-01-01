@@ -1,6 +1,6 @@
 // docs/specs/coach.md, rules 3–7: what Make this change does to the upcoming workouts, worked out before it's saved.
 import type { Exercise, Model } from '../types';
-import { addPlan, appliedText, buttonFor, changeRequest, exercisePlan, hitsIn, lighterChoices, lighterTaken, movePlan, nextWith, planIn, sessionOnDay, sessionsNamed, undoRequest, type Hit, type Suggestion } from './checkIn';
+import { addPlan, appliedText, buttonFor, changeRequest, exercisePlan, hitsIn, lighterChoices, lighterTaken, movePlan, nextWith, planIn, sessionOnDay, sessionsNamed, swapOpen, undoRequest, type Hit, type Suggestion } from './checkIn';
 
 const TODAY = '2026-12-19';
 const ex = (name: string, sets: string, weight = ''): Exercise => ({ name, sets, weight, areas: ['Legs'] }) as Exercise;
@@ -88,6 +88,13 @@ describe('the sessions in a plan already loaded (the phone’s)', () => {
   it('finds the next session with an exercise, where a swap is made', () => {
     expect(nextWith(model, 'Lunge', TODAY)).toEqual({ entryId: 'a', date: '2026-12-20' });
     expect(nextWith(model, 'Deadlift', TODAY)).toBeNull();
+  });
+
+  it('opens a swap in Edit on the next session with the exercise, with the coach’s pick to search for', () => {
+    expect(swapOpen(model, { exercise: 'Lunge', change: change({ new_exercise: 'Split Squat' }) }, TODAY)).toEqual({ entryId: 'a', pick: 'Split Squat', label: 'Swap in Edit' });
+    expect(swapOpen(model, { exercise: 'Lunge', change: null }, TODAY)).toEqual({ entryId: 'a', pick: null, label: 'Open in Edit' });
+    expect(swapOpen(model, { exercise: 'Deadlift', change: change({ new_exercise: 'Rack Pull' }) }, TODAY)).toBeNull();
+    expect(swapOpen(model, { exercise: null, change: null }, TODAY)).toBeNull();
   });
 
   it('works out Make this change from the plan as the web does from the database', () => {

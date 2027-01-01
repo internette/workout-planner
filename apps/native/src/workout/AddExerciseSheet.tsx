@@ -36,6 +36,7 @@ export function AddExerciseSheet({
   onFresh,
   onBrowse,
   onClose,
+  startQ,
 }: {
   model: Model;
   list: Exercise[];
@@ -49,12 +50,14 @@ export function AddExerciseSheet({
   /** "Browse the full Spellbook": Edit opens the Spellbook to pick from. */
   onBrowse: () => void;
   onClose: () => void;
+  /** Opened from the check-in's Swap in Edit: the coach's pick already searched for, in every area. */
+  startQ?: string;
 }) {
   const t = useTheme();
   // Narrowed to the areas the workout had when the list opened, so adding one doesn't shrink the list under you.
   const [areas] = useState(() => areasOf(list));
-  const [everything, setEverything] = useState(false);
-  const [q, setQ] = useState('');
+  const [everything, setEverything] = useState(!!startQ);
+  const [q, setQ] = useState(startQ ?? '');
   const [note, setNote] = useState('');
   const [mode, setMode] = useState<'lib' | 'new' | 'photo'>('lib');
   const [d, setD] = useState<NewDraft>(newDraft());

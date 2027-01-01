@@ -270,6 +270,20 @@ export function nextWith(model: Pick<Model, 'entries' | 'EXV'>, exercise: string
   return hit ? { entryId: String(hit.av.id), date: hit.iso } : null;
 }
 
+/** Where a swap suggestion opens Edit (coach spec, rule 5): the next upcoming session with the exercise, the coach's
+ * pick to search for in Add exercise (none for Open in Edit), and the button's words. Null when no upcoming session
+ * has it ("Not in your upcoming workouts"). */
+export function swapOpen(
+  model: Pick<Model, 'entries' | 'EXV'>,
+  s: Pick<Suggestion, 'exercise' | 'change'>,
+  today: string,
+): { entryId: string; pick: string | null; label: 'Swap in Edit' | 'Open in Edit' } | null {
+  const hit = s.exercise ? nextWith(model, s.exercise, today) : null;
+  if (!hit) return null;
+  const pick = s.change?.new_exercise?.trim() || null;
+  return { entryId: hit.entryId, pick, label: pick ? 'Swap in Edit' : 'Open in Edit' };
+}
+
 /** An exercise from the Spellbook by its name: your own first, then the built-ins. */
 export function spellbookNamed(model: Pick<Model, 'library' | 'builtins'>, name: string): Exercise | null {
   const e = model.library.find((x) => x.name === name) ?? model.builtins.find((x) => x.name === name);
