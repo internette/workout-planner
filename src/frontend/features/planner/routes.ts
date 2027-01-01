@@ -70,7 +70,8 @@ type RouteState = {
 const workoutPath = (id: string) => TAB_PATHS.arsenal + '/workouts/' + encodeURIComponent(id);
 const exercisePath = (id: string) => TAB_PATHS.arsenal + '/exercises/' + encodeURIComponent(id);
 const programPath = (id: string) => TAB_PATHS.arsenal + '/programs/' + encodeURIComponent(id);
-// A session on the calendar, and its editor. A reload of either reopens the session (an editor's draft doesn't survive).
+// A session on the calendar, and its editor. A reload of either reopens the session; an editor's draft is kept on the
+// phone and opened again from there (see editor/draftKeep.ts).
 const sessionPath = (id: string) => TAB_PATHS.calendar + '/sessions/' + encodeURIComponent(id);
 
 /**
