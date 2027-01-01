@@ -2,65 +2,30 @@
 
 import { supabase } from '../supabase';
 import { isoWeekday, seriesWeekdays } from '@moonshot/core/helpers';
-import { numOrNull, completionCols, exerciseRow, toExercise } from './convert';
+import { completionCols, exerciseRow, toExercise } from './convert';
 import type { SetLog } from '@moonshot/core/types';
+import { diarySave, finishSave, reopenSave, rideDoneSave, ticksSave, type SessionSave } from '@moonshot/core/plan/sessionSaves';
 import { ok, workoutById, isAhead, untouchedIds, SESSION_COLS, savedWorkoutOf } from './db';
+
+/** Sends one of a session's saves (the shared rules in @moonshot/core/plan/sessionSaves). */
+async function send(save: SessionSave) {
+  if (save.table === 'plan_entries') await ok(supabase.from(save.table).update(save.patch).eq('id', save.id));
+  else await ok(supabase.from(save.table).upsert(save.row, { onConflict: save.onConflict }));
+}
 
 /** A session's ticks: the exercises done and whether that completes it, and, once the set log migration has run, what
  * each set actually was (`log`; left out, the column isn't written). */
-export async function setExercisesDone(entryId: string, names: string[], completed: boolean, log?: SetLog) {
-  await ok(
-    supabase
-      .from('plan_entries')
-      .update({ done_exercises: names, ...completionCols(completed), ...(log !== undefined ? { set_log: log } : {}) })
-      .eq('id', entryId),
-  );
-}
+export const setExercisesDone = (entryId: string, names: string[], completed: boolean, log?: SetLog) => send(ticksSave(entryId, names, completed, log));
 
-export async function setRideDone(entryId: string, completed: boolean) {
-  await ok(supabase.from('plan_entries').update(completionCols(completed)).eq('id', entryId));
-}
+export const setRideDone = (entryId: string, completed: boolean) => send(rideDoneSave(entryId, completed));
 
-// Finishing a session: what it actually took. A ride is also marked complete here; a lifting session is complete
-// when every exercise is ticked, so finishing one only records its time.
-export async function finishSession(
-  entryId: string,
-  f: { ride: boolean; minutes: number; dist?: string; elev?: string },
-) {
-  // Finished is completed, for a lift as for a ride, so nothing later treats it as still to come.
-  const patch: Record<string, unknown> = {
-    actual_minutes: f.minutes || null,
-    ...completionCols(true),
-    ...(f.ride ? { actual_distance_miles: numOrNull(f.dist), actual_elevation_ft: numOrNull(f.elev) } : {}),
-  };
-  await ok(supabase.from('plan_entries').update(patch).eq('id', entryId));
-}
+// Finishing a session: what it actually took. A ride is also marked complete here.
+export const finishSession = (entryId: string, f: { ride: boolean; minutes: number; dist?: string; elev?: string }) => send(finishSave(entryId, f));
 
 // Undoes Finish: the session goes back to not done, and what it actually took is cleared.
-export async function reopenSession(entryId: string) {
-  await ok(
-    supabase
-      .from('plan_entries')
-      .update({
-        ...completionCols(false),
-        actual_minutes: null,
-        actual_distance_miles: null,
-        actual_elevation_ft: null,
-      })
-      .eq('id', entryId),
-  );
-}
+export const reopenSession = (entryId: string) => send(reopenSave(entryId));
 
-export async function saveDiary(entryId: string, e: { mood: string | null; rpe: number | null; note: string }) {
-  await ok(
-    supabase
-      .from('diary_entries')
-      .upsert(
-        { plan_entry_id: entryId, mood: e.mood ? e.mood.toLowerCase() : null, rpe: e.rpe || null, notes: e.note },
-        { onConflict: 'plan_entry_id' },
-      ),
-  );
-}
+export const saveDiary = (entryId: string, e: { mood: string | null; rpe: number | null; note: string }) => send(diarySave(entryId, e));
 
 export async function deleteDiary(entryId: string) {
   await ok(supabase.from('diary_entries').delete().eq('plan_entry_id', entryId));
