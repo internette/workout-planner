@@ -20,6 +20,12 @@ export async function latestPlanDraft(since?: string): Promise<PlanDraft | null>
   return (rows?.[0] as PlanDraft | undefined) ?? null;
 }
 
+/** A draft still waiting for a decision, by its id (the phone's Add and Don't keep it), or null once decided. */
+export async function waitingPlanDraft(id: string): Promise<PlanDraft | null> {
+  const rows = await okOr<any[] | null>(supabase.from('plan_drafts').select('id, source, title, summary, plan, created_at').eq('id', id).eq('status', 'draft').limit(1), []);
+  return (rows?.[0] as PlanDraft | undefined) ?? null;
+}
+
 // A draft is decided once: added to the calendar, or let go.
 export const decidePlanDraft = async (id: string, status: 'added' | 'discarded') =>
   ok(supabase.from('plan_drafts').update({ status, decided_at: new Date().toISOString() }).eq('id', id));
