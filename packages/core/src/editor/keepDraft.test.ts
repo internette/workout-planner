@@ -17,7 +17,11 @@ describe('keeping Edit’s draft (workout editor spec, rule 40)', () => {
   });
 
   it('brings the phone’s draft back with the changes as they were', () => {
-    expect(phoneDraftBack(draft, now, () => true)).toEqual(draft);
+    expect(phoneDraftBack(draft, now, () => true)).toEqual({ ...draft, ticked: null });
+  });
+
+  it('brings back the exercises ticked off in Edit (rule 41)', () => {
+    expect(phoneDraftBack({ ...draft, ticked: ['Row', 3] }, now, () => true)?.ticked).toEqual(['Row']);
   });
 
   it('starts fresh when the session is gone or what was kept doesn’t look like a draft', () => {

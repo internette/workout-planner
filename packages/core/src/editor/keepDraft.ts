@@ -33,6 +33,8 @@ export type PhoneDraft = {
   warmup: boolean | null;
   copyOn: boolean;
   copyPicked: string[];
+  /** Exercises ticked off in Edit (rule 41), or null when the ticks weren't touched. */
+  ticked?: string[] | null;
 };
 
 const strOrNull = (v: unknown) => v === null || typeof v === 'string';
@@ -57,5 +59,6 @@ export function phoneDraftBack(kept: unknown, now: number, onPlan: (entryId: str
     warmup: k.warmup,
     copyOn: k.copyOn === true,
     copyPicked: Array.isArray(k.copyPicked) ? k.copyPicked.filter((d: unknown) => typeof d === 'string') : [],
+    ticked: Array.isArray(k.ticked) ? k.ticked.filter((n: unknown) => typeof n === 'string') : null,
   };
 }

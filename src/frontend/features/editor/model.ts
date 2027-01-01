@@ -27,6 +27,7 @@ import { areaToggles, draftBand, draftWeighted, plainExercise, DRAFT_CLEARED, dr
 import { forWorkout, oneSided, otherSide, pairName, splitSide, withSide } from '@moonshot/core/sides';
 import { programOfWorkout } from '@moonshot/core/programs';
 import { editWaiting, UNSYNCED } from '@moonshot/core/editor/onPhone';
+import { tickAnnounce, ticksToSave } from '@moonshot/core/editor/ticks';
 import { deleteQuestion } from '@moonshot/core/editor/deleteSession';
 import { createdNotice, plannedText as plannedOf } from '@moonshot/core/editor/newWorkout';
 import { bandLevelOf, bandWeight, takesWeight, usesBand, type BandLevel } from '@moonshot/core/bands';
@@ -945,16 +946,12 @@ export function editVals(ctx: Ctx) {
         const rideEdited = !!selRide && [st.rDist, st.rElev, st.rHrs, st.rMins, st.rZone, st.rRun].some((v) => v != null);
         // Exercises ticked in the editor. A finished session stays completed while ticks change; otherwise it's done
         // once all are ticked.
-        const ticked = st.editDone ? st.editDone.filter((n) => selList.some((e) => e.name === n)) : null;
+        const ticked = ticksToSave(st.editDone || null, selList, !!ctx.actualMinutes(selAct));
         // The copies, once the edit is saved: of the workout the session is on by then, so they have the edit.
         const saveCopies = (r?) => (copyTo.length ? db.copySession(selAct.id, copyTo, copyChanges).then(() => r) : Promise.resolve(r));
         const saveTicks = (r?) =>
           (ticked
-            ? db.setExercisesDone(
-                selAct.id,
-                ticked,
-                (selList.length > 0 && ticked.length === selList.length) || !!ctx.actualMinutes(selAct),
-              )
+            ? db.setExercisesDone(selAct.id, ticked.names, ticked.completed)
             : Promise.resolve()
           ).then(() => r);
         // Dragged into a new order: the whole list's names go with the save, in that order.
@@ -1053,7 +1050,7 @@ export function editVals(ctx: Ctx) {
         const onPhone = !copyTo.length && !edit.repeatDates.length;
         const phoneTicks = () => {
           const completed = (names: string[]) => (selList.length > 0 && names.length === selList.length) || !!ctx.actualMinutes(selAct);
-          if (ticked) return { names: ticked, completed: completed(ticked) };
+          if (ticked) return ticked;
           // An exercise renamed here keeps its tick under its new name.
           const was: string[] = (st.done || {})[listKey] || [];
           const to: Record<string, string> = {};
@@ -1593,7 +1590,7 @@ export function editVals(ctx: Ctx) {
           const nowDone = !doneSet[e.name];
           const names = nowDone ? doneNames.concat([e.name]) : doneNames.filter((n) => n !== e.name);
           const tot = selList.length;
-          const announce = e.name + (nowDone ? ' marked done' : ' unmarked') + '. ' + names.length + ' of ' + tot + ' done.';
+          const announce = tickAnnounce(e.name, nowDone, names.length, tot);
           // In the editor, ticks are saved with the rest of the edit, so Cancel and "Discard" leave them as they were.
           if (st.screen === 'edit') return logic.s({ editDone: names, announce });
           // On a session's page: ticked off today or on a day gone by, its sets still to do are logged as they'd go;

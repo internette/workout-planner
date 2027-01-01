@@ -2,7 +2,8 @@ import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, BackHandler, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { idOf, isoOf } from '@moonshot/core/helpers';
+import { idOf, isoOf, toMinutes } from '@moonshot/core/helpers';
+import { canTick, ticksToSave, toggleTick } from '@moonshot/core/editor/ticks';
 import { countProblem } from '@moonshot/core/editor/list';
 import { changesWorkout, editOf, nameTaken, otherThanWeight, planQuestion, sessionQuestion, weightChanges, type SaveQuestion } from '@moonshot/core/editor/save';
 import { withLive } from '@moonshot/core/session/sheet';
@@ -34,7 +35,8 @@ import { ExerciseEditor } from '../../src/workout/ExerciseEditor';
 // notes; then Save, which asks how far a change to the workout goes (rules 30–33): Only this workout or This one and
 // the saved workout, or This workout and later ones in a program. Each is kept on the phone first and shown at once,
 // then sent (rules 35–38), as the web does; copying to other days saves through the server and needs a connection.
-// Delete this session asks first, then needs a connection (rule 34). Repeating weekly, a ride's plan, areas, muscles
+// Ticks are part of the edit until Save (rule 41). Delete this session asks first, then needs a connection (rule 34).
+// Repeating weekly, a ride's plan, areas, muscles
 // and the icon are still on the web for now.
 
 const SIGNAL = 'Your signal dropped before this could save. Try again in a moment.';
@@ -43,7 +45,7 @@ export default function Edit() {
   const t = useTheme();
   const router = useRouter();
   const { id, pick } = useLocalSearchParams<{ id: string; pick?: string }>();
-  const { model, db, session, sync, liveOf, setLive, reload, saveEdit: keepEdit, hasWaitingList } = usePlanContext();
+  const { model, db, session, sync, liveOf, setLive, reload, save: saveTicks, saveEdit: keepEdit, hasWaitingList } = usePlanContext();
   const at = model && id ? model.entries.find((e) => idOf(e.av) === id) : null;
   const av = at ? at.av : null;
   const saved = useMemo(() => (model && av ? model.EXV[av.exKey] || [] : []), [model, av]);
@@ -58,6 +60,8 @@ export default function Edit() {
   const [date, setDate] = useState<string | null>(null);
   const [ask, setAsk] = useState<{ q: SaveQuestion; choice: 'new' | 'update'; run: (mode: 'new' | 'update') => Promise<void> } | null>(null);
   const [leaving, setLeaving] = useState(false);
+  // Exercises ticked off here (rule 41): part of the edit until Save; null until a tick is touched.
+  const [ticked, setTicked] = useState<string[] | null>(null);
   // Delete this session (rule 34): asks first, then needs a connection.
   const [deleting, setDeleting] = useState(false);
   const [deleteHint, setDeleteHint] = useState('');
@@ -89,6 +93,7 @@ export default function Edit() {
         setWarmup(d.warmup);
         setCopyOn(d.copyOn);
         setCopyPicked(d.copyPicked);
+        setTicked(d.ticked ?? null);
         setDraftBack(true);
         AccessibilityInfo.announceForAccessibility(DRAFT_BACK);
       }
@@ -118,7 +123,9 @@ export default function Edit() {
         : null,
     [av, at, list, saved, minutes, date, name, notes, kind, warmup, model],
   );
-  const dirty = !!edit && (changesWorkout(edit) || !!edit.moveTo);
+  const doneNow = id ? (s ? s.done : (model?.done[id] ?? [])) : [];
+  const ticksChanged = ticked !== null && (ticked.length !== doneNow.length || ticked.some((n) => !doneNow.includes(n)));
+  const dirty = !!edit && (changesWorkout(edit) || !!edit.moveTo || ticksChanged);
 
   // The draft is kept on the phone as it's made (rule 40), and forgotten once saved, discarded or left.
   const sub = session.user?.sub || '';
@@ -129,10 +136,10 @@ export default function Edit() {
       forgetDraft(sub);
       return;
     }
-    const d = { entryId: id, at: Date.now(), list, name, notes, date, kind, warmup, copyOn, copyPicked };
+    const d = { entryId: id, at: Date.now(), list, name, notes, date, kind, warmup, copyOn, copyPicked, ticked };
     const timer = setTimeout(() => !left.current && keepDraft(sub, d), 300);
     return () => clearTimeout(timer);
-  }, [sub, id, dirty, list, name, notes, date, kind, warmup, copyOn, copyPicked]);
+  }, [sub, id, dirty, list, name, notes, date, kind, warmup, copyOn, copyPicked, ticked]);
   useEffect(
     () => () => {
       left.current = true;
@@ -181,8 +188,12 @@ export default function Edit() {
   };
   // Saved: today's changes from the exercise's sheet are in the workout now, so the set card follows what was saved.
   // Back to the workout, with the notice saying so.
+  // Ticks changed here are saved with it, as the workout page saves them (shown at once, then sent).
+  const finished = !!av.actual && toMinutes(av.actual.hrs, av.actual.mins) > 0;
   const done = async (text: string, fresh = true) => {
-    if (s) setLive(id, { ...s, liveEx: {}, saved: {} });
+    const tk = ticksChanged ? ticksToSave(ticked, list, finished) : null;
+    if (tk) void saveTicks(id, tk);
+    if (s) setLive(id, { ...s, liveEx: {}, saved: {}, ...(tk ? { done: tk.names } : {}) });
     if (fresh) await reload();
     setAfterEdit(id, text);
     router.back();
@@ -232,7 +243,7 @@ export default function Edit() {
     if (copyOffers.length && copyUse === null) return setCopyAsk({ more: false });
     copyNow.current = copyTo.length ? { dates: copyTo, changes: copyUse ? copyOffers.map((o) => ({ name: o.name, sets: o.sets, weight: o.weight })) : [] } : null;
     const onPhone = !copyTo.length;
-    if (!changesWorkout(edit)) return copyTo.length ? send('plain') : edit.moveTo ? keep(false) : router.back();
+    if (!changesWorkout(edit)) return copyTo.length ? send('plain') : edit.moveTo ? keep(false) : ticksChanged ? done('Changes saved.', false) : router.back();
     const workoutName = av.name;
     const plan = av.program;
     if (plan && plan.runId) {
@@ -375,6 +386,18 @@ export default function Edit() {
           todayIso={todayIso}
           online={!(sync.pill && sync.pill.tone === 'offline')}
           idToken={session.idToken}
+          ticks={
+            canTick(at.iso, todayIso)
+              ? {
+                  done: ticked ?? doneNow,
+                  onToggle: (n) => {
+                    const next = toggleTick(ticked ?? doneNow, n, list.length);
+                    setTicked(next.names);
+                    say(next.announce);
+                  },
+                }
+              : undefined
+          }
         />
 
         <Micro style={{ marginTop: t.space[6] }}>Workout notes</Micro>

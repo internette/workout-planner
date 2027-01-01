@@ -29,6 +29,7 @@ export function ExerciseEditor({
   online,
   idToken,
   startPick,
+  ticks,
 }: {
   model: Model;
   list: Exercise[];
@@ -43,6 +44,8 @@ export function ExerciseEditor({
   idToken: () => Promise<string | null>;
   /** The check-in's Swap in Edit: Add exercise opens at once with the coach's pick searched for. */
   startPick?: string | null;
+  /** Edit on a session today or before (rule 41): each exercise's tick, part of the edit until Save. */
+  ticks?: { done: string[]; onToggle: (name: string) => void };
 }) {
   const t = useTheme();
   const router = useRouter();
@@ -132,6 +135,30 @@ export function ExerciseEditor({
           >
             <Text style={{ color: t.colors.accentDeep, fontSize: t.text.lg }}>✎</Text>
           </Pressable>
+          {ticks ? (
+            <Pressable
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: ticks.done.includes(e.name) }}
+              accessibilityLabel={'Mark ' + e.name + ' done'}
+              onPress={() => ticks.onToggle(e.name)}
+              style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}
+            >
+              <View
+                style={{
+                  width: 28,
+                  height: 28,
+                  borderRadius: t.radius.full,
+                  borderWidth: 2,
+                  borderColor: t.colors.accent,
+                  backgroundColor: ticks.done.includes(e.name) ? t.colors.accent : t.colors.surface,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                {ticks.done.includes(e.name) ? <Text style={{ color: t.colors.surface, fontSize: t.text.base, fontWeight: t.weight.bold }}>✓</Text> : null}
+              </View>
+            </Pressable>
+          ) : null}
         </View>
       ))}
 
