@@ -24,7 +24,7 @@ export function FixSet({ s, list, f, setF, onCancel, onSave }: { s: LiveState; l
   const e = list.find((x) => x.name === f.name);
   if (!v || !e) return null;
   const lb = weightStep(e);
-  const bump = (key: 'w' | 'r', dir: 1 | -1) => setF({ ...f, [key]: stepIn({ name: f.name, w: f.w, r: f.r, sets: '', rest: '', t: '', more: false, both: false, fix: null }, e, 0, key, dir)[key] });
+  const bump = (key: 'w' | 'r', dir: 1 | -1) => setF({ ...f, [key]: stepIn({ name: f.name, w: f.w, r: f.r, sets: '', rest: '', t: '', more: false, both: false, later: false, fix: null }, e, 0, key, dir)[key] });
   return (
     <View accessibilityLabel="Change set" style={{ marginTop: t.space[4], paddingTop: t.space[4], borderTopWidth: 1, borderTopColor: t.colors.line }}>
       <Text accessibilityRole="header" style={{ color: t.colors.ink, fontSize: t.text.lg, fontWeight: t.weight.semibold }}>{v.title}</Text>

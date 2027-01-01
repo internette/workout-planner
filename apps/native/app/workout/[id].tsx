@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Alert, Linking, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { DOWFULL, MON3 } from '@moonshot/core/constants';
-import { formatElapsed, idOf, isoOf, plural, toMinutes } from '@moonshot/core/helpers';
+import { formatElapsed, idOf, isoOf, monDay, plural, toMinutes } from '@moonshot/core/helpers';
 import { typeLabelOf } from '@moonshot/core/calendar/day';
 import { lastTimeLine } from '@moonshot/core/session/setLog';
 import { finishSave, reopenSave } from '@moonshot/core/plan/sessionSaves';
@@ -23,8 +23,10 @@ import {
   untickExercise,
   type LiveState,
 } from '@moonshot/core/session/live';
-import { fixOneSet, openSheet, pencilAria, saveLogFix, saveSheet, withLive, type SheetDraft } from '@moonshot/core/session/sheet';
-import { WEB_URL } from '../../src/api';
+import { fixOneSet, openSheet, pencilAria, saveLogFix, saveSheet, withLive, type LaterChange, type SheetDraft } from '@moonshot/core/session/sheet';
+import { laterWorkouts } from '@moonshot/core/session/laterWorkouts';
+import { backChange } from '@moonshot/core/session/sets';
+import { api, WEB_URL } from '../../src/api';
 import { usePlanContext } from '../../src/data/PlanContext';
 import { sendSave } from '../../src/data/sessions';
 import { Button } from '../../src/ui/Button';
@@ -55,7 +57,7 @@ export default function Workout() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { model, session, liveOf, setLive, save, db, patchModel, reload } = usePlanContext();
   const [now, setNow] = useState(Date.now());
-  const [notice, setNotice] = useState<{ text: string; undo?: LiveState; back?: Exercise[] } | null>(null);
+  const [notice, setNotice] = useState<{ text: string; undo?: LiveState; back?: Exercise[]; laterBack?: LaterChange[] } | null>(null);
   const [glow, setGlow] = useState('');
   const [fin, setFin] = useState<FinishDraft | null>(null);
   const [finBusy, setFinBusy] = useState(false);
@@ -87,7 +89,7 @@ export default function Workout() {
     setGlow(text);
     setTimeout(() => setGlow(''), 3000);
   };
-  const apply = (step: { s: LiveState; announce?: string; ticks?: { names: string[]; completed: boolean; log?: any } } | null, note?: { text: string; undo?: LiveState; back?: Exercise[] }) => {
+  const apply = (step: { s: LiveState; announce?: string; ticks?: { names: string[]; completed: boolean; log?: any } } | null, note?: { text: string; undo?: LiveState; back?: Exercise[]; laterBack?: LaterChange[] }) => {
     if (!step || !id) return;
     setLive(id, step.s);
     say(step.announce || '');
@@ -218,11 +220,34 @@ export default function Workout() {
     setFixOne(null);
     setSheet(openSheet(s, list, name));
   };
+  // "Use in later workouts too" (rule 28b): the program's later workouts with this exercise, worked out from the plan.
+  const laterOf = (name: string) => (av.program ? laterWorkouts(model.entries, (k) => model.EXV[k] || [], at!, name, todayIso) : { count: 0, last: null });
+  const laterLine = (name: string) => {
+    const l = laterOf(name);
+    if (!l.count) return '';
+    const [ly, lm, ld] = (l.last || '').split('-').map(Number);
+    return splitSide(name).base + ' in ' + plural(l.count, 'later workout') + (l.last ? ', through ' + monDay(new Date(ly, lm - 1, ld)) : '') + '.';
+  };
+  // Sends a change to the program's later workouts through the server, which saves it with the web's own code.
+  const sendLater = (changes: LaterChange[]) =>
+    api(session.idToken, '/api/later-sets', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ runId: av.program!.runId, entryId: id, todayIso, changes }),
+    })
+      .then((r) => {
+        if (!r.ok) throw new Error(String(r.status));
+        return reload();
+      })
+      .catch(() => setNotice({ text: 'The later workouts didn’t change. ' + SIGNAL }));
   const saveEdit = () => {
     if (!sheet) return;
-    const step = saveSheet(s, list, sheet, finished, setLogReady);
+    const step = saveSheet(s, list, sheet, finished, setLogReady, laterOf(sheet.name).count);
     setSheet(null);
-    if (step) apply({ s: step.s, announce: step.notice, ticks: step.ticks }, { text: step.notice });
+    if (!step) return;
+    // Undo puts the sets still to do back, and moves the later workouts back by as much.
+    apply({ s: step.s, announce: step.notice, ticks: step.ticks }, { text: step.notice, undo: s, laterBack: step.later ? step.later.map(backChange) : undefined });
+    if (step.later && av.program) sendLater(step.later);
   };
   const openLogFix = (name: string) => setLogFix({ name, rows: (s.setLog[name] || []).map((x) => ({ w: x.w == null ? '' : String(x.w), r: x.r == null ? '' : String(x.r) })) });
   const saveLogFixNow = () => {
@@ -336,6 +361,7 @@ export default function Workout() {
                 onPress={() => {
                   setLive(id, notice.undo!);
                   if (notice.back) putList(notice.back);
+                  if (notice.laterBack) sendLater(notice.laterBack);
                   const back = notice.undo!;
                   setNotice(null);
                   say('Put back.');
@@ -406,7 +432,7 @@ export default function Workout() {
           ))}
         </View>
       </ScrollView>
-      {sheet ? <ExerciseSheet s={s} list={list} draft={sheet} setDraft={setSheet} lastTime={lastOf(sheet.name)} onCancel={() => setSheet(null)} onSave={saveEdit} /> : null}
+      {sheet ? <ExerciseSheet s={s} list={list} draft={sheet} setDraft={setSheet} lastTime={lastOf(sheet.name)} later={laterLine(sheet.name)} onCancel={() => setSheet(null)} onSave={saveEdit} /> : null}
       {swapView && swapping ? (
         <SwapSheet
           v={swapView.v}
