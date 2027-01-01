@@ -27,6 +27,7 @@ import { areaToggles, draftBand, draftWeighted, plainExercise, DRAFT_CLEARED, dr
 import { forWorkout, oneSided, otherSide, pairName, splitSide, withSide } from '@moonshot/core/sides';
 import { programOfWorkout } from '@moonshot/core/programs';
 import { editWaiting, UNSYNCED } from '@moonshot/core/editor/onPhone';
+import { deleteQuestion } from '@moonshot/core/editor/deleteSession';
 import { createdNotice, plannedText as plannedOf } from '@moonshot/core/editor/newWorkout';
 import { bandLevelOf, bandWeight, takesWeight, usesBand, type BandLevel } from '@moonshot/core/bands';
 import type { BuiltinWorkout, WorkoutSummary } from '@moonshot/core/types';
@@ -867,20 +868,7 @@ export function editVals(ctx: Ctx) {
     canDeleteSession: !creating && !tplMode,
     deleteSession: () =>
       logic.s({
-        confirm: {
-          kind: 'workout',
-          title: 'Delete this workout?',
-          body:
-            '"' +
-            selName +
-            '" on ' +
-            monDay(selDate) +
-            (DIARY[idOf(srcAct)]
-              ? ' will be removed from your plan, along with your chronicle entry for it.'
-              : ' will be removed from your plan.') +
-            " This can't be undone.",
-          label: 'Delete workout',
-        },
+        confirm: { kind: 'workout', ...deleteQuestion(selName, selDate, !!DIARY[idOf(srcAct)]) },
       }),
     // The "leave?" question says what's at stake: a workout not saved yet, or changes to one that is.
     leaveTitle: creating ? 'Keep this workout?' : 'Keep your changes?',

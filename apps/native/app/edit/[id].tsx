@@ -12,6 +12,7 @@ import { planScope, saveEdit, sessionScope } from '../../src/data/edit';
 import { REFUSED } from '../../src/data/sync';
 import { setAfterEdit } from '../../src/workout/afterEdit';
 import { forgetDraft, keepDraft, takeDraft } from '../../src/workout/editDraft';
+import { deleteQuestion, removedNotice } from '@moonshot/core/editor/deleteSession';
 import { DRAFT_BACK } from '@moonshot/core/editor/keepDraft';
 import { editWaiting, PHONE_SAVED, UNSYNCED } from '@moonshot/core/editor/onPhone';
 import { Button } from '../../src/ui/Button';
@@ -33,7 +34,8 @@ import { ExerciseEditor } from '../../src/workout/ExerciseEditor';
 // notes; then Save, which asks how far a change to the workout goes (rules 30–33): Only this workout or This one and
 // the saved workout, or This workout and later ones in a program. Each is kept on the phone first and shown at once,
 // then sent (rules 35–38), as the web does; copying to other days saves through the server and needs a connection.
-// Repeating weekly, a ride's plan, areas, muscles and the icon are still on the web for now.
+// Delete this session asks first, then needs a connection (rule 34). Repeating weekly, a ride's plan, areas, muscles
+// and the icon are still on the web for now.
 
 const SIGNAL = 'Your signal dropped before this could save. Try again in a moment.';
 
@@ -41,7 +43,7 @@ export default function Edit() {
   const t = useTheme();
   const router = useRouter();
   const { id, pick } = useLocalSearchParams<{ id: string; pick?: string }>();
-  const { model, session, sync, liveOf, setLive, reload, saveEdit: keepEdit, hasWaitingList } = usePlanContext();
+  const { model, db, session, sync, liveOf, setLive, reload, saveEdit: keepEdit, hasWaitingList } = usePlanContext();
   const at = model && id ? model.entries.find((e) => idOf(e.av) === id) : null;
   const av = at ? at.av : null;
   const saved = useMemo(() => (model && av ? model.EXV[av.exKey] || [] : []), [model, av]);
@@ -56,6 +58,9 @@ export default function Edit() {
   const [date, setDate] = useState<string | null>(null);
   const [ask, setAsk] = useState<{ q: SaveQuestion; choice: 'new' | 'update'; run: (mode: 'new' | 'update') => Promise<void> } | null>(null);
   const [leaving, setLeaving] = useState(false);
+  // Delete this session (rule 34): asks first, then needs a connection.
+  const [deleting, setDeleting] = useState(false);
+  const [deleteHint, setDeleteHint] = useState('');
   const [busy, setBusy] = useState(false);
   const [hint, setHint] = useState('');
   // Its kind and whether it's a warm-up (rules 2–3): drafts until Save. The type chip opens "What kind of workout?".
@@ -156,6 +161,24 @@ export default function Edit() {
   }
 
   const say = (text: string) => text && AccessibilityInfo.announceForAccessibility(text);
+  // Deleting the session, once asked: its Chronicle entry goes with it, as on the web. Then the Day view it was on,
+  // past the workout page, which is gone now, with "“Pull Day” removed from Jan 5.".
+  const atDate = new Date(Number(at.iso.slice(0, 4)), Number(at.iso.slice(5, 7)) - 1, Number(at.iso.slice(8, 10)));
+  const question = deleteQuestion(av.name, atDate, !!model.DIARY[id]);
+  const removeSession = async () => {
+    setBusy(true);
+    setDeleteHint('');
+    const a = await db.from('diary_entries').delete().eq('plan_entry_id', id);
+    const b = a.error ? a : await db.from('plan_entries').delete().eq('id', id);
+    setBusy(false);
+    if (b.error) return setDeleteHint(SIGNAL);
+    setDeleting(false);
+    left.current = true;
+    if (sub) forgetDraft(sub);
+    setAfterEdit('home', removedNotice(av.name, atDate));
+    router.dismissTo({ pathname: '/home', params: { day: at.iso } });
+    void reload();
+  };
   // Saved: today's changes from the exercise's sheet are in the workout now, so the set card follows what was saved.
   // Back to the workout, with the notice saying so.
   const done = async (text: string, fresh = true) => {
@@ -372,6 +395,17 @@ export default function Edit() {
             <Button label={busy ? 'Saving…' : copyTo.length ? copySaveLabel(copyTo) : 'Update workout'} busy={busy} onPress={() => save()} />
           </View>
         </View>
+        {/* Apart from Cancel and Save, so it isn't next to the button you mean. A red action is red text. */}
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => {
+            setDeleteHint('');
+            setDeleting(true);
+          }}
+          style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center', marginTop: t.space[4] }}
+        >
+          <Text style={{ color: t.colors.danger, fontSize: t.text.base, fontWeight: t.weight.semibold }}>Delete this session</Text>
+        </Pressable>
       </ScrollView>
 
       {copyAsk ? (() => {
@@ -467,6 +501,17 @@ export default function Edit() {
             </View>
           </View>
         ) : null}
+      </Sheet>
+
+      <Sheet open={deleting} onClose={() => setDeleting(false)} title={question.title}>
+        <Body tone="slate" style={{ marginTop: t.space[2] }}>{question.body}</Body>
+        {deleteHint ? <Body tone="muted" style={{ marginTop: t.space[3] }}>{deleteHint}</Body> : null}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2], marginTop: t.space[5] }}>
+          <Button variant="quiet" label="Cancel" onPress={() => setDeleting(false)} />
+          <View style={{ flex: 1 }}>
+            <Button tone="danger" label={question.label} busy={busy} onPress={() => void removeSession()} />
+          </View>
+        </View>
       </Sheet>
 
       {/* Cancel is the same as Back: it asks first if anything would be lost. Closing it means stay. */}
