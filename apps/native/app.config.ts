@@ -10,6 +10,8 @@ const domain = process.env.AUTH0_DOMAIN || 'moonshot.example.auth0.com';
 const config: ExpoConfig = {
   name: 'Moonshot',
   slug: 'moonshot',
+  // The Expo project that builds the app (expo.dev, account internette-moonshot).
+  owner: 'internette-moonshot',
   scheme: 'moonshot',
   version: '0.1.0',
   orientation: 'portrait',
@@ -20,7 +22,7 @@ const config: ExpoConfig = {
   },
   plugins: ['expo-router', 'expo-secure-store', 'expo-font', ['react-native-auth0', { domain }]],
   experiments: { typedRoutes: false },
-  extra: { auth0Domain: domain },
+  extra: { auth0Domain: domain, eas: { projectId: '733e014f-8181-4a0b-9b25-f69474bc7c85' } },
 };
 
 export default config;
