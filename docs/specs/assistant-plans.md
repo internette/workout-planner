@@ -60,6 +60,12 @@ Letting an outside assistant (Claude, or ChatGPT) see your training and plan wor
 36. **Answer a quick check** ("my wall sit is 60 sec now"): the answer is saved for that check's quick check, dated today, as the weekend check-in saves it, and counts from then on. It can be any day of the week.
 37. **Remove a readiness check** when the person asks, as **Remove** does.
 
+### Undoing from Moonshot
+
+38. Moonshot reads the changes any assistant made in the last week and can undo each one itself, exactly as the chat's undo does (rule 29). The notice that shows them (option A of the mockup) comes in its own step.
+39. A change can be undone unless a later change, not undone, touched the same workout: that one has to be undone first, so undoing an older change never wipes out a newer one. Changes that don't touch one workout (a push, a lighter week, readiness) can each be undone on their own.
+40. A change undone or put away in the app is marked so on its note (undone, seen), so it isn't shown again on any device, and the chat's undo skips one already undone.
+
 ## Words on screen
 
 | Where | Words |
@@ -74,6 +80,7 @@ Letting an outside assistant (Claude, or ChatGPT) see your training and plan wor
 - Reading everything the app shows (2026-12-31): the first step of letting the assistant do what the app does (option B: reads everything, does small undoable things straight away, and sends bigger changes as cards to look over). Reading comes first, on its own (PR #427). The reading code reuses the app's own plan and Progress code, with a lint exception for those connector files, rather than moving them to shared code (Antoinette's call).
 - Saving as the person (2026-12-31): the assistant's changes go through the app's own saving code, signed in as the person with a short-lived token, rather than the server's master key with a copy of each save (Antoinette's call).
 - Changes straight away, first part (2027-01-01): log a workout, write a Chronicle entry, move a workout, and undo. Push back, lighter week and readiness checks follow in their own PR; the notice in the app comes after, from a mockup.
+- Showing what the assistant changed (2027-01-01): option A of the mockup (https://claude.ai/artifact/76iWNpkeSCrsJw9SJrWw8j), the usual notice with Undo, and See them for several changes, over B (a tag on each changed workout) and C (a list on Progress only). Built in two steps: undoing from the app first, then the notice.
 - Changes straight away, second part (2027-01-01): push a program or a week back, take a lighter week, and add, answer or remove readiness checks, each through the app's own saving code and undone like the first part. Moving up a step stays in the app, where the workout it changes is shown.
 
 ## Not doing
@@ -89,7 +96,7 @@ Letting an outside assistant (Claude, or ChatGPT) see your training and plan wor
 ## For developers
 
 - Connector: `/api/mcp` (`backend/api/mcp.ts`), tools in `backend/mcp/tools.ts` (`get_training_context`, `save_plan`, and the reading tools `get_calendar`, `get_workout`, `get_exercise_history`, `get_programs`, `get_chronicle`, `get_progress`, `get_coach_checkin`), token check in `backend/mcp/auth.ts`.
-- Changes: `backend/mcp/changes.ts` works out each change from the app's picture (pure, tested in `changes.test.ts`); `backend/mcp/changeTools.ts` runs it with the app's data layer (`setExercisesDone`, `finishSession`, `saveDiary`, `moveSession`) inside `asPerson`, and notes it in `coach_checkins` as `{ kind: 'assistant_change', source, action, text, entryId, before }` for undo. Pushes, lighter weeks and readiness checks use `pushRun`/`undoPush`, `pushWeek`/`undoWeekPush`, `lighterPlan`/`patchLighter`/`markLighterWeek` and `addCheck`/`patchCheck`/`removeCheck`, with what their undo needs kept in `before`.
+- Changes: `backend/mcp/changes.ts` works out each change from the app's picture (pure, tested in `changes.test.ts`); `backend/mcp/changeTools.ts` runs it with the app's data layer (`setExercisesDone`, `finishSession`, `saveDiary`, `moveSession`) inside `asPerson`, and notes it in `coach_checkins` as `{ kind: 'assistant_change', source, action, text, entryId, before }` for undo. Pushes, lighter weeks and readiness checks use `pushRun`/`undoPush`, `pushWeek`/`undoWeekPush`, `lighterPlan`/`patchLighter`/`markLighterWeek` and `addCheck`/`patchCheck`/`removeCheck`, with what their undo needs kept in `before`. Reading and undoing the notes lives in `frontend/data/planner/assistantChanges.ts` (`listAssistantChanges`, `canUndo`, `undoAssistantChange`, `markSeen`, tested in `assistantChanges.test.ts`); the connector's `undo_last_change` uses it too.
 - Saving as the person: `backend/mcp/asPerson.ts` signs a five-minute HS256 token (`sub`, role `authenticated`) with `SUPABASE_JWT_SECRET` and runs the save in an `AsyncLocalStorage` scope; the app's client in `frontend/data/supabase.ts` is a proxy that uses the client in scope (`setClientScope`), else the page's own.
 - The reading tools load the person's rows (`backend/mcp/rows.ts`, every query filtered to them), build the app's own plan model and derive stages from them (`backend/mcp/picture.ts`: `buildModel`, then `buildContext` and `progressVals` with the person's today), and write out what the tool asks for (`backend/mcp/views.ts`, tested in `views.test.ts`). It reads and writes with the Supabase service role key, always filtered to the verified person.
 - Screen: `features/summon/SummonPlan.tsx`; plan shape and checks in `packages/core/src/planDraft.ts`; data `plan_drafts` (migration 20261001000000_plan_drafts.sql).
