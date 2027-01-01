@@ -1,9 +1,9 @@
-import { RANK_XP, RANKS } from '@/frontend/shared/constants';
-import { idOf } from '@moonshot/core/helpers';
-import { setsIn } from '@/frontend/features/session/sets';
-import type { CalendarCtx } from '@/frontend/features/planner/store/types';
-import type { Entry } from '@moonshot/core/types';
-import { usesByDay } from '@moonshot/core/moonwalk/effects';
+import { RANK_XP, RANK_LADDER } from '../constants';
+import { idOf } from '../helpers';
+import { setsIn } from '../session/sets';
+import type { ReplayInput } from '../replay';
+import type { Entry } from '../types';
+import { usesByDay } from '../moonwalk/effects';
 import { BOSS_COUNT, BOSS_DAYS, BOSS_XP, FINISH_DAMAGE, SET_DAMAGE, bossHp, bossRank } from './bosses';
 
 /** The boss being fought now: which one, how hurt it is, and how long is left this week. */
@@ -33,7 +33,7 @@ const rankOfXp = (xp: number) => {
  * XP, rank and boss battles, replayed from every session in date order. Nothing is stored: like XP, a fight is worked
  * out again from the ticks each time, so it is the same on every device.
  */
-export function bossStage(ctx: CalendarCtx) {
+export function bossStage(ctx: ReplayInput) {
   const { logic, st, Y, TODAY_M, TODAY_D, instList, isDoneEntry, doneCountAt } = ctx;
   const dayNum = (m: number, d: number) => Math.round(Date.UTC(Y, m, d) / 864e5);
   const today = dayNum(TODAY_M, TODAY_D);
@@ -150,5 +150,5 @@ export function bossStage(ctx: CalendarCtx) {
       const left = instList(x.av.exKey, id).filter((e) => !ticked.includes(e.name));
       return n + left.reduce((s, e) => s + setsIn(e) * SET_DAMAGE, 0) + FINISH_DAMAGE;
     }, 0);
-  return { xpTotal: xp, derivedRank, bossFight, bossWins: wins, bossBlocks, bossTodayPlan: todayPlan, rankCount: RANKS.length, xpLog: log };
+  return { xpTotal: xp, derivedRank, bossFight, bossWins: wins, bossBlocks, bossTodayPlan: todayPlan, rankCount: RANK_LADDER.length, xpLog: log };
 }

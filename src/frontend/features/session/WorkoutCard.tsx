@@ -16,7 +16,7 @@ import { Countdown } from '@moonshot/design-system/countdown';
 import { endCue } from '@/frontend/features/live/cue';
 import styles from './hold.module.css';
 import logStyles from './setlog.module.css';
-import { setCardButton } from './sets';
+import { setCardButton } from '@moonshot/core/session/sets';
 import { LogRow } from './ExerciseSheet';
 import bestStyles from './best.module.css';
 

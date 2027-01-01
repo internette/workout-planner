@@ -7,7 +7,8 @@ import { DEFAULT_WEEKS, dayNames, pickedDays, planDays, toggleDay } from '@moons
 import * as db from '@/frontend/data/plannerData';
 import { themed } from '@moonshot/design-system/colors';
 import type { Ctx } from '../planner/store/types';
-import { setsFor, setsIn, withStart } from '../session/sets';
+import { setsIn, withStart } from '@moonshot/core/session/sets';
+import { setsFor } from '../session/sets';
 import { swapFor } from '../session/swap';
 import { muscleChoice, musclesKnown } from '@moonshot/core/muscles';
 import { doneLine, lastTimeLine, planSet } from '@moonshot/core/session/setLog';

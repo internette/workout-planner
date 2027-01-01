@@ -3,7 +3,7 @@ import { plural } from '@moonshot/core/helpers';
 import type { Ctx } from '../planner/store/types';
 import { ACCENTS } from '@moonshot/design-system/colors';
 import { FINDS, PER_SET, SETS } from '@moonshot/core/moonwalk/catalog';
-import { BOSS_COUNT, BOSS_DAYS, BOSS_XP, bossName, bossRank } from './bosses';
+import { BOSS_COUNT, BOSS_DAYS, BOSS_XP, bossName, bossRank } from '@moonshot/core/boss/bosses';
 import { THEME_LOOT } from './loot';
 
 // Boss battles on screen: the fight's card (Day view and the session), the ceremonies when one appears and when it

@@ -4,7 +4,8 @@ import type { Exercise } from '@moonshot/core/types';
 import type { Ctx } from '../planner/store/types';
 import { historyFor } from '@moonshot/core/session/setLog';
 import { musclesOf } from '@moonshot/core/muscles';
-import { setsFor, setsIn } from './sets';
+import { setsIn } from '@moonshot/core/session/sets';
+import { setsFor } from './sets';
 
 // Swapping an exercise of today's session for another mid-workout (its machine is taken): from the set card or the
 // exercise's row, a sheet suggests exercises for the same areas, ones needing other equipment first. The swap is for
