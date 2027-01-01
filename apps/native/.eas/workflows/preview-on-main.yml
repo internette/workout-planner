@@ -1,0 +1,21 @@
+# Builds a fresh Android preview of the phone app each time main changes, but only when
+# something the phone app uses changed (web-only changes don't spend a build).
+name: Phone preview build on main
+
+on:
+  push:
+    branches: ['main']
+    paths:
+      - 'apps/native/**'
+      - 'packages/core/**'
+      - 'packages/design-system/src/native/**'
+      - 'packages/design-system/src/**/tokens.ts'
+      - 'packages/design-system/src/colors/**'
+
+jobs:
+  build_android:
+    name: Build Android preview
+    type: build
+    params:
+      platform: android
+      profile: preview
