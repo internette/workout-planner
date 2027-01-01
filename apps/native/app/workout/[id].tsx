@@ -6,7 +6,8 @@ import { DOWFULL, MON3 } from '@moonshot/core/constants';
 import { formatElapsed, idOf, isoOf, plural, toMinutes } from '@moonshot/core/helpers';
 import { typeLabelOf } from '@moonshot/core/calendar/day';
 import { lastTimeLine } from '@moonshot/core/session/setLog';
-import { reopenSave } from '@moonshot/core/plan/sessionSaves';
+import { finishSave, reopenSave } from '@moonshot/core/plan/sessionSaves';
+import { finishMinutes, liftRecap, untickedNote } from '@moonshot/core/session/finish';
 import {
   addTime,
   cancelHold,
@@ -30,6 +31,7 @@ import { useTheme } from '../../src/ui/theme';
 import { Body, Micro } from '../../src/ui/Type';
 import { Pips } from '../../src/workout/Countdown';
 import { WorkoutCard } from '../../src/workout/WorkoutCard';
+import { FinishSheet, type FinishDraft } from '../../src/workout/FinishSheet';
 
 // Today's lifting workout, as the web's workout page has it (live-workout spec; phone-app spec, rule 18): the date line,
 // the workout card (timer, progress, set card, rest), a notice with Undo, and the exercise list with ticks. What the
@@ -45,6 +47,9 @@ export default function Workout() {
   const [now, setNow] = useState(Date.now());
   const [notice, setNotice] = useState<{ text: string; undo?: LiveState } | null>(null);
   const [glow, setGlow] = useState('');
+  const [fin, setFin] = useState<FinishDraft | null>(null);
+  const [finBusy, setFinBusy] = useState(false);
+  const [finError, setFinError] = useState('');
 
   const at = model ? model.entries.find((e) => idOf(e.av) === id) : null;
   const av = at ? at.av : null;
@@ -141,14 +146,49 @@ export default function Workout() {
   const date = new Date(y, m - 1, d);
   const dayLabel = DOWFULL[date.getDay()] + ', ' + MON3[m - 1] + ' ' + d;
 
+  // Finish workout: the clock stops and the Finish sheet opens at its time (rule 36). Keep going carries the clock on
+  // as it was; Save records the workout, and if it doesn't go through, the clock stays to finish from again.
+  const recorded = av.actual ? toMinutes(av.actual.hrs, av.actual.mins) : 0;
+  const openFinish = () => {
+    const { minutes } = finishMinutes(s.clock ? clockSeconds(s.clock, Date.now()) : null, recorded);
+    const running = !!s.clock && !!s.clock.runningSince;
+    if (running) setLive(id, toggleClock(s, Date.now()).s);
+    setFinError('');
+    setFin({ hrs: minutes >= 60 ? String(Math.floor(minutes / 60)) : '', mins: minutes ? String(minutes % 60) : '', editTime: false, wasRunning: running });
+  };
+  const finMinutes = fin ? toMinutes(fin.hrs, fin.mins) : 0;
+  const recap = fin ? liftRecap({ list, done: s.done, setsDone: s.setsDone, setLog: s.setLog, before, minutes: finMinutes }) : null;
+  const keepGoing = () => {
+    const was = fin && fin.wasRunning;
+    setFin(null);
+    if (was && s.clock && !s.clock.runningSince) setLive(id, toggleClock(s, Date.now()).s);
+  };
+  const saveFinish = async () => {
+    if (!fin || finMinutes <= 0) return;
+    setFinBusy(true);
+    try {
+      await sendSave(db, finishSave(id, { ride: false, minutes: finMinutes }));
+      const hrs = String(Math.floor(finMinutes / 60));
+      const mins = String(finMinutes % 60);
+      patchModel((m) => ({ ...m, entries: m.entries.map((e) => (idOf(e.av) === id ? { ...e, av: { ...e.av, s: 'c' as const, actual: { ...(e.av.actual || { dist: '', elev: '' }), hrs, mins } } } : e)) }));
+      setLive(id, { ...s, clock: null, rest: null, hold: null, justDone: null });
+      setFin(null);
+      say(finMinutes + ' minutes recorded.');
+      router.back();
+    } catch {
+      setFinError(SIGNAL);
+    } finally {
+      setFinBusy(false);
+    }
+  };
+
   const card = (
     <WorkoutCard
       v={v}
       glow={glow}
       a={{
         clock: clockNow,
-        // The Finish sheet comes to the phone next; until then Finish opens the web app.
-        finish: onWeb,
+        finish: openFinish,
         startOver,
         done: doneNow,
         start: () => v.setCard && apply(startHold(s, id, list, v.setCard.name, Date.now())),
@@ -241,6 +281,17 @@ export default function Workout() {
           ))}
         </View>
       </ScrollView>
+      <FinishSheet
+        open={!!fin}
+        draft={fin || { hrs: '', mins: '', editTime: false, wasRunning: false }}
+        setDraft={setFin}
+        recap={recap}
+        note={untickedNote(list.length, list.filter((e) => s.done.includes(e.name)).length)}
+        error={finError}
+        busy={finBusy}
+        onKeepGoing={keepGoing}
+        onSave={saveFinish}
+      />
     </SafeAreaView>
   );
 }

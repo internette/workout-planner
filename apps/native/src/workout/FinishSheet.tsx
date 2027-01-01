@@ -1,0 +1,121 @@
+import { useState } from 'react';
+import { Modal, Pressable, Text, TextInput, View } from 'react-native';
+import { digitsOnly, rollMinutes, toMinutes } from '@moonshot/core/helpers';
+import { tookLine, type LiftRecap } from '@moonshot/core/session/finish';
+import { Button } from '../ui/Button';
+import { useTheme } from '../ui/theme';
+import { Body, Micro, Subheading } from '../ui/Type';
+
+// The Finish sheet, as the web's (live-workout spec, rules 36–38): "Workout done", what was done (Time, Sets, Lifted),
+// each new best by name, and the time in one line with Change. Keep going closes it; Save records the workout.
+
+export interface FinishDraft {
+  hrs: string;
+  mins: string;
+  editTime: boolean;
+  wasRunning: boolean;
+}
+
+export function FinishSheet({
+  open,
+  draft,
+  setDraft,
+  recap,
+  note,
+  error,
+  busy,
+  onKeepGoing,
+  onSave,
+}: {
+  open: boolean;
+  draft: FinishDraft;
+  setDraft: (d: FinishDraft) => void;
+  recap: LiftRecap | null;
+  note: string;
+  error: string;
+  busy: boolean;
+  onKeepGoing: () => void;
+  onSave: () => void;
+}) {
+  const t = useTheme();
+  const minutes = toMinutes(draft.hrs, draft.mins);
+  const editing = draft.editTime || minutes <= 0;
+  return (
+    <Modal visible={open} transparent animationType="slide" onRequestClose={onKeepGoing}>
+      <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: t.colors.scrim }}>
+        <View style={{ backgroundColor: t.colors.surface, borderTopLeftRadius: t.radius.xl, borderTopRightRadius: t.radius.xl, padding: t.space[6], paddingBottom: t.space[7], boxShadow: t.elevation.overlay }}>
+          <Text accessibilityRole="header" style={{ color: t.colors.ink, fontSize: t.text.xl, fontWeight: t.weight.bold }}>
+            Workout done
+          </Text>
+          {note ? <Body tone="muted" style={{ marginTop: t.space[2] }}>{note}</Body> : null}
+          {recap && recap.stats.length ? (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[6], marginTop: t.space[4] }}>
+              {recap.stats.map((s) => (
+                <View key={s.label}>
+                  <Micro style={{ color: t.colors.muted }}>{s.label}</Micro>
+                  <Text style={{ color: t.colors.ink, fontSize: t.text.xl, fontWeight: t.weight.bold, fontVariant: ['tabular-nums'] }}>{s.value}</Text>
+                </View>
+              ))}
+            </View>
+          ) : null}
+          {recap && recap.best ? (
+            <View style={{ marginTop: t.space[4], backgroundColor: t.colors.accentTint, borderColor: t.colors.accent, borderWidth: 1, borderRadius: t.radius.md, padding: t.space[3] }}>
+              <Subheading style={{ color: t.colors.accentDeep }}>✦ {recap.best}</Subheading>
+              {recap.bests.map((b) => (
+                <View key={b.name} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: t.space[3], marginTop: t.space[1] }}>
+                  <Body style={{ flex: 1 }}>{b.name}</Body>
+                  <Body>{b.value}</Body>
+                </View>
+              ))}
+            </View>
+          ) : null}
+          {editing ? (
+            <View style={{ flexDirection: 'row', gap: t.space[3], marginTop: t.space[4] }}>
+              <Field label="Hours" value={draft.hrs} onChange={(hrs) => setDraft({ ...draft, hrs: digitsOnly(hrs).slice(0, 2) })} />
+              <Field
+                label="Minutes"
+                value={draft.mins}
+                onChange={(mins) => setDraft({ ...draft, mins: digitsOnly(mins).slice(0, 2) })}
+                onBlur={() => {
+                  const r = rollMinutes(draft.hrs, draft.mins);
+                  if (r) setDraft({ ...draft, ...r });
+                }}
+              />
+            </View>
+          ) : (
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.space[3], marginTop: t.space[4], paddingTop: t.space[2], borderTopWidth: 1, borderTopColor: t.colors.line }}>
+              <Body tone="slate">{tookLine(minutes)}</Body>
+              <Pressable accessibilityRole="button" accessibilityLabel={'Change the time. ' + tookLine(minutes)} onPress={() => setDraft({ ...draft, editTime: true })} style={{ minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'center' }}>
+                <Body tone="accent" bold>Change</Body>
+              </Pressable>
+            </View>
+          )}
+          {error ? <Body tone="accent" style={{ marginTop: t.space[3] }}>{error}</Body> : null}
+          <View style={{ flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: t.space[2], marginTop: t.space[5] }}>
+            <Button variant="quiet" label="Keep going" onPress={onKeepGoing} />
+            <View style={{ flex: 1 }}>
+              <Button label="Save" onPress={onSave} busy={busy} disabled={minutes <= 0 || busy} />
+            </View>
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+function Field({ label, value, onChange, onBlur }: { label: string; value: string; onChange: (v: string) => void; onBlur?: () => void }) {
+  const t = useTheme();
+  return (
+    <View style={{ flex: 1 }}>
+      <Body tone="slate" bold>{label}</Body>
+      <TextInput
+        accessibilityLabel={label}
+        keyboardType="number-pad"
+        value={value}
+        onChangeText={onChange}
+        onBlur={onBlur}
+        style={{ marginTop: t.space[1], minHeight: 48, borderWidth: 1, borderColor: t.colors.outline, borderRadius: t.radius.md, paddingHorizontal: t.space[3], color: t.colors.ink, fontSize: t.text.lg }}
+      />
+    </View>
+  );
+}
