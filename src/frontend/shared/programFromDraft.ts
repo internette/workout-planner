@@ -3,19 +3,14 @@
 
 import { DEFAULT_ZONE } from '@moonshot/core/planDraft';
 import type { DraftExercise, DraftWorkout, ProgramDraft } from '@moonshot/core/programDraft';
-import { forWorkout } from '@moonshot/core/sides';
 import type { Exercise } from '@moonshot/core/types';
+import { draftExercises, draftShape } from '@moonshot/core/assistant/programLook';
+
+// Moved to the shared code, for the phone's look-over too.
+export { draftExercises, draftShape };
 import type { WorkoutCopy } from '@/frontend/data/planner/programs';
 
 export type DraftBlockCopy = { name: string; weeks: number; byWeek?: boolean; workouts: { days: number[]; week?: number | null; workout: WorkoutCopy }[] };
-
-/** One exercise as a workout holds it ("3 × 10", "30 lb", "60 sec"); one done a side at a time goes in twice. */
-export function draftExercises(e: DraftExercise, addLb = 0): Exercise[] {
-  const weight = e.weight_lb != null ? `${e.weight_lb + addLb} lb` : e.equipment.length ? '—' : 'body';
-  const sets = e.hold_seconds != null ? `${e.sets} × ${e.hold_seconds} sec` : `${e.sets} × ${e.reps ?? 1}`;
-  const one: Exercise = { name: e.name, sets, weight, rest: `${e.rest_seconds} sec`, i: 'h', areas: e.areas, equipment: e.equipment };
-  return forWorkout(one, e.each_side);
-}
 
 /** A draft workout as a copy for a block; weighted lifts `addLb` heavier (a later week of a week-by-week block). */
 export function draftWorkoutCopy(w: DraftWorkout, addLb = 0): WorkoutCopy {
@@ -69,16 +64,4 @@ export function draftNewExercises(draft: ProgramDraft): Exercise[] {
     .flatMap((w) => w.exercises)
     .filter((e) => e.new && !seen.has(e.name.toLowerCase()) && !!seen.add(e.name.toLowerCase()))
     .map((e) => draftExercises({ ...e, each_side: false })[0]);
-}
-
-/** For the look-over: training days a week (the busiest block) and about how long a training day is. */
-export function draftShape(draft: ProgramDraft) {
-  const byName = new Map(draft.workouts.map((w) => [w.name, w]));
-  const trainingDays = (b: ProgramDraft['blocks'][number]) => b.days.filter((d) => d.workouts.some((n) => !byName.get(n)?.cross));
-  const days = Math.max(0, ...draft.blocks.map((b) => trainingDays(b).length));
-  const lengths = draft.blocks.flatMap((b) =>
-    trainingDays(b).map((d) => d.workouts.reduce((s, n) => s + (byName.get(n)?.cross ? 0 : byName.get(n)?.minutes ?? 0), 0)),
-  );
-  const minutes = lengths.length ? Math.round(lengths.reduce((s, m) => s + m, 0) / lengths.length / 5) * 5 : 0;
-  return { weeks: draft.blocks.reduce((s, b) => s + b.weeks, 0), days, minutes };
 }

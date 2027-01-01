@@ -36,6 +36,14 @@ export async function latestDraft(
   };
 }
 
+/** Keeps a program an assistant sent (rules 47 and 48): its id once kept, 'gone' when already decided, else null. */
+export async function keepProgram(idToken: TokenSource, id: string): Promise<{ programId: string } | 'gone' | null> {
+  const r = await post(idToken, { do: 'keep', id });
+  if (!r) return null;
+  if (r.status === 200 && r.json?.programId) return { programId: String(r.json.programId) };
+  return r.status === 409 ? 'gone' : null;
+}
+
 /** Add N workouts, or Don't keep it: 'gone' when it was already added or let go (on another device, say). */
 export async function decideDraft(
   idToken: TokenSource,

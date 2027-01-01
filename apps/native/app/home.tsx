@@ -26,7 +26,7 @@ import { PlanCard } from '../src/calendar/PlanCard';
 import { TabBar } from '../src/ui/TabBar';
 import { doItToday } from '../src/workout/doToday';
 import { useDraftBack } from '../src/workout/editDraft';
-import { takeAfterEdit } from '../src/workout/afterEdit';
+import { setAfterEdit, takeAfterEdit } from '../src/workout/afterEdit';
 
 /**
  * The Calendar's Day view, as the web app has it (calendar spec, Day view; phone-app spec, rules 8–12): the dates row, the
@@ -179,6 +179,11 @@ export default function Home() {
             setDayIso(firstIso);
             setNotice(text);
             AccessibilityInfo.announceForAccessibility(text);
+          }}
+          onKept={async (text, programId) => {
+            await reload();
+            setAfterEdit('program:' + programId, text);
+            router.push({ pathname: '/program/[id]', params: { id: programId } });
           }}
         />
 

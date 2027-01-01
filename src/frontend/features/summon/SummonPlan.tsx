@@ -13,9 +13,8 @@ import { shortDate, type PlanDraft, type PlanWorkout } from '@moonshot/core/plan
 import { ASSISTANTS, askUrl, cardTitle, changeOf, changeWith, countLabel, planIcon, planMeta, planTag, planWeeks, reviewLine, senderName, type Who } from '@moonshot/core/assistant/planCard';
 import { discardPlanDraft, latestPlanDraft } from '@/frontend/data/plannerData';
 import { vendorOn } from '@/shared/vendors';
-import { plural } from '@moonshot/core/helpers';
 import type { ProgramDraft } from '@moonshot/core/programDraft';
-import { draftShape } from '@/frontend/shared/programFromDraft';
+import { programLine } from '@moonshot/core/assistant/programLook';
 import { AssistantProgram } from './AssistantProgram';
 import { changeLine } from '@moonshot/core/coach/assistantChange';
 import type { Plan, Suggestion } from '@moonshot/core/coach/checkIn';
@@ -35,12 +34,6 @@ const openChat = (d: PlanDraft) => window.open(askUrl(d, AVAILABLE), '_blank', '
 
 /** A whole program an assistant sent (rule 45) rather than dated workouts. */
 const programOf = (d: PlanDraft): ProgramDraft | null => d.plan?.program ?? null;
-/** "Ski Season Strong · 6 weeks, 3 days a week". */
-const programLine = (p: ProgramDraft) => {
-  const shape = draftShape(p);
-  return `${p.name} · ${plural(shape.weeks, 'week')}, ${shape.days} ${shape.days === 1 ? 'day' : 'days'} a week`;
-};
-
 export function SummonPlan({ onAdd, adding, onKeepProgram, keeping, changePlan, onApplyChange }: {
   onAdd: (draft: PlanDraft) => Promise<boolean> | undefined;
   adding: boolean;
