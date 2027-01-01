@@ -103,3 +103,7 @@ export const addedNotice = (w: PlanWorkout[]) => `Your new program is on the cal
 /** The card's title for a plan of workouts, a program or a change. */
 export const cardTitle = (d: PlanDraft) =>
   d.plan?.change ? `${senderName(d.source)} suggested a change` : `${senderName(d.source)} sent you ${d.plan?.program ? 'a program' : 'a new program'}`;
+
+/** What a draft holds: dated workouts, a whole program (rule 45) or a change to upcoming workouts (rule 49). */
+export const draftKind = (d: PlanDraft): 'plan' | 'program' | 'change' | 'empty' =>
+  d.plan?.change ? 'change' : d.plan?.program ? 'program' : d.plan?.workouts?.length ? 'plan' : 'empty';
