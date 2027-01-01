@@ -44,6 +44,16 @@ Letting an outside assistant (Claude, or ChatGPT) see your training and plan wor
 23. It saves signed in as the person the connector verified, for five minutes at a time, so the database's own rule that each person sees and changes only their own rows applies to every save, as it does in the app. The app in the browser is unchanged.
 24. This needs one server setting (Supabase's JWT secret, see the README). Without it the assistant can still read and send plans, but makes no changes itself.
 
+### What the assistant can do straight away
+
+25. The assistant can make a few small changes itself, when the person asks for them in the chat. Each is saved as in rules 22–23 and can be undone. Bigger changes (a new plan or program, changing workouts or weights) still come as a card to look over.
+26. **Log a workout** on today or a day gone by (never a day ahead, as in the app: it would count for that day). It finds the workout on that day by name. A lift has every exercise ticked and every set logged as planned, as **I did it** does, except the sets the person gave ("squats at 95 for 3 × 8") and any exercises they skipped, which stay unticked. Timed sets are ticked but not logged, as in the app. It's then finished with the time given, else the workout's planned length. A ride, run or walk is finished with the time, miles and climb given. A workout already done isn't logged again.
+27. **Write a Chronicle entry** for a workout on today or a day gone by: a mood (Happy, Neutral, Sad, Mad), an effort (Easy, Steady, Solid, Hard, All out) and notes, with a mood or an effort at least, as in the app. An entry already there is changed: only what's given changes, and notes can be added to the end instead of replacing them. Writing doesn't mark the workout done.
+28. **Move a workout** that hasn't been started to today or a day ahead (Do it today is a move to today). When the same workout is already on that day, it says so and moves it only when asked again to move it anyway, as the app asks first.
+29. **Undo** the assistant's last change ("undo that"): the workout, entry or day goes back exactly as it was before. Changes already undone are skipped; one made more than a week ago can't be undone this way.
+30. Each change is noted with the person's account (which assistant made it, what it changed, and how it was before), so it can be undone. The note is kept with the coach's notes, so this needs no migration. The app doesn't show these notes yet.
+31. When Supabase's JWT secret isn't set, these tools say the assistant can't make changes yet and change nothing.
+
 ## Words on screen
 
 | Where | Words |
@@ -57,6 +67,7 @@ Letting an outside assistant (Claude, or ChatGPT) see your training and plan wor
 - Built before the project's current notes; the connector is set up as described in the README's "Assistant connector" section.
 - Reading everything the app shows (2026-12-31): the first step of letting the assistant do what the app does (option B: reads everything, does small undoable things straight away, and sends bigger changes as cards to look over). Reading comes first, on its own (PR #427). The reading code reuses the app's own plan and Progress code, with a lint exception for those connector files, rather than moving them to shared code (Antoinette's call).
 - Saving as the person (2026-12-31): the assistant's changes go through the app's own saving code, signed in as the person with a short-lived token, rather than the server's master key with a copy of each save (Antoinette's call).
+- Changes straight away, first part (2027-01-01): log a workout, write a Chronicle entry, move a workout, and undo. Push back, lighter week and readiness checks follow in their own PR; the notice in the app comes after, from a mockup.
 
 ## Not doing
 
@@ -66,10 +77,12 @@ Letting an outside assistant (Claude, or ChatGPT) see your training and plan wor
 
 - A link can't pick the connector in Claude: the message names Moonshot, and Claude uses it once it's connected.
 - The reading tools haven't been tried in Claude or ChatGPT yet: checked by tests and build only.
+- The changes (rules 25–31) haven't been tried against the real database or in Claude yet: checked by tests and build only.
 
 ## For developers
 
 - Connector: `/api/mcp` (`backend/api/mcp.ts`), tools in `backend/mcp/tools.ts` (`get_training_context`, `save_plan`, and the reading tools `get_calendar`, `get_workout`, `get_exercise_history`, `get_programs`, `get_chronicle`, `get_progress`, `get_coach_checkin`), token check in `backend/mcp/auth.ts`.
+- Changes: `backend/mcp/changes.ts` works out each change from the app's picture (pure, tested in `changes.test.ts`); `backend/mcp/changeTools.ts` runs it with the app's data layer (`setExercisesDone`, `finishSession`, `saveDiary`, `moveSession`) inside `asPerson`, and notes it in `coach_checkins` as `{ kind: 'assistant_change', source, action, text, entryId, before }` for undo.
 - Saving as the person: `backend/mcp/asPerson.ts` signs a five-minute HS256 token (`sub`, role `authenticated`) with `SUPABASE_JWT_SECRET` and runs the save in an `AsyncLocalStorage` scope; the app's client in `frontend/data/supabase.ts` is a proxy that uses the client in scope (`setClientScope`), else the page's own.
 - The reading tools load the person's rows (`backend/mcp/rows.ts`, every query filtered to them), build the app's own plan model and derive stages from them (`backend/mcp/picture.ts`: `buildModel`, then `buildContext` and `progressVals` with the person's today), and write out what the tool asks for (`backend/mcp/views.ts`, tested in `views.test.ts`). It reads and writes with the Supabase service role key, always filtered to the verified person.
 - Screen: `features/summon/SummonPlan.tsx`; plan shape and checks in `src/shared/planDraft.ts`; data `plan_drafts` (migration 20261001000000_plan_drafts.sql).

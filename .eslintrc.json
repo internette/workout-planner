@@ -96,7 +96,11 @@
         "src/backend/mcp/views.ts",
         "src/backend/mcp/views.test.ts",
         "src/backend/mcp/asPerson.ts",
-        "src/backend/mcp/asPerson.test.ts"
+        "src/backend/mcp/asPerson.test.ts",
+        "src/backend/mcp/changes.ts",
+        "src/backend/mcp/changes.test.ts",
+        "src/backend/mcp/changeTools.ts",
+        "src/backend/mcp/testRows.ts"
       ],
       "rules": {
         "no-restricted-imports": [
