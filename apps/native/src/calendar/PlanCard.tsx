@@ -18,7 +18,9 @@ import {
 } from "@moonshot/core/assistant/planCard";
 import { shortDate, type PlanDraft } from "@moonshot/core/planDraft";
 import { WEB_URL } from "../api";
-import { decideDraft, latestDraft } from "../data/planDraft";
+import { decideDraft, keepProgram, latestDraft } from "../data/planDraft";
+import { keptNotice, programLine } from "@moonshot/core/assistant/programLook";
+import { ProgramLook } from "./ProgramLook";
 import { Button } from "../ui/Button";
 import { GemCard, GemIcon } from "../ui/GemCard";
 import { Sheet } from "../ui/Sheet";
@@ -36,9 +38,12 @@ const AGAIN = "That didn’t go through. Try again in a moment.";
 export function PlanCard({
   idToken,
   onAdded,
+  onKept,
 }: {
   idToken: () => Promise<string | null>;
   onAdded: (notice: string, firstIso: string) => Promise<unknown>;
+  /** A program kept (Start program or Save for later): opens its page with the notice. */
+  onKept: (notice: string, programId: string) => Promise<unknown>;
 }) {
   const t = useTheme();
   const [waiting, setWaiting] = useState<PlanDraft | null>(null);
@@ -74,8 +79,9 @@ export function PlanCard({
 
   if (!waiting) return null;
   const d = waiting;
-  const lookOver =
-    !d.plan?.program && !d.plan?.change && d.plan?.workouts?.length;
+  const kind = draftKind(d);
+  const lookOver = kind === "plan";
+  const program = kind === "program" ? d.plan.program! : null;
   const close = () => {
     setOpen(false);
     setProblem("");
@@ -96,6 +102,19 @@ export function PlanCard({
   const ask = () => {
     void Linking.openURL(askUrl(d, assistants));
     close();
+  };
+  // Kept, a program opens on its page with the notice (rule 48); not kept, it says why and the page stays.
+  const keep = async () => {
+    setBusy(true);
+    setProblem("");
+    const r = await keepProgram(idToken, d.id);
+    setBusy(false);
+    if (!r) return setProblem(AGAIN);
+    decided.current.add(d.id);
+    setWaiting(null);
+    close();
+    if (r === "gone") void look();
+    else await onKept(keptNotice(d.plan.program!), r.programId);
   };
   const weeks = lookOver ? planWeeks(d.plan.workouts) : [];
 
@@ -125,15 +144,21 @@ export function PlanCard({
               <Body tone="slate">
                 {lookOver
                   ? `${d.title} · ${countLabel(d.plan.workouts.length)}`
-                  : d.title}
+                  : program
+                    ? programLine(program)
+                    : d.title}
               </Body>
             </View>
             <Button
               size="sm"
               label="Look it over"
-              a11y={lookOver ? undefined : "Look it over, opens in the web app"}
+              a11y={
+                lookOver || program
+                  ? undefined
+                  : "Look it over, opens in the web app"
+              }
               onPress={() =>
-                lookOver
+                lookOver || program
                   ? setOpen(true)
                   : void Linking.openURL(WEB_URL + "/calendar")
               }
@@ -141,7 +166,19 @@ export function PlanCard({
           </View>
         </GemCard>
       </View>
-      <Sheet open={open} onClose={close} title={d.title}>
+      {program && open ? (
+        <ProgramLook
+          program={program}
+          from={senderName(d.source)}
+          busy={busy}
+          problem={problem}
+          onClose={close}
+          onKeep={() => void keep()}
+          onAsk={assistants.length ? ask : null}
+          onDiscard={() => void decide("discard")}
+        />
+      ) : null}
+      <Sheet open={open && lookOver} onClose={close} title={d.title}>
         <Body tone="muted" style={{ marginTop: t.space[1] }}>
           from {senderName(d.source)}
         </Body>

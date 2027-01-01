@@ -1,6 +1,7 @@
 // Programs in the Spellbook: the list, a program's page, its editor, starting it, picking workouts for it and
 // sharing it. Built-in programs open read-only; using one copies it into the person's own first.
 import { DOW3, DOWFULL } from '@moonshot/core/constants';
+import { keptNotice } from '@moonshot/core/assistant/programLook';
 import { isoOf, minText, noticePatch, plural, editTemplatePatch, dayAbbr, fromIso, monDay, nextSunday } from '@/frontend/shared/helpers';
 import { iconSvg } from '@/frontend/shared/icons';
 import { blockDays, blockOnDays, blockSessions, PUSH_WEEKS, pushMoves, pushStarts, runBlockDates, runPlace, runWeeks } from '@moonshot/core/programs';
@@ -122,7 +123,7 @@ export function programVals(ctx: Ctx) {
         programStart: start ? { date: isoOf(nextSunday(today)), block: 0 } : null,
         // Back returns to where it was kept from: the wizard's way in, or the Calendar for an assistant's program.
         hist: (st.hist || []).concat([{ screen: planDraftId ? st.screen : buildSt?.from || 'arsenal' }]),
-        ...noticePatch('“' + draft.name + '” is in your programs.', 'program'),
+        ...noticePatch(keptNotice(draft), 'program'),
       })),
   };
 

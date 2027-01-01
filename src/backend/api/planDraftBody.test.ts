@@ -5,6 +5,7 @@ describe('what the phone sends for the plan card', () => {
     expect(readPlanDraft({ do: 'latest' })).toEqual({ do: 'latest' });
     expect(readPlanDraft({ do: 'add', id: 'abc' })).toEqual({ do: 'add', id: 'abc' });
     expect(readPlanDraft({ do: 'discard', id: 'abc', extra: 1 })).toEqual({ do: 'discard', id: 'abc' });
+    expect(readPlanDraft({ do: 'keep', id: 'abc' })).toEqual({ do: 'keep', id: 'abc' });
   });
 
   it('turns anything else away', () => {

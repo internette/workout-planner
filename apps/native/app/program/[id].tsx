@@ -1,5 +1,5 @@
-import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
-import { Fragment, useMemo, useState } from 'react';
+import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { Fragment, useCallback, useMemo, useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 import { isoOf } from '@moonshot/core/helpers';
 import { programPage } from '@moonshot/core/spellbook/program';
@@ -8,6 +8,7 @@ import { usePlanContext } from '../../src/data/PlanContext';
 import { Button } from '../../src/ui/Button';
 import { Chips, DeleteLink, SpellbookPage } from '../../src/spellbook/Page';
 import { useTheme } from '../../src/ui/theme';
+import { takeAfterEdit } from '../../src/workout/afterEdit';
 
 /**
  * A program's page, as the web app has it (programs spec, rules 5 and 7–9): its weeks and days a week, equipment and
@@ -22,6 +23,14 @@ export default function ProgramPage() {
   const { model, session } = usePlanContext();
   const v = useMemo(() => (model && id ? programPage(model, id, isoOf(new Date())) : null), [model, id]);
   const [open, setOpen] = useState<Record<string, boolean>>({});
+  // Kept from a program Claude sent: "“Ski Season Strong” is in your programs.", until dismissed.
+  const [notice, setNotice] = useState('');
+  useFocusEffect(
+    useCallback(() => {
+      const text = id ? takeAfterEdit('program:' + id) : null;
+      if (text) setNotice(text);
+    }, [id]),
+  );
   if (!session.loading && !session.signedIn) return <Redirect href="/sign-in" />;
   const web = (path: string) => () => Linking.openURL(WEB_URL + path);
   if (!v) {
@@ -40,6 +49,14 @@ export default function ProgramPage() {
   const muted = { color: t.colors.muted, fontSize: t.text.base };
   return (
     <SpellbookPage action={<Button variant="outline" size="sm" label={v.builtin ? '⧉ ' + v.editLabel : '✎ ' + v.editLabel} a11y={v.editLabel} onPress={page} />} eyebrow={v.eyebrow} title={v.name}>
+      {notice ? (
+        <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2], marginBottom: t.space[3], paddingLeft: t.space[3], borderRadius: t.radius.md, borderWidth: 1, borderColor: t.colors.accent, backgroundColor: t.colors.surface }}>
+          <Text style={{ flex: 1, color: t.colors.ink, fontSize: t.text.base, lineHeight: t.lineHeight(t.text.base), paddingVertical: t.space[3] }}>{notice}</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="Dismiss" onPress={() => setNotice('')} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ color: t.colors.muted, fontSize: t.text.base }}>✕</Text>
+          </Pressable>
+        </View>
+      ) : null}
       <Chips items={[...v.chips, ...(v.equipment ? [v.equipment] : [])]} />
       {v.notes ? <Text style={{ color: t.colors.slate, fontSize: t.text.base, lineHeight: t.lineHeight(t.text.base), marginTop: t.space[4] }}>{v.notes}</Text> : null}
       {v.progress ? (
