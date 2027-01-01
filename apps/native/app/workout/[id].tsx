@@ -38,9 +38,11 @@ import { FinishSheet, type FinishDraft } from '../../src/workout/FinishSheet';
 import { ExerciseSheet, FixRows } from '../../src/workout/ExerciseSheet';
 import { FixSet, type FixDraft } from '../../src/workout/FixSet';
 import { SwapSheet } from '../../src/workout/SwapSheet';
+import { ScanMachine } from '../../src/workout/ScanMachine';
+import type { PhotoScan } from '@moonshot/core/coach/scanWords';
 import { playChime, playTick } from '../../src/workout/cue';
 import { inTime } from '../../src/data/sync';
-import { choiceLine, swapChoices, swapList, swapPool, swapTarget, swapWords } from '@moonshot/core/session/swap';
+import { choiceLine, swapChoices, swapList, swapPool, swapTarget, swapWords, words } from '@moonshot/core/session/swap';
 import { historyFor } from '@moonshot/core/session/setLog';
 import { splitSide } from '@moonshot/core/sides';
 import type { Exercise } from '@moonshot/core/types';
@@ -56,7 +58,7 @@ export default function Workout() {
   const t = useTheme();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { model, session, liveOf, setLive, save, queue, db, patchModel, reload } = usePlanContext();
+  const { model, session, sync, liveOf, setLive, save, queue, db, patchModel, reload } = usePlanContext();
   const [now, setNow] = useState(Date.now());
   const [notice, setNotice] = useState<{ text: string; undo?: LiveState; back?: Exercise[]; laterBack?: LaterChange[] } | null>(null);
   const [glow, setGlow] = useState('');
@@ -65,7 +67,7 @@ export default function Workout() {
   const [finError, setFinError] = useState('');
   const [sheet, setSheet] = useState<SheetDraft | null>(null);
   const [fixOne, setFixOne] = useState<FixDraft | null>(null);
-  const [swapping, setSwapping] = useState<{ name: string; q: string; pick: string | null } | null>(null);
+  const [swapping, setSwapping] = useState<{ name: string; q: string; pick: string | null; scan?: PhotoScan | null } | null>(null);
   const [logFix, setLogFix] = useState<{ name: string; rows: { w: string; r: string }[] } | null>(null);
 
   const at = model ? model.entries.find((e) => idOf(e.av) === id) : null;
@@ -273,11 +275,13 @@ export default function Workout() {
     if (!swapping) return null;
     const tg = swapTarget(list, swapping.name, s.done, s.setsDone);
     if (!tg.first) return null;
-    const choices = swapChoices({ first: tg.first, list, pool: swapPool(model.EXV, model.library, model.builtins), q: swapping.q, doneBefore: (n) => historyFor(model.entries, model.setLog, n, todayIso).length > 0 });
+    const choices = swapChoices({ first: tg.first, list, pool: swapPool(model.EXV, model.library, model.builtins), q: swapping.q, scan: swapping.scan || null, doneBefore: (n) => historyFor(model.entries, model.setLog, n, todayIso).length > 0 });
     const pick = choices.find((e) => e.name === swapping.pick) || (swapping.q.trim() ? null : choices[0]) || null;
-    const w = swapWords({ first: tg.first, pick, left: tg.left, started: tg.started, q: swapping.q, scanned: null, count: choices.length });
+    const w = swapWords({ first: tg.first, pick, left: tg.left, started: tg.started, q: swapping.q, scanned: swapping.scan ? swapping.scan.equipment : null, count: choices.length });
     return {
       pick,
+      scanned: swapping.scan ? words(swapping.scan.equipment) : '',
+      area: tg.first.areas?.[0] ?? null,
       v: { ...w, pick: pick ? pick.name : '', choices: choices.map((e) => ({ e, line: choiceLine(e, historyFor(model.entries, model.setLog, e.name, todayIso)[0] || null) })) },
     };
   })();
@@ -435,6 +439,15 @@ export default function Workout() {
           setPick={(pick) => setSwapping({ ...swapping, pick })}
           onCancel={() => setSwapping(null)}
           onSwap={doSwap}
+          scan={
+            <ScanMachine
+              scanned={swapView.scanned}
+              area={swapView.area}
+              online={!(sync.pill && sync.pill.tone === 'offline')}
+              idToken={session.idToken}
+              onScan={(scan) => setSwapping((sw) => (sw ? { ...sw, scan, q: '', pick: null } : sw))}
+            />
+          }
         />
       ) : null}
       {logFix ? <LogFixSheet s={s} list={list} f={logFix} setF={setLogFix} onCancel={() => setLogFix(null)} onSave={saveLogFixNow} /> : null}

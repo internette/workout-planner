@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import type { Exercise } from '@moonshot/core/types';
 import { Button } from '../ui/Button';
@@ -6,7 +7,7 @@ import { Body, Micro } from '../ui/Type';
 
 // The swap sheet, as the web's (live-workout spec, rules 31–33): "Swap Bench Press", "For today only. Same muscles: …",
 // Search the Spellbook, up to five suggestions (or the matches) with what each needs and was lifted at last time, what
-// the new one takes on, then Cancel or Swap it. "Scan another machine" stays on the web for now.
+// the new one takes on, then Cancel or Swap it. "Scan another machine" (`scan`) sits under the search.
 
 export interface SwapSheetView {
   title: string;
@@ -19,7 +20,7 @@ export interface SwapSheetView {
   pick: string;
 }
 
-export function SwapSheet({ v, q, setQ, setPick, onCancel, onSwap }: { v: SwapSheetView; q: string; setQ: (q: string) => void; setPick: (name: string) => void; onCancel: () => void; onSwap: () => void }) {
+export function SwapSheet({ v, q, setQ, setPick, onCancel, onSwap, scan }: { scan?: ReactNode; v: SwapSheetView; q: string; setQ: (q: string) => void; setPick: (name: string) => void; onCancel: () => void; onSwap: () => void }) {
   const t = useTheme();
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onCancel}>
@@ -44,6 +45,7 @@ export function SwapSheet({ v, q, setQ, setPick, onCancel, onSwap }: { v: SwapSh
               ) : null}
             </View>
             <Body tone="muted" style={{ marginTop: t.space[1] }}>{v.status}</Body>
+            {scan}
             <View style={{ marginTop: t.space[4] }}>
               {v.choices.length ? (
                 <View accessibilityRole="radiogroup" accessibilityLabel={v.listLabel}>
