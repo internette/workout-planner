@@ -21,7 +21,7 @@ export interface DayCard {
   /** Open with its exercises and buttons; folded to a row otherwise (rule 4). */
   open: boolean;
   dot: DayStatus;
-  /** How it stands, in words on a folded row: "Done", "Under way", "Not done", or nothing for one still to come. */
+  /** How it stands, in words on a folded row: "Done", "Under way", "Partly done", "Not done", or nothing for one still to come. */
   status: string;
   /** "Lifting", "Warm-up · Stretching": what kind of workout it is. */
   typeLabel: string;
@@ -70,9 +70,10 @@ export interface DayView {
 
 const rideWord = (av: Entry) => (av.ride && av.ride.run ? 'run' : 'ride');
 
-/** How a session stands, in the words a folded row shows. */
-export const dayStatusWord = (dot: DayStatus) =>
-  dot === 'done' ? 'Done' : dot === 'partly' ? 'Under way' : dot === 'missed' || dot === 'shielded' ? 'Not done' : '';
+/** How a session stands, in the words a folded row shows (rule 4): started is "Under way" today and "Partly done" once
+ * its day has gone by. `past`: its day has gone by. */
+export const dayStatusWord = (dot: DayStatus, past = false) =>
+  dot === 'done' ? 'Done' : dot === 'partly' ? (past ? 'Partly done' : 'Under way') : dot === 'missed' || dot === 'shielded' ? 'Not done' : '';
 
 /** What kind of workout a session is: "Lifting", "Warm-up · Stretching". */
 export const typeLabelOf = (x: { warmup?: boolean; stretch?: boolean; yoga?: boolean; ride?: { run?: boolean } | null }) =>
@@ -136,7 +137,7 @@ export function dayView(model: Model, dayIso: string, todayIso: string, tapped: 
       name: av.name,
       open,
       dot,
-      status: dayStatusWord(dot),
+      status: dayStatusWord(dot, past),
       typeLabel: typeLabelOf(av),
       programName: av.program ? av.program.name : '',
       meta: open && !ride && !complete && !started ? av.time : meta,

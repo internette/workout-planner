@@ -424,6 +424,8 @@ export function workoutVals(ctx: Ctx) {
       },
       expandLabel: 'Show ' + nameOf(av.name),
       dot: (complete ? 'done' : timer || doneN > 0 ? 'partly' : isPastDay ? 'missed' : 'planned') as DayStatus,
+      // Its day gone by: started is "Partly done", not "Under way" (calendar rule 4).
+      past: isPastDay,
       name: nameOf(av.name),
       warmup: !!av.warmup,
       stretch: !!av.stretch,

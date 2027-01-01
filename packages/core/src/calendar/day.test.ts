@@ -71,7 +71,7 @@ describe('a day ahead or gone by (rules 6, 7)', () => {
 
   it('a past one with something done is not offered for today', () => {
     const c = dayView(model({ plan: [session('p1', 'w1', '2027-01-04', { done_exercises: ['Face Pull'] })] }), '2027-01-04', TODAY).groups[0].cards[0];
-    expect(c).toMatchObject({ dot: 'partly', doToday: false });
+    expect(c).toMatchObject({ dot: 'partly', status: 'Partly done', doToday: false });
   });
 });
 
@@ -84,6 +84,11 @@ describe('several workouts on a day (rule 4)', () => {
   it('opens the one under way before one not started', () => {
     const v = dayView(model({ plan: [session('p1', 'w2', TODAY), session('p2', 'w1', TODAY, { done_exercises: ['Face Pull'] })] }), TODAY, TODAY);
     expect(v.groups[0].cards.find((c) => c.open)!.id).toBe('p2');
+  });
+
+  it('says Under way on a folded row started today', () => {
+    const v = dayView(model({ plan: [session('p1', 'w1', TODAY, { done_exercises: ['Face Pull'] }), session('p2', 'w2', TODAY)] }), TODAY, TODAY, 'p2');
+    expect(v.groups[0].cards[0]).toMatchObject({ open: false, status: 'Under way' });
   });
 
   it('opens the one tapped last', () => {
