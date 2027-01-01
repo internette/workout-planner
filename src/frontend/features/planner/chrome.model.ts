@@ -1,6 +1,7 @@
 import { EX_DRAFT_CLEARED, homeLabel } from '@/frontend/shared/constants';
 import { exerciseDraftDirty, idOf, isoOf, monDay, monthPatch, noticePatch, workoutDraftDirty } from '@/frontend/shared/helpers';
 import { NAV_IDS, type NavId } from './navIds';
+import { removedNotice } from '@moonshot/core/editor/deleteSession';
 import { syncPill } from '@moonshot/core/offline/waiting';
 import * as db from '@/frontend/data/plannerData';
 import type { Ctx } from './store/types';
@@ -191,7 +192,7 @@ export function chromeVals(ctx: Ctx) {
         delete timers[id];
         // Back to the day it was on, past the session's own pages (and their history entries), which are gone now.
         // The notice waits for the delete to land: if it fails, the reload brings the session back with the error.
-        const gone = noticePatch('“' + nameOf(srcAct.name) + '” removed from ' + monDay(selDate) + '.', 'day');
+        const gone = noticePatch(removedNotice(nameOf(srcAct.name), selDate), 'day');
         logic.s({ workoutTimer: timers, creating: false });
         if ((st.hist || []).some((h) => h.screen === 'day')) logic.backTo('day', { screen: 'day', entryId: null });
         else logic.s({ screen: 'day', seg: 'Day', entryId: null, hist: [] });
