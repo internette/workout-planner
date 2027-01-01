@@ -1,6 +1,6 @@
 // docs/specs/coach.md, rules 3–7: what Make this change does to the upcoming workouts, worked out before it's saved.
 import type { Exercise, Model } from '../types';
-import { addPlan, appliedText, buttonFor, exercisePlan, hitsIn, lighterTaken, movePlan, nextWith, planIn, sessionOnDay, sessionsNamed, type Hit, type Suggestion } from './checkIn';
+import { addPlan, appliedText, buttonFor, changeRequest, exercisePlan, hitsIn, lighterTaken, movePlan, nextWith, planIn, sessionOnDay, sessionsNamed, undoRequest, type Hit, type Suggestion } from './checkIn';
 
 const TODAY = '2026-12-19';
 const ex = (name: string, sets: string, weight = ''): Exercise => ({ name, sets, weight, areas: ['Legs'] }) as Exercise;
@@ -109,5 +109,25 @@ describe('a lighter week suggestion', () => {
     expect(lighterTaken(marks, sug('lighter_week'), TODAY)).toBe(true);
     expect(lighterTaken(marks, sug('lighter_week', { change: change({ from_date: '2026-12-28' }) }), TODAY)).toBe(false);
     expect(lighterTaken([], sug('lighter_week'), TODAY)).toBe(false);
+  });
+});
+
+describe('saving a change from the phone, and its Undo (rules 5 and 6)', () => {
+  it('sends each session’s new numbers, and Undo sends the old ones back', () => {
+    const p = exercisePlan(sug('heavier', { change: change({ weight_lb: 45 }) }), [hit('a', '2026-12-20', ex('Squat', '3 × 8', '40 lb'))]);
+    const r = changeRequest(p, TODAY);
+    expect(r?.body).toEqual({ do: 'patch', exercise: 'Squat', plan: [{ entryId: 'a', patch: { weight: '45 lb' } }], todayIso: TODAY });
+    expect(r && undoRequest(r.undo, TODAY)).toEqual({ do: 'patch', exercise: 'Squat', plan: [{ entryId: 'a', patch: { weight: '40 lb' } }], todayIso: TODAY });
+  });
+
+  it('adds at the coach’s sets and takes it out again; moves a day and back', () => {
+    const add = addPlan(sug('add', { change: change({ new_exercise: 'Face Pull', reps: 15 }) }), [{ entryId: 'a', date: '2026-12-20', count: 4, has: false }], ex('Face Pull', '3 × 12'));
+    const r = changeRequest(add, TODAY);
+    expect(r?.body).toEqual({ do: 'add', exercise: 'Face Pull', sets: '3 × 15', entryIds: ['a'], todayIso: TODAY });
+    expect(r && undoRequest(r.undo, TODAY)).toEqual({ do: 'remove', exercise: 'Face Pull', entryIds: ['a'], todayIso: TODAY });
+    const move = changeRequest(movePlan(sug('move_day', { change: change({ from_date: '2026-12-21', to_date: '2026-12-22' }) }), TODAY, { entryId: 'a' }), TODAY);
+    expect(move?.body).toEqual({ do: 'move', entryId: 'a', to: '2026-12-22' });
+    expect(move && undoRequest(move.undo, TODAY)).toEqual({ do: 'move', entryId: 'a', to: '2026-12-21' });
+    expect(changeRequest({ kind: 'none', why: '', short: '' }, TODAY)).toBeNull();
   });
 });

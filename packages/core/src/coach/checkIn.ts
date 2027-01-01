@@ -309,3 +309,25 @@ export function lighterTaken(marks: LighterMark[], s: Suggestion, today: string)
   const iso = s.change?.from_date || addDays(mondayOf(today), 7);
   return marks.some((k) => k.from <= iso && iso <= k.to);
 }
+
+/** What Undo needs to put a change back. */
+export type Undo =
+  | { kind: 'exercise'; exercise: string; patches: { entryId: string; patch: ExercisePatch }[] }
+  | { kind: 'move'; entryId: string; from: string }
+  | { kind: 'add'; exercise: string; entryIds: string[] };
+
+/** What the phone sends the server to make a change (coach spec, rules 5 and 6), and what Undo needs afterwards. Null
+ * for a plan that changes nothing. */
+export function changeRequest(p: Plan, todayIso: string): { body: object; undo: Undo } | null {
+  if (p.kind === 'exercise') return { body: { do: 'patch', exercise: p.exercise, plan: p.plan, todayIso }, undo: { kind: 'exercise', exercise: p.exercise, patches: p.undo } };
+  if (p.kind === 'add') return { body: { do: 'add', exercise: p.exercise.name, sets: p.exercise.sets, entryIds: p.entryIds, todayIso }, undo: { kind: 'add', exercise: p.exercise.name, entryIds: p.entryIds } };
+  if (p.kind === 'move') return { body: { do: 'move', entryId: p.entryId, to: p.to }, undo: { kind: 'move', entryId: p.entryId, from: p.from } };
+  return null;
+}
+
+/** What the phone sends the server to undo a change. */
+export function undoRequest(u: Undo, todayIso: string): object {
+  if (u.kind === 'exercise') return { do: 'patch', exercise: u.exercise, plan: u.patches, todayIso };
+  if (u.kind === 'add') return { do: 'remove', exercise: u.exercise, entryIds: u.entryIds, todayIso };
+  return { do: 'move', entryId: u.entryId, to: u.from };
+}

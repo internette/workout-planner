@@ -169,7 +169,7 @@ export default function Progress() {
 
             <Part title="Up next" t={t}>
               {/* The weekly check-in: hidden when the coach is off or not turned on for this person. */}
-              {model ? <CheckInCard model={model} idToken={session.idToken} db={db} todayIso={todayIso} /> : null}
+              {model ? <CheckInCard model={model} idToken={session.idToken} db={db} todayIso={todayIso} reload={reload} /> : null}
               {/* Readiness: hidden until it's read, and when the checks can't be read. */}
               {checks ? <ReadinessCard rows={rows} full={checksFull(checks)} onRemove={remove} onAdd={() => setAdding(true)} prep={prep} /> : null}
               {adding && addCtx ? <AddCheckSheet open ctx={addCtx} onClose={() => setAdding(false)} onSave={add} askCoach={askSigns} /> : null}
