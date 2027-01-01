@@ -39,6 +39,11 @@ describe("the phone's Edit", () => {
     });
   });
 
+  it('takes a change of kind or warm-up, as true or false only', () => {
+    expect(readEdit({ do: 'save', edit: { ...edit, warmup: true, stretch: false, yoga: true }, mode: 'session', todayIso: today })).toMatchObject({ edit: { warmup: true, stretch: false, yoga: true } });
+    expect(readEdit({ do: 'save', edit: { ...edit, yoga: 'yes' }, mode: 'session', todayIso: today })).toBeNull();
+  });
+
   it('takes a new name and notes', () => {
     expect(readEdit({ do: 'save', edit: { ...edit, name: 'Push day A', notes: 'Slow' }, mode: 'update', todayIso: today })).toMatchObject({ edit: { name: 'Push day A', notes: 'Slow' } });
   });
