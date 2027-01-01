@@ -66,11 +66,13 @@ function weightsOf(v: unknown): WeightChange[] | null {
   return out.every(Boolean) ? (out as WeightChange[]) : null;
 }
 
-/** The edit: its exercises checked one by one. Repeating weekly, a new name, notes and a ride's plan aren't sent from
- * the phone yet, so they're left out. */
+/** The edit: its exercises checked one by one, and a new name or notes. Repeating weekly and a ride's plan aren't sent
+ * from the phone yet, so they're left out. */
 function editOf(e: any): WorkoutEdit | null {
   if (!e || typeof e !== 'object' || Array.isArray(e) || !isId(e.entryId) || !isId(e.workoutId)) return null;
   if (e.moveTo !== undefined && !isIso(e.moveTo)) return null;
+  if (e.name !== undefined && !named(e.name)) return null;
+  if (e.notes !== undefined && !short(e.notes, 2000)) return null;
   const x = e.exercises;
   if (!x || typeof x !== 'object' || Array.isArray(x) || !Array.isArray(x.update) || !Array.isArray(x.removeIds) || !Array.isArray(x.add)) return null;
   if (x.update.length > 60 || x.removeIds.length > 60 || x.add.length > 60) return null;
@@ -86,6 +88,8 @@ function editOf(e: any): WorkoutEdit | null {
     entryId: e.entryId,
     workoutId: e.workoutId,
     ...(e.moveTo !== undefined ? { moveTo: e.moveTo } : {}),
+    ...(e.name !== undefined ? { name: e.name.trim() } : {}),
+    ...(e.notes !== undefined ? { notes: e.notes } : {}),
     exercises: { update, removeIds: [...x.removeIds], add: add as Exercise[], ...(x.order ? { order: [...x.order] } : {}) },
     repeatDates: [],
     ...(minutes !== undefined ? { durationMinutes: minutes } : {}),

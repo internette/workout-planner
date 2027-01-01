@@ -36,6 +36,9 @@ export interface EditInput {
   quick: boolean;
   /** A new date for this session, when it moved. */
   moveTo?: string;
+  /** The workout's name and notes as they were, and as typed in Edit. */
+  name?: { was: string; now: string };
+  notes?: { was: string; now: string };
 }
 
 /** The edit that turns `before` into `now`: changed fields, exercises taken out and added, the new order, and the
@@ -60,6 +63,8 @@ export function editOf(o: EditInput): WorkoutEdit {
     entryId: o.entryId,
     workoutId: o.workoutId,
     moveTo: o.moveTo,
+    ...(o.name && o.name.now.trim() && o.name.now.trim() !== o.name.was ? { name: o.name.now.trim() } : {}),
+    ...(o.notes && o.notes.now !== o.notes.was ? { notes: o.notes.now } : {}),
     exercises: {
       update,
       removeIds,
@@ -168,4 +173,14 @@ export function planQuestion(o: {
       { value: 'update', title: 'This workout and later ones', description },
     ],
   };
+}
+
+const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/** Rule 6: names are unique among saved workouts, ignoring case. What the name field says when the name typed for this
+ * workout is another's, else ''. */
+export function nameTaken(workouts: { id: string; name: string }[], typed: string, was: string, workoutId: string) {
+  if (!typed.trim() || sameName(typed, was)) return '';
+  const other = workouts.find((w) => sameName(w.name, typed) && w.id !== workoutId);
+  return other ? 'You already have a workout called “' + other.name + '”. Give this one another name.' : '';
 }

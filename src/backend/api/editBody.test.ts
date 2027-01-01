@@ -39,6 +39,10 @@ describe("the phone's Edit", () => {
     });
   });
 
+  it('takes a new name and notes', () => {
+    expect(readEdit({ do: 'save', edit: { ...edit, name: 'Push day A', notes: 'Slow' }, mode: 'update', todayIso: today })).toMatchObject({ edit: { name: 'Push day A', notes: 'Slow' } });
+  });
+
   it("carries a program session's weights only with This workout and later ones", () => {
     const plan = { runId: 'r1', weights: [{ name: 'Bench Press', weight: '45 lb', from: '40 lb' }] };
     expect(readEdit({ do: 'save', edit, mode: 'update', todayIso: today, plan })).toMatchObject({ plan });
@@ -55,6 +59,8 @@ describe("the phone's Edit", () => {
     expect(readEdit(null)).toBeNull();
     expect(readEdit({ do: 'save', edit, mode: 'everything', todayIso: today })).toBeNull();
     expect(readEdit({ do: 'save', edit, mode: 'session', todayIso: 'soon' })).toBeNull();
+    expect(readEdit({ do: 'save', edit: { ...edit, name: '' }, mode: 'session', todayIso: today })).toBeNull();
+    expect(readEdit({ do: 'save', edit: { ...edit, notes: 'x'.repeat(2001) }, mode: 'session', todayIso: today })).toBeNull();
     expect(readEdit({ do: 'save', edit: { ...edit, moveTo: 'Tuesday' }, mode: 'plain', todayIso: today })).toBeNull();
     const noName = { ...edit, exercises: { ...edit.exercises, add: [{ sets: '3 × 10', weight: '', rest: '60 sec' }] } };
     expect(readEdit({ do: 'save', edit: noName, mode: 'session', todayIso: today })).toBeNull();

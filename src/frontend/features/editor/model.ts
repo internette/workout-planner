@@ -16,7 +16,8 @@ import { lastOffers, sessionOffers, type LastOffer } from '@moonshot/core/lastNu
 import { copyAskVals, lastAskVals } from '@moonshot/core/lastAsk';
 import { bestIn } from '@moonshot/core/session/bests';
 import { editedMinutes, setChangeMinutes } from '@moonshot/core/editor/length';
-import { planQuestion, sessionQuestion } from '@moonshot/core/editor/save';
+import { nameTaken, planQuestion, sessionQuestion } from '@moonshot/core/editor/save';
+import { countProblem } from '@moonshot/core/editor/list';
 import { kindOf } from '@/frontend/components/KindTag';
 import { DEFAULT_ZONE } from '@moonshot/core/planDraft';
 import { stepWeight, weightStep } from '@moonshot/core/weightSteps';
@@ -455,12 +456,12 @@ export function editVals(ctx: Ctx) {
   })();
 
   return {
-    nameError: nameClash ? 'You already have a workout called “' + nameClash.name + '”. Give this one another name.' : '',
+    nameError: nameClash ? nameTaken([nameClash], nameClash.name, '', '') : '',
     saveBlocked: !!nameClash || needsName || needsExercise || !!badCounts || saving,
     saveHint: nameClash
       ? ''
       : badCounts
-        ? '“' + badCounts.name + (isTimed(badCounts.sets) ? '” needs at least 1 set and a time.' : holdInName(badCounts.name) ? '” needs at least 1 set.' : '” needs at least 1 set and 1 rep.')
+        ? countProblem([badCounts])
         : needsName && needsExercise
           ? 'Name it and add an exercise to save it.'
           : needsName

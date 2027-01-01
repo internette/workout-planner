@@ -1,5 +1,5 @@
 import type { Exercise } from '../types';
-import { changesWorkout, editOf, otherThanWeight, planQuestion, sessionQuestion, weightChanges } from './save';
+import { changesWorkout, editOf, nameTaken, otherThanWeight, planQuestion, sessionQuestion, weightChanges } from './save';
 
 // docs/specs/workout-editor.md, rules 13, 15, 16 and 30–33: what an edit to a session changes, and the question Save
 // asks about how far it goes.
@@ -40,6 +40,14 @@ describe('the edit', () => {
   it('sends the whole order only when the list was moved around (rule 13)', () => {
     const e = editOf({ ...base, now: [before[2], before[0], before[1]] });
     expect(e.exercises.order).toEqual(['Curl', 'Bench Press', 'Row']);
+  });
+
+  it('takes a new name and notes, but not a blank name', () => {
+    const e = editOf({ ...base, now: before, name: { was: 'Push day', now: ' Push day A ' }, notes: { was: '', now: 'Slow negatives' } });
+    expect(e.name).toBe('Push day A');
+    expect(e.notes).toBe('Slow negatives');
+    expect(changesWorkout(e)).toBe(true);
+    expect(editOf({ ...base, now: before, name: { was: 'Push day', now: '  ' } }).name).toBeUndefined();
   });
 
   it("doesn't count a new date as a change to the workout (rule 30)", () => {
@@ -87,5 +95,14 @@ describe("a saved workout's session (rule 30)", () => {
 
   it('names the Spellbook when it has no other sessions', () => {
     expect(sessionQuestion('Push day', 0, 0).options[1].description).toBe('Changes “Push day” in your Spellbook too.');
+  });
+});
+
+describe('the name (rule 6)', () => {
+  const workouts = [{ id: 'w1', name: 'Push day' }, { id: 'w2', name: 'Pull day' }];
+  it("says when another saved workout has it, ignoring case", () => {
+    expect(nameTaken(workouts, 'pull DAY', 'Push day', 'w1')).toBe('You already have a workout called “Pull day”. Give this one another name.');
+    expect(nameTaken(workouts, 'Push Day', 'Push day', 'w1')).toBe('');
+    expect(nameTaken(workouts, 'Leg day', 'Push day', 'w1')).toBe('');
   });
 });
