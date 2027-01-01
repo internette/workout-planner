@@ -87,9 +87,13 @@ export async function updateWorkout(e: WorkoutEdit) {
   }
   if (e.exercises.add.length) {
     const have: any[] = await ok(
-      supabase.from('workout_exercises').select('order_index').eq('workout_id', e.workoutId),
+      supabase.from('workout_exercises').select('order_index, name').eq('workout_id', e.workoutId),
     );
-    await insertExercises(e.workoutId, e.exercises.add, have.reduce((max, r) => Math.max(max, r.order_index ?? 0), -1) + 1);
+    // One already there by name isn't added again (a workout never holds two by one name): so saving the same edit
+    // twice, as a change kept on the phone is when its first try was cut off, adds each exercise once.
+    const there = new Set(have.map((r) => r.name));
+    const add = e.exercises.add.filter((x) => !there.has(x.name));
+    await insertExercises(e.workoutId, add, have.reduce((max, r) => Math.max(max, r.order_index ?? 0), -1) + 1);
   }
   if (e.exercises.order?.length) {
     // Numbered by the order given; any exercise it doesn't name keeps its place after those.

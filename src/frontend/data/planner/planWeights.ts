@@ -114,12 +114,20 @@ export async function planWeightScope(runId: string, entryId: string, todayIso: 
  * sessions use is changed in place; one shared with other sessions (done ones, earlier ones) is changed the way a saved
  * workout is, with those others moved onto a copy that keeps what it had. Returns how many sessions changed.
  */
-async function spreadPlan(runId: string, entryId: string, todayIso: string, patchesOf: (rows: any[]) => WorkoutEdit['exercises']['update']) {
+async function spreadPlan(
+  runId: string,
+  entryId: string,
+  todayIso: string,
+  patchesOf: (rows: any[], sessions: string[]) => WorkoutEdit['exercises']['update'],
+) {
   const { later, exercises } = await laterSessions(runId, entryId, todayIso);
   const follows = new Set(later.map((r) => r.id as string));
   let changed = 0;
   for (const workoutId of [...new Set(later.map((r) => r.workout_id as string))]) {
-    const update = patchesOf(exercises.filter((x) => x.workout_id === workoutId));
+    const update = patchesOf(
+      exercises.filter((x) => x.workout_id === workoutId),
+      later.filter((r) => r.workout_id === workoutId).map((r) => r.id as string),
+    );
     if (!update.length) continue;
     changed += later.filter((r) => r.workout_id === workoutId).length;
     const edit: WorkoutEdit = {
@@ -147,4 +155,58 @@ export async function spreadPlanWeights(runId: string, entryId: string, todayIso
 export async function spreadPlanSets(runId: string, entryId: string, todayIso: string, changes: SetChange[]) {
   if (!changes.length) return 0;
   return spreadPlan(runId, entryId, todayIso, (rows) => setPatches(rows, changes));
+}
+
+/** What a change makes of each later session's exercises: by session, by exercise name, its weight and sets as they'll
+ * be (only what changes). Worked out once, when a change kept on the phone is first sent, and saved with it. */
+export type PlanTargets = Record<string, Record<string, { weight?: string; sets?: string }>>;
+
+/** The numbers `patchesOf` gives each of the run's later sessions (see PlanTargets), without changing anything. */
+export function targetsFrom(later: any[], exercises: any[], patchesOf: (rows: any[]) => { id: string; patch: { weight?: string; sets?: string } }[]) {
+  const out: PlanTargets = {};
+  for (const r of later) {
+    const rows = exercises.filter((x) => x.workout_id === r.workout_id);
+    for (const p of patchesOf(rows)) {
+      const name = rows.find((x) => x.id === p.id)?.name;
+      if (name) (out[r.id] = out[r.id] || {})[name] = p.patch;
+    }
+  }
+  return out;
+}
+
+/** The patches that give one workout's exercise rows the numbers its sessions are to have (from `targets`, for the
+ * sessions on it). A row already there is left alone, so applying the same numbers twice changes nothing more. */
+export function targetPatches(rows: any[], sessions: string[], targets: PlanTargets) {
+  const want: Record<string, { weight?: string; sets?: string }> = Object.assign({}, ...sessions.map((id) => targets[id] || {}));
+  const out: { id: string; patch: { weight?: string; sets?: string } }[] = [];
+  for (const r of rows) {
+    const t = want[r.name];
+    if (!t) continue;
+    const now = toExercise(r);
+    const patch: { weight?: string; sets?: string } = {};
+    if (t.weight != null && (now.weight || '') !== t.weight) patch.weight = t.weight;
+    if (t.sets != null && (now.sets || '') !== t.sets) patch.sets = t.sets;
+    if (Object.keys(patch).length) out.push({ id: r.id as string, patch });
+  }
+  return out;
+}
+
+/** The numbers Save set's "Use in later workouts too" gives the run's later sessions (see PlanTargets). */
+export async function planSetTargets(runId: string, entryId: string, todayIso: string, changes: SetChange[]) {
+  if (!changes.length) return {};
+  const { later, exercises } = await laterSessions(runId, entryId, todayIso);
+  return targetsFrom(later, exercises, (rows) => setPatches(rows, changes));
+}
+
+/** The numbers the workout editor's "This workout and later ones" gives the run's later sessions (see PlanTargets). */
+export async function planWeightTargets(runId: string, entryId: string, todayIso: string, changes: WeightChange[]) {
+  if (!changes.length) return {};
+  const { later, exercises } = await laterSessions(runId, entryId, todayIso);
+  return targetsFrom(later, exercises, (rows) => weightPatches(rows, changes));
+}
+
+/** Gives the run's later sessions exactly these numbers. Saving it again changes nothing more. Returns how many
+ * sessions changed. */
+export async function spreadPlanTargets(runId: string, entryId: string, todayIso: string, targets: PlanTargets) {
+  return spreadPlan(runId, entryId, todayIso, (rows, sessions) => targetPatches(rows, sessions, targets));
 }

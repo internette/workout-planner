@@ -72,7 +72,7 @@ Doing a workout on its own page, set by set: the clock runs, each set is logged 
     - the change is by the same amount as from the plan (40 lb × 8 to 45 lb × 6 is 5 lb more and 2 reps fewer), so a week planned heavier stays heavier by as much. A flat plan simply takes the new numbers. Reps never go below 1, weight never below nothing;
     - a weight is only changed where the later workout has one, and reps only where it has them; the number of sets, the rest and a time stay as planned there;
     - done workouts, earlier ones and other sets today stay as they are. The notice adds how many ("Also in 5 later workouts."), and its Undo moves them back by the same amount.
-    Timed sets, workouts outside a program, and days gone by don't offer it. It needs a connection; offline it fails with the usual banner and the set is still saved.
+    Timed sets, workouts outside a program, and days gone by don't offer it. On a weak signal or none it's kept on the phone with the set and sent when a request gets through (the Offline pill counts it, "Later workouts after Pull day"); the numbers it gives the later workouts are worked out once, when it first reaches the server, so it never moves them twice.
 29. Ticking a whole exercise logs the sets still to do as they'd go, and shows a note with **Undo**. Unticking clears its sets and their log, also with Undo.
 30. **From the exercise list.** On today's workout, each exercise in the list has the pencil (no numbers on it; they're in the line under the name), which opens the same sheet (rule 28). The exercise on the set card has none: its line ends "· on the card above".
     - In the sheet of an exercise already started, **Fix sets already done (2)** opens each done set's weight and reps; Save fixes those too, and the notice adds it ("Set 1 fixed.").
@@ -150,6 +150,7 @@ Don't invent new verbs for the same actions (for example "Start hold" or "Done e
 - **2026-12-18:** Save set can also update the program's later workouts (option A of the "Update later workouts" mockup: a switch in the Save set sheet, picked over a card in the rest or ticks on the Finish sheet). Program workouts only for now.
 - **2026-12-19:** One way to change an exercise (option C of the "Changing an exercise: workout vs Edit" prototypes), step 1: the set card's pencil opens a sheet that changes every set still to do. "Only this set" and "Plan was" are gone: a weight change is for all the sets still to do, never one set (the person's rule). Fixing a set already done stays a fix to that set's log. Step 2: Sets, rest and a timed set's time in the same sheet, for today only. Step 3: the exercise list's pencils open the same sheet, and fix done sets. Step 4: Edit opens the same sheet, and during a workout starts from today's numbers.
 - **2026-12-19:** Undo for one set (option B of the "Undo a set marked as done" mockup: the set just done stays on the card with Change and Undo until the next Done set), picked over Undo only during the rest, and over also opening done sets from the exercise list.
+- **2026-12-31:** "Use in later workouts too" waits on the phone on a weak signal, as the set does, instead of failing (option A of the "Workout changes on low signal" mockup).
 
 ## Not doing
 

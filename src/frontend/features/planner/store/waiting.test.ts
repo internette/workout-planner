@@ -56,3 +56,20 @@ describe('mergeWaiting: a newer change on top of one still waiting', () => {
     expect(mergeWaiting(undefined, { rideDone: true })).toEqual({ rideDone: true });
   });
 });
+
+describe('a change to the workout itself, waiting on the phone', () => {
+  it('shows on this session at once, on a copy only this phone has, and the saved workout waits for the sync', () => {
+    const edit = { entryId: 's1', workoutId: 'w1' } as any;
+    const out = withWaiting(rows(), {}, { s1: { template: { edit, todayIso: '2026-12-31', list, workout: { name: 'Pull day+' } } } });
+    const session = (out.plan as any[]).find((r) => r.id === 's1');
+    expect(session.workout_id).not.toBe('w1');
+    expect((out.workouts as any[]).find((w) => w.id === session.workout_id).name).toBe('Pull day+');
+    expect((out.workouts as any[]).find((w) => w.id === 'w1').name).toBe('Pull day');
+  });
+
+  it('queues carries to later workouts in the order they were made', () => {
+    const a = { runId: 'r', entryId: 's1', todayIso: '2026-12-31', sets: [] };
+    const b = { ...a, todayIso: '2027-01-01' };
+    expect(mergeWaiting(mergeWaiting(undefined, { spread: [a] }), { spread: [b] }).spread).toEqual([a, b]);
+  });
+});
