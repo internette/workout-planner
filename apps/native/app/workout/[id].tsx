@@ -1,6 +1,6 @@
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Alert, Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { AccessibilityInfo, Alert, Linking, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { DOWFULL, MON3 } from '@moonshot/core/constants';
 import { formatElapsed, idOf, isoOf, plural, toMinutes } from '@moonshot/core/helpers';
@@ -23,6 +23,7 @@ import {
   untickExercise,
   type LiveState,
 } from '@moonshot/core/session/live';
+import { fixOneSet, openSheet, pencilAria, saveLogFix, saveSheet, withLive, type SheetDraft } from '@moonshot/core/session/sheet';
 import { WEB_URL } from '../../src/api';
 import { usePlanContext } from '../../src/data/PlanContext';
 import { sendSave } from '../../src/data/sessions';
@@ -32,10 +33,12 @@ import { Body, Micro } from '../../src/ui/Type';
 import { Pips } from '../../src/workout/Countdown';
 import { WorkoutCard } from '../../src/workout/WorkoutCard';
 import { FinishSheet, type FinishDraft } from '../../src/workout/FinishSheet';
+import { ExerciseSheet, FixRows } from '../../src/workout/ExerciseSheet';
+import { FixSet, type FixDraft } from '../../src/workout/FixSet';
 
 // Today's lifting workout, as the web's workout page has it (live-workout spec; phone-app spec, rule 18): the date line,
 // the workout card (timer, progress, set card, rest), a notice with Undo, and the exercise list with ticks. What the
-// phone can't do yet (Edit, the exercise sheet, Swap) opens the web app.
+// phone can't do yet (Edit, Swap) opens the web app.
 
 const SIGNAL = 'Your signal dropped before this could save. Try again in a moment.';
 
@@ -50,11 +53,16 @@ export default function Workout() {
   const [fin, setFin] = useState<FinishDraft | null>(null);
   const [finBusy, setFinBusy] = useState(false);
   const [finError, setFinError] = useState('');
+  const [sheet, setSheet] = useState<SheetDraft | null>(null);
+  const [fixOne, setFixOne] = useState<FixDraft | null>(null);
+  const [logFix, setLogFix] = useState<{ name: string; rows: { w: string; r: string }[] } | null>(null);
 
   const at = model ? model.entries.find((e) => idOf(e.av) === id) : null;
   const av = at ? at.av : null;
-  const list = useMemo(() => (model && av ? model.EXV[av.exKey] || [] : []), [model, av]);
+  const base = useMemo(() => (model && av ? model.EXV[av.exKey] || [] : []), [model, av]);
   const s = id ? liveOf(id) : null;
+  // Today's changes from the exercise's sheet (its sets and rest) laid over the plan.
+  const list = useMemo(() => (s ? withLive(base, s) : base), [base, s]);
   const finished = !!av && !!av.actual && toMinutes(av.actual.hrs, av.actual.mins) > 0;
   const todayIso = isoOf(new Date(now));
   const before = useMemo(() => (model && id ? setsBefore(model, id, todayIso) : {}), [model, id, todayIso]);
@@ -71,10 +79,10 @@ export default function Workout() {
     setGlow(text);
     setTimeout(() => setGlow(''), 3000);
   };
-  const apply = (step: { s: LiveState; announce: string; ticks?: { names: string[]; completed: boolean; log?: any } } | null, note?: { text: string; undo?: LiveState }) => {
+  const apply = (step: { s: LiveState; announce?: string; ticks?: { names: string[]; completed: boolean; log?: any } } | null, note?: { text: string; undo?: LiveState }) => {
     if (!step || !id) return;
     setLive(id, step.s);
-    say(step.announce);
+    say(step.announce || '');
     setNotice(note || null);
     if (step.ticks) save(id, step.ticks).then((ok) => !ok && setNotice({ text: SIGNAL }));
   };
@@ -185,10 +193,42 @@ export default function Workout() {
     }
   };
 
+  // The exercise's sheet, from the set card's pencil or an exercise's (rules 28–30).
+  const lastOf = (name: string) => (model ? lastTimeLine(model.entries, model.setLog, id, name, todayIso) : '');
+  const openEdit = (name: string) => {
+    setFixOne(null);
+    setSheet(openSheet(s, list, name));
+  };
+  const saveEdit = () => {
+    if (!sheet) return;
+    const step = saveSheet(s, list, sheet, finished, setLogReady);
+    setSheet(null);
+    if (step) apply({ s: step.s, announce: step.notice, ticks: step.ticks }, { text: step.notice });
+  };
+  const openLogFix = (name: string) => setLogFix({ name, rows: (s.setLog[name] || []).map((x) => ({ w: x.w == null ? '' : String(x.w), r: x.r == null ? '' : String(x.r) })) });
+  const saveLogFixNow = () => {
+    if (!logFix) return;
+    const step = saveLogFix(s, list, logFix.name, logFix.rows, finished, setLogReady);
+    setLogFix(null);
+    if (step) apply({ s: step.s, announce: step.notice, ticks: step.ticks }, { text: step.notice });
+  };
+  const openChange = () => {
+    const c = v.justDone && v.justDone.change;
+    const was = c ? (s.setLog[c.name] || [])[c.index] : null;
+    if (c && was) setFixOne({ name: c.name, index: c.index, w: was.w == null ? '' : String(was.w), r: was.r == null ? '' : String(was.r) });
+  };
+  const saveChange = () => {
+    if (!fixOne) return;
+    const step = fixOneSet(s, list, fixOne.name, fixOne.index, fixOne.w, fixOne.r, finished, setLogReady);
+    setFixOne(null);
+    if (step) apply(step);
+  };
+
   const card = (
     <WorkoutCard
       v={v}
       glow={glow}
+      fix={fixOne ? <FixSet s={s} list={list} f={fixOne} setF={setFixOne} onCancel={() => setFixOne(null)} onSave={saveChange} /> : null}
       a={{
         clock: clockNow,
         finish: openFinish,
@@ -199,7 +239,10 @@ export default function Workout() {
         skipRest: () => apply({ s: { ...s, rest: null }, announce: '' }),
         cancelHold: () => apply(cancelHold(s)),
         holdDone: () => s.hold && apply(doneSetLive({ ...s, hold: null }, id, list, s.hold.name, Date.now(), finished, setLogReady)),
+        edit: () => v.setCard && openEdit(v.setCard.name),
+        change: openChange,
         undo: () => {
+          setFixOne(null);
           const u = undoSet(s, id, list, finished, setLogReady);
           if (u) apply(u, { text: u.notice });
         },
@@ -260,6 +303,16 @@ export default function Workout() {
                   {r.bestNote ? <Text style={{ color: t.colors.accentDeep, fontWeight: t.weight.semibold }}>{' · ✦ ' + r.bestNote}</Text> : null}
                 </Body>
               </View>
+              {r.edit ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={pencilAria(r.name, r.edit === 'fix')}
+                  onPress={() => (r.edit === 'fix' ? openLogFix(r.name) : openEdit(r.name))}
+                  style={{ width: 44, height: 48, alignItems: 'center', justifyContent: 'center' }}
+                >
+                  <Text style={{ color: t.colors.accent, fontSize: t.text.lg }}>✎</Text>
+                </Pressable>
+              ) : null}
               <Pressable
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: r.isDone }}
@@ -284,6 +337,8 @@ export default function Workout() {
           ))}
         </View>
       </ScrollView>
+      {sheet ? <ExerciseSheet s={s} list={list} draft={sheet} setDraft={setSheet} lastTime={lastOf(sheet.name)} onCancel={() => setSheet(null)} onSave={saveEdit} /> : null}
+      {logFix ? <LogFixSheet s={s} list={list} f={logFix} setF={setLogFix} onCancel={() => setLogFix(null)} onSave={saveLogFixNow} /> : null}
       <FinishSheet
         open={!!fin}
         draft={fin || { hrs: '', mins: '', editTime: false, wasRunning: false }}
@@ -305,5 +360,33 @@ function Back({ onPress }: { onPress: () => void }) {
     <Pressable accessibilityRole="button" accessibilityLabel="Back to Calendar" onPress={onPress} style={{ minHeight: 48, justifyContent: 'center', paddingRight: t.space[3] }}>
       <Text style={{ color: t.colors.accentDeep, fontSize: t.text.lg, fontWeight: t.weight.semibold }}>‹ Calendar</Text>
     </Pressable>
+  );
+}
+
+/** A finished exercise's done sets, from its pencil in the list (rule 30): a row for each, then Save sets. */
+function LogFixSheet({ s, list, f, setF, onCancel, onSave }: { s: LiveState; list: ReturnType<typeof withLive>; f: { name: string; rows: { w: string; r: string }[] }; setF: (f: { name: string; rows: { w: string; r: string }[] }) => void; onCancel: () => void; onSave: () => void }) {
+  const t = useTheme();
+  const e = list.find((x) => x.name === f.name);
+  if (!e) return null;
+  const logged = s.setLog[f.name] || [];
+  const labels = f.rows.map((_, i) => ({ label: 'Set ' + (i + 1), weight: !!logged[i] && logged[i].w != null, reps: !!logged[i] && logged[i].r != null }));
+  return (
+    <Modal visible transparent animationType="slide" onRequestClose={onCancel}>
+      <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: t.colors.scrim }}>
+        <View style={{ maxHeight: '90%', backgroundColor: t.colors.surface, borderTopLeftRadius: t.radius.xl, borderTopRightRadius: t.radius.xl, boxShadow: t.elevation.overlay }}>
+          <ScrollView contentContainerStyle={{ padding: t.space[6], paddingBottom: t.space[7] }} keyboardShouldPersistTaps="handled">
+            <Text accessibilityRole="header" style={{ color: t.colors.ink, fontSize: t.text.xl, fontWeight: t.weight.bold }}>{e.name}</Text>
+            <Body tone="muted" style={{ marginTop: t.space[1] }}>Fixes what you logged. The plan stays as it is.</Body>
+            <FixRows e={e} rows={f.rows} labels={labels} onChange={(rows) => setF({ ...f, rows })} />
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2], marginTop: t.space[5] }}>
+              <Button variant="quiet" label="Cancel" onPress={onCancel} />
+              <View style={{ flex: 1 }}>
+                <Button label="Save sets" onPress={onSave} />
+              </View>
+            </View>
+          </ScrollView>
+        </View>
+      </View>
+    </Modal>
   );
 }

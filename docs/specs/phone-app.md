@@ -66,11 +66,12 @@ Moonshot as an Android app (Android first), next to the web app. It adds what th
 
 - A wrapper around the web app (see the getting-in spec).
 - A workout notification that updates every second: it buzzed the watch (removed.md).
+22. The exercise's sheet, as the web's (live-workout spec, rules 21, 28–30), worked out by the same shared rules: the pencil after "Set 2 of 3 · 40 lb × 8" and on each exercise in the list (not the one on the set card) opens it, with weight and reps (or a timed set's time) for every set still to do, **Sets and rest** folded to one line, **Fix sets already done (N)**, **Same for both sides** while the other side has sets to do, the typo check, Last time, then **Cancel** or **Save**. A finished exercise's pencil opens only its done sets, with **Save sets**. **Change** beside Undo on the set just done fixes that one set, with **Save set**. Sets and rest changed this way last for today's workout. **Use in later workouts too** is on the web only for now.
 
 ## Not on the phone yet
 
 - The Calendar's Week and Month views, the boss card, today's charm, the streak row and Your week in review, the Streak Ward question, Move up, and the brand-new account's welcome. The week strip's marks don't show streak shields yet.
-- On the workout page: the exercise sheet (the pencils, **Change** on the set just done, fixing sets already done), **Swap**, **Last time** opening the exercise's history, Edit, Move and Do it today, the boss card, the chimes and the last three seconds' pulse, and logging sets on a day gone by. On Workout sealed: **What you earned** (ranks, bosses, achievements) and the rank-up transformation. Write about it on the Day view still opens the web app. Readiness and Trials on the Finish sheet, and correcting a recorded time.
+- On the workout page: **Use in later workouts too** on the exercise sheet, **Swap**, **Last time** opening the exercise's history, Edit, Move and Do it today, the boss card, the chimes and the last three seconds' pulse, and logging sets on a day gone by. On Workout sealed: **What you earned** (ranks, bosses, achievements) and the rank-up transformation. Write about it on the Day view still opens the web app. Readiness and Trials on the Finish sheet, and correcting a recorded time.
 - Keeping a workout's clock and sets if Android closes the app mid-workout, and saving without signal (the offline step).
 - The tab bar and the other tabs (Chronicle, Spellbook, Progress, Profile).
 

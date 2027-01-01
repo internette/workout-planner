@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import type { LiveView } from '@moonshot/core/session/live';
 import { Button } from '../ui/Button';
@@ -20,9 +21,13 @@ export interface CardActions {
   cancelHold: () => void;
   holdDone: () => void;
   undo: () => void;
+  /** The pencil after "Set 2 of 3 · 40 lb × 8": the exercise's sheet. */
+  edit: () => void;
+  /** Change on the set just done. */
+  change: () => void;
 }
 
-export function WorkoutCard({ v, a, glow }: { v: LiveView; a: CardActions; glow: string }) {
+export function WorkoutCard({ v, a, glow, fix }: { v: LiveView; a: CardActions; glow: string; fix?: ReactNode }) {
   const t = useTheme();
   const showProgress = true;
   const big = v.setCard && v.setCard.button;
@@ -73,7 +78,7 @@ export function WorkoutCard({ v, a, glow }: { v: LiveView; a: CardActions; glow:
         </View>
       ) : null}
 
-      {v.justDone && v.justDone.top ? <JustDone v={v} undo={a.undo} top /> : null}
+      {v.justDone && v.justDone.top ? <JustDone v={v} undo={a.undo} change={a.change} top /> : null}
 
       {v.hold ? (
         v.hold.lead > 0 ? (
@@ -103,7 +108,7 @@ export function WorkoutCard({ v, a, glow }: { v: LiveView; a: CardActions; glow:
             <Button label="Skip rest" onPress={a.skipRest} />
             <Button variant="outline" label="+30 sec" onPress={a.more} />
           </View>
-          {v.justDone && v.justDone.resting ? <JustDone v={v} undo={a.undo} /> : null}
+          {v.justDone && v.justDone.resting ? <JustDone v={v} undo={a.undo} change={a.change} /> : null}
         </View>
       ) : v.setCard ? (
         <View style={{ marginTop: t.space[4] }}>
@@ -115,6 +120,10 @@ export function WorkoutCard({ v, a, glow }: { v: LiveView; a: CardActions; glow:
               {v.setCard.logged ? ' · ' : ''}
               {v.setCard.logged ? <Text style={{ color: t.colors.ink, fontWeight: t.weight.bold }}>{v.setCard.logged}</Text> : null}
             </Body>
+            {/* The pencil: changes every set still to do, and its sets and rest (rule 28). */}
+            <Pressable accessibilityRole="button" accessibilityLabel={'Change ' + v.setCard.name} onPress={a.edit} style={{ minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'center' }}>
+              <Text style={{ color: t.colors.accent, fontSize: t.text.lg }}>✎</Text>
+            </Pressable>
           </View>
           {v.setCard.lastTime ? <Body tone="muted" style={{ marginTop: t.space[1] }}>{v.setCard.lastTime}</Body> : null}
           {v.setCard.button ? (
@@ -128,6 +137,8 @@ export function WorkoutCard({ v, a, glow }: { v: LiveView; a: CardActions; glow:
           ) : null}
         </View>
       ) : null}
+
+      {fix}
 
       {v.finishNow ? (
         <View style={{ marginTop: t.space[4] }}>
@@ -145,17 +156,24 @@ export function WorkoutCard({ v, a, glow }: { v: LiveView; a: CardActions; glow:
 }
 
 /** The set just done: "Set 1: 40 lb × 8" under the rest (or "New best"), or "Just done, set 1: 40 lb × 8" at the top of
- * the set card, with Undo. Changing it comes with the exercise sheet. */
-function JustDone({ v, undo, top }: { v: LiveView; undo: () => void; top?: boolean }) {
+ * the set card, with Change (not for a timed set) and Undo. */
+function JustDone({ v, undo, change, top }: { v: LiveView; undo: () => void; change: () => void; top?: boolean }) {
   const t = useTheme();
   const j = v.justDone!;
   const line = top
     ? { paddingBottom: t.space[2], borderBottomWidth: 1, borderBottomColor: t.colors.line }
     : { paddingTop: t.space[2], borderTopWidth: 1, borderTopColor: t.colors.line };
   const undoLink = (
-    <Pressable accessibilityRole="button" accessibilityLabel={j.undoAria} onPress={undo} style={{ minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'center' }}>
-      <Body tone="accent" bold>Undo</Body>
-    </Pressable>
+    <View style={{ flexDirection: 'row', gap: t.space[1] }}>
+      {j.change ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={j.change.aria} onPress={change} style={{ minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'center', paddingHorizontal: t.space[1] }}>
+          <Body tone="accent" bold>Change</Body>
+        </Pressable>
+      ) : null}
+      <Pressable accessibilityRole="button" accessibilityLabel={j.undoAria} onPress={undo} style={{ minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'center', paddingHorizontal: t.space[1] }}>
+        <Body tone="accent" bold>Undo</Body>
+      </Pressable>
+    </View>
   );
   if (j.best)
     return (
