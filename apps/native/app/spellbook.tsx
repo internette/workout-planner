@@ -17,7 +17,7 @@ import { useTheme } from '../src/ui/theme';
 /**
  * The Spellbook, as the web app has it (spellbook spec, rules 1–6): the title with how many, + New, the Workouts /
  * Exercises / Programs switch, Search the Spellbook and Filter (kind, target areas, equipment), the filters on as chips,
- * and the groups. A workout or exercise opens its page; a program's page, and + New, still open the web app.
+ * and the groups. A workout, exercise or program opens its page; + New still opens the web app.
  */
 export default function Spellbook() {
   const t = useTheme();
@@ -178,19 +178,19 @@ export default function Spellbook() {
                 {v.programs.running.length ? (
                   <>
                     {section('Running', '')}
-                    {rowCard(v.programs.running.map((p) => ({ key: 'r' + p.id + p.place, title: p.name, meta: p.place || '', right: p.figure, onPress: web('/spellbook/programs/' + encodeURIComponent(p.id)) })))}
+                    {rowCard(v.programs.running.map((p) => ({ key: 'r' + p.id + p.place, title: p.name, meta: p.place || '', right: p.figure, onPress: () => router.push({ pathname: '/program/[id]', params: { id: p.id } }) })))}
                   </>
                 ) : null}
                 {v.programs.mine.length ? (
                   <>
                     {section('Your programs', '')}
-                    {rowCard(v.programs.mine.map((p) => ({ key: p.id, title: p.name, meta: p.meta, onPress: web('/spellbook/programs/' + encodeURIComponent(p.id)) })))}
+                    {rowCard(v.programs.mine.map((p) => ({ key: p.id, title: p.name, meta: p.meta, onPress: () => router.push({ pathname: '/program/[id]', params: { id: p.id } }) })))}
                   </>
                 ) : null}
                 {v.programs.builtin.length ? (
                   <>
                     {section('Built-in', '')}
-                    {rowCard(v.programs.builtin.map((p) => ({ key: p.id, title: p.name, meta: p.meta, onPress: web('/spellbook/programs/' + encodeURIComponent(p.id)) })))}
+                    {rowCard(v.programs.builtin.map((p) => ({ key: p.id, title: p.name, meta: p.meta, onPress: () => router.push({ pathname: '/program/[id]', params: { id: p.id } }) })))}
                   </>
                 ) : null}
               </>
