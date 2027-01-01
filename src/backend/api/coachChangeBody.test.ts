@@ -40,4 +40,18 @@ describe('readCoachChange', () => {
     expect(r && readCoachChange(r.body)).toEqual({ do: 'move', entryId: 'e1', to: '2027-01-05' });
     expect(r && readCoachChange(undoRequest(r.undo, '2027-01-01'))).toEqual({ do: 'move', entryId: 'e1', to: '2027-01-04' });
   });
+
+  it('takes a lighter week to look at or take, and its Undo (rule 18)', () => {
+    expect(readCoachChange({ do: 'lighterPlan', from: '2027-01-04', to: '2027-01-10', mode: 'full', todayIso: '2027-01-01' })).toEqual({ do: 'lighterPlan', from: '2027-01-04', to: '2027-01-10', mode: 'full', todayIso: '2027-01-01' });
+    expect(readCoachChange({ do: 'lighter', from: '2027-01-04', to: '2027-01-10', mode: 'sets', todayIso: '2027-01-01' })).toMatchObject({ do: 'lighter', mode: 'sets' });
+    expect(readCoachChange({ do: 'unlighter', undo: [{ entryId: 'e1', patches: { Squat: { sets: '3 × 8', weight: '60 lb', extra: 1 } } }], markId: 'm1', todayIso: '2027-01-01' })).toEqual({
+      do: 'unlighter',
+      undo: [{ entryId: 'e1', patches: { Squat: { sets: '3 × 8', weight: '60 lb' } } }],
+      markId: 'm1',
+      todayIso: '2027-01-01',
+    });
+    expect(readCoachChange({ do: 'lighter', from: '2027-01-10', to: '2027-01-04', mode: 'full', todayIso: '2027-01-01' })).toBeNull();
+    expect(readCoachChange({ do: 'lighter', from: '2027-01-04', to: '2027-01-10', mode: 'half', todayIso: '2027-01-01' })).toBeNull();
+    expect(readCoachChange({ do: 'unlighter', undo: [{ entryId: 'e1', patches: { Squat: {} } }], todayIso: '2027-01-01' })).toBeNull();
+  });
 });

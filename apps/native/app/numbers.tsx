@@ -178,7 +178,7 @@ export default function Numbers() {
             {coach && model ? (
               <>
                 <Muscles c={coach} model={model} todayIso={todayIso} idToken={session.idToken} reload={reload} />
-                <Effort c={coach} db={db} todayIso={todayIso} />
+                <Effort c={coach} db={db} todayIso={todayIso} idToken={session.idToken} reload={reload} />
               </>
             ) : null}
 

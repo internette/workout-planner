@@ -10,14 +10,16 @@ import { WEB_URL } from '../api';
 import { askCheckIn, lighterWeeks, readApplied, readCheckIn, readHidden, readSeen, sendChange, writeApplied, writeHidden, writeSeen, type Applied, type CoachReply } from '../data/coach';
 import { Button } from '../ui/Button';
 import { Sheet } from '../ui/Sheet';
+import { LighterWeekSheet, rangeText } from './LighterWeek';
 import { useTheme } from '../ui/theme';
 
 // The weekly check-in on Progress, as the web's card (coach spec, rules 1–9): this week's check-in from the server,
 // compact with the rest opening in place, Not now (kept for the week on this phone), done suggestions folded away, and
 // Refresh. Each change is worked out from the plan on the phone (@moonshot/core/coach/checkIn), so a button is only
 // offered where it does something, with its count. Make this change opens a sheet with the before and after; one more
-// tap saves it through the server (/api/coach/change), and Undo puts it back (kept for the week on this phone). A swap
-// and a lighter week still open the web app.
+// tap saves it through the server (/api/coach/change), and Undo puts it back (kept for the week on this phone). A
+// lighter week opens its own sheet (LighterWeek.tsx), with Undo the same way. A swap still opens the web app, until the
+// phone has Edit.
 
 type Theme = ReturnType<typeof useTheme>;
 type Token = () => Promise<string | null>;
@@ -71,6 +73,9 @@ export function CheckInCard({ model, idToken, db, todayIso, reload }: { model: M
   const [saving, setSaving] = useState(false);
   const [sheetProblem, setSheetProblem] = useState<string | null>(null);
   const [refreshAsk, setRefreshAsk] = useState(false);
+  // A lighter week suggestion: its own sheet, with which week and how light.
+  const [lighter, setLighter] = useState<{ i: number; s: Suggestion } | null>(null);
+  const [marksRun, setMarksRun] = useState(0);
 
   useEffect(() => {
     void readSeen().then(setSeen);
@@ -95,7 +100,7 @@ export function CheckInCard({ model, idToken, db, todayIso, reload }: { model: M
     void lighterWeeks(db)
       .then((list) => list && setMarks(list))
       .catch(() => undefined);
-  }, [reply?.state, db]);
+  }, [reply?.state, db, marksRun]);
 
   const check = reply?.checkIn ?? null;
   // What each change would do, from the plan on the phone; worked out again whenever the plan changes.
@@ -198,6 +203,7 @@ export function CheckInCard({ model, idToken, db, todayIso, reload }: { model: M
     const ok = await sendChange(idToken, undoRequest(before.undo, todayIso));
     // Not saved: the change is still there, and so is its Undo.
     if (!ok) return markApplied(i, before);
+    if (before.undo.kind === 'lighter') setMarksRun((n) => n + 1);
     await reload();
   };
 
@@ -265,7 +271,7 @@ export function CheckInCard({ model, idToken, db, todayIso, reload }: { model: M
                         lighterTaken(marks, s, todayIso) ? (
                           <Text style={[body(t, 'muted'), { marginRight: t.space[2] }]}>Already a lighter week</Text>
                         ) : (
-                          <Button size="sm" label="Make a week lighter" a11y="Make a week lighter, opens in the web app" onPress={web} />
+                          <Button size="sm" label="Make a week lighter" onPress={() => setLighter({ i, s })} />
                         )
                       ) : s.kind === 'swap' ? (
                         s.exercise && nextWith(model, s.exercise, todayIso) ? (
@@ -351,6 +357,21 @@ export function CheckInCard({ model, idToken, db, todayIso, reload }: { model: M
           />
         </View>
       </Sheet>
+
+      {lighter ? (
+        <LighterWeekSheet
+          idToken={idToken}
+          todayIso={todayIso}
+          startOn={lighter.s.change?.from_date ?? null}
+          onClose={() => setLighter(null)}
+          onDone={(a) => {
+            markApplied(lighter.i, { text: rangeText(a.from, a.to) + ' is a lighter week', undo: a.undo });
+            setLighter(null);
+            setMarksRun((n) => n + 1);
+            void reload();
+          }}
+        />
+      ) : null}
 
       {sheet ? <ChangeSheet sheet={sheet} saving={saving} problem={sheetProblem} onClose={() => !saving && setSheet(null)} onConfirm={() => void confirm()} t={t} /> : null}
     </View>

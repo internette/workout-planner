@@ -304,6 +304,12 @@ const addDays = (iso: string, n: number) => {
   return dt.toISOString().slice(0, 10);
 };
 
+/** The two weeks a lighter week can be (rule 18): the rest of this week (today to Sunday) and next week. */
+export function lighterChoices(today: string): { rest: { from: string; to: string }; next: { from: string; to: string } } {
+  const monday = mondayOf(today);
+  return { rest: { from: today, to: addDays(monday, 6) }, next: { from: addDays(monday, 7), to: addDays(monday, 13) } };
+}
+
 /** Whether a lighter week suggestion's week (its start, or next week's Monday) is already a lighter week. */
 export function lighterTaken(marks: LighterMark[], s: Suggestion, today: string): boolean {
   const iso = s.change?.from_date || addDays(mondayOf(today), 7);
@@ -314,7 +320,8 @@ export function lighterTaken(marks: LighterMark[], s: Suggestion, today: string)
 export type Undo =
   | { kind: 'exercise'; exercise: string; patches: { entryId: string; patch: ExercisePatch }[] }
   | { kind: 'move'; entryId: string; from: string }
-  | { kind: 'add'; exercise: string; entryIds: string[] };
+  | { kind: 'add'; exercise: string; entryIds: string[] }
+  | { kind: 'lighter'; markId: string | null; patches: { entryId: string; patches: Record<string, ExercisePatch> }[] };
 
 /** What the phone sends the server to make a change (coach spec, rules 5 and 6), and what Undo needs afterwards. Null
  * for a plan that changes nothing. */
@@ -329,5 +336,6 @@ export function changeRequest(p: Plan, todayIso: string): { body: object; undo: 
 export function undoRequest(u: Undo, todayIso: string): object {
   if (u.kind === 'exercise') return { do: 'patch', exercise: u.exercise, plan: u.patches, todayIso };
   if (u.kind === 'add') return { do: 'remove', exercise: u.exercise, entryIds: u.entryIds, todayIso };
+  if (u.kind === 'lighter') return { do: 'unlighter', undo: u.patches, markId: u.markId, todayIso };
   return { do: 'move', entryId: u.entryId, to: u.from };
 }
