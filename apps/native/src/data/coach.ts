@@ -86,3 +86,31 @@ export async function readPast(idToken: TokenSource, today: string): Promise<Pas
     return [];
   }
 }
+
+/** What a lighter week would change (the web's lighterPlan, run by the server as the person signed in). */
+export type LighterPlan = {
+  from: string;
+  to: string;
+  mode: 'sets' | 'full';
+  sessions: { entryId: string; date: string; workout: string; changes: { name: string; before: string; after: string }[] }[];
+  same: string[];
+};
+export type LighterTaken = { markId: string | null; undo: { entryId: string; patches: Record<string, { sets?: string; weight?: string }> }[]; count: number };
+
+async function post<T>(idToken: TokenSource, body: object): Promise<T | null> {
+  try {
+    const res = await api(idToken, '/api/coach/change', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    return res.ok ? ((await res.json()) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** What making that week lighter would change, or null when it couldn't be read. */
+export async function lighterPlan(idToken: TokenSource, from: string, to: string, mode: 'sets' | 'full', todayIso: string): Promise<LighterPlan | null> {
+  const r = await post<{ plan: LighterPlan }>(idToken, { do: 'lighterPlan', from, to, mode, todayIso });
+  return r?.plan ?? null;
+}
+
+/** Makes that week lighter (worked out again on the server) and notes it for the coach; null when it didn't save. */
+export const takeLighter = (idToken: TokenSource, from: string, to: string, mode: 'sets' | 'full', todayIso: string) => post<LighterTaken>(idToken, { do: 'lighter', from, to, mode, todayIso });

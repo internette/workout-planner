@@ -1,6 +1,6 @@
 // docs/specs/coach.md, rules 3–7: what Make this change does to the upcoming workouts, worked out before it's saved.
 import type { Exercise, Model } from '../types';
-import { addPlan, appliedText, buttonFor, changeRequest, exercisePlan, hitsIn, lighterTaken, movePlan, nextWith, planIn, sessionOnDay, sessionsNamed, undoRequest, type Hit, type Suggestion } from './checkIn';
+import { addPlan, appliedText, buttonFor, changeRequest, exercisePlan, hitsIn, lighterChoices, lighterTaken, movePlan, nextWith, planIn, sessionOnDay, sessionsNamed, undoRequest, type Hit, type Suggestion } from './checkIn';
 
 const TODAY = '2026-12-19';
 const ex = (name: string, sets: string, weight = ''): Exercise => ({ name, sets, weight, areas: ['Legs'] }) as Exercise;
@@ -109,6 +109,16 @@ describe('a lighter week suggestion', () => {
     expect(lighterTaken(marks, sug('lighter_week'), TODAY)).toBe(true);
     expect(lighterTaken(marks, sug('lighter_week', { change: change({ from_date: '2026-12-28' }) }), TODAY)).toBe(false);
     expect(lighterTaken([], sug('lighter_week'), TODAY)).toBe(false);
+  });
+
+  it('can be the rest of this week or next week (rule 18)', () => {
+    // 2026-12-19 is a Saturday.
+    expect(lighterChoices(TODAY)).toEqual({ rest: { from: '2026-12-19', to: '2026-12-20' }, next: { from: '2026-12-21', to: '2026-12-27' } });
+  });
+
+  it('is undone by putting each session’s numbers back and taking off the note', () => {
+    const u = { kind: 'lighter' as const, markId: 'm1', patches: [{ entryId: 'a', patches: { Squat: { weight: '60 lb' } } }] };
+    expect(undoRequest(u, TODAY)).toEqual({ do: 'unlighter', undo: u.patches, markId: 'm1', todayIso: TODAY });
   });
 });
 

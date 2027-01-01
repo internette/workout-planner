@@ -1,21 +1,21 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Linking, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { KIND_LABELS, sessionsNamed, type Kind, type LighterMark } from '@moonshot/core/coach/checkIn';
+import { KIND_LABELS, sessionsNamed, undoRequest, type Kind, type LighterMark } from '@moonshot/core/coach/checkIn';
 import { effortTrend, lighterLine, type CoachLift, type CoachMuscle, type CoachNumbers } from '@moonshot/core/coach/numbers';
 import { isoDay, plural } from '@moonshot/core/helpers';
 import type { Model } from '@moonshot/core/types';
-import { WEB_URL } from '../api';
 import { lighterWeeks, readApplied, readHidden, readPast, sendChange, type Applied, type PastCheckIn } from '../data/coach';
 import { Card } from '../spellbook/Page';
 import { Button } from '../ui/Button';
 import { Sheet } from '../ui/Sheet';
+import { LighterWeekSheet, rangeText, type LighterDone } from './LighterWeek';
 import { useTheme } from '../ui/theme';
 
 // The coach's numbers on The numbers page, as the web's (coach spec, rules 13–18): Lifts, Muscles (tapping one shows
 // what worked it; a low one offers an exercise to add to the next workout that fits, saved through the server, with
-// Undo), Effort and Past check-ins. Counted on the phone by @moonshot/core/coach/numbers. Take a lighter week still
-// opens the web app.
+// Undo), Effort with Take a lighter week (saved through the server, with Undo) and Past check-ins. Counted on the phone
+// by @moonshot/core/coach/numbers.
 
 type Theme = ReturnType<typeof useTheme>;
 type Token = () => Promise<string | null>;
@@ -23,14 +23,6 @@ type Token = () => Promise<string | null>;
 // A full bar is 12 sets a week, plenty for one muscle; more just fills it.
 const FULL = 12;
 
-const rangeText = (from: string, to: string) => {
-  const day = (iso: string) => {
-    const [y, m, d] = iso.split('-').map(Number);
-    return new Date(y, m - 1, d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-  };
-  if (from === to) return day(from);
-  return from.slice(0, 7) === to.slice(0, 7) ? day(from) + '–' + Number(to.slice(8, 10)) : day(from) + ' – ' + day(to);
-};
 const body = (t: Theme, tone: 'ink' | 'slate' | 'muted' = 'slate') => ({ color: t.colors[tone], fontSize: t.text.base, lineHeight: t.lineHeight(t.text.base) }) as const;
 const micro = (t: Theme) => ({ color: t.colors.muted, fontSize: t.text.sm, fontWeight: t.weight.semibold, letterSpacing: 0.6 }) as const;
 
@@ -233,9 +225,14 @@ function MuscleSheet({ m, model, todayIso, idToken, reload, onClose }: { m: Coac
 }
 
 /** Effort: how hard each of the last four weeks felt, which way it's heading, and Take a lighter week. */
-export function Effort({ c, db, todayIso }: { c: CoachNumbers; db: SupabaseClient; todayIso: string }) {
+export function Effort({ c, db, todayIso, idToken, reload }: { c: CoachNumbers; db: SupabaseClient; todayIso: string; idToken: Token; reload: () => Promise<unknown> }) {
   const t = useTheme();
   const [marks, setMarks] = useState<LighterMark[]>([]);
+  const [open, setOpen] = useState(false);
+  const [applied, setApplied] = useState<LighterDone | null>(null);
+  const [undoing, setUndoing] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [readRun, setReadRun] = useState(0);
   useEffect(() => {
     let live = true;
     void lighterWeeks(db)
@@ -244,7 +241,19 @@ export function Effort({ c, db, todayIso }: { c: CoachNumbers; db: SupabaseClien
     return () => {
       live = false;
     };
-  }, [db]);
+  }, [db, readRun]);
+  const undo = async () => {
+    if (!applied) return;
+    setUndoing(true);
+    setProblem(null);
+    const ok = await sendChange(idToken, undoRequest(applied.undo, todayIso));
+    setUndoing(false);
+    if (!ok) return setProblem('That didn’t undo. Check your connection and try again.');
+    setApplied(null);
+    setMarks((list) => list.filter((m) => m.id !== applied.undo.markId));
+    setReadRun((n) => n + 1);
+    await reload();
+  };
   const trend = effortTrend(c.effort);
   const { line, ahead } = lighterLine(marks, todayIso, rangeText);
   const c2 = t.colors as unknown as Record<string, string>;
@@ -264,12 +273,37 @@ export function Effort({ c, db, todayIso }: { c: CoachNumbers; db: SupabaseClien
         <Text style={body(t)}>Write how hard a workout felt in the Chronicle and each week’s average shows up here.</Text>
       )}
       <Text style={[body(t), { marginTop: t.space[4] }]}>{(trend ? trend + ' ' : '') + line}</Text>
-      {ahead ? null : (
-        <View style={{ marginTop: t.space[3] }}>
-          {/* Take a lighter week still opens in the web app. */}
-          <Button variant="outline" label="Take a lighter week" a11y="Take a lighter week, opens in the web app" onPress={() => Linking.openURL(WEB_URL + '/progress/numbers')} />
+      <View accessibilityLiveRegion="polite" style={{ marginTop: t.space[3] }}>
+        {applied ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: t.space[3] }}>
+            <Text style={{ color: t.colors.accentDeep, fontSize: t.text.base, fontWeight: t.weight.semibold }}>Made {plural(applied.count, 'workout')} lighter</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="Undo the lighter week" disabled={undoing} onPress={() => void undo()} hitSlop={12} style={{ minHeight: 44, justifyContent: 'center' }}>
+              <Text style={{ color: t.colors.accentDeep, fontSize: t.text.base, fontWeight: t.weight.semibold, textDecorationLine: 'underline' }}>{undoing ? 'Undoing…' : 'Undo'}</Text>
+            </Pressable>
+          </View>
+        ) : ahead ? null : (
+          <Button variant="outline" label="Take a lighter week" onPress={() => setOpen(true)} />
+        )}
+      </View>
+      {problem ? (
+        <View accessibilityRole="alert" style={{ borderRadius: t.radius.md, borderWidth: 1, borderColor: t.colors.danger, padding: t.space[3], marginTop: t.space[3] }}>
+          <Text style={{ color: t.colors.danger, fontSize: t.text.base }}>{problem}</Text>
         </View>
-      )}
+      ) : null}
+      {open ? (
+        <LighterWeekSheet
+          idToken={idToken}
+          todayIso={todayIso}
+          why="Same workouts on the same days, just easier, so your body can catch up. Nothing else in your plan moves."
+          onClose={() => setOpen(false)}
+          onDone={(a) => {
+            setApplied(a);
+            setOpen(false);
+            setReadRun((n) => n + 1);
+            void reload();
+          }}
+        />
+      ) : null}
     </Card>
   );
 }
