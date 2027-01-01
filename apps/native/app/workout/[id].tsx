@@ -57,8 +57,8 @@ import { useChecks } from '../../src/data/ChecksContext';
 import { FinishReadiness } from '../../src/progress/MoveUp';
 
 // Today's lifting workout, as the web's workout page has it (live-workout spec; phone-app spec, rule 18): the date line,
-// the workout card (timer, progress, set card, rest), a notice with Undo, and the exercise list with ticks. What the
-// phone can't do yet (Edit) opens the web app.
+// the workout card (timer, progress, set card, rest), a notice with Undo, and the exercise list with ticks. Edit opens
+// the phone's Edit (a ride's plan still opens the web app).
 
 const SIGNAL = 'Your signal dropped before this could save. Try again in a moment.';
 
@@ -205,7 +205,8 @@ export default function Workout() {
     );
   }
 
-  const onWeb = () => Linking.openURL(WEB_URL + '/calendar');
+  // Edit for a lift; a ride's or run's plan is still edited on the web.
+  const onEdit = () => (av && av.ride ? Linking.openURL(WEB_URL + '/calendar') : router.push({ pathname: '/edit/[id]', params: { id: id! } }));
   const setLogReady = !!model.setLogReady;
   const clockNow = () => apply(toggleClock(s, Date.now()));
   const doneNow = () => v.setCard && apply(doneSetLive(s, id, list, v.setCard.name, Date.now(), finished, setLogReady));
@@ -460,7 +461,7 @@ export default function Workout() {
         <SyncPill />
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <Back onPress={leave} />
-          <Button variant="outline" size="sm" label="✎ Edit" a11y="Edit" onPress={onWeb} />
+          <Button variant="outline" size="sm" label="✎ Edit" a11y="Edit" onPress={onEdit} />
         </View>
         <Micro style={{ marginTop: t.space[4] }}>{typeLabelOf(av)}</Micro>
         <Text accessibilityRole="header" style={{ color: t.colors.ink, fontSize: t.text['2xl'], fontWeight: t.weight.bold, marginTop: t.space[1] }}>

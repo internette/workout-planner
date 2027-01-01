@@ -3,7 +3,6 @@
 // both word the question from here; the phone also builds its edit here.
 
 import type { Exercise, WorkoutEdit } from '../types';
-import { plainExercise } from '../exerciseDraft';
 import { monDay, plural } from '../helpers';
 import { splitSide } from '../sides';
 import { weightStep, type WeightChange } from '../plan/planTargets';
@@ -11,6 +10,20 @@ import { editedMinutes } from './length';
 
 /** The fields of an exercise an edit can change. */
 const FIELDS = ['name', 'sets', 'weight', 'band', 'rest', 'i', 'areas', 'equipment', 'muscles'] as const;
+
+/** An exercise as a workout holds it: what it's made of, without its id or where it came from (as exerciseDraft's
+ * plainExercise, typed). */
+const plainExercise = (e: Exercise): Exercise => ({
+  name: e.name,
+  sets: e.sets,
+  weight: e.weight,
+  ...(e.band !== undefined ? { band: e.band } : {}),
+  rest: e.rest,
+  i: e.i,
+  areas: e.areas || [],
+  ...(e.equipment !== undefined ? { equipment: e.equipment } : {}),
+  ...(e.muscles !== undefined ? { muscles: e.muscles } : {}),
+});
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? '') === JSON.stringify(b ?? '');
 
@@ -68,7 +81,7 @@ export function editOf(o: EditInput): WorkoutEdit {
     exercises: {
       update,
       removeIds,
-      add: added.map((e) => plainExercise(e) as Exercise),
+      add: added.map(plainExercise),
       order: reordered ? order : undefined,
     },
     repeatDates: [],
