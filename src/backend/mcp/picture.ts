@@ -40,6 +40,8 @@ export function picture(rows: PlanRows, todayIso: string, checkRows: any[] | nul
     model,
     ctx,
     todayIso,
+    /** Their readiness checks, or null when they couldn't be read (or weren't asked for). */
+    checks,
     /** Progress's own values, worked out once when first asked for. */
     progress: () => (progress ??= progressVals(ctx)),
   };
