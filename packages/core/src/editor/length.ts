@@ -1,5 +1,5 @@
 // How long a lift is, as its editor works it out (docs/specs/workout-editor.md, rule 15).
-import { estimateMinutes } from '@/frontend/data/planner/convert';
+import { estimateMinutes } from '../plan/convert';
 
 type Ex = { id?: string; name: string; sets?: string; rest?: string };
 

@@ -15,7 +15,9 @@ import { doneLine, lastTimeLine, planSet } from '@moonshot/core/session/setLog';
 import { lastOffers, sessionOffers, type LastOffer } from '@moonshot/core/lastNumbers';
 import { copyAskVals, lastAskVals } from '@moonshot/core/lastAsk';
 import { bestIn } from '@moonshot/core/session/bests';
-import { editedMinutes, setChangeMinutes } from './length';
+import { editedMinutes, setChangeMinutes } from '@moonshot/core/editor/length';
+import { nameTaken, planQuestion, sessionQuestion } from '@moonshot/core/editor/save';
+import { countProblem } from '@moonshot/core/editor/list';
 import { kindOf } from '@/frontend/components/KindTag';
 import { DEFAULT_ZONE } from '@moonshot/core/planDraft';
 import { stepWeight, weightStep } from '@moonshot/core/weightSteps';
@@ -454,12 +456,12 @@ export function editVals(ctx: Ctx) {
   })();
 
   return {
-    nameError: nameClash ? 'You already have a workout called “' + nameClash.name + '”. Give this one another name.' : '',
+    nameError: nameClash ? nameTaken([nameClash], nameClash.name, '', '') : '',
     saveBlocked: !!nameClash || needsName || needsExercise || !!badCounts || saving,
     saveHint: nameClash
       ? ''
       : badCounts
-        ? '“' + badCounts.name + (isTimed(badCounts.sets) ? '” needs at least 1 set and a time.' : holdInName(badCounts.name) ? '” needs at least 1 set.' : '” needs at least 1 set and 1 rep.')
+        ? countProblem([badCounts])
         : needsName && needsExercise
           ? 'Name it and add an exercise to save it.'
           : needsName
@@ -1277,37 +1279,15 @@ export function editVals(ctx: Ctx) {
             warmupChanged;
           return (weights.length ? scopeOr(db.planWeightScope(plan.runId, selAct.id, todayIso, weights), null) : Promise.resolve(null))
             .then((scope) => {
-              const names = weights.map((w) => splitSide(w.name).base).filter((n, i, a) => a.indexOf(n) === i);
-              const one = weights.length === 1 || names.length === 1;
-              // "goes up 5 lb": each later week moves by as much, so a heavier week stays heavier (rule 31).
-              const by = db.weightStep(weights[0]);
-              const moves = by && by.step ? ' goes ' + (by.step > 0 ? 'up ' : 'down ') + Math.abs(by.step) + ' ' + by.unit : ' goes to ' + weights[0].weight;
-              const later =
-                scope && scope.count
-                  ? (one
-                      ? names[0] + moves + ' in the ' + plural(scope.count, 'later workout') +
-                        ' that ' + (scope.count === 1 ? 'has' : 'have') + ' it'
-                      : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] +
-                        ' each move by as much as you changed them in the ' + plural(scope.count, 'later workout') + ' that ' +
-                        (scope.count === 1 ? 'has' : 'have') + ' them') +
-                    (scope.last ? ', through ' + monDay(new Date(scope.last + 'T00:00')) : '') + '.'
-                  : '';
-              const description = later
-                ? later +
-                  (otherChange ? ' Your other changes go to the later “' + workoutName + '” sessions.' : '') +
-                  ' Done workouts keep ' + (otherChange ? 'the old version.' : 'their weights.')
-                : 'Changes the later “' + workoutName + '” sessions too. Done ones keep the old version.';
+              const q = planQuestion({ workoutName, planName: plan.name, weights, scope, otherChange });
               logic.s({
                 tplConfirm: {
                   name: workoutName,
                   count: 0,
-                  choice: scope && scope.count ? 'update' : 'new',
+                  choice: q.choice,
                   upcoming: true,
-                  body: '“' + workoutName + '” is part of ' + plan.name + '.',
-                  options: [
-                    { value: 'new', title: 'Only this workout', description: 'The rest of the plan stays as it is.' },
-                    { value: 'update', title: 'This workout and later ones', description },
-                  ],
+                  body: q.body,
+                  options: q.options,
                   apply: (mode) =>
                     onPhone
                       ? mode === 'new'
@@ -1342,32 +1322,15 @@ export function editVals(ctx: Ctx) {
         const othersHere = logic.model.entries.filter((x) => x.av.workoutId === selAct.workoutId && x.av.id !== selAct.id).length;
         return scopeOr(db.sessionScope(selAct.workoutId, selAct.id, todayIso), { others: othersHere, upcoming: 0 })
           .then(({ others, upcoming }) => {
+            const q = sessionQuestion(workoutName, others, upcoming);
             logic.s({
               tplConfirm: {
                 name: workoutName,
                 count: 0,
-                choice: 'new',
+                choice: q.choice,
                 upcoming: true,
-                body: others
-                  ? '“' + workoutName + '” has ' + plural(others, 'other session') + '.'
-                  : '“' + workoutName + '” is also saved in your Spellbook.',
-                options: [
-                  {
-                    value: 'new',
-                    title: 'Only this workout',
-                    description: others
-                      ? 'The saved workout and its other sessions stay as they are.'
-                      : 'The saved workout stays as it is.',
-                  },
-                  {
-                    value: 'update',
-                    title: 'This one and the saved workout',
-                    description: others
-                      ? (upcoming ? 'Also changes the ' + plural(upcoming, 'upcoming session') + '. ' : '') +
-                        'Past and completed sessions keep the old version.'
-                      : 'Changes “' + workoutName + '” in your Spellbook too.',
-                  },
-                ],
+                body: q.body,
+                options: q.options,
                 apply: (mode) =>
                   onPhone
                     ? saveOnPhone(mode === 'new', mode === 'new' ? undefined : {})

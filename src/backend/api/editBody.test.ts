@@ -1,0 +1,72 @@
+import { readEdit } from './editBody';
+
+// docs/specs/workout-editor.md, rules 30–33, and docs/specs/phone-app.md: what the phone's Edit may send. Only an
+// exercise's own fields go through; anything malformed is turned away.
+
+const today = '2027-01-01';
+const edit = {
+  entryId: 'e1',
+  workoutId: 'w1',
+  exercises: {
+    update: [{ id: 'x1', patch: { weight: '45 lb', id: 'sneaky', builtin: true } }],
+    removeIds: ['x2'],
+    add: [{ id: 'old', name: 'Fly', sets: '3 × 10', weight: '', rest: '60 sec', i: 'dumbbell', areas: ['Chest'], muscles: null }],
+    order: ['Bench Press', 'Fly'],
+  },
+  durationMinutes: 45,
+};
+
+describe("the phone's Edit", () => {
+  it('reads a save, keeping only what an exercise has', () => {
+    const a = readEdit({ do: 'save', edit, mode: 'session', todayIso: today });
+    expect(a).toEqual({
+      do: 'save',
+      mode: 'session',
+      todayIso: today,
+      plan: null,
+      edit: {
+        entryId: 'e1',
+        workoutId: 'w1',
+        exercises: {
+          update: [{ id: 'x1', patch: { weight: '45 lb' } }],
+          removeIds: ['x2'],
+          add: [{ name: 'Fly', sets: '3 × 10', weight: '', rest: '60 sec', i: 'dumbbell', areas: ['Chest'], muscles: null }],
+          order: ['Bench Press', 'Fly'],
+        },
+        repeatDates: [],
+        durationMinutes: 45,
+      },
+    });
+  });
+
+  it('takes a new name and notes', () => {
+    expect(readEdit({ do: 'save', edit: { ...edit, name: 'Push day A', notes: 'Slow' }, mode: 'update', todayIso: today })).toMatchObject({ edit: { name: 'Push day A', notes: 'Slow' } });
+  });
+
+  it("carries a program session's weights only with This workout and later ones", () => {
+    const plan = { runId: 'r1', weights: [{ name: 'Bench Press', weight: '45 lb', from: '40 lb' }] };
+    expect(readEdit({ do: 'save', edit, mode: 'update', todayIso: today, plan })).toMatchObject({ plan });
+    expect(readEdit({ do: 'save', edit, mode: 'session', todayIso: today, plan })).toBeNull();
+  });
+
+  it('reads the counts for the question', () => {
+    expect(readEdit({ do: 'scope', workoutId: 'w1', entryId: 'e1', todayIso: today })).toEqual({ do: 'scope', workoutId: 'w1', entryId: 'e1', todayIso: today });
+    expect(readEdit({ do: 'planScope', runId: 'r1', entryId: 'e1', todayIso: today, weights: [{ name: 'Row', weight: '50 lb' }] })).toMatchObject({ do: 'planScope' });
+    expect(readEdit({ do: 'planScope', runId: 'r1', entryId: 'e1', todayIso: today, weights: [] })).toBeNull();
+  });
+
+  it('turns away anything malformed', () => {
+    expect(readEdit(null)).toBeNull();
+    expect(readEdit({ do: 'save', edit, mode: 'everything', todayIso: today })).toBeNull();
+    expect(readEdit({ do: 'save', edit, mode: 'session', todayIso: 'soon' })).toBeNull();
+    expect(readEdit({ do: 'save', edit: { ...edit, name: '' }, mode: 'session', todayIso: today })).toBeNull();
+    expect(readEdit({ do: 'save', edit: { ...edit, notes: 'x'.repeat(2001) }, mode: 'session', todayIso: today })).toBeNull();
+    expect(readEdit({ do: 'save', edit: { ...edit, moveTo: 'Tuesday' }, mode: 'plain', todayIso: today })).toBeNull();
+    const noName = { ...edit, exercises: { ...edit.exercises, add: [{ sets: '3 × 10', weight: '', rest: '60 sec' }] } };
+    expect(readEdit({ do: 'save', edit: noName, mode: 'session', todayIso: today })).toBeNull();
+    const empty = { ...edit, exercises: { ...edit.exercises, update: [{ id: 'x1', patch: { id: 'x9' } }] } };
+    expect(readEdit({ do: 'save', edit: empty, mode: 'session', todayIso: today })).toBeNull();
+    const long = { ...edit, exercises: { ...edit.exercises, update: [{ id: 'x1', patch: { sets: 'x'.repeat(41) } }] } };
+    expect(readEdit({ do: 'save', edit: long, mode: 'session', todayIso: today })).toBeNull();
+  });
+});

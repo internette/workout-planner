@@ -1,0 +1,52 @@
+import 'server-only';
+import { NextResponse } from 'next/server';
+import { caller } from '@/backend/auth0/caller';
+import { asPerson, PERSON_CONFIGURED } from '@/backend/mcp/asPerson';
+import { readEdit } from './editBody';
+
+// The phone's Edit (workout editor spec, rules 30–33): how far a change reaches, for Save's question, and saving it
+// with the choice picked. It runs the web editor's own saving code (data/planner/workoutTemplate.ts, planWeights.ts)
+// signed in as the caller, so row-level security keeps it to their rows and the rows written are exactly the web's.
+// The web app calls its data layer directly and doesn't use this.
+
+const respond = (body: object, status: number) => NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
+
+export async function POST(request: Request) {
+  const who = await caller();
+  if (!who) return respond({ error: 'signed_out' }, 401);
+  if (!PERSON_CONFIGURED()) return respond({ error: 'not_configured' }, 503);
+  const ask = readEdit(await request.json().catch(() => null));
+  if (!ask) return respond({ error: 'bad_request' }, 400);
+  try {
+    const out = await asPerson(who.sub, async () => {
+      switch (ask.do) {
+        case 'scope': {
+          const s = await import('@/frontend/data/planner/sessions');
+          return s.sessionScope(ask.workoutId, ask.entryId, ask.todayIso);
+        }
+        case 'planScope': {
+          const p = await import('@/frontend/data/planner/planWeights');
+          return p.planWeightScope(ask.runId, ask.entryId, ask.todayIso, ask.weights);
+        }
+        case 'save': {
+          // Nothing but the session's own date: saved without touching the workout.
+          if (ask.mode === 'plain') {
+            const w = await import('@/frontend/data/planner/workouts');
+            await w.updateWorkout(ask.edit);
+            return { ok: true };
+          }
+          const t = await import('@/frontend/data/planner/workoutTemplate');
+          const r = await t.updateWorkoutTemplate(ask.edit, { mode: ask.mode, updateUpcoming: true, todayIso: ask.todayIso });
+          if (ask.plan && ask.plan.weights.length) {
+            const p = await import('@/frontend/data/planner/planWeights');
+            await p.spreadPlanWeights(ask.plan.runId, ask.edit.entryId, ask.todayIso, ask.plan.weights);
+          }
+          return { ok: true, workoutId: r.workoutId };
+        }
+      }
+    });
+    return respond(out, 200);
+  } catch {
+    return respond({ error: 'not_saved' }, 500);
+  }
+}

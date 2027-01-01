@@ -1,0 +1,123 @@
+// What the phone's Edit sends (docs/specs/workout-editor.md, rules 30–33): how far a change would reach (the counts
+// Save's question shows), and the edit itself with the choice picked. Anything else is turned away before it reaches
+// the database.
+
+import type { Exercise, WorkoutEdit } from '@moonshot/core/types';
+import type { WeightChange } from '@moonshot/core/plan/planTargets';
+
+const isIso = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+const isId = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= 64;
+const short = (v: unknown, n: number): v is string => typeof v === 'string' && v.length <= n;
+const named = (v: unknown): v is string => short(v, 120) && (v as string).trim().length > 0;
+const words = (v: unknown, n: number, each = 60) => Array.isArray(v) && v.length <= n && v.every((x) => short(x, each));
+const plain = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+
+export type EditAsk =
+  | { do: 'scope'; workoutId: string; entryId: string; todayIso: string }
+  | { do: 'planScope'; runId: string; entryId: string; todayIso: string; weights: WeightChange[] }
+  | {
+      do: 'save';
+      edit: WorkoutEdit;
+      /** 'plain': nothing but the session's own date (no question); 'session': Only this workout; 'update': the saved
+       * workout or the program's later ones too. */
+      mode: 'plain' | 'session' | 'update';
+      todayIso: string;
+      /** A program session's weights, carried by as much to its later workouts. */
+      plan: { runId: string; weights: WeightChange[] } | null;
+    };
+
+/** One exercise's fields, as an edit sends them: only those an exercise has, each the right shape. */
+function exerciseFields(p: unknown, whole: boolean): Partial<Exercise> | null {
+  if (!plain(p)) return null;
+  const out: Record<string, unknown> = {};
+  for (const k of Object.keys(p)) {
+    const v = p[k];
+    switch (k) {
+      case 'name':
+        if (!named(v)) return null;
+        break;
+      case 'sets':
+      case 'weight':
+      case 'band':
+      case 'rest':
+      case 'i':
+        if (!short(v, 40)) return null;
+        break;
+      case 'areas':
+        if (!words(v, 20)) return null;
+        break;
+      case 'equipment':
+      case 'muscles':
+        if (v !== null && !words(v, 40)) return null;
+        break;
+      default:
+        continue; // its id, or where it came from: not saved
+    }
+    out[k] = Array.isArray(v) ? [...v] : v;
+  }
+  if (whole && (!named(out.name) || typeof out.sets !== 'string' || typeof out.weight !== 'string' || typeof out.rest !== 'string')) return null;
+  if (whole) return { i: '', areas: [], ...out } as Exercise;
+  return Object.keys(out).length ? (out as Partial<Exercise>) : null;
+}
+
+function weightsOf(v: unknown): WeightChange[] | null {
+  if (!Array.isArray(v) || v.length > 60) return null;
+  const out = v.map((w: any) => (w && named(w.name) && short(w.weight, 40) && (w.from === undefined || short(w.from, 40)) ? { name: w.name, weight: w.weight, ...(w.from !== undefined ? { from: w.from } : {}) } : null));
+  return out.every(Boolean) ? (out as WeightChange[]) : null;
+}
+
+/** The edit: its exercises checked one by one, and a new name or notes. Repeating weekly and a ride's plan aren't sent
+ * from the phone yet, so they're left out. */
+function editOf(e: any): WorkoutEdit | null {
+  if (!e || typeof e !== 'object' || Array.isArray(e) || !isId(e.entryId) || !isId(e.workoutId)) return null;
+  if (e.moveTo !== undefined && !isIso(e.moveTo)) return null;
+  if (e.name !== undefined && !named(e.name)) return null;
+  if (e.notes !== undefined && !short(e.notes, 2000)) return null;
+  const x = e.exercises;
+  if (!x || typeof x !== 'object' || Array.isArray(x) || !Array.isArray(x.update) || !Array.isArray(x.removeIds) || !Array.isArray(x.add)) return null;
+  if (x.update.length > 60 || x.removeIds.length > 60 || x.add.length > 60) return null;
+  const update = x.update.map((u: any) => (u && isId(u.id) ? { id: u.id, patch: exerciseFields(u.patch, false) } : null));
+  if (update.some((u: any) => !u || !u.patch)) return null;
+  if (!x.removeIds.every(isId)) return null;
+  const add = x.add.map((a: unknown) => exerciseFields(a, true));
+  if (add.some((a: unknown) => !a)) return null;
+  if (x.order !== undefined && (!Array.isArray(x.order) || x.order.length > 80 || !x.order.every(named))) return null;
+  const minutes: any = e.durationMinutes;
+  if (minutes !== undefined && (!Number.isInteger(minutes) || minutes < 1 || minutes > 600)) return null;
+  return {
+    entryId: e.entryId,
+    workoutId: e.workoutId,
+    ...(e.moveTo !== undefined ? { moveTo: e.moveTo } : {}),
+    ...(e.name !== undefined ? { name: e.name.trim() } : {}),
+    ...(e.notes !== undefined ? { notes: e.notes } : {}),
+    exercises: { update, removeIds: [...x.removeIds], add: add as Exercise[], ...(x.order ? { order: [...x.order] } : {}) },
+    repeatDates: [],
+    ...(minutes !== undefined ? { durationMinutes: minutes } : {}),
+  };
+}
+
+export function readEdit(b: any): EditAsk | null {
+  if (!b || typeof b.do !== 'string' || !isIso(b.todayIso)) return null;
+  switch (b.do) {
+    case 'scope':
+      return isId(b.workoutId) && isId(b.entryId) ? { do: 'scope', workoutId: b.workoutId, entryId: b.entryId, todayIso: b.todayIso } : null;
+    case 'planScope': {
+      const weights = weightsOf(b.weights);
+      return isId(b.runId) && isId(b.entryId) && weights && weights.length
+        ? { do: 'planScope', runId: b.runId, entryId: b.entryId, todayIso: b.todayIso, weights }
+        : null;
+    }
+    case 'save': {
+      const edit = editOf(b.edit);
+      if (!edit || (b.mode !== 'plain' && b.mode !== 'session' && b.mode !== 'update')) return null;
+      let plan: { runId: string; weights: WeightChange[] } | null = null;
+      if (b.plan != null) {
+        const weights = weightsOf(b.plan.weights);
+        if (!isId(b.plan.runId) || !weights || b.mode !== 'update') return null;
+        plan = { runId: b.plan.runId, weights };
+      }
+      return { do: 'save', edit, mode: b.mode, todayIso: b.todayIso, plan };
+    }
+  }
+  return null;
+}
