@@ -23,6 +23,7 @@ import { StatusDot } from '../src/ui/StatusDot';
 import { useTheme } from '../src/ui/theme';
 import { SyncPill } from '../src/ui/SyncPill';
 import { PlanCard } from '../src/calendar/PlanCard';
+import { AssistantNotice } from '../src/calendar/AssistantNotice';
 import { TabBar } from '../src/ui/TabBar';
 import { doItToday } from '../src/workout/doToday';
 import { useDraftBack } from '../src/workout/editDraft';
@@ -168,6 +169,8 @@ export default function Home() {
           <SegmentedControl label="Calendar view" tabs options={['Day', 'Week', 'Month'] as CalendarView[]} value={cal} onChange={(c) => { setTapped(null); setCal(c); }} />
         </View>
 
+        {/* What Claude or ChatGPT changed straight away, with Undo (assistant-plans spec, rules 41–44). */}
+        <AssistantNotice idToken={session.idToken} todayIso={todayIso} onUndone={reload} />
         {/* A plan from Claude or ChatGPT, to look over (assistant-plans spec, rules 3–9). Added, the calendar opens on
             its first day with the notice. */}
         {model ? (
