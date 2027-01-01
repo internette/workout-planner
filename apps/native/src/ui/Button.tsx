@@ -1,23 +1,27 @@
 import { ActivityIndicator, Pressable, Text } from 'react-native';
 import { useTheme } from './theme';
 
-// The two button levels the first screens need, drawn as the web's Button draws them: solid (the one main action) and
-// outlined (every other action). The design system's phone components come later; this stays until they do.
+// The button levels, drawn as the web's Button draws them: solid (the one main action), outlined (every other action)
+// and quiet (a grey link, such as Start over under the main button). The design system's phone components come
+// later; this stays until they do.
 export function Button({
   label,
   onPress,
   variant = 'solid',
+  size = 'lg',
   busy,
   disabled,
 }: {
   label: string;
   onPress: () => void;
-  variant?: 'solid' | 'outline';
+  variant?: 'solid' | 'outline' | 'quiet';
+  size?: 'sm' | 'lg';
   busy?: boolean;
   disabled?: boolean;
 }) {
   const t = useTheme();
   const solid = variant === 'solid';
+  const quiet = variant === 'quiet';
   return (
     <Pressable
       accessibilityRole="button"
@@ -27,20 +31,29 @@ export function Button({
       disabled={disabled}
       style={({ pressed }) => ({
         minHeight: 48,
-        paddingHorizontal: t.space[5],
+        paddingHorizontal: quiet ? t.space[2] : t.space[5],
         borderRadius: t.radius.md,
         alignItems: 'center',
         justifyContent: 'center',
         flexDirection: 'row',
         gap: t.space[2],
-        backgroundColor: solid ? (pressed ? t.colors.accentHover : t.colors.accent) : t.colors.surface,
-        borderWidth: solid ? 0 : 1.5,
+        alignSelf: quiet ? 'center' : 'stretch',
+        backgroundColor: solid ? (pressed ? t.colors.accentHover : t.colors.accent) : quiet ? 'transparent' : pressed ? t.colors.mist : t.colors.surface,
+        borderWidth: solid || quiet ? 0 : 1.5,
         borderColor: t.colors.accent,
         opacity: disabled && !busy ? t.alpha[5] : 1,
       })}
     >
       {busy ? <ActivityIndicator color={solid ? t.colors.surface : t.colors.accent} /> : null}
-      <Text style={{ color: solid ? t.colors.surface : t.colors.accentDeep, fontSize: t.text.lg, fontWeight: t.weight.semibold }}>{label}</Text>
+      <Text
+        style={{
+          color: solid ? t.colors.surface : quiet ? t.colors.slate : t.colors.accentDeep,
+          fontSize: size === 'sm' || quiet ? t.text.base : t.text.lg,
+          fontWeight: t.weight.semibold,
+        }}
+      >
+        {label}
+      </Text>
     </Pressable>
   );
 }

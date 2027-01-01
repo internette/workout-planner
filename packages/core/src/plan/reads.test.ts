@@ -1,6 +1,6 @@
 import { PLAN_READS, planRowsFrom, type PlanRowKey, type ReadAnswer } from './reads';
 
-// Phone app spec, rule 13: the phone reads the same rows as the web app, from one list. AGENTS.md, Database changes:
+// Phone app spec, rule 16: the phone reads the same rows as the web app, from one list. AGENTS.md, Database changes:
 // the app must work before each migration runs, so a table a migration adds stands in as empty (or none) until then.
 
 const answers = (over: Partial<Record<PlanRowKey, ReadAnswer>> = {}) =>

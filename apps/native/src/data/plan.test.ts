@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { PLAN_READS } from '@moonshot/core/plan/reads';
 import { loadPlan, readPlanRows } from './plan';
 
-// Phone app spec, rule 13: the phone reads the web's rows, from the shared list, and saves back the same fixes.
+// Phone app spec, rule 16: the phone reads the web's rows, from the shared list, and saves back the same fixes.
 
 type Call = { table: string; steps: string[] };
 

@@ -1,10 +1,12 @@
-import type { DayStatus } from '@moonshot/design-system/status-dot';
-import { DOWFULL, MON3, MONTHS } from '@moonshot/core/constants';
+import { DOWFULL, MON3, MONTHS } from '../constants';
 
 // The top of the Calendar and the words on the Week view's rows (docs/specs/calendar.md, Where you find it and
 // rules 13–15b, 18a).
 
 export type CalendarView = 'Day' | 'Week' | 'Month';
+
+/** How a day or a session went, as its status dot shows it (the design system's StatusDot draws each). */
+export type DayStatus = 'done' | 'partly' | 'missed' | 'shielded' | 'planned' | 'rest';
 
 /** What the dates row's arrows step by in each view. */
 export const stepUnit = (view: CalendarView): 'day' | 'week' | 'month' => (view === 'Day' ? 'day' : view === 'Week' ? 'week' : 'month');
