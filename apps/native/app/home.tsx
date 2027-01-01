@@ -276,10 +276,6 @@ export default function Home() {
           </>
         ) : null}
 
-        {/* Sign out lives in Profile on the web; here until Profile comes to the phone. */}
-        <View style={{ marginTop: t.space[7] }}>
-          <Button variant="quiet" label="Sign out" onPress={session.signOut} />
-        </View>
       </ScrollView>
       <TabBar current="calendar" />
     </SafeAreaView>

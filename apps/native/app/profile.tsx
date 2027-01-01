@@ -1,4 +1,4 @@
-import { Redirect } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Image, Linking, Modal, Pressable, ScrollView, Text, View, FlatList } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -31,11 +31,12 @@ function Gem({ color, faded = false }: { color: string; faded?: boolean }) {
 
 /**
  * Profile, as the web app has it (profile spec, rules 1–4): the header card (picture, name, when they started, the rank
- * and XP to the next one), then This week and Collections, each a card of rows with a line and a chevron. The rows'
- * own pages and Settings still open in the web app.
+ * and XP to the next one), then This week and Collections, each a card of rows with a line and a chevron. The gear
+ * opens Settings; the rows' own pages still open in the web app.
  */
 export default function Profile() {
   const t = useTheme();
+  const router = useRouter();
   const { model, session } = usePlanContext();
   const [ranks, setRanks] = useState(false);
   const [xpInfo, setXpInfo] = useState(false);
@@ -103,7 +104,7 @@ export default function Profile() {
           <Text accessibilityRole="header" style={{ flex: 1, color: t.colors.ink, fontSize: t.text['2xl'], fontWeight: t.weight.bold }}>
             Profile
           </Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="Settings" onPress={web('/profile/settings')} style={{ width: 44, height: 44, borderRadius: t.radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: t.colors.surface, boxShadow: t.elevation.hairline }}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Settings" onPress={() => router.push('/settings')} style={{ width: 44, height: 44, borderRadius: t.radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: t.colors.surface, boxShadow: t.elevation.hairline }}>
             <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={t.colors.accent} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
               <Circle cx="12" cy="12" r="3" />
               <Path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />

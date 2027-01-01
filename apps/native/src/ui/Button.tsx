@@ -12,6 +12,7 @@ export function Button({
   busy,
   disabled,
   a11y,
+  tone = 'primary',
 }: {
   label: string;
   onPress: () => void;
@@ -21,10 +22,14 @@ export function Button({
   disabled?: boolean;
   /** What a screen reader says, when it's more than the label ("Done: Squat, set 2 of 3"). */
   a11y?: string;
+  /** Danger: red. Solid only for the final yes in an "are you sure?" dialog; outlined elsewhere is red words on white. */
+  tone?: 'primary' | 'danger';
 }) {
   const t = useTheme();
   const solid = variant === 'solid';
   const quiet = variant === 'quiet';
+  const danger = tone === 'danger';
+  const fill = danger ? t.colors.danger : t.colors.accent;
   return (
     <Pressable
       accessibilityRole="button"
@@ -41,16 +46,16 @@ export function Button({
         flexDirection: 'row',
         gap: t.space[2],
         alignSelf: quiet ? 'center' : 'stretch',
-        backgroundColor: solid ? (pressed ? t.colors.accentHover : t.colors.accent) : quiet ? 'transparent' : pressed ? t.colors.mist : t.colors.surface,
+        backgroundColor: solid ? (pressed && !danger ? t.colors.accentHover : fill) : quiet ? 'transparent' : pressed ? t.colors.mist : t.colors.surface,
         borderWidth: solid || quiet ? 0 : 1.5,
-        borderColor: t.colors.accent,
+        borderColor: fill,
         opacity: disabled && !busy ? t.alpha[5] : 1,
       })}
     >
-      {busy ? <ActivityIndicator color={solid ? t.colors.surface : t.colors.accent} /> : null}
+      {busy ? <ActivityIndicator color={solid ? t.colors.surface : fill} /> : null}
       <Text
         style={{
-          color: solid ? t.colors.surface : quiet ? t.colors.slate : t.colors.accentDeep,
+          color: solid ? t.colors.surface : quiet ? t.colors.slate : danger ? t.colors.danger : t.colors.accentDeep,
           fontSize: size === 'sm' || quiet ? t.text.base : t.text.lg,
           fontWeight: t.weight.semibold,
         }}
