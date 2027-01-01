@@ -12,7 +12,9 @@ import { usePlanContext } from '../../src/data/PlanContext';
 import { planScope, saveEdit, saveToSpellbook, sessionScope } from '../../src/data/edit';
 import { Button } from '../../src/ui/Button';
 import { DateField } from '../../src/ui/DateField';
-import { Sheet } from '../../src/ui/Sheet';
+import { Sheet, SwitchRow } from '../../src/ui/Sheet';
+import { kindOf, liftTypeChoices, typeChip, WARMUP_NOTE } from '@moonshot/core/editor/kind';
+import type { WorkoutKind } from '@moonshot/core/editor/save';
 import { SyncPill } from '../../src/ui/SyncPill';
 import { useTheme } from '../../src/ui/theme';
 import { Body, Micro } from '../../src/ui/Type';
@@ -55,6 +57,10 @@ export default function Edit() {
   const [leaving, setLeaving] = useState(false);
   const [busy, setBusy] = useState(false);
   const [hint, setHint] = useState('');
+  // Its kind and whether it's a warm-up (rules 2–3): drafts until Save. The type chip opens "What kind of workout?".
+  const [kind, setKind] = useState<WorkoutKind | null>(null);
+  const [warmup, setWarmup] = useState<boolean | null>(null);
+  const [retype, setRetype] = useState(false);
   // Back from "Browse the full Spellbook" with an exercise added: says so until the next change.
   const [browsed, setBrowsed] = useState('');
   const listNow = useRef<Exercise[]>([]);
@@ -83,9 +89,14 @@ export default function Edit() {
             moveTo: date && date !== at.iso ? date : undefined,
             name: { was: av.name, now: name || '' },
             notes: { was: av.notes || '', now: notes || '' },
+            kind: {
+              saved: { kind: kindOf(av), warmup: !!av.warmup },
+              now: { kind: kind ?? kindOf(av), warmup: warmup ?? !!av.warmup },
+              ready: { warmup: !!model?.warmupReady, stretch: !!model?.stretchReady, yoga: !!model?.yogaReady },
+            },
           })
         : null,
-    [av, at, list, saved, minutes, date, name, notes],
+    [av, at, list, saved, minutes, date, name, notes, kind, warmup, model],
   );
   const dirty = !!edit && (changesWorkout(edit) || !!edit.moveTo);
   const nameError = model && av ? nameTaken(model.workouts, name || '', av.name, av.workoutId) : '';
@@ -212,7 +223,24 @@ export default function Edit() {
           </Body>
           <DateField label="Date" value={date || at.iso} onChange={setDate} />
           {edit.durationMinutes || av.time ? <Body tone="muted">{'~' + (edit.durationMinutes || minutes) + ' min'}</Body> : null}
+          {model.stretchReady || model.yogaReady ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={'Type: ' + typeChip(kind ?? kindOf(av)).label + '. Change it'}
+              onPress={() => setRetype(true)}
+              style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: t.space[3], marginLeft: 'auto', borderRadius: t.radius.full, borderWidth: 1, borderColor: t.colors.line }}
+            >
+              <Body tone="slate">{typeChip(kind ?? kindOf(av)).label}</Body>
+            </Pressable>
+          ) : null}
         </View>
+
+        {/* Whether it's a warm-up, whatever its kind: a workout, a stretch or yoga can each be one. */}
+        {model.warmupReady ? (
+          <View style={{ backgroundColor: t.colors.surface, borderRadius: t.radius.lg, boxShadow: t.elevation.hairline, paddingHorizontal: t.space[4], paddingBottom: t.space[3], marginTop: t.space[4] }}>
+            <SwitchRow label="Warm-up" note={WARMUP_NOTE} value={warmup ?? !!av.warmup} onChange={setWarmup} />
+          </View>
+        ) : null}
 
         {list.map((e, ix) => (
           <View key={e.name} style={{ backgroundColor: t.colors.surface, borderRadius: t.radius.lg, boxShadow: t.elevation.hairline, padding: t.space[3], marginTop: t.space[3], flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
@@ -304,6 +332,31 @@ export default function Edit() {
         />
       ) : null}
 
+      <Sheet open={retype} onClose={() => setRetype(false)} title="What kind of workout?">
+        {liftTypeChoices({ stretch: !!model.stretchReady, yoga: !!model.yogaReady, run: !!model.runReady }).map((c) => {
+          const on = c.kind !== null && c.kind === (kind ?? kindOf(av));
+          return (
+            <Pressable
+              key={c.value}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: on, disabled: !c.can }}
+              disabled={!c.can}
+              onPress={() => {
+                if (c.kind) setKind(c.kind);
+                setRetype(false);
+              }}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[3], minHeight: 44, padding: t.space[3], marginTop: t.space[2], borderRadius: t.radius.md, borderWidth: on ? 2 : 1, borderColor: on ? t.colors.accent : t.colors.line, opacity: c.can ? 1 : 0.55 }}
+            >
+              <View style={{ flex: 1 }}>
+                <Body bold>{c.title}</Body>
+                <Body tone="muted" style={{ fontSize: t.text.sm }}>
+                  {c.note}
+                </Body>
+              </View>
+            </Pressable>
+          );
+        })}
+      </Sheet>
       {adding ? <AddExerciseSheet
           model={model}
           list={list}

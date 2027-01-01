@@ -52,6 +52,35 @@ export interface EditInput {
   /** The workout's name and notes as they were, and as typed in Edit. */
   name?: { was: string; now: string };
   notes?: { was: string; now: string };
+  /** Its kind (a plain workout, a stretch or yoga) and whether it's a warm-up, as saved and as picked in Edit, and which
+   * of those the database can hold yet (rules 2–3). */
+  kind?: KindInput;
+}
+
+export type WorkoutKind = 'main' | 'stretch' | 'yoga';
+export interface KindInput {
+  saved: { kind: WorkoutKind; warmup: boolean };
+  now: { kind: WorkoutKind; warmup: boolean };
+  ready: { warmup: boolean; stretch: boolean; yoga: boolean };
+}
+
+/** What a change of kind or warm-up sends, and what it does to the length: a warm-up, a stretch or a yoga flow gets a
+ * fresh estimate from its exercises (they're quick ones), as does one that stopped being one (rule 15). */
+export function kindChange(k: KindInput) {
+  const kindShown = k.ready.stretch || k.ready.yoga;
+  const kindChanged = kindShown && k.now.kind !== k.saved.kind;
+  const warmupChanged = k.ready.warmup && k.now.warmup !== k.saved.warmup;
+  const quick = (k.ready.warmup && k.now.warmup) || k.now.kind !== 'main';
+  return {
+    fields: {
+      ...(warmupChanged ? { warmup: k.now.warmup } : {}),
+      ...(kindChanged && k.ready.stretch ? { stretch: k.now.kind === 'stretch' } : {}),
+      ...(kindChanged && k.ready.yoga ? { yoga: k.now.kind === 'yoga' } : {}),
+    },
+    changed: kindChanged || warmupChanged,
+    fresh: kindChanged || warmupChanged || quick,
+    quick,
+  };
 }
 
 /** The edit that turns `before` into `now`: changed fields, exercises taken out and added, the new order, and the
@@ -70,8 +99,9 @@ export function editOf(o: EditInput): WorkoutEdit {
     .concat(added.map((e) => e.name));
   const order = o.now.map((e) => e.name);
   const reordered = order.join('\n') !== natural.join('\n');
-  const lengthChanged = added.length > 0 || removeIds.length > 0 || update.some((u) => u.patch.sets !== undefined || u.patch.rest !== undefined);
-  const minutes = editedMinutes({ before: o.before, now: o.now, baseMin: o.minutes, fresh: o.quick, quick: o.quick });
+  const k = o.kind ? kindChange(o.kind) : null;
+  const lengthChanged = added.length > 0 || removeIds.length > 0 || update.some((u) => u.patch.sets !== undefined || u.patch.rest !== undefined) || !!k?.changed;
+  const minutes = editedMinutes({ before: o.before, now: o.now, baseMin: o.minutes, fresh: k ? k.fresh : o.quick, quick: k ? k.quick : o.quick });
   return {
     entryId: o.entryId,
     workoutId: o.workoutId,
@@ -85,6 +115,7 @@ export function editOf(o: EditInput): WorkoutEdit {
       order: reordered ? order : undefined,
     },
     repeatDates: [],
+    ...(k ? k.fields : {}),
     durationMinutes: lengthChanged && minutes !== o.minutes ? minutes : undefined,
   };
 }
