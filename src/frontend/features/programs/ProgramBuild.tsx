@@ -51,7 +51,7 @@ import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { goalChoices, goalPlaces } from '@/frontend/features/programs/programGoals';
 
 type B = PlannerVals['programBuild'];
-type Waiting = { id: string; answers: ProgramAnswers; draft: ProgramDraft; createdAt: string };
+export type Waiting = { id: string; answers: ProgramAnswers; draft: ProgramDraft; createdAt: string };
 type Reply = { state: string; left?: number; waiting?: Waiting | null; lastAnswers?: ProgramAnswers | null };
 
 /** The goals step's id (rule 45), between step 1 and step 2 when there are goals on Progress. */
@@ -754,22 +754,41 @@ function dayIcon(ws: DraftWorkout[]) {
 }
 
 /** The look-over (rule 31): the draft, by block, each workout opening to its exercises. */
-function LookOver({ w, training, onBack }: { w: Waiting; training: TrainingStory | null; onBack: () => void }) {
+/**
+ * The look-over (rule 31). A program an assistant sent (assistant-plans spec, rule 47) passes `from`, its name, and
+ * `closeButton` in place of going back to the answers.
+ */
+export function LookOver({ w, training, onBack, from, closeButton }: {
+  w: Waiting;
+  training: TrainingStory | null;
+  onBack?: () => void;
+  from?: string;
+  closeButton?: ReactNode;
+}) {
   const d = w.draft;
   const shape = draftShape(d);
   const byName = new Map(d.workouts.map((x) => [x.name, x]));
   const [open, setOpen] = useState<string | null>(null);
   return (
     <>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 }}>
-        <Button tone="neutral" variant="ghost" size="sm" onClick={onBack} style={{ marginLeft: -10 }}>
-          <ChevronLeft color="var(--color-muted)" size={16} />
-          Answers
-        </Button>
-        <Text variant="body" tone="muted" as="span">
-          Draft · not saved yet
-        </Text>
-      </div>
+      {from ? (
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 }}>
+          <Text variant="body" tone="muted" as="span">
+            Draft from {from} · not saved yet
+          </Text>
+          {closeButton}
+        </div>
+      ) : (
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 }}>
+          <Button tone="neutral" variant="ghost" size="sm" onClick={onBack} style={{ marginLeft: -10 }}>
+            <ChevronLeft color="var(--color-muted)" size={16} />
+            Answers
+          </Button>
+          <Text variant="body" tone="muted" as="span">
+            Draft · not saved yet
+          </Text>
+        </div>
+      )}
       <Text variant="title" as="h1" id="build-title" tabIndex={-1} style={{ margin: 'var(--space-2) 0 0', outline: 'none' }}>
         {d.name}
       </Text>
@@ -780,7 +799,7 @@ function LookOver({ w, training, onBack }: { w: Waiting; training: TrainingStory
         <Card pad="sm" style={{ marginTop: 'var(--space-4)' }}>
           <Text variant="body" as="p" style={{ margin: 0 }}>
             <Text variant="body" tone="accent" as="span" style={{ fontWeight: 700 }}>
-              Coach:{' '}
+              {from ?? 'Coach'}:{' '}
             </Text>
             {d.summary}
           </Text>

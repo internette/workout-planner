@@ -3,6 +3,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { checkPlan, PLAN_LIMITS, RIDE_ZONES, shortDate } from '@moonshot/core/planDraft';
 import { READ_TOOL_NAMES, READ_TOOLS, runReadTool } from './readTools';
 import { CHANGE_TOOL_NAMES, CHANGE_TOOLS, runChangeTool } from './changeTools';
+import { checkAssistantProgram, PROGRAM_TOOL, programSaved } from './program';
 
 // The tools Moonshot's connector gives Claude and ChatGPT. Every query here is filtered to the one person the connector
 // verified (backend/mcp/auth.ts): the service role key skips row-level security, so the filter is what keeps each person's
@@ -21,10 +22,10 @@ export function serviceDb(): SupabaseClient | null {
 /** What the assistant is told about Moonshot when it connects. */
 export const INSTRUCTIONS = `Moonshot is a workout planner with a magical-girl theme: workouts live in the person's Spellbook, sessions sit on a calendar, and their journal is the Chronicle.
 To answer questions about their training, read it: get_calendar (days, statuses, sets logged), get_workout, get_exercise_history, get_programs, get_chronicle, get_progress (streak, bests, rank, readiness) and get_coach_checkin. Always pass today, the person's own date. These only read; they change nothing.
-When the person asks, you can also make small changes straight away: log_workout, write_chronicle_entry, move_workout, push_program_back, push_week_back, take_lighter_week, add_readiness_check, answer_quick_check and remove_readiness_check, and undo_last_change to take the last one back. Only make a change the person asked for, and tell them what changed. Bigger changes (new plans, programs, changing workouts or weights) go through save_plan for them to look over.
-To plan training for someone: call get_training_context first, ask about anything you still need (goal, days they can train, time per session, equipment, experience, injuries), then call save_plan.
+When the person asks, you can also make small changes straight away: log_workout, write_chronicle_entry, move_workout, push_program_back, push_week_back, take_lighter_week, add_readiness_check, answer_quick_check and remove_readiness_check, and undo_last_change to take the last one back. Only make a change the person asked for, and tell them what changed. Bigger changes go to Moonshot for them to look over: workouts on particular dates through save_plan, a whole program to run week after week through save_program.
+To plan training for someone: call get_training_context first, ask about anything you still need (goal, days they can train, time per session, equipment, experience, injuries), then call save_plan (or save_program for a program).
 Moonshot has three kinds of workout: "lift" (strength or bodyweight exercises with sets and reps), "ride" (a bike ride with minutes, distance and an effort zone) and "run" (a run or walk, planned the same way as a ride, in its ride field). It has no swims or classes; write those as notes, or ask the person how they'd like them handled.
-save_plan saves a draft; nothing goes on their calendar until they review it in Moonshot and add it.`;
+save_plan and save_program save a draft; nothing goes on their calendar or into their programs until they look it over in Moonshot and keep it.`;
 
 export const TOOLS = [
   {
@@ -96,6 +97,7 @@ export const TOOLS = [
       },
     },
   },
+  PROGRAM_TOOL,
   ...READ_TOOLS,
   ...CHANGE_TOOLS,
 ] as const;
@@ -149,10 +151,7 @@ async function savePlan(db: SupabaseClient, sub: string, args: any, source: stri
   const summary = typeof args?.summary === 'string' ? args.summary.trim().slice(0, PLAN_LIMITS.summary) || null : null;
 
   // A newer plan replaces one they haven't decided on, so "change week 2" doesn't leave two drafts behind.
-  const { error: supersede } = await db
-    .from('plan_drafts').update({ status: 'discarded', decided_at: new Date().toISOString() })
-    .eq('user_id', sub).eq('status', 'draft');
-  if (supersede) throw new Error(supersede.message);
+  await supersedeDrafts(db, sub);
   const { data, error } = await db
     .from('plan_drafts').insert({ user_id: sub, source, status: 'draft', title, summary, plan: checked.plan })
     .select('id').single();
@@ -167,6 +166,34 @@ async function savePlan(db: SupabaseClient, sub: string, args: any, source: stri
   );
 }
 
+/** Drafts waiting for a decision are let go, so a newer plan or program replaces one (rules 2 and 46). */
+async function supersedeDrafts(db: SupabaseClient, sub: string) {
+  const { error } = await db
+    .from('plan_drafts').update({ status: 'discarded', decided_at: new Date().toISOString() })
+    .eq('user_id', sub).eq('status', 'draft');
+  if (error) throw new Error(error.message);
+}
+
+async function saveProgram(db: SupabaseClient, sub: string, args: any, source: string): Promise<ToolResult> {
+  const [mine, builtin] = await Promise.all([
+    rows<any>(db.from('library_exercises').select('name, target_areas, equipment, muscles').eq('user_id', sub)),
+    rows<any>(db.from('builtin_exercises').select('name, target_areas, equipment, muscles').order('sort_order')),
+  ]);
+  const catalog = [...mine, ...builtin].map((x) => ({ name: x.name, areas: x.target_areas ?? [], equipment: x.equipment, muscles: x.muscles }));
+  const checked = checkAssistantProgram(args, catalog);
+  if ('problems' in checked) {
+    return reply(`The program wasn't saved. Fix these and send the whole program again:\n- ${checked.problems.slice(0, 25).join('\n- ')}`, { isError: true });
+  }
+  await supersedeDrafts(db, sub);
+  const { data, error } = await db
+    .from('plan_drafts')
+    .insert({ user_id: sub, source, status: 'draft', title: checked.title, summary: checked.summary, plan: { workouts: [], program: checked.program } })
+    .select('id').single();
+  if (error) throw new Error(error.message);
+  const where = `${(process.env.APP_BASE_URL || '').replace(/\/$/, '')}/calendar`;
+  return reply(programSaved(checked.program, where), { structuredContent: { draft_id: data?.id ?? null, workouts: checked.program.workouts.length } });
+}
+
 /** Runs one tool for the verified person. `source` is the assistant that asked, kept with a saved plan. Unknown tools
  * and failures come back as a tool error the assistant can read. */
 export async function callTool(name: string, args: unknown, sub: string, source: string): Promise<ToolResult> {
@@ -175,6 +202,7 @@ export async function callTool(name: string, args: unknown, sub: string, source:
   try {
     if (name === 'get_training_context') return await trainingContext(db, sub);
     if (name === 'save_plan') return await savePlan(db, sub, args, source);
+    if (name === 'save_program') return await saveProgram(db, sub, args, source);
     if (READ_TOOL_NAMES.has(name)) return await runReadTool(db, sub, name, args);
     if (CHANGE_TOOL_NAMES.has(name)) return await runChangeTool(db, sub, name, args, source);
     return reply(`There's no tool called ${name}.`, { isError: true });

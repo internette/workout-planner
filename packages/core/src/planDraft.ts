@@ -1,6 +1,8 @@
 // The plan Claude writes for someone ("Summon a plan"), as the connector saves it in plan_drafts.plan and the app
 // reads it back to review. Shared by the server (backend/mcp) and the page, so both agree on the shape.
 
+import type { ProgramDraft } from './programDraft';
+
 export const RIDE_ZONES = ['Recovery', 'Endurance', 'Tempo', 'Intervals'] as const;
 export type RideZone = (typeof RIDE_ZONES)[number];
 /** A ride's effort when none was given. */
@@ -35,6 +37,8 @@ export interface PlanWorkout {
 
 export interface PlanBody {
   workouts: PlanWorkout[];
+  /** A whole program instead of dated workouts (assistant-plans spec, rule 45); `workouts` is empty then. */
+  program?: ProgramDraft;
 }
 
 /** A saved draft, as the app reads it. */
