@@ -22,6 +22,7 @@ import { Button } from '../src/ui/Button';
 import { StatusDot } from '../src/ui/StatusDot';
 import { useTheme } from '../src/ui/theme';
 import { SyncPill } from '../src/ui/SyncPill';
+import { PlanCard } from '../src/calendar/PlanCard';
 import { TabBar } from '../src/ui/TabBar';
 import { doItToday } from '../src/workout/doToday';
 import { useDraftBack } from '../src/workout/editDraft';
@@ -166,6 +167,20 @@ export default function Home() {
         <View style={{ marginTop: t.space[3] }}>
           <SegmentedControl label="Calendar view" tabs options={['Day', 'Week', 'Month'] as CalendarView[]} value={cal} onChange={(c) => { setTapped(null); setCal(c); }} />
         </View>
+
+        {/* A plan from Claude or ChatGPT, to look over (assistant-plans spec, rules 3–9). Added, the calendar opens on
+            its first day with the notice. */}
+        <PlanCard
+          idToken={session.idToken}
+          onAdded={async (text, firstIso) => {
+            await reload();
+            setTapped(null);
+            setCal('Day');
+            setDayIso(firstIso);
+            setNotice(text);
+            AccessibilityInfo.announceForAccessibility(text);
+          }}
+        />
 
         {cal === 'Day' ? (
         <>

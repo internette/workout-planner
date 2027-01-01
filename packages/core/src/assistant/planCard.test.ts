@@ -1,5 +1,5 @@
 import type { PlanDraft, PlanWorkout } from '../planDraft';
-import { addedNotice, askUrl, cardTitle, changeWith, planMeta, planTag, planWeeks, reviewLine, senderName } from './planCard';
+import { addedNotice, askUrl, cardTitle, changeWith, draftKind, planMeta, planTag, planWeeks, reviewLine, senderName } from './planCard';
 
 const lift = (date: string, name = 'Legs', more: Partial<PlanWorkout> = {}): PlanWorkout => ({
   date,
@@ -50,5 +50,12 @@ describe('the plan card from an assistant', () => {
     expect(planTag(lift('2026-12-21', 'Hips', { stretch: true }))).toBe('Stretch');
     expect(reviewLine(draft())).toBe('3 workouts, Mon, Dec 21 to Mon, Dec 28. Nothing is on your calendar until you add it.');
     expect(addedNotice(draft().plan.workouts)).toBe('Your new program is on the calendar: 3 workouts, starting Mon, Dec 21.');
+  });
+
+  it('tells a plan of workouts from a program or a change', () => {
+    expect(draftKind(draft())).toBe('plan');
+    expect(draftKind(draft({ plan: { workouts: [], change: { kind: 'heavier', workout: null, exercise: 'Squat', text: '' } } }))).toBe('change');
+    expect(draftKind(draft({ plan: { workouts: [], program: { name: 'Ski' } as never } }))).toBe('program');
+    expect(draftKind(draft({}, []))).toBe('empty');
   });
 });
