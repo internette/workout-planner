@@ -9,5 +9,5 @@ node_modules
 # Built by npm run check:contrast
 /.contrast
 
-# The phone app's settings on your computer (see .expo.env.example)
-.expo.env
+# The phone app's settings on your computer (see .env.expo.example)
+.env.expo
