@@ -96,7 +96,7 @@ export function WorkoutCard({ v, a, glow, fix }: { v: LiveView; a: CardActions; 
         ) : (
           <View style={{ marginTop: t.space[4] }}>
             <Micro>{v.hold.set + (v.hold.paused ? ' · Paused' : '')}</Micro>
-            <Countdown tone="work" pct={v.hold.pct} label={v.hold.label} total={v.hold.totalLabel} eyebrow="Now" name={v.hold.name} line={v.hold.line} />
+            <Countdown tone="work" pct={v.hold.pct} label={v.hold.label} total={v.hold.totalLabel} secLeft={v.hold.secLeft} eyebrow="Now" name={v.hold.name} line={v.hold.line} />
             <View style={{ marginTop: t.space[4], gap: t.space[2] }}>
               <Button label="Done set" onPress={a.holdDone} />
               <Button variant="outline" label="+30 sec" onPress={a.more} />
@@ -106,7 +106,7 @@ export function WorkoutCard({ v, a, glow, fix }: { v: LiveView; a: CardActions; 
       ) : v.rest ? (
         <View style={{ marginTop: t.space[4] }}>
           <Micro>{v.rest.paused ? 'Rest · Paused' : 'Rest'}</Micro>
-          <Countdown tone="rest" pct={v.rest.pct} label={v.rest.label} total={v.rest.totalLabel} eyebrow="Up next" name={v.rest.nextName} line={v.rest.nextLine} />
+          <Countdown tone="rest" pct={v.rest.pct} label={v.rest.label} total={v.rest.totalLabel} secLeft={0} eyebrow="Up next" name={v.rest.nextName} line={v.rest.nextLine} />
           <View style={{ marginTop: t.space[4], gap: t.space[2] }}>
             <Button label="Skip rest" onPress={a.skipRest} />
             <Button variant="outline" label="+30 sec" onPress={a.more} />
