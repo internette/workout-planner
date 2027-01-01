@@ -1,0 +1,78 @@
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useMemo } from 'react';
+import { Linking, Pressable, Text, View } from 'react-native';
+import { workoutPage } from '@moonshot/core/spellbook/pages';
+import { WEB_URL } from '../../src/api';
+import { usePlanContext } from '../../src/data/PlanContext';
+import { Button } from '../../src/ui/Button';
+import { Card, Chips, DeleteLink, SpellbookPage, Stats } from '../../src/spellbook/Page';
+import { useTheme } from '../../src/ui/theme';
+
+/**
+ * A saved or built-in workout's page, as the web app has it (spellbook spec, rules 14 and 17): read-only, with no
+ * date. Its time and target areas, what it needs, its notes, and its exercises (each opening its page) or ride plan.
+ * Add to calendar, Edit (Copy for a built-in one) and Delete workout still open the web app.
+ */
+export default function TemplatePage() {
+  const t = useTheme();
+  const router = useRouter();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { model, session } = usePlanContext();
+  const v = useMemo(() => (model && id ? workoutPage(model, id) : null), [model, id]);
+  if (!session.loading && !session.signedIn) return <Redirect href="/sign-in" />;
+  const web = (path: string) => () => Linking.openURL(WEB_URL + path);
+  if (!v) {
+    return (
+      <SpellbookPage eyebrow="" title={model ? 'This workout isn’t in your Spellbook any more.' : 'Loading…'}>
+        <View />
+      </SpellbookPage>
+    );
+  }
+  const page = '/spellbook/workouts/' + encodeURIComponent(v.id);
+  const action = v.builtin ? (
+    <Button variant="outline" size="sm" label={v.mine ? 'Open yours' : 'Copy'} onPress={v.mine ? () => router.push({ pathname: '/template/[id]', params: { id: v.mine!.id } }) : web(page)} />
+  ) : (
+    <Button variant="outline" size="sm" label="✎ Edit" a11y="Edit" onPress={web(page)} />
+  );
+  return (
+    <SpellbookPage action={action} eyebrow={v.eyebrow} title={v.name}>
+      <Chips items={[v.time, ...v.areas]} />
+      {v.needs ? <Text style={{ color: t.colors.slate, fontSize: t.text.base, marginTop: t.space[3] }}>{'Needs: ' + v.needs}</Text> : null}
+      {v.notes ? (
+        <Card>
+          <Text style={{ color: t.colors.ink, fontSize: t.text.base, lineHeight: t.lineHeight(t.text.base) }}>{v.notes}</Text>
+        </Card>
+      ) : null}
+      <View style={{ marginTop: t.space[4] }}>
+        <Button label="Add to calendar" onPress={web(page)} />
+      </View>
+      {v.ride ? (
+        <Card>
+          <Stats stats={v.ride.stats} />
+        </Card>
+      ) : (
+        <View style={{ marginTop: t.space[4], gap: t.space[2] }}>
+          {v.exercises.map((e, i) => (
+            <Pressable
+              key={e.id + i}
+              accessibilityRole="button"
+              accessibilityLabel={e.name + ', ' + e.detail}
+              onPress={() => router.push({ pathname: '/exercise/[id]', params: { id: e.id } })}
+              style={({ pressed }) => ({ backgroundColor: pressed ? t.colors.mist : t.colors.surface, borderRadius: t.radius.lg, boxShadow: t.elevation.hairline, padding: t.space[4], minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: t.space[3] })}
+            >
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={{ color: t.colors.ink, fontSize: t.text.lg, fontWeight: t.weight.semibold }}>{e.name}</Text>
+                <Text style={{ color: t.colors.muted, fontSize: t.text.base, marginTop: t.space[1] }}>{e.detail}</Text>
+              </View>
+              <Text importantForAccessibility="no" style={{ color: t.colors.muted, fontSize: t.text.xl }}>
+                ›
+              </Text>
+            </Pressable>
+          ))}
+          {!v.exercises.length ? <Text style={{ color: t.colors.muted, fontSize: t.text.base }}>No exercises in this workout yet.</Text> : null}
+        </View>
+      )}
+      {v.builtin ? <Text style={{ color: t.colors.muted, fontSize: t.text.base, marginTop: t.space[4], lineHeight: t.lineHeight(t.text.base) }}>{v.builtinNote}</Text> : <DeleteLink label="Delete workout" onPress={web(page)} />}
+    </SpellbookPage>
+  );
+}
