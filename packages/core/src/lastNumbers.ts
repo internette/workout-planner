@@ -1,5 +1,5 @@
-import type { Exercise, LoggedSet } from '@/frontend/data/plannerData';
-import { joinSetsReps, splitSetsReps, numericOnly, withLb } from '@/frontend/shared/helpers';
+import type { Exercise, LoggedSet } from './types';
+import { joinSetsReps, splitSetsReps, numericOnly, withLb } from './helpers';
 
 // "Pick up where you left off?": when a workout goes on a day or a program starts, the numbers you did last time on
 // each of its lifts, offered in place of the plan's. Last time is the latest session (today or before) that logged

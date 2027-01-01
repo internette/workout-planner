@@ -1,4 +1,4 @@
-import { MON3 } from '@/frontend/shared/constants';
+import { MON3 } from '@moonshot/core/constants';
 import type { Ctx } from '../planner/store/types';
 import { ACHIEVEMENTS, FAMILIES, GROUPS, tierColor, type Achievement } from './catalog';
 import type { Unlock } from './derive';

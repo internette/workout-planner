@@ -1,7 +1,7 @@
 import type { ComponentType } from 'react';
 import { themed } from '@moonshot/design-system/colors';
 import { Bike, Dumbbell, DumbbellSmall, DumbbellUpright, LotusFlower, Lunge, MoodFace, Runner, type IconProps } from '@moonshot/design-system/icons';
-import { ICON_NAMES } from './constants';
+import { ICON_NAMES } from '@moonshot/core/constants';
 
 // The glyphs a workout or exercise can be tagged with, by the key the database stores.
 const WORKOUT_ICONS: Record<string, ComponentType<IconProps>> = {

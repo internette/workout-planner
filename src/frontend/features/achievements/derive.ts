@@ -1,9 +1,9 @@
-import { idOf, numericOnly, toMinutes } from '@/frontend/shared/helpers';
+import { idOf, numericOnly, toMinutes } from '@moonshot/core/helpers';
 import { splitSide } from '@moonshot/core/sides';
 import { setsIn } from '@/frontend/features/session/sets';
 import type { CalendarCtx } from '@/frontend/features/planner/store/types';
 import type { BossWin } from '@/frontend/features/boss/derive';
-import type { Entry } from '@/frontend/data/plannerData';
+import type { Entry } from '@moonshot/core/types';
 import { ACHIEVEMENTS, FAMILIES } from './catalog';
 
 /** An achievement earned: which one (its index in ACHIEVEMENTS), and the day it was reached (null: from the start). */

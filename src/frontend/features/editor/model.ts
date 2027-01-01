@@ -1,28 +1,28 @@
-import { programPlace } from '@/frontend/shared/programs';
-import { stepRestText, stepSetsText } from './steps';
+import { programPlace } from '@moonshot/core/programs';
+import { stepRestText, stepSetsText } from '@moonshot/core/editor/steps';
 import { DOW1, DOWFULL, EDIT_OVERLAYS, ICON_COLOR_NAMES, ICON_COLORS, LIFT_MINUTES, MONTHS, NEW_WORKOUT_CLEARED, RIDE_MINUTES } from '@/frontend/shared/constants';
 import { digitsOnly, exLine, holdInName, idOf, isTimed, isoOf, joinSetsReps, joinSetsTime, longDay, minText, mod12, monDay, monthPatch, needsLine, noticePatch, numericOnly, plural, rollMinutes, setsRepsOk, shortDay, splitSetsReps, toMinutes, withLb, withSec, workoutDraftDirty } from '@/frontend/shared/helpers';
 import { iconOptions, iconSvg, typeIcon } from '@/frontend/shared/icons';
-import { DEFAULT_WEEKS, dayNames, pickedDays, planDays, toggleDay } from '@/frontend/shared/schedule';
+import { DEFAULT_WEEKS, dayNames, pickedDays, planDays, toggleDay } from '@moonshot/core/schedule';
 import * as db from '@/frontend/data/plannerData';
 import { themed } from '@moonshot/design-system/colors';
 import type { Ctx } from '../planner/store/types';
 import { setsFor, setsIn, withStart } from '../session/sets';
 import { swapFor } from '../session/swap';
 import { muscleChoice, musclesKnown } from '@moonshot/core/muscles';
-import { doneLine, lastTimeLine, planSet } from '../session/setLog';
-import { lastOffers, sessionOffers, type LastOffer } from '@/frontend/shared/lastNumbers';
-import { copyAskVals, lastAskVals } from '@/frontend/shared/lastAsk';
-import { bestIn } from '../session/bests';
+import { doneLine, lastTimeLine, planSet } from '@moonshot/core/session/setLog';
+import { lastOffers, sessionOffers, type LastOffer } from '@moonshot/core/lastNumbers';
+import { copyAskVals, lastAskVals } from '@moonshot/core/lastAsk';
+import { bestIn } from '@moonshot/core/session/bests';
 import { editedMinutes, setChangeMinutes } from './length';
 import { kindOf } from '@/frontend/components/KindTag';
 import { DEFAULT_ZONE } from '@moonshot/core/planDraft';
-import { stepWeight, weightStep } from '@/frontend/shared/weightSteps';
-import { areaToggles, draftBand, draftWeighted, plainExercise, DRAFT_CLEARED, draftClash, draftHint, draftItem, draftOpened, draftReady, equipmentKnown, equipmentToggles } from '@/frontend/shared/exerciseDraft';
+import { stepWeight, weightStep } from '@moonshot/core/weightSteps';
+import { areaToggles, draftBand, draftWeighted, plainExercise, DRAFT_CLEARED, draftClash, draftHint, draftItem, draftOpened, draftReady, equipmentKnown, equipmentToggles } from '@moonshot/core/exerciseDraft';
 import { forWorkout, oneSided, otherSide, pairName, splitSide, withSide } from '@moonshot/core/sides';
-import { programOfWorkout } from '@/frontend/shared/programs';
+import { programOfWorkout } from '@moonshot/core/programs';
 import { bandLevelOf, bandWeight, takesWeight, usesBand, type BandLevel } from '@moonshot/core/bands';
-import type { BuiltinWorkout, WorkoutSummary } from '@/frontend/data/plannerData';
+import type { BuiltinWorkout, WorkoutSummary } from '@moonshot/core/types';
 
 // Create / edit workout screen: ride plan, exercise list, icons, date picker, save and delete.
 export function editVals(ctx: Ctx) {

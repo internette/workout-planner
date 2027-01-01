@@ -1,5 +1,5 @@
 import { STORY_MIN, answersFromStory, fromYourTraining, sessionsFrom, storyLines, storyText, trainingStory, type Session } from './trainingStory';
-import { cleanAnswers } from '@moonshot/core/programDraft';
+import { cleanAnswers } from './programDraft';
 
 // docs/specs/coach.md, "Recommended from your training", rule 37.
 const TODAY = '2026-12-11'; // a Friday

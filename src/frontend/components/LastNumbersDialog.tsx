@@ -1,7 +1,7 @@
 import { Dialog } from '@moonshot/design-system/dialog';
 import { Button } from '@moonshot/design-system/buttons';
 import { Text } from '@moonshot/design-system/typography';
-import type { LastAskVals } from '@/frontend/shared/lastAsk';
+import type { LastAskVals } from '@moonshot/core/lastAsk';
 
 /** "Pick up where you left off?" (each lift that was different last time, the plan's numbers over last time's, then
  * "Use my last numbers" or "Keep the plan's"), and "Copy with what you did?" in the same shape. */

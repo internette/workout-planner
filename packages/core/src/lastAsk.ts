@@ -1,4 +1,4 @@
-import { plural } from '@/frontend/shared/helpers';
+import { plural } from './helpers';
 import type { LastOffer } from './lastNumbers';
 
 /** How many lifts the question lists before "Show N more". */

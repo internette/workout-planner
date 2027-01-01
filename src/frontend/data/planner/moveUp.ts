@@ -2,9 +2,9 @@
 // heavier weight set, in a workout and every later planned one. Done sessions, and earlier ones, keep what they had,
 // as with the coach's changes (see coachChanges.ts). Each can be undone.
 
-import type { Dose } from '@/frontend/shared/skills';
+import type { Dose } from '@moonshot/core/skills';
 import { doseSets, moveUpEdit } from '@/frontend/features/progress/moveUp';
-import type { Exercise } from './types';
+import type { Exercise } from '@moonshot/core/types';
 import { addToSessions, editSessions, patchSessions, removeFromSessions, spellbookExercise, upcomingWithExercise } from './coachChanges';
 import { createLibraryExercise } from './exercises';
 import { createWorkout } from './workouts';

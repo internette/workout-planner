@@ -1,7 +1,7 @@
 // The planner's data layer: everything the app reads from and writes to Supabase, from the browser with the person's
 // own sign-in. Split by area under planner/; this is what the rest of the app imports (`import * as db`).
 
-export type { Exercise, LoggedSet, SetLog, Ride, Entry, DiaryEntry, WorkoutSummary, BuiltinWorkout, Model, Program, ProgramBlock, ProgramWorkout, ProgramRun, BuiltinProgram, Profile, FoundRow, CharmRow, NewWorkout, WorkoutEdit, TemplateEditResult } from './planner/types';
+export type { Exercise, LoggedSet, SetLog, Ride, Entry, DiaryEntry, WorkoutSummary, BuiltinWorkout, Model, Program, ProgramBlock, ProgramWorkout, ProgramRun, BuiltinProgram, Profile, FoundRow, CharmRow, NewWorkout, WorkoutEdit, TemplateEditResult } from '@moonshot/core/types';
 export { loadModel, fetchPlanRows, buildModel, type PlanRows } from './planner/read';
 export { setExercisesDone, setRideDone, finishSession, reopenSession, saveDiary, deleteDiary, deletePlanEntries, endSeries, scheduleWorkout, upcomingOfWorkout, countUpcoming, sessionScope, copySession, copyWithNumbers } from './planner/sessions';
 export { ownCopyOfBuiltin, createWorkout, updateWorkout, archiveWorkout } from './planner/workouts';

@@ -1,7 +1,7 @@
 // Saving an edit to a saved workout without rewriting the sessions already done with it.
 
 import { supabase } from '../supabase';
-import type { WorkoutEdit, TemplateEditResult } from './types';
+import type { WorkoutEdit, TemplateEditResult } from '@moonshot/core/types';
 import { freeName } from './convert';
 import { ok, workoutById, isAhead, SESSION_COLS, savedWorkoutOf, takenWorkoutNames } from './db';
 import { updateWorkout } from './workouts';

@@ -4,7 +4,7 @@
 // earlier ones, keep what they had, the same way an edit to a saved workout is saved. Each change can be undone.
 
 import { supabase } from '../supabase';
-import type { Exercise, WorkoutEdit } from './types';
+import type { Exercise, WorkoutEdit } from '@moonshot/core/types';
 import { nameKey, toExercise } from './convert';
 import { ok, isAhead, SESSION_COLS } from './db';
 import { updateWorkout } from './workouts';

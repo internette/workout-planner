@@ -4,10 +4,10 @@
 // made.
 
 import { alpha, colors } from '@moonshot/design-system/colors';
-import { DOW3 } from './constants';
+import { DOW3 } from '@moonshot/core/constants';
 import { saveFile } from './saveFile';
-import { dayAbbr, exLine, minText, plural } from './helpers';
-import { blockWorkouts, daysOf, programEquipment, programWeeks, trainingDays, type SharedProgram, type SharedWorkout } from './sharedProgram';
+import { dayAbbr, exLine, minText, plural } from '@moonshot/core/helpers';
+import { blockWorkouts, daysOf, programEquipment, programWeeks, trainingDays, type SharedProgram, type SharedWorkout } from '@moonshot/core/sharedProgram';
 
 const PAGE = { w: 612, h: 792, margin: 48 };
 

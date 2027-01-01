@@ -87,7 +87,7 @@ The game layer that makes training feel like a magical-girl story: XP from every
 
 ## For developers
 
-- Ranks: `RANKS` in `shared/constants.ts`. XP and streak: `planner/store/derive/stats.ts`.
+- Ranks: the ladder, colors and XP (`RANK_LADDER`, `RANK_XP`) in `packages/core/src/constants.ts`; how each is drawn (`RANKS`) in `src/frontend/shared/constants.ts`. XP and streak: `planner/store/derive/stats.ts`.
 - Bosses: `features/boss/` (`bosses.ts` constants: `BOSS_EVERY`, `bossHp`, `BOSS_DAYS`, `SET_DAMAGE`, `FINISH_DAMAGE`, `BOSS_XP`; `derive.ts` replays all entries; `loot.ts` `THEME_LOOT`, crest in localStorage `moonshot.crest`; art in `BossGlyph.tsx` and per-boss files).
 - Achievements: `features/achievements/` (`catalog.ts`, `derive.ts`); seen count in localStorage `moonshot.achSeen.<email>`. Boss ceremonies: `moonshot.bossSeen.<email>`.
 - Rank-up ceremony: `@moonshot/design-system/celebration`.

@@ -1,9 +1,9 @@
 // Programs: making and changing them, their blocks and their own workouts, and running them on the calendar.
 
 import { supabase } from '../supabase';
-import { blockOnDays, inWeek, pushesByRun, pushMoves, runPlace, runSessions, type Push } from '@/frontend/shared/programs';
-import type { BuiltinProgram, BuiltinWorkout, Exercise, Program, RidePlan } from './types';
-import type { SharedProgram } from '@/frontend/shared/sharedProgram';
+import { blockOnDays, inWeek, pushesByRun, pushMoves, runPlace, runSessions, type Push } from '@moonshot/core/programs';
+import type { BuiltinProgram, BuiltinWorkout, Exercise, Program, RidePlan } from '@moonshot/core/types';
+import type { SharedProgram } from '@moonshot/core/sharedProgram';
 import { freeName, nameKey, rideCols } from './convert';
 import { ok, okOr, insertExercises, isAhead, patchExercise, untouchedIds, SESSION_COLS } from './db';
 import { deletePlanEntries } from './sessions';

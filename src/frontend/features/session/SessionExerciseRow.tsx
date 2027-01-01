@@ -8,7 +8,7 @@ import { Button, IconButton, Pressable } from '@moonshot/design-system/buttons';
 import { ChevronDown, Pencil, Swap } from '@moonshot/design-system/icons';
 import { Stepper } from '@moonshot/design-system/stepper';
 import logStyles from './setlog.module.css';
-import { keepTogether } from './keepTogether';
+import { keepTogether } from '@moonshot/core/session/keepTogether';
 
 /** An exercise on the session page, with its tick, and on today's session how far through its sets it is. */
 export function SessionExerciseRow({ exercise }: { exercise: any }) {

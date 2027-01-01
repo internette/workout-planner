@@ -1,7 +1,7 @@
 import { weekLine } from '@moonshot/core/progress/progressParts';
 import { goalFromCheck } from '@/frontend/features/programs/programGoals';
 import { shieldText, weekRow } from '@moonshot/core/progress/weekRow';
-import { stuckWith } from '@/frontend/features/progress/stuckWith';
+import { stuckWith } from '@moonshot/core/progress/stuckWith';
 import { longestHolds } from '@moonshot/core/progress/holds';
 import {
   checkView,
@@ -23,8 +23,8 @@ import { plannedFrom, plannedWith, withSession, workoutsFrom } from '@/frontend/
 import { beforeMoveUp, endsUndo, finishNews, movedUp, moveUpOffers, moveUpPlan } from '@/frontend/features/progress/moveUp';
 import { closeTrial, trialDue, trialExercises, trialLine, trialName, trialResults } from '@/frontend/features/progress/trials';
 import { daysText as prepDaysText, prepDose, prepPlan, trainDays, type PrepItem } from '@/frontend/features/progress/prep';
-import { SKILLS, skillById, type SkillId } from '@/frontend/shared/skills';
-import { newBestsIn, weekReview, xpIn } from '@/frontend/features/progress/weekReview';
+import { SKILLS, skillById, type SkillId } from '@moonshot/core/skills';
+import { newBestsIn, weekReview, xpIn } from '@moonshot/core/progress/weekReview';
 import { ACHIEVEMENTS } from '@/frontend/features/achievements/catalog';
 import * as db from '@/frontend/data/plannerData';
 import { vendorOn } from '@/shared/vendors';

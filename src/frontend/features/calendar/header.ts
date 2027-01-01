@@ -1,5 +1,5 @@
 import type { DayStatus } from '@moonshot/design-system/status-dot';
-import { DOWFULL, MON3, MONTHS } from '@/frontend/shared/constants';
+import { DOWFULL, MON3, MONTHS } from '@moonshot/core/constants';
 
 // The top of the Calendar and the words on the Week view's rows (docs/specs/calendar.md, Where you find it and
 // rules 13–15b, 18a).

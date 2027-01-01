@@ -1,9 +1,9 @@
 import type { Track } from '@moonshot/core/moonwalk/track';
 import type { SetupDraft } from '@/frontend/features/setup/model';
-import type { Exercise, SetLog } from '@/frontend/data/plannerData';
+import type { Exercise, SetLog } from '@moonshot/core/types';
 import type { Mood } from '@moonshot/design-system/icons';
 import type { Check } from '@/frontend/features/progress/readiness';
-import type { Dose } from '@/frontend/shared/skills';
+import type { Dose } from '@moonshot/core/skills';
 
 // The planner's UI state: which screen is open, what's selected, and every form and panel's contents until they are
 // saved. PlannerLogic holds it; the models read it as `st`. Maps keyed by "list key" belong to the workout being edited

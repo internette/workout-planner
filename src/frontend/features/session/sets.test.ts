@@ -1,4 +1,4 @@
-import type { Exercise } from '@/frontend/data/plannerData';
+import type { Exercise } from '@moonshot/core/types';
 import { backChange, changedNote, todayFields, fixedNote, fixedPart, fixLog, liveFieldsOf, setsRestLine, sheetNumbers, justDoneIn, nextIn, nextLine, putBackSet, restIn, setCardButton, setsIn, stillToDo, timeIn, withStart } from './sets';
 
 // docs/specs/live-workout.md, "The set card" and "Which set comes next" (rules 9–17).

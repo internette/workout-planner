@@ -7,10 +7,10 @@ import { drawPouch } from '@moonshot/core/moonwalk/pouch';
 import { addFix, milesText, newTrack, starMiles, starsOf, toNextStar, MAX_STARS, type Fix, type Track } from '@moonshot/core/moonwalk/track';
 import { knownCells, rememberCells, takeGlimmer, takenGlimmers } from './storage';
 import { COMPASS_M, NET_REACH_M, REACH_M, glimmerDay, glimmersNear, metersTo } from '@moonshot/core/moonwalk/glimmers';
-import { todayEffect } from './effects';
+import { todayEffect } from '@moonshot/core/moonwalk/effects';
 import type { Effect } from '@moonshot/core/moonwalk/charms';
 import * as db from '@/frontend/data/plannerData';
-import { plural } from '@/frontend/shared/helpers';
+import { plural } from '@moonshot/core/helpers';
 
 const look = (rarity: (typeof RARITIES)[number]['key']) => {
   const c = rarityOf(rarity).color;

@@ -14,12 +14,12 @@ import { savePdf } from '@/frontend/shared/programPdf';
 import { ProviderButton } from '@/frontend/features/auth/ProviderButton';
 import { SegmentedBar } from '@moonshot/design-system/segmented-bar';
 import { PROVIDER_NAME, type Provider } from '@/shared/auth';
-import { DOW3, DOWFULL } from '@/frontend/shared/constants';
-import { exLine, minText, plural } from '@/frontend/shared/helpers';
+import { DOW3, DOWFULL } from '@moonshot/core/constants';
+import { exLine, minText, plural } from '@moonshot/core/helpers';
 import { iconSvg } from '@/frontend/shared/icons';
 import { openProgram } from '@/frontend/shared/handoff';
-import { kitChip } from '@/frontend/shared/equipment';
-import { blockWorkouts, programEquipment, programWeeks, trainingDays, type SharedProgram, type SharedWorkout } from '@/frontend/shared/sharedProgram';
+import { kitChip } from '@moonshot/core/equipment';
+import { blockWorkouts, programEquipment, programWeeks, trainingDays, type SharedProgram, type SharedWorkout } from '@moonshot/core/sharedProgram';
 
 export interface ProgramPageProps {
   id: string;

@@ -1,5 +1,5 @@
-import type { Entry, Exercise } from '@/frontend/data/plannerData';
-import { sameExercise } from '@moonshot/core/sides';
+import type { Entry, Exercise } from '../types';
+import { sameExercise } from '../sides';
 
 // Save set's "Use in later workouts too" (docs/specs/live-workout.md rule 28b): the program's later workouts a set's
 // change would reach, worked out from the plan already loaded, so the switch can say how many without asking the

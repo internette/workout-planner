@@ -1,7 +1,7 @@
-import { numericOnly, splitSetsReps } from '@/frontend/shared/helpers';
-import { MON3 } from '@/frontend/shared/constants';
-import type { Exercise, LoggedSet } from '@/frontend/data/plannerData';
-import { splitSide } from '@moonshot/core/sides';
+import { numericOnly, splitSetsReps } from '../helpers';
+import { MON3 } from '../constants';
+import type { Exercise, LoggedSet } from '../types';
+import { splitSide } from '../sides';
 
 // What each set actually was: its weight and reps, as done rather than as planned. A set starts from the one before it
 // in the same session (so a lighter first set carries on), else from the plan. Pounds are null for bodyweight or a

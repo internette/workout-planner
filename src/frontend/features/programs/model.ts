@@ -1,21 +1,21 @@
 // Programs in the Spellbook: the list, a program's page, its editor, starting it, picking workouts for it and
 // sharing it. Built-in programs open read-only; using one copies it into the person's own first.
-import { DOW3, DOWFULL } from '@/frontend/shared/constants';
+import { DOW3, DOWFULL } from '@moonshot/core/constants';
 import { isoOf, minText, noticePatch, plural, editTemplatePatch, dayAbbr, fromIso, monDay, nextSunday } from '@/frontend/shared/helpers';
 import { iconSvg } from '@/frontend/shared/icons';
-import { blockDays, blockOnDays, blockSessions, PUSH_WEEKS, pushMoves, pushStarts, runBlockDates, runPlace, runWeeks } from '@/frontend/shared/programs';
+import { blockDays, blockOnDays, blockSessions, PUSH_WEEKS, pushMoves, pushStarts, runBlockDates, runPlace, runWeeks } from '@moonshot/core/programs';
 import { displayName } from '@/shared/auth';
-import { EQUIPMENT } from '@/frontend/shared/constants';
-import { kitChip, kitOfAll } from '@/frontend/shared/equipment';
+import { EQUIPMENT } from '@moonshot/core/constants';
+import { kitChip, kitOfAll } from '@moonshot/core/equipment';
 import * as db from '@/frontend/data/plannerData';
-import type { BuiltinProgram, Exercise, Program, ProgramRun } from '@/frontend/data/plannerData';
+import type { BuiltinProgram, Exercise, Program, ProgramRun } from '@moonshot/core/types';
 import { splitSide } from '@moonshot/core/sides';
 import { vendorOn } from '@/shared/vendors';
 import type { ProgramDraft } from '@moonshot/core/programDraft';
-import { STORY_MIN, sessionsFrom, trainingStory } from '@/frontend/shared/trainingStory';
+import { STORY_MIN, sessionsFrom, trainingStory } from '@moonshot/core/trainingStory';
 import type { Ctx } from '../planner/store/types';
-import { lastOffers, programChanges, programLifts, type LastOffer } from '@/frontend/shared/lastNumbers';
-import { lastAskVals } from '@/frontend/shared/lastAsk';
+import { lastOffers, programChanges, programLifts, type LastOffer } from '@moonshot/core/lastNumbers';
+import { lastAskVals } from '@moonshot/core/lastAsk';
 
 export const BUILTIN = 'builtin:';
 

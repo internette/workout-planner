@@ -3,18 +3,18 @@ import { forWorkout, oneSided, splitSide } from '@moonshot/core/sides';
 import { exerciseMatches, emptyListText, workoutMatches, type SpellbookFilter } from '@moonshot/core/spellbook/filter';
 import { EQUIPMENT, EQUIPMENT_GROUPS, EX_DRAFT_CLEARED, MONTHS, TARGET_AREAS } from '@/frontend/shared/constants';
 import { iconOptions, iconSvg, typeIcon } from '@/frontend/shared/icons';
-import { DEFAULT_WEEKS, dayNames, pickedDays, planDays, toggleDay } from '@/frontend/shared/schedule';
+import { DEFAULT_WEEKS, dayNames, pickedDays, planDays, toggleDay } from '@moonshot/core/schedule';
 import * as db from '@/frontend/data/plannerData';
 import { countsOk, digitsOnly, editTemplatePatch, exerciseDraftDirty, exLine, isoOf, joinSetsReps, joinSetsTime, longDay, monthPatch, needsLine, newWorkoutPatch, noticePatch, numericOnly, plural, setsDraft, withLb, withSec } from '@/frontend/shared/helpers';
 import type { Ctx } from '../planner/store/types';
-import { kitOf } from '@/frontend/shared/equipment';
-import { historyFor } from '../session/setLog';
-import { lastOffers, type LastOffer } from '@/frontend/shared/lastNumbers';
-import { lastAskVals } from '@/frontend/shared/lastAsk';
+import { kitOf } from '@moonshot/core/equipment';
+import { historyFor } from '@moonshot/core/session/setLog';
+import { lastOffers, type LastOffer } from '@moonshot/core/lastNumbers';
+import { lastAskVals } from '@moonshot/core/lastAsk';
 import { areaOfMuscle, muscleChoice } from '@moonshot/core/muscles';
-import { areaToggles, draftBand, plainExercise, DRAFT_CLEARED, draftClash, draftItem, draftOpened, draftReady, equipmentToggles } from '@/frontend/shared/exerciseDraft';
+import { areaToggles, draftBand, plainExercise, DRAFT_CLEARED, draftClash, draftItem, draftOpened, draftReady, equipmentToggles } from '@moonshot/core/exerciseDraft';
 import { bandLevelOf, bandWeight, takesWeight, usesBand, type BandLevel } from '@moonshot/core/bands';
-import type { BuiltinWorkout, Exercise, WorkoutSummary } from '@/frontend/data/plannerData';
+import type { BuiltinWorkout, Exercise, WorkoutSummary } from '@moonshot/core/types';
 
 // Spellbook (the 'arsenal' screen): the exercise library, its search and the add-exercise form.
 // The equipment ticked in the Spellbook's filter, kept in this browser so it's there next time. Storage can be off

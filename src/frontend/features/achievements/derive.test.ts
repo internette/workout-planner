@@ -1,4 +1,4 @@
-import type { Entry, Exercise } from '@/frontend/data/plannerData';
+import type { Entry, Exercise } from '@moonshot/core/types';
 import type { CalendarCtx } from '@/frontend/features/planner/store/types';
 import type { BossWin } from '@/frontend/features/boss/derive';
 import { achievementStage } from './derive';

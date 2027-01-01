@@ -1,13 +1,13 @@
 // Turning what's left of the calendar's weekly repeats into a program: the Programs tab's card, what the scan found
 // (its weeks, and ticking workouts in or out), then naming it and choosing what happens to the sessions already there.
-import { DOW3, DOWFULL } from '@/frontend/shared/constants';
+import { DOW3, DOWFULL } from '@moonshot/core/constants';
 import { isoOf, noticePatch, plural, fromIso, isoDay, nextSunday } from '@/frontend/shared/helpers';
 import { iconSvg, typeIcon } from '@/frontend/shared/icons';
-import { programOfWorkout } from '@/frontend/shared/programs';
-import { dayNames } from '@/frontend/shared/schedule';
-import { scanCalendar, scanKey, type Scan, type ScanSession } from '@/frontend/shared/scan';
+import { programOfWorkout } from '@moonshot/core/programs';
+import { dayNames } from '@moonshot/core/schedule';
+import { scanCalendar, scanKey, type Scan, type ScanSession } from '@moonshot/core/scan';
 import * as db from '@/frontend/data/plannerData';
-import type { Entry } from '@/frontend/data/plannerData';
+import type { Entry } from '@moonshot/core/types';
 import type { Ctx } from '../planner/store/types';
 
 const DISMISSED_KEY = 'moonshot.scanDismissed';

@@ -1,8 +1,8 @@
 // Streak shields: one free shield a week. The first planned day in each Sunday-to-Saturday week that went unfinished,
 // and that no charm already covers, is shielded: it keeps the streak going but doesn't add to it. Nothing is stored;
 // like XP and the bosses, shields are worked out again from the plan, so they're the same on every device.
-import type { Entry, Model } from '@/frontend/data/plannerData';
-import { coveredDays, usesByDay } from '@/frontend/features/moonwalk/effects';
+import type { Entry, Model } from '../types';
+import { coveredDays, usesByDay } from '../moonwalk/effects';
 
 /** The Sunday-to-Saturday week a day number (days since 1970, as the derive stages count them) falls in. Day 0, 1
  * January 1970, was a Thursday. */

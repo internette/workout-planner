@@ -1,8 +1,8 @@
 // Where to begin: the built-in program that best fits what someone said in "Customize your experience".
-import { EQUIPMENT } from '@/frontend/shared/constants';
-import { kitOfAll } from '@/frontend/shared/equipment';
-import { dayMap } from '@/frontend/shared/programs';
-import type { BuiltinProgram, BuiltinWorkout, Profile } from '@/frontend/data/plannerData';
+import { EQUIPMENT } from '../constants';
+import { kitOfAll } from '../equipment';
+import { dayMap } from '../programs';
+import type { BuiltinProgram, BuiltinWorkout, Profile } from '../types';
 
 export interface Suggestion {
   program: BuiltinProgram;

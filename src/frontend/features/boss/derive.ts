@@ -1,9 +1,9 @@
 import { RANK_XP, RANKS } from '@/frontend/shared/constants';
-import { idOf } from '@/frontend/shared/helpers';
+import { idOf } from '@moonshot/core/helpers';
 import { setsIn } from '@/frontend/features/session/sets';
 import type { CalendarCtx } from '@/frontend/features/planner/store/types';
-import type { Entry } from '@/frontend/data/plannerData';
-import { usesByDay } from '@/frontend/features/moonwalk/effects';
+import type { Entry } from '@moonshot/core/types';
+import { usesByDay } from '@moonshot/core/moonwalk/effects';
 import { BOSS_COUNT, BOSS_DAYS, BOSS_XP, FINISH_DAMAGE, SET_DAMAGE, bossHp, bossRank } from './bosses';
 
 /** The boss being fought now: which one, how hurt it is, and how long is left this week. */

@@ -12,7 +12,7 @@ import { vars } from '@moonshot/design-system/colors';
 import { shortDate, type PlanDraft, type PlanWorkout } from '@moonshot/core/planDraft';
 import { discardPlanDraft, latestPlanDraft } from '@/frontend/data/plannerData';
 import { vendorOn } from '@/shared/vendors';
-import { plural } from '@/frontend/shared/helpers';
+import { plural } from '@moonshot/core/helpers';
 
 // A plan from Claude or ChatGPT: the assistant sends it through Moonshot's connector (backend/api/mcp.ts, at /api/mcp)
 // as a draft, and it shows here as a card, to look over before anything goes on the calendar.

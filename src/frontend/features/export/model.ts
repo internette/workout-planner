@@ -1,8 +1,8 @@
-import { idOf, plural } from '@/frontend/shared/helpers';
-import { MON3 } from '@/frontend/shared/constants';
+import { idOf, plural } from '@moonshot/core/helpers';
+import { MON3 } from '@moonshot/core/constants';
 import { saveFile } from '@/frontend/shared/saveFile';
 import type { Ctx } from '../planner/store/types';
-import { backupJson, exportName, workoutsCsv, type ExportInput } from './exportData';
+import { backupJson, exportName, workoutsCsv, type ExportInput } from '@moonshot/core/export/exportData';
 
 // Profile → Settings → Your data: download the spreadsheet or the backup (see exportData.ts).
 export function exportVals(ctx: Ctx) {

@@ -1,5 +1,5 @@
 // The lines on Profile's rows (docs/specs/profile-and-settings.md, rules 2–4). Pure, so they're tested on their own.
-import { plural } from '@/frontend/shared/helpers';
+import { plural } from '../helpers';
 
 /** The header card's line: how far to the next rank, then where the next boss is or which one is being fought. */
 export function rankLine(rankProgress: string, boss: { fighting: boolean; name: string; away: string } | null): string {

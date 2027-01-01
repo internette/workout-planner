@@ -1,6 +1,6 @@
-import { idOf, isoOf, minText, plural, toMinutes } from '@/frontend/shared/helpers';
+import { idOf, isoOf, minText, plural, toMinutes } from '@moonshot/core/helpers';
 import type { BaseCtx } from '../types';
-import type { Entry, Exercise } from '@/frontend/data/plannerData';
+import type { Entry, Exercise } from '@moonshot/core/types';
 
 // Per-entry helpers (names, exercise counts, done state), the chronicle filter and the mood / effort widgets.
 export function entriesStage(ctx: BaseCtx) {

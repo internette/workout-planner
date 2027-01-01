@@ -1,7 +1,7 @@
 // Moonwalk's Finds: one row each in moonwalk_finds (see the migration 20261108000000_moonwalk.sql).
 
 import { supabase } from '../supabase';
-import type { CharmRow, FoundRow } from './types';
+import type { CharmRow, FoundRow } from '@moonshot/core/types';
 import { ok } from './db';
 
 export const toFound = (r: any): FoundRow => ({

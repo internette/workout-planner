@@ -1,9 +1,9 @@
 // "From my training" (docs/specs/coach.md, rules 36 to 40): what every workout done says, counted in the app from what's
 // already loaded, so it's free and works offline. The lines are shown on "What your training shows" and sent to the
 // coach with the answers. Pure: pass in the sessions; `sessionsFrom` builds them from the loaded planner data.
-import { EQUIPMENT, TARGET_AREAS } from '@moonshot/core/equipmentList';
-import { MINUTES, cleanAnswers, type CrossTraining, type ProgramAnswers, type ProgramDraft } from '@moonshot/core/programDraft';
-import type { Model, SetLog } from '@/frontend/data/planner/types';
+import { EQUIPMENT, TARGET_AREAS } from './equipmentList';
+import { MINUTES, cleanAnswers, type CrossTraining, type ProgramAnswers, type ProgramDraft } from './programDraft';
+import type { Model, SetLog } from './types';
 import { plural } from './helpers';
 
 export type SessionKind = 'lift' | 'climb' | 'stretch' | 'yoga' | 'run' | 'ride' | 'warmup';

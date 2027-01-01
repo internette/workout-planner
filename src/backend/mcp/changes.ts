@@ -1,8 +1,8 @@
-import { planSet } from '@/frontend/features/session/setLog';
+import { planSet } from '@moonshot/core/session/setLog';
 import { setsIn } from '@/frontend/features/session/sets';
-import { MON3 } from '@/frontend/shared/constants';
-import { isTimed } from '@/frontend/shared/helpers';
-import type { Entry, LoggedSet, SetLog } from '@/frontend/data/planner/types';
+import { MON3 } from '@moonshot/core/constants';
+import { isTimed } from '@moonshot/core/helpers';
+import type { Entry, LoggedSet, SetLog } from '@moonshot/core/types';
 import type { Picture } from './picture';
 
 // The small changes the assistant can make straight away, worked out from the app's own picture of the person's

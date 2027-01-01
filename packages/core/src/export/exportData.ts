@@ -2,10 +2,10 @@
 // the device from the plan already loaded, so it works offline and needs nothing from the server.
 //  - Spreadsheet: a CSV with one row per set of every workout done, for Numbers, Excel or Google Sheets.
 //  - Backup: a JSON file with everything, done or planned.
-import { idOf, isTimed, splitSetsReps } from '@/frontend/shared/helpers';
-import { splitSide } from '@moonshot/core/sides';
-import { planSet } from '@/frontend/features/session/setLog';
-import type { DiaryEntry, Entry, Exercise, LoggedSet, Model } from '@/frontend/data/plannerData';
+import { idOf, isTimed, splitSetsReps } from '../helpers';
+import { splitSide } from '../sides';
+import { planSet } from '../session/setLog';
+import type { DiaryEntry, Entry, Exercise, LoggedSet, Model } from '../types';
 
 /** What the files are made from: the plan, and the context's view of each session (ticks, sets, removals, renames). */
 export type ExportInput = {

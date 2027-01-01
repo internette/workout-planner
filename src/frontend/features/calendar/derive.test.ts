@@ -1,4 +1,4 @@
-import type { Entry } from '@/frontend/data/plannerData';
+import type { Entry } from '@moonshot/core/types';
 import type { EntriesCtx } from '@/frontend/features/planner/store/types';
 import { calendarStage } from './derive';
 

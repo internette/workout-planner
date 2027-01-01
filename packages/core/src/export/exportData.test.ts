@@ -1,4 +1,4 @@
-import type { DiaryEntry, Entry, Exercise, Model } from '@/frontend/data/plannerData';
+import type { DiaryEntry, Entry, Exercise, Model } from '../types';
 import { backupJson, doneSessions, exportName, workoutsCsv, type ExportInput } from './exportData';
 
 // docs/specs/profile-and-settings.md rule 11, Your data: a Spreadsheet (one row per set of every workout done) and a

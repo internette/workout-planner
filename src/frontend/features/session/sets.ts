@@ -1,11 +1,11 @@
 import { exLine, formatElapsed, idOf, isoOf, isTimed, noticePatch, plural, splitSetsReps } from '@/frontend/shared/helpers';
-import { laterWorkouts } from './laterWorkouts';
+import { laterWorkouts } from '@moonshot/core/session/laterWorkouts';
 import type { Ctx } from '../planner/store/types';
 import type { PlannerState } from '../planner/store/state';
-import type { Entry, Exercise, LoggedSet, SetLog } from '@/frontend/data/plannerData';
-import { weightStep, stepWeight } from '@/frontend/shared/weightSteps';
-import { offPlan, planSet, setLabel, startSet as startFrom, typedSet } from './setLog';
-import { bestIn, bestSpoken } from './bests';
+import type { Entry, Exercise, LoggedSet, SetLog } from '@moonshot/core/types';
+import { weightStep, stepWeight } from '@moonshot/core/weightSteps';
+import { offPlan, planSet, setLabel, startSet as startFrom, typedSet } from '@moonshot/core/session/setLog';
+import { bestIn, bestSpoken } from '@moonshot/core/session/bests';
 import { countAt } from './clock';
 import { pairName, splitSide } from '@moonshot/core/sides';
 

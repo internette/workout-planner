@@ -10,7 +10,7 @@ import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { BossGlyph } from '@/frontend/features/boss/BossGlyph';
 import { useWornCrest } from '@/frontend/features/boss/loot';
 import { RANKS } from '@/frontend/shared/constants';
-import { rankLine } from './profileRows';
+import { rankLine } from '@moonshot/core/profile/profileRows';
 
 /** Profile: the avatar and name, the rank and the XP to the next one, and where the next boss is. */
 export function ProfileHeaderCard({ v }: { v: PlannerVals }) {
