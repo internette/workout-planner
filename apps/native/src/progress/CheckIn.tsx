@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Linking, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { appliedText, buttonFor, CHANGES, changeRequest, KIND_LABELS, lighterTaken, nextWith, planIn, PROBLEMS, undoRequest, type Kind, type LighterMark, type Plan, type Suggestion } from '@moonshot/core/coach/checkIn';
+import { appliedText, buttonFor, CHANGES, changeRequest, KIND_LABELS, lighterTaken, nextWith, planIn, swapOpen, PROBLEMS, undoRequest, type Kind, type LighterMark, type Plan, type Suggestion } from '@moonshot/core/coach/checkIn';
 import { plural } from '@moonshot/core/helpers';
 import { arrangeSuggestions } from '@moonshot/core/progress/coachDone';
 import type { Model } from '@moonshot/core/types';
-import { WEB_URL } from '../api';
 import { askCheckIn, lighterWeeks, readApplied, readCheckIn, readHidden, readSeen, sendChange, writeApplied, writeHidden, writeSeen, type Applied, type CoachReply } from '../data/coach';
 import { Button } from '../ui/Button';
 import { Sheet } from '../ui/Sheet';
@@ -18,8 +18,8 @@ import { useTheme } from '../ui/theme';
 // Refresh. Each change is worked out from the plan on the phone (@moonshot/core/coach/checkIn), so a button is only
 // offered where it does something, with its count. Make this change opens a sheet with the before and after; one more
 // tap saves it through the server (/api/coach/change), and Undo puts it back (kept for the week on this phone). A
-// lighter week opens its own sheet (LighterWeek.tsx), with Undo the same way. A swap still opens the web app, until the
-// phone has Edit.
+// lighter week opens its own sheet (LighterWeek.tsx), with Undo the same way. A swap opens the next workout with that
+// exercise in the phone's Edit, with Add exercise open on the coach's pick.
 
 type Theme = ReturnType<typeof useTheme>;
 type Token = () => Promise<string | null>;
@@ -58,6 +58,7 @@ function Mark({ t }: { t: Theme }) {
 
 export function CheckInCard({ model, idToken, db, todayIso, reload }: { model: Model; idToken: Token; db: SupabaseClient; todayIso: string; reload: () => Promise<unknown> }) {
   const t = useTheme();
+  const router = useRouter();
   const [reply, setReply] = useState<CoachReply | null>(null);
   const [seen, setSeen] = useState(false);
   const [asking, setAsking] = useState(false);
@@ -170,7 +171,14 @@ export function CheckInCard({ model, idToken, db, todayIso, reload }: { model: M
     setHidden(next);
     void writeHidden(check.weekStart, next);
   };
-  const web = () => Linking.openURL(WEB_URL + '/progress');
+  // A swap: the next workout with that exercise, opened in Edit (over its workout page, as the web opens it over the
+  // day) with Add exercise open and the coach's pick searched for. The old one is removed from its row as usual.
+  const openEdit = (s: Suggestion) => {
+    const to = swapOpen(model, s, todayIso);
+    if (!to) return;
+    router.push({ pathname: '/workout/[id]', params: { id: to.entryId } });
+    router.push({ pathname: '/edit/[id]', params: to.pick ? { id: to.entryId, pick: to.pick } : { id: to.entryId } });
+  };
   const day = (iso: string) => dayText(iso, true);
 
   const markApplied = (i: number, a: Applied | null) => {
@@ -274,8 +282,8 @@ export function CheckInCard({ model, idToken, db, todayIso, reload }: { model: M
                           <Button size="sm" label="Make a week lighter" onPress={() => setLighter({ i, s })} />
                         )
                       ) : s.kind === 'swap' ? (
-                        s.exercise && nextWith(model, s.exercise, todayIso) ? (
-                          <Button size="sm" label={s.change?.new_exercise ? 'Swap in Edit' : 'Open in Edit'} a11y={(s.change?.new_exercise ? 'Swap in Edit' : 'Open in Edit') + ', opens in the web app'} onPress={web} />
+                        swapOpen(model, s, todayIso) ? (
+                          <Button size="sm" label={swapOpen(model, s, todayIso)!.label} onPress={() => openEdit(s)} />
                         ) : (
                           <Text style={[body(t, 'muted'), { marginRight: t.space[2] }]}>Not in your upcoming workouts</Text>
                         )

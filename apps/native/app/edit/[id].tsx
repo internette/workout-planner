@@ -40,7 +40,7 @@ const SIGNAL = 'Your signal dropped before this could save. Try again in a momen
 export default function Edit() {
   const t = useTheme();
   const router = useRouter();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, pick } = useLocalSearchParams<{ id: string; pick?: string }>();
   const { model, session, sync, liveOf, setLive, reload, saveEdit: keepEdit, hasWaitingList } = usePlanContext();
   const at = model && id ? model.entries.find((e) => idOf(e.av) === id) : null;
   const av = at ? at.av : null;
@@ -342,6 +342,7 @@ export default function Edit() {
         ) : null}
 
         <ExerciseEditor
+          startPick={pick || null}
           model={model}
           list={list}
           onList={setList}
