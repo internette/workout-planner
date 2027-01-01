@@ -33,6 +33,7 @@ import { restVals } from '@/frontend/features/session/sets';
 import { swapVals } from '@/frontend/features/session/swap';
 
 import { CALENDAR_KEY, NOTICE_KEY } from '@/frontend/shared/handoff';
+import { hasWaitingList, PHONE_SAVED } from '@moonshot/core/editor/onPhone';
 
 export { CALENDAR_KEY };
 
@@ -57,7 +58,7 @@ const SAVE_DIALOGS_CLOSED: Partial<PlannerState> = {
 };
 
 /** The notice after a change kept on the phone hasn't reached the server yet (see saveOnPhone). */
-export const PHONE_SAVED = 'Saved on your phone. It’ll sync when you have signal.';
+export { PHONE_SAVED };
 
 export class PlannerLogic extends DCLogic<PlannerState> {
   /** Which layout the window calls for. The host component keeps it current. */
@@ -611,8 +612,7 @@ export class PlannerLogic extends DCLogic<PlannerState> {
   /** The session has a change waiting that shows it on a list of its own (a swap or an edit), which only exists on
    * this phone until it's sent. */
   hasWaitingList(id: string) {
-    const w = this.waiting[id];
-    return !!(w?.swap || w?.template);
+    return hasWaitingList(this.waiting[id]);
   }
   /** The request didn't reach the server (no signal, or a weak one), as against one the server refused. */
   isUnreachable(e: unknown) {

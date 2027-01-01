@@ -1,4 +1,5 @@
 import { isUnreachable, retryDelay } from '@moonshot/core/offline/connection';
+import { hasWaitingList } from '@moonshot/core/editor/onPhone';
 import { mergeWaiting, type SpreadWaiting, type Waiting } from '@moonshot/core/offline/waiting';
 import type { PlanTargets } from '@moonshot/core/plan/planTargets';
 import type { SetLog } from '@moonshot/core/types';
@@ -15,9 +16,13 @@ export type Outcome = 'saved' | 'kept' | 'refused';
 export interface Senders {
   ticks(id: string, t: Ticks): Promise<void>;
   swap(id: string, list: NonNullable<Waiting['swap']>): Promise<void>;
+  /** Edit's change to the session's own columns and, on its own copy, the copy's (workout editor spec, rule 37). */
+  patch(id: string, p: NonNullable<Waiting['patch']>): Promise<void>;
+  /** Edit's change to the workout itself (rule 38). */
+  template(id: string, t: NonNullable<Waiting['template']>): Promise<void>;
   finish(id: string, f: NonNullable<Waiting['finish']>): Promise<void>;
   diary(id: string, d: NonNullable<Waiting['diary']>): Promise<void>;
-  /** "Use in later workouts too", step one: the numbers it makes of each later workout, changing nothing. */
+  /** "Use in later workouts too" (or Edit's weights carried to later workouts), step one: the numbers it makes of each later workout, changing nothing. */
   planSpread(s: SpreadWaiting): Promise<PlanTargets>;
   /** Step two: exactly those numbers. */
   applySpread(s: SpreadWaiting & { targets: PlanTargets }): Promise<void>;
@@ -30,7 +35,9 @@ export const SAVED_FOR_MS = 3000;
 export const inTime = (p: Promise<Outcome>, ms = 4000): Promise<Outcome> =>
   Promise.race([p, new Promise<Outcome>((done) => setTimeout(() => done('kept'), ms))]);
 
-const PARTS = ['swap', 'spread', 'finish', 'diary'] as const;
+// In the order they happen, as the web sends them: a swap (or an edit's exercises), the edit's other changes, later
+// workouts, the finish, then its entry.
+const PARTS = ['swap', 'patch', 'template', 'spread', 'finish', 'diary'] as const;
 
 export class SyncQueue {
   unsaved: Record<string, Ticks> = {};
@@ -56,11 +63,11 @@ export class SyncQueue {
     if (this.count) this.flush();
   }
 
-  /** How many saves are waiting: a workout's ticks count once, and each other part once. */
+  /** How many saves are waiting: a workout's ticks count once, an edit (or swap) once, and each other part once. */
   get count() {
     return (
       Object.keys(this.unsaved).length +
-      Object.values(this.waiting).reduce((n, w) => n + (w.swap ? 1 : 0) + (w.spread?.length || 0) + (w.finish ? 1 : 0) + (w.diary ? 1 : 0), 0)
+      Object.values(this.waiting).reduce((n, w) => n + (w.swap || w.patch || w.template ? 1 : 0) + (w.spread?.length || 0) + (w.finish ? 1 : 0) + (w.diary ? 1 : 0), 0)
     );
   }
   /** No connection, as the pill says it: something couldn't get through and is still waiting. */
@@ -77,7 +84,12 @@ export class SyncQueue {
     return this.sendNow(id, 'ticks');
   }
 
-  /** Saves part of a workout (a swap, a finish, a Chronicle entry, later workouts): kept first, then sent. */
+  /** The session has a change waiting that shows it on a list only this phone has (a swap or an edit). */
+  hasWaitingList(id: string) {
+    return hasWaitingList(this.waiting[id]);
+  }
+
+  /** Saves part of a workout (a swap, an edit, a finish, a Chronicle entry, later workouts): kept first, then sent. */
   queue(id: string, w: Waiting): Promise<Outcome> {
     this.waiting = { ...this.waiting, [id]: mergeWaiting(this.waiting[id], w) };
     return this.sendNow(id, Object.keys(w)[0] as (typeof PARTS)[number]);
@@ -202,6 +214,8 @@ export class SyncQueue {
         const value = w[part];
         try {
           if (part === 'swap') await this.send.swap(id, value as NonNullable<Waiting['swap']>);
+          else if (part === 'patch') await this.send.patch(id, value as NonNullable<Waiting['patch']>);
+          else if (part === 'template') await this.send.template(id, value as NonNullable<Waiting['template']>);
           else if (part === 'finish') await this.send.finish(id, value as NonNullable<Waiting['finish']>);
           else await this.send.diary(id, value as NonNullable<Waiting['diary']>);
         } catch (e) {

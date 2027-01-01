@@ -12,13 +12,13 @@ import type { PlanRows } from '@moonshot/core/plan/reads';
 import { usePlan } from './usePlan';
 import { api, database } from '../api';
 import { saveTicks, sendSave } from './sessions';
-import { setSessionExercises } from './swap';
+import { patchSession, setSessionExercises } from './swap';
 import { keptLives, keptName, livesFrom } from './kept';
 import { keep, readKept } from './store';
 import { addWidgetListener, updateWidget, widgetLiveFor } from '../widget/update';
 import { readWidgetProps } from '../../modules/widget-store';
 import { applyPresses, widgetPresses } from '@moonshot/core/widget/live';
-import { SyncQueue, type Kept, type Outcome } from './sync';
+import { inTime, SyncQueue, type Kept, type Outcome } from './sync';
 
 // The plan and each workout's live state (its clock, sets done, rest), kept once for every screen, so the Day view and
 // the workout page show the same thing and leaving the workout page keeps its clock going. Today's are kept on the
@@ -44,6 +44,13 @@ interface Plan {
   save: (id: string, ticks: Ticks) => Promise<Outcome>;
   /** Saves part of a workout the same way: a swap, a finish, a Chronicle entry, a carry to later workouts. */
   queue: (id: string, w: Waiting) => Promise<Outcome>;
+  /** Edit's Save (workout editor spec, rules 35–38): kept on the phone first and shown at once, then sent. 'saved' once
+   * it's through, 'kept' if it hasn't got there within a few seconds (it goes on trying), 'refused' if the database
+   * turned it down. */
+  saveEdit: (id: string, w: Waiting) => Promise<Outcome>;
+  /** The session has a change waiting that shows it on a list only this phone has, so only Only this workout can be
+   * saved until it has synced (rule 38). */
+  hasWaitingList: (id: string) => boolean;
   /** The pill at the top: "Offline · N waiting", then "Saved" for a moment; what's waiting; how old the plan is. */
   sync: { pill: ReturnType<typeof syncPill>; lines: string[]; asOf: number | null; resync: () => void };
   /** A save the database refused, said once. */
@@ -95,9 +102,20 @@ export function PlanProvider({ children }: { children: ReactNode }) {
       {
         ticks: (id, t) => saveTicks(dbRef.current, id, t),
         swap: (id, list) => setSessionExercises(dbRef.current, id, list).then(() => undefined),
+        patch: (id, p) => patchSession(dbRef.current, id, p),
+        // Edit's change to the workout itself: the web's own save, through the server (its weights go as a carry).
+        template: (_id, tp) =>
+          api(tokenRef.current, '/api/edit', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ do: 'save', edit: tp.edit, mode: 'update', todayIso: tp.todayIso, plan: null, copy: null }),
+          })
+            .then(ok)
+            .then(() => undefined),
         finish: (id, f) => sendSave(dbRef.current, finishSave(id, f)),
         diary: (id, d) => sendSave(dbRef.current, diarySave(id, d)),
-        planSpread: async (s) => ((await (await later({ ...spreadBase(s), changes: s.sets || [], plan: true })).json()).targets || {}) as PlanTargets,
+        planSpread: async (s) =>
+          ((await (await later({ ...spreadBase(s), ...(s.weights ? { weights: s.weights } : { changes: s.sets || [] }), plan: true })).json()).targets || {}) as PlanTargets,
         applySpread: (s) => later({ ...spreadBase(s), targets: s.targets }).then(() => undefined),
       },
       {
@@ -198,6 +216,20 @@ export function PlanProvider({ children }: { children: ReactNode }) {
     [q, patchModel],
   );
   const queue = useCallback((id: string, w: Waiting) => q.queue(id, w), [q]);
+  const reshowRef = useRef(plan.reshow);
+  reshowRef.current = plan.reshow;
+  const saveEdit = useCallback(
+    async (id: string, w: Waiting) => {
+      const sending = q.queue(id, w);
+      reshowRef.current();
+      const out = await inTime(sending);
+      // Through: read the plan again, as saved.
+      if (out === 'saved') await reloadRef.current();
+      return out;
+    },
+    [q],
+  );
+  const hasWaitingList = useCallback((id: string) => q.hasWaitingList(id), [q]);
 
   // The home screen widget (rules 28 and 29): the plan as it stands, and during a workout its sets ahead; nothing of
   // it once signed out. Done set pressed on the widget is done here for real first, at the time it was pressed, and
@@ -256,7 +288,7 @@ export function PlanProvider({ children }: { children: ReactNode }) {
     },
   };
 
-  const value: Plan = { ...plan, model, db, liveOf, setLive, save, queue, patchModel, sync, problem, dismissProblem: () => setProblem(null) };
+  const value: Plan = { ...plan, model, db, liveOf, setLive, save, queue, saveEdit, hasWaitingList, patchModel, sync, problem, dismissProblem: () => setProblem(null) };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

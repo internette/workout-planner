@@ -10,11 +10,14 @@ import { withLive } from '@moonshot/core/session/sheet';
 import type { Exercise } from '@moonshot/core/types';
 import { usePlanContext } from '../../src/data/PlanContext';
 import { planScope, saveEdit, saveToSpellbook, sessionScope } from '../../src/data/edit';
+import { REFUSED } from '../../src/data/sync';
+import { setAfterEdit } from '../../src/workout/afterEdit';
+import { editWaiting, PHONE_SAVED, UNSYNCED } from '@moonshot/core/editor/onPhone';
 import { Button } from '../../src/ui/Button';
 import { DateField } from '../../src/ui/DateField';
 import { Sheet, SwitchRow } from '../../src/ui/Sheet';
 import { kindOf, liftTypeChoices, typeChip, WARMUP_NOTE } from '@moonshot/core/editor/kind';
-import { COPY_NOTE, copyDays, copySaveLabel, copyWeek, toggleDay } from '@moonshot/core/editor/copy';
+import { COPY_NOTE, copiedText, copyDays, copySaveLabel, copyWeek, toggleDay } from '@moonshot/core/editor/copy';
 import { copyAskVals } from '@moonshot/core/lastAsk';
 import { sessionOffers } from '@moonshot/core/lastNumbers';
 import { shortDay } from '@moonshot/core/helpers';
@@ -30,9 +33,9 @@ import { addTo, areasOf, browsedText } from '@moonshot/core/editor/add';
 // Edit for a workout on the calendar, as the web's editor (workout editor spec): its name, its date, each exercise
 // with its pencil (the exercise's sheet), moving them, taking one out with Undo, Add exercise from the Spellbook, and
 // notes; then Save, which asks how far a change to the workout goes (rules 30–33): Only this workout or This one and
-// the saved workout, or This workout and later ones in a program. It saves through the server, with the web's own
-// saving. Add exercise's Create new and From a photo, Copy to other days, repeating weekly, the type, warm-up, a
-// ride's plan, areas, muscles and the icon are still on the web for now.
+// the saved workout, or This workout and later ones in a program. Each is kept on the phone first and shown at once,
+// then sent (rules 35–38), as the web does; copying to other days saves through the server and needs a connection.
+// Repeating weekly, a ride's plan, areas, muscles and the icon are still on the web for now.
 
 const SIGNAL = 'Your signal dropped before this could save. Try again in a moment.';
 
@@ -40,7 +43,7 @@ export default function Edit() {
   const t = useTheme();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { model, session, sync, liveOf, setLive, reload } = usePlanContext();
+  const { model, session, sync, liveOf, setLive, reload, saveEdit: keepEdit, hasWaitingList } = usePlanContext();
   const at = model && id ? model.entries.find((e) => idOf(e.av) === id) : null;
   const av = at ? at.av : null;
   const saved = useMemo(() => (model && av ? model.EXV[av.exKey] || [] : []), [model, av]);
@@ -150,11 +153,14 @@ export default function Edit() {
     router.push({ pathname: '/spellbook', params: { pick: '1' } });
   };
   // Saved: today's changes from the exercise's sheet are in the workout now, so the set card follows what was saved.
-  const done = async () => {
+  // Back to the workout, with the notice saying so.
+  const done = async (text: string, fresh = true) => {
     if (s) setLive(id, { ...s, liveEx: {}, saved: {} });
-    await reload();
+    if (fresh) await reload();
+    setAfterEdit(id, text);
     router.back();
   };
+  // Copying to other days still needs a connection, so it saves through the server as it is (rule 39).
   const send = async (mode: 'plain' | 'session' | 'update', plan: { runId: string; weights: ReturnType<typeof weightChanges> } | null = null) => {
     setBusy(true);
     const ok = await saveEdit(session.idToken, edit, mode, todayIso, plan, copyNow.current);
@@ -164,7 +170,25 @@ export default function Edit() {
       return;
     }
     setAsk(null);
-    await done();
+    await done('Changes saved.' + copiedText(copyNow.current?.dates || [], !!copyNow.current?.changes.length));
+  };
+  // Everything else is kept on the phone first and shown at once, then sent (rules 35–38): `withList` for Only this
+  // workout, `toWorkout` for the saved workout or the program's later ones, neither for the session's own date.
+  const keep = async (withList: boolean, toWorkout?: { carry?: { runId: string; weights: ReturnType<typeof weightChanges> } }) => {
+    if (toWorkout && hasWaitingList(id)) {
+      setHint(UNSYNCED);
+      say(UNSYNCED);
+      return;
+    }
+    setBusy(true);
+    const out = await keepEdit(id, editWaiting({ edit, list, todayIso, withList, toWorkout }));
+    setBusy(false);
+    if (out === 'refused') {
+      setHint(REFUSED);
+      return;
+    }
+    setAsk(null);
+    await done(out === 'saved' ? 'Changes saved.' : PHONE_SAVED, false);
   };
 
   const copyTo = copyOn ? copyDays(copyPicked, at.iso) : [];
@@ -180,7 +204,8 @@ export default function Edit() {
     // Copying with logged sets that differ from the plan asks first whether the copies use them.
     if (copyOffers.length && copyUse === null) return setCopyAsk({ more: false });
     copyNow.current = copyTo.length ? { dates: copyTo, changes: copyUse ? copyOffers.map((o) => ({ name: o.name, sets: o.sets, weight: o.weight })) : [] } : null;
-    if (!changesWorkout(edit)) return edit.moveTo || copyTo.length ? send('plain') : router.back();
+    const onPhone = !copyTo.length;
+    if (!changesWorkout(edit)) return copyTo.length ? send('plain') : edit.moveTo ? keep(false) : router.back();
     const workoutName = av.name;
     const plan = av.program;
     if (plan && plan.runId) {
@@ -190,7 +215,18 @@ export default function Edit() {
       const scope = weights.length ? await planScope(session.idToken, plan.runId, id, todayIso, weights) : null;
       setBusy(false);
       const q = planQuestion({ workoutName, planName: plan.name, weights, scope, otherChange: otherThanWeight(edit) });
-      setAsk({ q, choice: q.choice, run: (mode) => (mode === 'new' ? send('session') : send('update', { runId: plan.runId, weights })) });
+      setAsk({
+        q,
+        choice: q.choice,
+        run: (mode) =>
+          onPhone
+            ? mode === 'new'
+              ? keep(true)
+              : keep(false, { carry: { runId: plan.runId, weights } })
+            : mode === 'new'
+              ? send('session')
+              : send('update', { runId: plan.runId, weights }),
+      });
       return;
     }
     setBusy(true);
@@ -198,7 +234,7 @@ export default function Edit() {
     setBusy(false);
     const others = model.entries.filter((x) => x.av.workoutId === av.workoutId && idOf(x.av) !== id).length;
     const q = sessionQuestion(workoutName, scope ? scope.others : others, scope ? scope.upcoming : 0);
-    setAsk({ q, choice: q.choice, run: (mode) => send(mode === 'new' ? 'session' : 'update') });
+    setAsk({ q, choice: q.choice, run: (mode) => (onPhone ? (mode === 'new' ? keep(true) : keep(false, {})) : send(mode === 'new' ? 'session' : 'update')) });
   };
 
   const remove = (names: string[], text: string) => {
@@ -493,7 +529,7 @@ export default function Edit() {
                 );
               })}
             </View>
-            {hint === SIGNAL ? <Body tone="muted" style={{ marginTop: t.space[3] }}>{SIGNAL}</Body> : null}
+            {hint === SIGNAL || hint === UNSYNCED || hint === REFUSED ? <Body tone="muted" style={{ marginTop: t.space[3] }}>{hint}</Body> : null}
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2], marginTop: t.space[5] }}>
               <Button variant="quiet" label="Cancel" onPress={() => setAsk(null)} />
               <View style={{ flex: 1 }}>

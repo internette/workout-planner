@@ -1,5 +1,5 @@
-import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Alert, BackHandler, Linking, Modal, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -52,6 +52,7 @@ import { historyFor } from '@moonshot/core/session/setLog';
 import { splitSide } from '@moonshot/core/sides';
 import type { Exercise } from '@moonshot/core/types';
 import { SyncPill } from '../../src/ui/SyncPill';
+import { takeAfterEdit } from '../../src/workout/afterEdit';
 import { finishReadiness } from '@moonshot/core/readiness/card';
 import { useChecks } from '../../src/data/ChecksContext';
 import { FinishReadiness } from '../../src/progress/MoveUp';
@@ -69,6 +70,15 @@ export default function Workout() {
   const { model, session, sync, liveOf, setLive, save, queue, db, patchModel, reload } = usePlanContext();
   const [now, setNow] = useState(Date.now());
   const [notice, setNotice] = useState<{ text: string; undo?: LiveState; back?: Exercise[]; laterBack?: LaterChange[] } | null>(null);
+  // Back from Edit: its notice, "Changes saved." (or saved on the phone), said once.
+  useFocusEffect(
+    useCallback(() => {
+      const text = id ? takeAfterEdit(id) : null;
+      if (!text) return;
+      setNotice({ text });
+      AccessibilityInfo.announceForAccessibility(text);
+    }, [id]),
+  );
   const [glow, setGlow] = useState('');
   const [fin, setFin] = useState<FinishDraft | null>(null);
   const [finBusy, setFinBusy] = useState(false);

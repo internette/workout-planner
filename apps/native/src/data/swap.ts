@@ -32,3 +32,20 @@ export async function setSessionExercises(db: SupabaseClient, entryId: string, l
   await ok(db.from('plan_entries').update({ workout_id: copy.id }).eq('id', entryId));
   return copy.id as string;
 }
+
+/**
+ * Edit's change to one session kept on the phone (workout editor spec, rule 37): the session's own columns (`entry`:
+ * its date) and, once it's on a copy of its own (see setSessionExercises), that copy's (`workout`: name, notes and so
+ * on). The web's patchSession (src/frontend/data/planner/swap.ts). Written whole each time, so sending it again is
+ * always right; the saved workout is never changed here.
+ */
+export async function patchSession(db: SupabaseClient, entryId: string, patch: { workout?: Record<string, unknown>; entry?: Record<string, unknown> }) {
+  const [entry] = await ok<any[]>(db.from('plan_entries').select('id, workout_id').eq('id', entryId));
+  if (!entry) throw new Error('That workout is no longer on your calendar.');
+  if (patch.workout && Object.keys(patch.workout).length) {
+    const [w] = await ok<any[]>(db.from('workouts').select('id, archived').eq('id', entry.workout_id));
+    if (!w || !w.archived) throw new Error('That workout changed on another device.');
+    await ok(db.from('workouts').update(patch.workout).eq('id', w.id));
+  }
+  if (patch.entry && Object.keys(patch.entry).length) await ok(db.from('plan_entries').update(patch.entry).eq('id', entryId));
+}

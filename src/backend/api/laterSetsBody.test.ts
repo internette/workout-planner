@@ -28,3 +28,12 @@ it('asks for the numbers only when told to, and takes them back to save (kept wi
   expect(readLaterSets({ runId: 'r1', entryId: 'e1', todayIso: '2027-01-01', targets: { e2: { X: { weight: 5 } } } })).toBeNull();
   expect(readLaterSets({ runId: 'r1', entryId: 'e1', todayIso: '2027-01-01', targets: [] })).toBeNull();
 });
+
+it('takes Edit’s weights to work out later workouts’ numbers, only as a plan (workout editor spec, rule 38)', () => {
+  const at = { runId: 'r1', entryId: 'e1', todayIso: '2027-01-01' };
+  const weights = [{ name: 'Row', weight: '45 lb', from: '40 lb', extra: 1 }];
+  expect(readLaterSets({ ...at, weights, plan: true })).toEqual({ ...at, weights: [{ name: 'Row', weight: '45 lb', from: '40 lb' }], plan: true });
+  expect(readLaterSets({ ...at, weights })).toBeNull();
+  expect(readLaterSets({ ...at, weights: [], plan: true })).toBeNull();
+  expect(readLaterSets({ ...at, weights: [{ name: '', weight: '45 lb' }], plan: true })).toBeNull();
+});
