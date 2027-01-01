@@ -2,6 +2,7 @@ import { weekLine } from '@moonshot/core/progress/progressParts';
 import { goalFromCheck } from '@/frontend/features/programs/programGoals';
 import { shieldText, weekRow } from '@moonshot/core/progress/weekRow';
 import { stuckWith } from '@moonshot/core/progress/stuckWith';
+import { answerPatch, checkRows, checksFull, quickCheck, readyPatch } from '@moonshot/core/readiness/card';
 import { longestHolds } from '@moonshot/core/progress/holds';
 import {
   checkView,
@@ -304,26 +305,21 @@ export function progressVals(ctx: Ctx) {
     // Readiness: undefined until loaded; the card stays hidden when the checks can't be read.
     checksLoaded: st.checks !== undefined,
     checksReadable: st.checks != null,
-    checks: checkList.map((c) => {
-      const view = checkView(c, readyFacts());
-      const steps = stepsOf(c);
+    checks: checkRows(checkList, logic.model, readyFacts()).map((row, i) => {
+      const c = checkList[i];
       return {
-        ...view,
+        ...row,
         type: c.type,
-        stepLine: steps ? 'Step ' + (steps.index + 1) + ' of ' + steps.count + ': ' + steps.step.name.toLowerCase() : '',
-        getThere: view.ready ? [] : toGetThere(c, view, (ex) => plannedWith(logic.model, ex, todayIso), todayIso),
-        moveUp: view.pill === 'reached' ? '' : moveUpLine(c),
-        steps: stepMarks(c, view.pill === 'reached'),
         date: c.date ?? '',
         trial: c.trial ? { line: trialLine(c.trial.iso), iso: c.trial.iso } : null,
         // Build my prep (coach spec, rule 42): a dated check, not ready, its date still ahead, with days trained before it.
-        left: view.signs.filter((s) => !s.met).map((s) => s.title),
-        prepDays: c.date && !view.ready && view.pill !== 'passed' ? trainDays(plannedNow(), todayIso, c.date) : [],
+        left: row.signs.filter((s) => !s.met).map((s) => s.title),
+        prepDays: c.date && !row.ready && row.pill !== 'passed' ? trainDays(plannedNow(), todayIso, c.date) : [],
         // What the program wizard asks the coach to build in, if it's picked (coach spec, rules 45 and 46).
-        programGoal: goalFromCheck(c, view),
+        programGoal: goalFromCheck(c, row),
       };
     }),
-    checksFull: checkList.length >= MAX_CHECKS,
+    checksFull: checksFull(checkList),
     skillChoices: SKILLS.map((k) => ({ id: k.id, name: k.name })),
     // Where a new skill check would start (rule 22): "You're on step 3 of 5: slow lowers."
     skillStart: (id: SkillId) => {
@@ -404,8 +400,7 @@ export function progressVals(ctx: Ctx) {
       ids.forEach((id) => {
         const c = (logic.state.checks ?? []).find((x) => x.id === id);
         if (!c) return;
-        const view = checkView(c, readyFacts());
-        const patch: Partial<Check> = view.pill === 'reached' ? { reachedOn: todayIso, readyOn: c.readyOn ?? todayIso } : { readyOn: todayIso };
+        const patch = readyPatch(c, readyFacts());
         patchLocal(id, patch);
         void db.patchCheck(id, () => patch).catch(() => false);
       });
@@ -455,39 +450,14 @@ export function progressVals(ctx: Ctx) {
     addPrep: (items: { exercise: string; sets: string; entryIds: string[] }[]) => logic.save(() => db.addPrep(items, todayIso)),
     undoPrep: (items: { exercise: string; entryIds: string[] }[]) => logic.save(() => db.removePrep(items, todayIso)),
     // The weekend's quick checks, in the week in review (rule 25): the first one still to ask.
-    quickCheck: (() => {
-      if (!checkList.length) return null;
-      const due = quickChecksDue(checkList, readyFacts());
-      const q = due[0];
-      if (!q) return null;
-      const ofCheck = due.filter((x) => x.check.id === q.check.id).length;
-      const last = q.check.answers?.[q.sign.id]?.slice(-1)[0];
-      return {
-        checkId: q.check.id,
-        signId: q.sign.id,
-        // "Ski season · 1 of 2"
-        eyebrow: checkView(q.check, readyFacts()).title + (ofCheck > 1 ? ' · 1 of ' + ofCheck : ''),
-        question: q.sign.question,
-        last: q.last,
-        unit: q.sign.unit,
-        now: last?.value ?? 0,
-        // A check's quick checks are asked together; the weekend is marked asked once its last one is answered.
-        lastOfCheck: ofCheck === 1,
-      };
-    })(),
+    quickCheck: checkList.length ? quickCheck(checkList, readyFacts()) : null,
     answerQuickCheck: async (checkId: string, signId: string, value: number | null, lastOfCheck: boolean): Promise<boolean> => {
-      const weekend = weekendOf(todayIso);
-      if (!weekend) return false;
-      const answer = value == null ? null : { on: todayIso, value };
       const c = (logic.state.checks ?? []).find((x) => x.id === checkId);
-      if (!c) return false;
+      const p = c ? answerPatch(c, signId, value, lastOfCheck, todayIso) : null;
+      if (!c || !p) return false;
       // Skip leaves the whole check for next weekend; Save keeps the answer, and the check's next quick check comes up.
-      const patch = (x: Check): Partial<Check> => ({
-        ...(answer ? { answers: { ...(x.answers ?? {}), [signId]: [...(x.answers?.[signId] ?? []), answer].slice(-52) } } : {}),
-        ...(lastOfCheck || !answer ? { askedFor: weekend } : {}),
-      });
-      const ok = await db.patchCheck(checkId, patch).catch(() => false);
-      if (ok) patchLocal(checkId, patch(c));
+      const ok = await db.patchCheck(checkId, () => p).catch(() => false);
+      if (ok) patchLocal(checkId, p);
       return ok;
     },
     // What you stuck with: "Dead Hang", "Since Nov 9 · 5 of 5 weeks".

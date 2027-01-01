@@ -142,6 +142,13 @@ describe('the week in review (rules 13–16)', () => {
     expect(best?.note).toBe('Lat Pulldown 45 lb, was 40 lb');
   });
 
+  it('gives a check that turned Ready that week its own tile', () => {
+    const SAT = '2027-01-09';
+    const check = { id: 'c', type: 'own' as const, name: 'Ski season', setOn: '2026-12-01', readyOn: '2027-01-07' };
+    const v = yourWeek(model([done('a', '2027-01-04')], SAT), SAT, [check]);
+    expect(v.review?.wins.find((w) => w.label === 'Ready')?.value).toBe('Ski season');
+  });
+
   it('isn’t shown midweek, or for a week with nothing planned', () => {
     expect(yourWeek(model([done('a', '2027-01-04')], WED), WED).review).toBeNull();
     const SUN = '2027-01-10';

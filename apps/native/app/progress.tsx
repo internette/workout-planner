@@ -1,12 +1,16 @@
-import { Redirect, useRouter } from 'expo-router';
-import { useMemo, type ReactNode } from 'react';
+import { Redirect, useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Linking, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { isoOf } from '@moonshot/core/helpers';
 import { numbersMeta } from '@moonshot/core/progress/progressParts';
 import { yourWeek, type YourWeek } from '@moonshot/core/progress/yourWeek';
+import { answerPatch, checkRows, checksFull, quickCheck, readinessFacts, readyPatch } from '@moonshot/core/readiness/card';
+import type { Check } from '@moonshot/core/readiness/readiness';
 import { WEB_URL } from '../src/api';
 import { usePlanContext } from '../src/data/PlanContext';
+import { listChecks, patchCheck, removeCheck } from '../src/data/readiness';
+import { QuickCheckIn, ReadinessCard } from '../src/progress/Readiness';
 import { GemCard, GemIcon } from '../src/ui/GemCard';
 import { StatusDot } from '../src/ui/StatusDot';
 import { SyncPill } from '../src/ui/SyncPill';
@@ -18,16 +22,59 @@ type Theme = ReturnType<typeof useTheme>;
 /**
  * Progress, as the web app has it (progress spec, How it works): three named parts. Your week: the week in review
  * (Saturday and Sunday) and This week, with the streak at the top of the first, or in a card of its own when nothing is
- * planned this week. Up next: the weekly check-in and Readiness, which still open in the web app. Look back: The
- * numbers, the Chronicle and Profile.
+ * planned this week. Up next: the weekly check-in (still in the web app) and Readiness. Look back: The numbers, the
+ * Chronicle and Profile.
  */
 export default function Progress() {
   const t = useTheme();
   const router = useRouter();
-  const { model, session, loading, reload } = usePlanContext();
+  const { model, session, loading, reload, db } = usePlanContext();
   const todayIso = isoOf(new Date());
-  const v = useMemo(() => (model ? yourWeek(model, todayIso) : null), [model, todayIso]);
+  // Readiness's checks: undefined until read, null when they couldn't be (offline), and the card isn't shown. Read on
+  // each visit, so a check added in the web app shows up.
+  const [checks, setChecks] = useState<Check[] | null | undefined>(undefined);
+  useFocusEffect(
+    useCallback(() => {
+      let live = true;
+      listChecks(db, todayIso)
+        .catch(() => null)
+        .then((list) => live && setChecks((had) => list ?? (had === undefined ? null : had)));
+      return () => {
+        live = false;
+      };
+    }, [db, todayIso]),
+  );
+  const v = useMemo(() => (model ? yourWeek(model, todayIso, checks ?? []) : null), [model, todayIso, checks]);
+  const facts = useMemo(() => (model ? readinessFacts(model, todayIso) : null), [model, todayIso]);
+  const rows = useMemo(() => (model && facts && checks ? checkRows(checks, model, facts) : []), [model, facts, checks]);
+  const quick = useMemo(() => (facts && checks?.length ? quickCheck(checks, facts) : null), [facts, checks]);
+  const patchLocal = (id: string, patch: Partial<Check>) => setChecks((list) => (list ? list.map((c) => (c.id === id ? { ...c, ...patch } : c)) : list));
+  // A check seen Ready (or its last step reached) for the first time keeps today as that day (rule 23).
+  const fresh = rows.filter((c) => c.newlyReady).map((c) => c.id).join(',');
+  useEffect(() => {
+    if (!fresh || !facts || !checks) return;
+    fresh.split(',').forEach((id) => {
+      const c = checks.find((x) => x.id === id);
+      if (!c) return;
+      const patch = readyPatch(c, facts);
+      patchLocal(id, patch);
+      void patchCheck(db, id, () => patch).catch(() => false);
+    });
+  }, [fresh]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!session.loading && !session.signedIn) return <Redirect href="/sign-in" />;
+  const remove = async (id: string) => {
+    const ok = await removeCheck(db, id).catch(() => false);
+    if (ok) setChecks((list) => (list ? list.filter((c) => c.id !== id) : list));
+    return ok;
+  };
+  const answer = async (value: number | null) => {
+    const c = quick && checks?.find((x) => x.id === quick.checkId);
+    const p = c && quick ? answerPatch(c, quick.signId, value, quick.lastOfCheck, todayIso) : null;
+    if (!c || !p) return false;
+    const ok = await patchCheck(db, c.id, () => p).catch(() => false);
+    if (ok) patchLocal(c.id, p);
+    return ok;
+  };
   const web = (path: string) => () => Linking.openURL(WEB_URL + path);
 
   const streak = v ? <Streak v={v} t={t} /> : null;
@@ -74,6 +121,8 @@ export default function Progress() {
                       ))}
                     </View>
                   ) : null}
+                  {/* Readiness quick checks: one at a time, once a weekend each, with Skip. */}
+                  {quick ? <QuickCheckIn q={quick} onAnswer={answer} /> : null}
                 </GemCard>
               ) : null}
               {v.thisWeek ? (
@@ -91,14 +140,10 @@ export default function Progress() {
             </Part>
 
             <Part title="Up next" t={t}>
-              {/* The weekly check-in and Readiness aren't on the phone yet: they open in the web app. */}
-              <Rows
-                t={t}
-                list={[
-                  { title: 'Weekly check-in', meta: 'Opens in the web app', onPress: web('/progress') },
-                  { title: 'Readiness', meta: 'Opens in the web app', onPress: web('/progress') },
-                ]}
-              />
+              {/* The weekly check-in isn't on the phone yet: it opens in the web app. */}
+              <Rows t={t} list={[{ title: 'Weekly check-in', meta: 'Opens in the web app', onPress: web('/progress') }]} />
+              {/* Readiness: hidden until it's read, and when the checks can't be read. */}
+              {checks ? <ReadinessCard rows={rows} full={checksFull(checks)} onRemove={remove} /> : null}
             </Part>
 
             <Part title="Look back" t={t}>

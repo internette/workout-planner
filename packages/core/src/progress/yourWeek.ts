@@ -14,6 +14,7 @@ import { shieldsFromPlan } from '../streak/shields';
 import { replayFrom, rankStanding } from '../profile/summary';
 import type { DayStatus } from '../calendar/header';
 import type { Model } from '../types';
+import { readyIn, type Check } from '../readiness/readiness';
 import { shieldText } from './weekRow';
 import { streakTitle, weekCards, weekLine } from './progressParts';
 import { newBestsIn, weekReview, xpIn, type LiftDay, type WeekReview } from './weekReview';
@@ -86,7 +87,8 @@ export function liftDaysFrom(model: Model, todayIso: string): LiftDay[] {
   return out;
 }
 
-export function yourWeek(model: Model, todayIso: string): YourWeek {
+/** `checks`: the readiness checks, once read, for the week in review's Ready tile. */
+export function yourWeek(model: Model, todayIso: string, checks: Check[] = []): YourWeek {
   const today = dateOf(todayIso);
   const todayN = dayNum(today);
   const weekday = today.getDay();
@@ -156,6 +158,7 @@ export function yourWeek(model: Model, todayIso: string): YourWeek {
       rankLine: rankStanding(xpTotal, derivedRank, bossFight).rankProgress,
       achievements: ach.unlocks.filter((u) => within(u.day)).map((u) => ACHIEVEMENTS[u.ix]?.name).filter(Boolean),
       bosses: bossWins.filter((w) => within(w.day)).map((w) => bossName(w.k)),
+      ready: readyIn(checks, isoOf(reviewWk.start), isoOf(reviewWk.end)),
       endsToday: weekday === 6,
     });
   }
