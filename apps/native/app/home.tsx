@@ -31,15 +31,19 @@ export default function Home() {
   const router = useRouter();
   const today = new Date();
   const todayIso = isoOf(today);
-  // "View day" from elsewhere (a workout just added to the calendar) opens on that day.
-  const { day } = useLocalSearchParams<{ day?: string }>();
+  // "View day" from elsewhere (a workout just added to the calendar) opens on that day; Progress's This week opens
+  // the Week view.
+  const { day, view: openView } = useLocalSearchParams<{ day?: string; view?: string }>();
   const [dayIso, setDayIso] = useState(day && /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : todayIso);
   useEffect(() => {
     if (day && /^\d{4}-\d{2}-\d{2}$/.test(day)) setDayIso(day);
   }, [day]);
   const [tapped, setTapped] = useState<string | null>(null);
   // Day, Week or Month (calendar spec, Where you find it). It always opens on today's Day view.
-  const [cal, setCal] = useState<CalendarView>('Day');
+  const [cal, setCal] = useState<CalendarView>(openView === 'Week' ? 'Week' : 'Day');
+  useEffect(() => {
+    if (openView === 'Week') setCal('Week');
+  }, [openView]);
 
   const view = useMemo(() => (model ? dayView(model, dayIso, todayIso, tapped) : null), [model, dayIso, todayIso, tapped]);
   const week = useMemo(() => (model ? weekStrip(model, dayIso, todayIso) : []), [model, dayIso, todayIso]);
