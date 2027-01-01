@@ -7,7 +7,7 @@ import { useTheme } from './theme';
 // each on its color with its name beneath (the others step back once one is picked), and five soft stars filled with
 // the gem gradient.
 
-function Face({ mood, size, color }: { mood: MoodName; size: number; color: string }) {
+export function Face({ mood, size, color }: { mood: MoodName; size: number; color: string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round">
       {mood === 'Mad' ? (
@@ -76,12 +76,21 @@ function Star({ on, size }: { on: boolean; size: number }) {
   );
 }
 
-export function StarRating({ value, onChange }: { value: number; onChange: (n: number) => void }) {
+export function StarRating({ value, onChange, readOnly }: { value: number; onChange?: (n: number) => void; readOnly?: boolean }) {
   const t = useTheme();
+  // Read back on a saved entry: small stars with the effort named beside them, nothing to tap.
+  if (readOnly)
+    return (
+      <View importantForAccessibility="no-hide-descendants" style={{ flexDirection: 'row', gap: 2 }}>
+        {[1, 2, 3, 4, 5].map((n) => (
+          <Star key={n} on={n <= value} size={18} />
+        ))}
+      </View>
+    );
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel="How hard did it feel?" style={{ flexDirection: 'row', alignItems: 'center', marginLeft: -t.space[1] }}>
       {[1, 2, 3, 4, 5].map((n) => (
-        <Pressable key={n} accessibilityRole="radio" accessibilityState={{ checked: n === value }} accessibilityLabel={n + ' of 5, ' + RPE_WORDS[n - 1]} onPress={() => onChange(n)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+        <Pressable key={n} accessibilityRole="radio" accessibilityState={{ checked: n === value }} accessibilityLabel={n + ' of 5, ' + RPE_WORDS[n - 1]} onPress={() => onChange && onChange(n)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
           <Star on={n <= value} size={36} />
         </Pressable>
       ))}
