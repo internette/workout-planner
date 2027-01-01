@@ -1,3 +1,4 @@
+import { plannedMinutes } from '@moonshot/core/session/past';
 import { exerciseIdByName as exerciseIdOf } from '@moonshot/core/spellbook/exerciseId';
 import { typeLabelOf } from '@/frontend/components/KindTag';
 import { isoAdd, lighterOn, shortDay as shortDayOf } from '@/frontend/shared/lighterWeek';
@@ -713,10 +714,7 @@ export function workoutVals(ctx: Ctx) {
       const f = logic.state.finish;
       if (!f) return;
       // "~45 min", "1 h 15 min".
-      const time = String(selAct.time || '');
-      const h = time.match(/(\d+)\s*h/);
-      const mm = time.match(/(\d+)\s*min/);
-      const planned = selRide ? 0 : (h ? Number(h[1]) * 60 : 0) + (mm ? Number(mm[1]) : 0);
+      const planned = selRide ? 0 : plannedMinutes(String(selAct.time || ''));
       logic.s({
         finish: {
           ...f,
