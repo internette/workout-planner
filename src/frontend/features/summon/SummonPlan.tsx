@@ -10,6 +10,7 @@ import { IconTile } from '@moonshot/design-system/icon-tile';
 import { Text } from '@moonshot/design-system/typography';
 import { vars } from '@moonshot/design-system/colors';
 import { shortDate, type PlanDraft, type PlanWorkout } from '@moonshot/core/planDraft';
+import { ASSISTANTS, askUrl, cardTitle, changeOf, changeWith, countLabel, planIcon, planMeta, planTag, planWeeks, reviewLine, senderName, type Who } from '@moonshot/core/assistant/planCard';
 import { discardPlanDraft, latestPlanDraft } from '@/frontend/data/plannerData';
 import { vendorOn } from '@/shared/vendors';
 import { plural } from '@moonshot/core/helpers';
@@ -23,51 +24,17 @@ import { ChangeSheet, dayText, sheetTitle } from '@/frontend/features/coach/Chan
 // A plan from Claude or ChatGPT: the assistant sends it through Moonshot's connector (backend/api/mcp.ts, at /api/mcp)
 // as a draft, and it shows here as a card, to look over before anything goes on the calendar.
 
-type Who = 'claude' | 'chatgpt';
-
-const ASSISTANTS: Record<Who, {
-  name: string;
-  /** A new chat with the message typed in. */
-  chat: (message: string) => string;
-  change: (title: string) => string;
-  changeProgram: (name: string) => string;
-  changeChange: (what: string) => string;
-}> = {
-  claude: {
-    name: 'Claude',
-    chat: (m) => `https://claude.ai/new?q=${encodeURIComponent(m)}`,
-    change: (title) => `In Moonshot, change my plan “${title}”: `,
-    changeProgram: (name) => `In Moonshot, change my program “${name}”: `,
-    changeChange: (what) => `In Moonshot, change your suggestion for ${what}: `,
-  },
-  chatgpt: {
-    name: 'ChatGPT',
-    chat: (m) => `https://chatgpt.com/?q=${encodeURIComponent(m)}`,
-    change: (title) => `In Moonshot, change my plan “${title}”. Ask me what I’d like to change.`,
-    changeProgram: (name) => `In Moonshot, change my program “${name}”. Ask me what I’d like to change.`,
-    changeChange: (what) => `In Moonshot, change your suggestion for ${what}. Ask me what I’d like to change.`,
-  },
-};
 // Those switched on in vendors.config.ts; ChatGPT also needs its own Auth0 application's Client ID to sign in.
 const AVAILABLE: Who[] = (['claude', 'chatgpt'] as const).filter(
   (w) => vendorOn(w) && (w === 'claude' || !!process.env.NEXT_PUBLIC_CHATGPT_OAUTH_CLIENT_ID),
 );
 
-/** What to call whoever sent a plan: the connector records 'claude', 'chatgpt', or 'assistant' when it can't tell. */
-const senderName = (source: string) => (source === 'claude' || source === 'chatgpt' ? ASSISTANTS[source].name : 'Your assistant');
 /** Whether any assistant can send plans. When not, the planner leaves this out entirely. */
 export const SUMMON_ON = AVAILABLE.length > 0;
-// Changes go back to whoever sent the plan, or else the first assistant on offer.
-const changeWith = (d: PlanDraft): Who =>
-  (d.source === 'claude' || d.source === 'chatgpt') && AVAILABLE.includes(d.source) ? d.source : AVAILABLE[0] ?? 'claude';
-const openChat = (who: Who, message: string) => window.open(ASSISTANTS[who].chat(message), '_blank', 'noopener,noreferrer');
+const openChat = (d: PlanDraft) => window.open(askUrl(d, AVAILABLE), '_blank', 'noopener,noreferrer');
 
 /** A whole program an assistant sent (rule 45) rather than dated workouts. */
 const programOf = (d: PlanDraft): ProgramDraft | null => d.plan?.program ?? null;
-/** A change to upcoming workouts an assistant sent (rule 49). */
-const changeOf = (d: PlanDraft): Suggestion | null => d.plan?.change ?? null;
-/** What a change is about, for the message to the assistant: the exercise, or the workout to move or add to. */
-const changeAbout = (s: Suggestion) => (s.kind === 'move_day' || s.kind === 'add' ? s.workout ?? 'my workout' : s.exercise ?? 'my workout');
 /** "Ski Season Strong · 6 weeks, 3 days a week". */
 const programLine = (p: ProgramDraft) => {
   const shape = draftShape(p);
@@ -139,10 +106,7 @@ export function SummonPlan({ onAdd, adding, onKeepProgram, keeping, changePlan, 
   };
   // Asking for changes opens the assistant; the changed plan shows here as a new card once it's sent.
   const askForChanges = (d: PlanDraft) => {
-    const p = programOf(d);
-    const c = changeOf(d);
-    const who = ASSISTANTS[changeWith(d)];
-    openChat(changeWith(d), p ? who.changeProgram(p.name) : c ? who.changeChange(changeAbout(c)) : who.change(d.title));
+    openChat(d);
     close();
   };
   // Kept, a program opens in Your programs; not kept (the error banner says why), the card comes back.
@@ -180,9 +144,7 @@ export function SummonPlan({ onAdd, adding, onKeepProgram, keeping, changePlan, 
           <Sparkle size={16} color={vars.accent} glow={5} />
           <div style={{ flex: '1 1 180px', minWidth: 0 }}>
             <Text variant="subheading" as="div" tone="ink">
-              {waitingChange
-                ? `${senderName(waiting.source)} suggested a change`
-                : `${senderName(waiting.source)} sent you ${waitingProgram ? 'a program' : 'a new program'}`}
+              {cardTitle(waiting)}
             </Text>
             <Text variant="body" as="div" tone="slate">
               {waitingPlan
@@ -223,7 +185,7 @@ export function SummonPlan({ onAdd, adding, onKeepProgram, keeping, changePlan, 
               ) : null}
               {AVAILABLE.length ? (
                 <Button tone="secondary" variant="link" size="sm" onClick={() => askForChanges(draft)} style={{ alignSelf: 'flex-start' }}>
-                  Ask {ASSISTANTS[changeWith(draft)].name} for changes
+                  Ask {ASSISTANTS[changeWith(draft, AVAILABLE)].name} for changes
                 </Button>
               ) : null}
             </>
@@ -250,20 +212,14 @@ export function SummonPlan({ onAdd, adding, onKeepProgram, keeping, changePlan, 
           onClose={close}
           title={draft.title}
           aside={`from ${senderName(draft.source)}`}
-          description={
-            <>
-              {draft.summary ? <>{draft.summary} </> : null}
-              {countLabel(draft.plan.workouts.length)}, {span(draft.plan.workouts)}. Nothing is on your calendar until you
-              add it.
-            </>
-          }
+          description={reviewLine(draft)}
           actions={
             <>
               <Button tone="neutral" variant="ghost" size="sm" onClick={() => discard(draft)}>
                 Don’t keep it
               </Button>
               <Button tone="secondary" size="sm" onClick={() => askForChanges(draft)}>
-                Ask {ASSISTANTS[changeWith(draft)].name} for changes
+                Ask {ASSISTANTS[changeWith(draft, AVAILABLE)].name} for changes
               </Button>
               <Button tone="primary" size="sm" onClick={() => add(draft)} aria-disabled={adding || undefined}>
                 Add {countLabel(draft.plan.workouts.length)}
@@ -283,51 +239,32 @@ export function SummonPlan({ onAdd, adding, onKeepProgram, keeping, changePlan, 
   );
 }
 
-const countLabel = (n: number) => plural(n, 'workout');
-// "Mon, Sep 28 to Wed, Oct 7", or "on Tue, Sep 29" when it's all one day.
-const span = (w: PlanWorkout[]) => {
-  const first = w[0].date;
-  const last = w[w.length - 1].date;
-  return first === last ? `on ${shortDate(first)}` : `${shortDate(first)} to ${shortDate(last)}`;
-};
-
 // The plan by week (Sunday to Saturday, as everywhere else in the app), each workout with its day and what it holds.
 function Weeks({ workouts }: { workouts: PlanWorkout[] }) {
-  const weekOf = (iso: string) => {
-    const d = new Date(iso + 'T12:00:00');
-    d.setDate(d.getDate() - d.getDay());
-    return d.toISOString().slice(0, 10);
-  };
-  const weeks: { start: string; list: PlanWorkout[] }[] = [];
-  for (const w of workouts) {
-    const start = weekOf(w.date);
-    const last = weeks[weeks.length - 1];
-    if (last && last.start === start) last.list.push(w);
-    else weeks.push({ start, list: [w] });
-  }
+  const weeks = planWeeks(workouts);
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', marginTop: 'var(--space-5)' }}>
       {weeks.map((wk, i) => (
         <section key={wk.start} aria-label={`Week ${i + 1}`} style={{ padding: 'var(--space-3) var(--space-3)', borderRadius: 'var(--radius-md)', background: 'var(--color-canvas)' }}>
           <Text variant="micro" as="h3" tone="muted" style={{ margin: 0 }}>
-            Week {i + 1} · from {shortDate(wk.start)}
+            {wk.label}
           </Text>
           {wk.list.map((w, j) => (
             <div key={w.date + w.name + j} style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', padding: 'var(--space-2) 0', borderTop: j ? '1px solid var(--color-line)' : 'none' }}>
               <IconTile size="sm">
-                <WorkoutIcon name={w.kind === 'run' ? 'run' : w.kind === 'ride' ? 'bike' : w.stretch ? 'lunge' : w.yoga ? 'flower' : 'h'} color="var(--color-accent)" />
+                <WorkoutIcon name={planIcon(w)} color="var(--color-accent)" />
               </IconTile>
               <div style={{ minWidth: 0 }}>
                 <Text variant="subheading" as="div" tone="ink">
-                  {w.warmup || w.stretch || w.yoga ? (
+                  {planTag(w) ? (
                     <Text variant="micro" tone="accent" style={{ marginRight: 'var(--space-2)' }}>
-                      {w.warmup ? 'Warm-up' : w.stretch ? 'Stretch' : 'Yoga'}
+                      {planTag(w)}
                     </Text>
                   ) : null}
                   {w.name}
                 </Text>
                 <Text variant="body" as="div" tone="muted">
-                  {shortDate(w.date)} · {meta(w)}
+                  {shortDate(w.date)} · {planMeta(w)}
                 </Text>
               </div>
             </div>
@@ -337,9 +274,3 @@ function Weeks({ workouts }: { workouts: PlanWorkout[] }) {
     </div>
   );
 }
-
-const meta = (w: PlanWorkout) => {
-  if (w.kind === 'ride' || w.kind === 'run') return [w.kind === 'run' ? 'Run/Walk' : '', w.minutes ? `${w.minutes} min` : '', w.ride?.miles ? `${w.ride.miles} mi` : '', w.ride?.zone ?? ''].filter(Boolean).join(' · ');
-  const n = w.exercises?.length ?? 0;
-  return [plural(n, 'exercise'), w.minutes ? `~${w.minutes} min` : ''].filter(Boolean).join(' · ');
-};

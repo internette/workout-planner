@@ -6,6 +6,7 @@ import { PUSH_WEEKS } from '@moonshot/core/programs';
 import { weekPushPlan } from '@moonshot/core/weekPush';
 import * as db from '@/frontend/data/plannerData';
 import { shortDate, type PlanDraft } from '@moonshot/core/planDraft';
+import { addedNotice } from '@moonshot/core/assistant/planCard';
 import { appliedText, planIn, type Plan, type Suggestion } from '@moonshot/core/coach/checkIn';
 import { datesTitle, stepUnit, weekPrograms, weekRange, type CalendarView } from './header';
 import type { Ctx } from '../planner/store/types';
@@ -102,7 +103,7 @@ export function calendarVals(ctx: Ctx) {
       return logic.saveOnce('plan-draft', () => db.addPlanDraft(draft, logic.model!), {
         ...monthPatch(at.m),
         day: at.d,
-        ...noticePatch(`Your new program is on the calendar: ${plural(w.length, 'workout')}, starting ${shortDate(first)}.`, 'day'),
+        ...noticePatch(addedNotice(w), 'day'),
       });
     },
     addingPlan: logic.busy('plan-draft'),
