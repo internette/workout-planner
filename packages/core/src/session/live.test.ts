@@ -23,7 +23,7 @@ describe('before the clock starts', () => {
   });
   it('lists each exercise with its line and which set is next', () => {
     expect(v.rows.map((r) => [r.name, nb(r.detail), r.setsLabel, r.showSets])).toEqual([
-      ['Squat', '3 × 8 · 40 lb · 60 sec rest', 'Set 1 of 3', true],
+      ['Squat', '3 × 8 · 40 lb · 60 sec rest · on the card above', 'Set 1 of 3', true],
       ['Lunge', '2 × 10 · 20 lb · 30 sec rest', 'Set 1 of 2', true],
     ]);
   });

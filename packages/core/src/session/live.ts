@@ -33,7 +33,7 @@ export function setsBefore(model: Pick<Model, 'entries' | 'EXV' | 'done' | 'setL
 export type SavedSet = { set: number; w: number | null; r: number | null; only?: boolean };
 
 /** The live state plus what Undo leaves to start the next set from, by exercise. */
-export type LiveState = LiveSession & { saved?: Record<string, SavedSet> };
+export type LiveState = LiveSession & { saved?: Record<string, SavedSet>; liveEx?: Record<string, Partial<Exercise>> };
 
 /** A session's live state as saved: its ticks and set log. Sets done count the sets logged (all of them once ticked). */
 export function sessionFrom(list: Exercise[], done: string[] | undefined, log: SetLog | undefined): LiveState {
@@ -87,6 +87,9 @@ export interface LiveRow {
   pips: boolean[];
   setsLabel: string;
   doneAria: string;
+  /** Its pencil (rule 30): 'change' opens its sheet, 'fix' its done sets; none on the set card's exercise, a finished
+   * timed one, or one not done once the workout's finished. */
+  edit: 'change' | 'fix' | null;
 }
 
 export interface LiveView {
@@ -107,7 +110,7 @@ export interface LiveView {
   };
   rest: null | { label: string; secLeft: number; pct: number; totalLabel: string; paused: boolean; nextName: string; nextLine: string };
   hold: null | { name: string; set: string; line: string; lead: number; label: string; secLeft: number; pct: number; totalLabel: string; paused: boolean };
-  justDone: null | { resting: boolean; label: string; value: string; best: null | { was: string; aria: string }; undoAria: string; top: boolean };
+  justDone: null | { resting: boolean; label: string; value: string; best: null | { was: string; aria: string }; undoAria: string; top: boolean; change: null | { name: string; index: number; aria: string } };
   /** Everything ticked off while the clock is on: the big "Finish workout". */
   finishNow: boolean;
   rows: LiveRow[];
@@ -163,6 +166,8 @@ export function liveView(x: LiveInput): LiveView {
       value: was ? setLabel(was) : timeIn(e) ? timeIn(e) + ' sec' : '',
       best: top && top.set === jd.set - 1 ? { was: setLabel(top.s), aria: bestSpoken(top) } : null,
       undoAria: 'Undo set ' + jd.set + ' of ' + e.name,
+      // A timed set has nothing to change, only Undo.
+      change: was ? { name: e.name, index: jd.set - 1, aria: 'Change set ' + jd.set + ' of ' + e.name + ': ' + setLabel(was) } : null,
     };
   }
 
@@ -171,9 +176,21 @@ export function liveView(x: LiveInput): LiveView {
     const isDone = s.done.includes(e.name);
     const of = setsIn(e);
     const count = isDone ? of : Math.min(s.setsDone[e.name] || 0, of - 1);
+    const onCard = !!setCard && setCard.name === e.name;
+    const plan = planSet(e);
+    const edit: LiveRow['edit'] = onCard
+      ? null
+      : isDone
+        ? !timeIn(e) && (s.setLog[e.name] || []).length ? 'fix' : null
+        : finished
+          ? null
+          : timeIn(e) || plan.w != null || plan.r != null ? 'change' : null;
     return {
       name: e.name,
-      detail: [exLine(!isDone && !finished ? withStart(e, startOf(s, e)) : e, true), doneLine(s.setLog[e.name])].filter(Boolean).join(' · '),
+      edit,
+      detail: [exLine(!isDone && !finished ? withStart(e, startOf(s, e)) : e, true), doneLine(s.setLog[e.name]), onCard && !isDone ? 'on the card above' : '']
+        .filter(Boolean)
+        .join(' · '),
       bestNote: bestIn(s.setLog[e.name], (x.before || {})[e.name]) ? 'New best' : '',
       isDone,
       showSets: today && !isDone,
