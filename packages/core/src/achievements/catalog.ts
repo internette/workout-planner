@@ -1,5 +1,5 @@
-import { RANKS } from '@/frontend/shared/constants';
-import { BOSS_COUNT, bossName } from '@/frontend/features/boss/bosses';
+import { RANK_LADDER } from '../constants';
+import { BOSS_COUNT, bossName } from '../boss/bosses';
 
 // The 2000 achievements. Each family counts one thing (workouts finished, sets, miles ridden...) and has a ladder of
 // tiers along it: the first is easy, the last is for a lifetime. Nothing about them is stored: derive.ts replays every
@@ -142,8 +142,8 @@ export const FAMILIES: Family[] = [
     group: 'ranks',
     title: 'Ranks',
     stat: 'rank',
-    ladder: upTo(RANKS.length),
-    name: (n) => RANKS[n - 1].name,
+    ladder: upTo(RANK_LADDER.length),
+    name: (n) => RANK_LADDER[n - 1].name,
     how: (n) => 'Reach rank ' + n,
   },
   // Bosses

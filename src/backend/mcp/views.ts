@@ -1,5 +1,5 @@
-import { ACHIEVEMENTS } from '@/frontend/features/achievements/catalog';
-import { bossName, bossRank } from '@/frontend/features/boss/bosses';
+import { ACHIEVEMENTS } from '@moonshot/core/achievements/catalog';
+import { bossName, bossRank } from '@moonshot/core/boss/bosses';
 import { doneLine, historyFor, lastTimeLine } from '@moonshot/core/session/setLog';
 import { DOWFULL, RANKS } from '@/frontend/shared/constants';
 import { exLine, isTimed } from '@moonshot/core/helpers';

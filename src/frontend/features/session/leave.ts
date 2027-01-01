@@ -1,6 +1,6 @@
 import { leaveChoice } from '@/frontend/features/live/settings';
 import type { Ctx } from '../planner/store/types';
-import { clockPatch } from './clock';
+import { clockPatch } from '@moonshot/core/session/clock';
 
 // Leaving a workout's page while its clock runs: the nav bar, the screen's Back arrow and the browser's Back all come
 // here. It asks, unless an answer was given once ("Don't ask again" in the question, or Settings → During a workout).

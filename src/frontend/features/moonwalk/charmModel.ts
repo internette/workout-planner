@@ -2,8 +2,8 @@
 // the picker that changes it, the Charm Table under Profile where charms are crafted, and the My charms card.
 import type { Ctx } from '../planner/store/types';
 import { idOf } from '@moonshot/core/helpers';
-import { setsIn } from '@/frontend/features/session/sets';
-import { bossName } from '@/frontend/features/boss/bosses';
+import { setsIn } from '@moonshot/core/session/sets';
+import { bossName } from '@moonshot/core/boss/bosses';
 import * as db from '@/frontend/data/plannerData';
 import type { FoundRow } from '@moonshot/core/types';
 import { FINDS, PER_SET, RARITIES, SETS, rarityOf, type Rarity } from '@moonshot/core/moonwalk/catalog';

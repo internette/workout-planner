@@ -1,6 +1,6 @@
-import type { Entry, Exercise } from '@moonshot/core/types';
-import type { CalendarCtx } from '@/frontend/features/planner/store/types';
-import { RANK_XP } from '@moonshot/core/constants';
+import type { Entry, Exercise } from '../types';
+import type { ReplayInput } from '../replay';
+import { RANK_XP } from '../constants';
 import { bossStage } from './derive';
 import { BOSS_COUNT, BOSS_XP, bossHp, bossName, bossRank } from './bosses';
 
@@ -36,7 +36,7 @@ function ctxFor(sessions: Session[], today = 41) {
     instList: (exKey: string) => list[exKey] || [],
     isDoneEntry: (av: Entry) => finished.has(av.id),
     doneCountAt: (av: Entry) => (done[av.id] || []).length,
-  } as unknown as CalendarCtx;
+  } as unknown as ReplayInput;
 }
 
 describe('XP (rule 1)', () => {

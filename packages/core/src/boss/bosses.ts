@@ -1,4 +1,4 @@
-import { RANKS } from '@/frontend/shared/constants';
+import { RANK_LADDER } from '../constants';
 
 // Boss battles: every fifth rank (5, 10 … 200) a boss stands in the way, and the rank after it stays locked until
 // the boss is beaten. Each set ticked hits it for 10, and a finished workout lands a finishing blow. A boss not
@@ -47,9 +47,9 @@ export const BOSS_NAMES = [
   'The Last Eclipse',
 ] as const;
 
-/** Every boss sits at a rank (an index into RANKS): the 5th, the 10th, and so on. */
+/** Every boss sits at a rank (an index into the rank ladder): the 5th, the 10th, and so on. */
 export const BOSS_EVERY = 5;
-export const BOSS_COUNT = Math.floor(RANKS.length / BOSS_EVERY);
+export const BOSS_COUNT = Math.floor(RANK_LADDER.length / BOSS_EVERY);
 export const bossRank = (k: number) => k * BOSS_EVERY + BOSS_EVERY - 1;
 /** About three workouts for the first; each one after has a little more. */
 export const bossHp = (k: number) => 600 + 25 * k;

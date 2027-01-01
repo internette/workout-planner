@@ -1,5 +1,5 @@
 import { planSet } from '@moonshot/core/session/setLog';
-import { setsIn } from '@/frontend/features/session/sets';
+import { setsIn } from '@moonshot/core/session/sets';
 import { MON3 } from '@moonshot/core/constants';
 import { isTimed } from '@moonshot/core/helpers';
 import type { Entry, LoggedSet, SetLog } from '@moonshot/core/types';

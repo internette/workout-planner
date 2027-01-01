@@ -25,11 +25,11 @@ import { closeTrial, trialDue, trialExercises, trialLine, trialName, trialResult
 import { daysText as prepDaysText, prepDose, prepPlan, trainDays, type PrepItem } from '@/frontend/features/progress/prep';
 import { SKILLS, skillById, type SkillId } from '@moonshot/core/skills';
 import { newBestsIn, weekReview, xpIn } from '@moonshot/core/progress/weekReview';
-import { ACHIEVEMENTS } from '@/frontend/features/achievements/catalog';
+import { ACHIEVEMENTS } from '@moonshot/core/achievements/catalog';
 import * as db from '@/frontend/data/plannerData';
 import { vendorOn } from '@/shared/vendors';
 import { DOW3, DOWFULL, MON3, MONTHS, RANKS } from '@/frontend/shared/constants';
-import { bossName, bossRank } from '../boss/bosses';
+import { bossName, bossRank } from '@moonshot/core/boss/bosses';
 import { displayName } from '@/shared/auth';
 import { plural, questSeed, dayAbbr, isoOf, noticePatch, isoDay, weekendOf } from '@/frontend/shared/helpers';
 import type { Ctx } from '../planner/store/types';

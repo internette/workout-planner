@@ -1,6 +1,6 @@
-import type { Entry, Exercise } from '@moonshot/core/types';
-import type { CalendarCtx } from '@/frontend/features/planner/store/types';
-import type { BossWin } from '@/frontend/features/boss/derive';
+import type { Entry, Exercise } from '../types';
+import type { AchievementInput } from '../replay';
+import type { BossWin } from '../boss/derive';
 import { achievementStage } from './derive';
 import { ACHIEVEMENTS } from './catalog';
 
@@ -61,7 +61,7 @@ function stage(
     ENTRIES,
     nameOf: (n: string) => n,
     shieldedDays: new Set((opts.shielded || []).map(dec)),
-  } as unknown as CalendarCtx;
+  } as unknown as AchievementInput;
   const wins = (opts.wins || []).map((w) => ({ day: TODAY, escapes: 0, days: 5, ...w })) as BossWin[];
   return achievementStage(ctx, { bossWins: wins, xpLog: [] });
 }

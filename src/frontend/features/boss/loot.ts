@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { Accent } from '@moonshot/design-system/theme';
-import { bossName } from './bosses';
+import { bossName } from '@moonshot/core/boss/bosses';
 
 // Boss loot: what beating a boss gives besides its XP and its Lunar Find. Every boss gives its crest, which can be worn
 // on the profile picture; a few also unlock a color theme in Settings → Color. Nothing is stored: both follow from the

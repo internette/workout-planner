@@ -1,9 +1,9 @@
-import { idOf, numericOnly, toMinutes } from '@moonshot/core/helpers';
-import { splitSide } from '@moonshot/core/sides';
-import { setsIn } from '@/frontend/features/session/sets';
-import type { CalendarCtx } from '@/frontend/features/planner/store/types';
-import type { BossWin } from '@/frontend/features/boss/derive';
-import type { Entry } from '@moonshot/core/types';
+import { idOf, numericOnly, toMinutes } from '../helpers';
+import { splitSide } from '../sides';
+import { setsIn } from '../session/sets';
+import type { AchievementInput } from '../replay';
+import type { BossWin } from '../boss/derive';
+import type { Entry } from '../types';
 import { ACHIEVEMENTS, FAMILIES } from './catalog';
 
 /** An achievement earned: which one (its index in ACHIEVEMENTS), and the day it was reached (null: from the start). */
@@ -14,7 +14,7 @@ export type Unlock = { ix: number; day: number | null };
  * Nothing is stored: like XP and the bosses, it's worked out again from the ticks, so it's the same on every device.
  */
 export function achievementStage(
-  ctx: CalendarCtx,
+  ctx: AchievementInput,
   boss: { bossWins: BossWin[]; xpLog: { day: number; xp: number; rank: number }[] },
 ) {
   const { logic, st, Y, TODAY_M, TODAY_D, instList, isDoneEntry, distOf, actualMinutes, ENTRIES, nameOf, shieldedDays } = ctx;
