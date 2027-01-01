@@ -8,6 +8,10 @@ import { datesTitle, stepUnit, type CalendarView } from '@moonshot/core/calendar
 import { monthView, weekView } from '@moonshot/core/calendar/week';
 import { dayView, weekStrip, type DayCard as Card } from '@moonshot/core/calendar/day';
 import { DayCard } from '../src/calendar/DayCard';
+import { dayOffers } from '@moonshot/core/readiness/card';
+import { useChecks } from '../src/data/ChecksContext';
+import { showsMoveUp } from '@moonshot/core/readiness/moveUp';
+import { MoveUpInline, useMoveUpPlace } from '../src/progress/MoveUp';
 import { MonthGrid } from '../src/calendar/MonthGrid';
 import { WeekList } from '../src/calendar/WeekList';
 import { SegmentedControl } from '../src/ui/SegmentedControl';
@@ -49,6 +53,12 @@ export default function Home() {
   const week = useMemo(() => (model ? weekStrip(model, dayIso, todayIso) : []), [model, dayIso, todayIso]);
   const weekV = useMemo(() => (model && cal === 'Week' ? weekView(model, dayIso, todayIso) : null), [model, cal, dayIso, todayIso]);
   const monthV = useMemo(() => (model && cal === 'Month' ? monthView(model, dayIso, todayIso) : null), [model, cal, dayIso, todayIso]);
+  // Readiness's Move up (progress spec, rule 24), inside the next workout that holds a ready step. Its Undo lasts until
+  // you leave the day, so the day's key is its workouts.
+  const { checks, movedUp } = useChecks();
+  const offers = useMemo(() => (model && checks ? dayOffers(checks, model, todayIso) : []), [model, checks, todayIso]);
+  const moveUpDay = 'day:' + (view ? view.groups.flatMap((g) => g.cards.map((c) => c.id)).join('|') : '');
+  useMoveUpPlace(moveUpDay);
 
   if (!session.loading && !session.signedIn) return <Redirect href="/sign-in" />;
 
@@ -205,7 +215,13 @@ export default function Home() {
                   </Pressable>
                 ) : null}
                 {g.cards.map((c) => (
-                  <DayCard key={c.id} card={g.program ? { ...c, programName: '' } : c} onOpenCard={setTapped} onAction={onAction} />
+                  <DayCard
+                    key={c.id}
+                    card={g.program ? { ...c, programName: '' } : c}
+                    onOpenCard={setTapped}
+                    onAction={onAction}
+                    extra={showsMoveUp(offers, movedUp?.where, moveUpDay, c.id) ? <MoveUpInline offers={offers} day={moveUpDay} entryId={c.id} /> : null}
+                  />
                 ))}
               </View>
             ))}

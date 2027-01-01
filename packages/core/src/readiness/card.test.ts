@@ -1,6 +1,6 @@
 import type { Sign } from '../skills';
 import type { Model } from '../types';
-import { answerPatch, checkRows, checksFull, plannedNow, prepLook, quickCheck, readyPatch } from './card';
+import { answerPatch, checkRows, checksFull, dayOffers, finishReadiness, movedUpText, plannedNow, prepLook, quickCheck, readyPatch } from './card';
 import type { Check, DoneWorkout, ReadinessFacts } from './readiness';
 
 // docs/specs/progress.md, Readiness (rules 19–25): each check's row and opened view, the day it turned Ready, and the
@@ -96,5 +96,57 @@ describe('Build my prep and Trials (coach spec, rules 42–43; progress spec, ru
     expect(look.lines[0].text).toBe('Wall Sit 3 × 45 sec');
     expect(look.summary).toMatch(/^Adds to your .+ workouts through Jan 10\.$/);
     expect(look.items[0]).toMatchObject({ exercise: 'Wall Sit', sets: '3 × 45 sec' });
+  });
+});
+
+describe('Move up on the phone’s Day view and Finish sheet (rules 23 and 24)', () => {
+  // On scapular pull-ups: done twice with the hollow hold once, and today's workout holds the last hollow hold.
+  const entry = (id: string, iso: string, exKey: string, s: string, name = 'Pull day') => ({ iso, m: Number(iso.slice(5, 7)) - 1, d: Number(iso.slice(8)), av: { id, name, exKey, s } });
+  const EXV = {
+    pull: [
+      { name: 'Scapular Pull-Up', sets: '3 × 8', weight: '', areas: ['Back'] },
+      { name: 'Hollow Body Hold', sets: '3 × 30 sec', weight: '', areas: ['Core'] },
+    ],
+    legs: [{ name: 'Squat', sets: '3 × 8', weight: '40 lb', areas: ['Legs'] }],
+  };
+  const model = (todayDone: boolean) =>
+    ({
+      entries: [
+        entry('a', '2026-12-11', 'pull', 'c'),
+        entry('b', '2026-12-16', 'pull', 'c'),
+        entry('t', SAT, 'pull', todayDone ? 'c' : 'p'),
+        entry('l', '2026-12-21', 'legs', 'p', 'Legs'),
+        entry('n', '2026-12-23', 'pull', 'p'),
+      ],
+      EXV,
+      done: { a: ['Scapular Pull-Up', 'Hollow Body Hold'], b: ['Scapular Pull-Up'], t: ['Hollow Body Hold'] },
+      setLog: {},
+      rideDone: {},
+      DIARY: {},
+    }) as unknown as Model;
+  const check = pullup(1, { stepSince: '2026-11-24' });
+
+  it('says on the Finish sheet that this workout made the check ready, and offers the next pull day', () => {
+    const news = finishReadiness([check], model(false), 't', SAT);
+    expect(news?.ready).toMatchObject({ title: 'You’re ready for slow lowers', why: 'Hollow Body Hold 3 × 30 sec today. That was the last sign.' });
+    expect(news?.ready?.offer).toMatchObject({ entryId: 'n', workout: 'Pull day', title: 'Move up to slow lowers?' });
+  });
+
+  it('says nothing on the Finish sheet when there are no checks, or nothing changed', () => {
+    expect(finishReadiness([], model(false), 't', SAT)).toBeNull();
+    expect(finishReadiness([check], model(false), 'l', SAT)).toBeNull();
+  });
+
+  it('offers Move up on the next planned workout that holds the step, from today on', () => {
+    expect(dayOffers([check], model(false), SAT)).toEqual([]);
+    const ready = dayOffers([check], model(true), SAT);
+    expect(ready).toHaveLength(1);
+    expect(ready[0]).toMatchObject({ checkId: 'p', entryId: 'n', iso: '2026-12-23', line: 'Scapular Pull-Up 3 × 5, Hollow Body Hold 3 × 20 sec → Negative Pull-Up 3 × 3' });
+    expect(dayOffers([], model(true), '2026-12-20')).toEqual([]);
+  });
+
+  it('says what Move up did, for a step or a weight', () => {
+    expect(movedUpText(check)).toBe('Moved up to slow lowers.');
+    expect(movedUpText({ id: 'w', type: 'weight', name: 'Deadlift', target: 135, setOn: '2026-11-01' } as Check)).toBe('Deadlift is at 135 lb from now on.');
   });
 });

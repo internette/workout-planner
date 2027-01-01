@@ -8,10 +8,10 @@ import { yourWeek, type YourWeek } from '@moonshot/core/progress/yourWeek';
 import { liftBests } from '@moonshot/core/progress/numbers';
 import { COACH_OFFLINE } from '@moonshot/core/readiness/add';
 import { answerPatch, checkRows, checksFull, plannedNow, prepLook, quickCheck, readinessFacts, readyPatch } from '@moonshot/core/readiness/card';
-import type { Check } from '@moonshot/core/readiness/readiness';
 import { api, WEB_URL } from '../src/api';
 import { usePlanContext } from '../src/data/PlanContext';
-import { addCheck, listChecks, patchCheck, removeCheck } from '../src/data/readiness';
+import { addCheck, patchCheck, removeCheck } from '../src/data/readiness';
+import { useChecks } from '../src/data/ChecksContext';
 import { AddCheckSheet, readAsk } from '../src/progress/AddCheck';
 import { QuickCheckIn, ReadinessCard } from '../src/progress/Readiness';
 import { GemCard, GemIcon } from '../src/ui/GemCard';
@@ -33,19 +33,12 @@ export default function Progress() {
   const router = useRouter();
   const { model, session, loading, reload, db } = usePlanContext();
   const todayIso = isoOf(new Date());
-  // Readiness's checks: undefined until read, null when they couldn't be (offline), and the card isn't shown. Read on
-  // each visit, so a check added in the web app shows up.
-  const [checks, setChecks] = useState<Check[] | null | undefined>(undefined);
+  // Readiness's checks, kept for every screen: read on each visit, so a check added in the web app shows up.
+  const { checks, refresh, setChecks, patchLocal } = useChecks();
   useFocusEffect(
     useCallback(() => {
-      let live = true;
-      listChecks(db, todayIso)
-        .catch(() => null)
-        .then((list) => live && setChecks((had) => list ?? (had === undefined ? null : had)));
-      return () => {
-        live = false;
-      };
-    }, [db, todayIso]),
+      void refresh();
+    }, [refresh]),
   );
   const v = useMemo(() => (model ? yourWeek(model, todayIso, checks ?? []) : null), [model, todayIso, checks]);
   const facts = useMemo(() => (model ? readinessFacts(model, todayIso) : null), [model, todayIso]);
@@ -53,7 +46,6 @@ export default function Progress() {
   const quick = useMemo(() => (facts && checks?.length ? quickCheck(checks, facts) : null), [facts, checks]);
   const [adding, setAdding] = useState(false);
   const addCtx = useMemo(() => (model && facts ? { today: todayIso, bests: liftBests(model, todayIso), facts } : null), [model, facts, todayIso]);
-  const patchLocal = (id: string, patch: Partial<Check>) => setChecks((list) => (list ? list.map((c) => (c.id === id ? { ...c, ...patch } : c)) : list));
   // A check seen Ready (or its last step reached) for the first time keeps today as that day (rule 23).
   const fresh = rows.filter((c) => c.newlyReady).map((c) => c.id).join(',');
   useEffect(() => {
