@@ -1,3 +1,4 @@
+import './loadEnv';
 import type { ExpoConfig } from 'expo/config';
 
 // The phone app's settings. Values that differ per setup come from the environment (EAS keeps them for builds):

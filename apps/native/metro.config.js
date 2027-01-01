@@ -1,5 +1,6 @@
 // Metro, the phone app's bundler. The app keeps its own install (it uses a newer React than the web app), and reads
 // Moonshot's shared rules and the design system's phone tokens straight from packages/, as the web app does.
+require('./loadEnv');
 const path = require('path');
 const { getDefaultConfig } = require('expo/metro-config');
 
