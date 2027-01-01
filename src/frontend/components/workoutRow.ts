@@ -3,8 +3,7 @@ import type { DayStatus } from '@moonshot/design-system/status-dot';
 // One workout row everywhere (docs/specs/spellbook.md rule 1a): the words and lines it shows.
 
 /** How a folded Day view workout stands, in words (calendar rule 4): today's started one is Under way. */
-export const dayStatusWord = (dot: DayStatus) =>
-  dot === 'done' ? 'Done' : dot === 'partly' ? 'Under way' : dot === 'missed' || dot === 'shielded' ? 'Not done' : '';
+export { dayStatusWord } from '@moonshot/core/calendar/day';
 
 /** A Spellbook workout's line: its count and length, then up to three target areas (spellbook rule 2). */
 export const withAreas = (meta: string, areas: string[] = []) =>

@@ -3,7 +3,7 @@ import type { Model } from '@moonshot/core/types';
 import { planFromRows } from '@moonshot/core/plan/build';
 import { PLAN_READS, planRowsFrom, type PlanRowKey, type PlanRows, type ReadAnswer } from '@moonshot/core/plan/reads';
 
-// The phone's plan, built exactly as the web app builds it (docs/specs/phone-app.md, rule 13): the same reads and the
+// The phone's plan, built exactly as the web app builds it (docs/specs/phone-app.md, rule 16): the same reads and the
 // same rules, from @moonshot/core/plan. Only running the reads is the phone's own, with its database client.
 
 /** Reads the rows the plan is built from, as the person who signed in (row-level security keeps them to their rows). */

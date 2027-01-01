@@ -7,6 +7,9 @@ const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL || '';
 const SUPABASE_ANON_KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || '';
 const API_URL = (process.env.EXPO_PUBLIC_API_URL || '').replace(/\/$/, '');
 
+/** The web app's own address (the server's routes live there too), to open a screen the phone doesn't have yet. */
+export const WEB_URL = API_URL;
+
 export const CONFIGURED = !!SUPABASE_URL && !!SUPABASE_ANON_KEY && !!API_URL && !!process.env.EXPO_PUBLIC_AUTH0_CLIENT_ID;
 
 type TokenSource = () => Promise<string | null>;

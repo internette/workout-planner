@@ -13,6 +13,7 @@ describe('one workout row', () => {
   it('says how a folded Day workout stands, in words', () => {
     expect(dayStatusWord('done')).toBe('Done');
     expect(dayStatusWord('partly')).toBe('Under way');
+    expect(dayStatusWord('partly', true)).toBe('Partly done');
     expect(dayStatusWord('missed')).toBe('Not done');
     expect(dayStatusWord('planned')).toBe('');
   });

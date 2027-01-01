@@ -187,7 +187,7 @@ function FoldedCard({ card, headingAs, extra }: { card: any; headingAs: 'h2' | '
       <Pressable
         onClick={card?.expand}
         aria-expanded={false}
-        aria-label={[card?.expandLabel, card?.programName, card?.typeLabel, dayStatusWord(card?.dot).toLowerCase() || 'planned', card?.meta].filter(Boolean).join(', ')}
+        aria-label={[card?.expandLabel, card?.programName, card?.typeLabel, dayStatusWord(card?.dot, card?.past).toLowerCase() || 'planned', card?.meta].filter(Boolean).join(', ')}
         style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--space-3)', width: '100%', padding: 'var(--space-3) var(--space-4)', borderRadius: 'inherit' }}
       >
         <IconTile as="span" size="xs" variant="flat">{card?.icoSvg}</IconTile>
@@ -197,12 +197,12 @@ function FoldedCard({ card, headingAs, extra }: { card: any; headingAs: 'h2' | '
             {t(card?.name)}
           </Text>
           <Text variant="body" as="span" tone="muted" style={{ display: 'block', marginTop: 'var(--space-1)' }}>
-            {dayStatusWord(card?.dot) === 'Done' ? dropDone(card?.meta) : card?.meta}
+            {dayStatusWord(card?.dot, card?.past) === 'Done' ? dropDone(card?.meta) : card?.meta}
           </Text>
         </span>
-        {dayStatusWord(card?.dot) ? (
+        {dayStatusWord(card?.dot, card?.past) ? (
           <Chip tone={card?.dot === 'done' ? 'soft' : 'neutral'} size="xs" style={{ flex: 'none' }}>
-            {dayStatusWord(card?.dot)}
+            {dayStatusWord(card?.dot, card?.past)}
           </Chip>
         ) : null}
       </Pressable>
