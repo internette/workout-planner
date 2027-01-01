@@ -21,7 +21,14 @@ const config: ExpoConfig = {
     // Google Play never lets this change once the app is published. Auth0's callback URL is built from it.
     package: 'app.moonshot.planner',
   },
-  plugins: ['expo-router', 'expo-secure-store', 'expo-font', ['react-native-auth0', { domain }]],
+  plugins: [
+    'expo-router',
+    'expo-secure-store',
+    'expo-font',
+    ['react-native-auth0', { domain }],
+    // Auth0's Android sign-in library needs Android 8 (API 26) or newer.
+    ['expo-build-properties', { android: { minSdkVersion: 26 } }],
+  ],
   experiments: { typedRoutes: false },
   extra: { auth0Domain: domain, eas: { projectId: '733e014f-8181-4a0b-9b25-f69474bc7c85' } },
 };
