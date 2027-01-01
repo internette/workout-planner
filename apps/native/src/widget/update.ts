@@ -7,12 +7,13 @@ import { widgetToday, type WidgetToday } from '@moonshot/core/widget/today';
 import { widgetLive } from '@moonshot/core/widget/live';
 import type { LiveState } from '@moonshot/core/session/live';
 import type { WidgetColors, WidgetLiveProps } from './TodayWidget';
+import { settingsNow } from '../data/settings';
 
 // Gives the home screen widget what to show (phone-app spec, rule 28): today and the six days after, worked out from
 // the plan the app has, each time it changes. Signed out, it asks to sign in and shows nothing of the plan.
 
 const colors = (theme: 'light' | 'dark'): WidgetColors => {
-  const c = nativeTheme(theme, 'pink').colors;
+  const c = nativeTheme(theme, settingsNow().accent).colors;
   return { canvas: c.canvas, surface: c.surface, ink: c.ink, slate: c.slate, muted: c.muted, outline: c.outline, accent: c.accent, accentDeep: c.accentDeep, accentTint: c.accentTint, mist: c.mist };
 };
 

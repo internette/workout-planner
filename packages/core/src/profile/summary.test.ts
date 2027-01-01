@@ -1,7 +1,7 @@
 import { planFromRows } from '../plan/build';
 import type { PlanRows } from '../plan/reads';
 import { RANK_LADDER } from '../constants';
-import { profileSummary } from './summary';
+import { bossesWon, profileSummary } from './summary';
 
 // docs/specs/profile-and-settings.md, rules 2–4: the header card's rank, bar and line, and the rows' lines on Profile,
 // worked out from the plan alone (for the phone's Profile).
@@ -98,5 +98,11 @@ describe('Collections (rule 4)', () => {
     expect(profileSummary(model([]), TODAY).moonwalk).toBeNull();
     const v = profileSummary(model([], { foundRows: [], charmRows: [] }), TODAY);
     expect(v.moonwalk).toEqual([{ key: 'moonwalk', title: 'Moonwalk', meta: 'Starbook 0 of 324 · 0 charms' }]);
+  });
+});
+
+describe('boss loot (profile spec rule 7)', () => {
+  it('lists no bosses beaten before the first fight is won', () => {
+    expect(bossesWon(model([done('a', '2027-01-04')]), TODAY)).toEqual([]);
   });
 });

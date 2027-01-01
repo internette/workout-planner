@@ -1,6 +1,7 @@
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Alert, Linking, Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { AccessibilityInfo, Alert, BackHandler, Linking, Modal, Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { DOWFULL, MON3 } from '@moonshot/core/constants';
 import { formatElapsed, idOf, isTimed, isoOf, monDay, plural, toMinutes } from '@moonshot/core/helpers';
@@ -44,6 +45,7 @@ import { ScanMachine } from '../../src/workout/ScanMachine';
 import { doItToday } from '../../src/workout/doToday';
 import type { PhotoScan } from '@moonshot/core/coach/scanWords';
 import { playChime, playTick } from '../../src/workout/cue';
+import { setSetting, settingsNow, useSettings } from '../../src/data/settings';
 import { inTime } from '../../src/data/sync';
 import { choiceLine, swapChoices, swapList, swapPool, swapTarget, swapWords, words } from '@moonshot/core/session/swap';
 import { historyFor } from '@moonshot/core/session/setLog';
@@ -145,6 +147,40 @@ export default function Workout() {
       }
     }
   }, [now]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Keep the screen on during a workout (Settings → During a workout): from Start until it's finished, paused or not.
+  const settings = useSettings();
+  const clockOn = !!s?.clock && !finished;
+  useEffect(() => {
+    if (!settings.awake || !clockOn) return;
+    void activateKeepAwakeAsync('workout').catch(() => undefined);
+    return () => {
+      void deactivateKeepAwake('workout').catch(() => undefined);
+    };
+  }, [settings.awake, clockOn]);
+
+  // Leaving while the clock runs (Back, and Android's back): asks Leave your workout?, unless an answer was given once
+  // (Don't ask again, or Settings → During a workout).
+  const [leaveAsk, setLeaveAsk] = useState(false);
+  const running = !!s?.clock?.runningSince && !finished;
+  const pauseHere = () => {
+    if (s && s.clock && s.clock.runningSince) apply(toggleClock(s, Date.now()));
+  };
+  const leave = () => {
+    if (!running) return router.back();
+    const choice = settingsNow().leave;
+    if (choice === 'ask') return setLeaveAsk(true);
+    if (choice === 'pause') pauseHere();
+    router.back();
+  };
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (!running) return false;
+      leave();
+      return true;
+    });
+    return () => sub.remove();
+  }, [running]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!session.loading && !session.signedIn) return <Redirect href="/sign-in" />;
   if (!model || !av || !s || !v || !id) {
@@ -410,7 +446,7 @@ export default function Workout() {
       <ScrollView contentContainerStyle={{ padding: t.space[5], paddingBottom: t.space[7] }}>
         <SyncPill />
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Back onPress={() => router.back()} />
+          <Back onPress={leave} />
           <Button variant="outline" size="sm" label="✎ Edit" a11y="Edit" onPress={onWeb} />
         </View>
         <Micro style={{ marginTop: t.space[4] }}>{typeLabelOf(av)}</Micro>
@@ -560,6 +596,16 @@ export default function Workout() {
         />
       ) : null}
       {logFix ? <LogFixSheet s={s} list={list} f={logFix} setF={setLogFix} onCancel={() => setLogFix(null)} onSave={saveLogFixNow} /> : null}
+      <LeaveSheet
+        open={leaveAsk}
+        onClose={() => setLeaveAsk(false)}
+        onAnswer={(choice, remember) => {
+          setLeaveAsk(false);
+          if (remember) setSetting('leave', choice);
+          if (choice === 'pause') pauseHere();
+          router.back();
+        }}
+      />
       <FinishSheet
         open={!!fin}
         draft={fin || { hrs: '', mins: '', editTime: false, wasRunning: false }}
@@ -589,6 +635,40 @@ function PastLog({ e, rows, setRows, onCancel, onSave }: { e: Exercise; rows: { 
         <Button size="sm" label="Save sets" onPress={onSave} />
       </View>
     </View>
+  );
+}
+
+/** Leave your workout?: Pause timer or Keep it running, and Don't ask again. */
+function LeaveSheet({ open, onClose, onAnswer }: { open: boolean; onClose: () => void; onAnswer: (choice: 'pause' | 'run', remember: boolean) => void }) {
+  const t = useTheme();
+  const [remember, setRemember] = useState(false);
+  return (
+    <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
+      <Pressable accessibilityLabel="Close" onPress={onClose} style={{ flex: 1, backgroundColor: t.colors.scrim }} />
+      <View style={{ backgroundColor: t.colors.surface, borderTopLeftRadius: t.radius.xl, borderTopRightRadius: t.radius.xl, padding: t.space[5], paddingBottom: t.space[7] }}>
+        <Text accessibilityRole="header" style={{ color: t.colors.ink, fontSize: t.text.xl, fontWeight: t.weight.bold }}>
+          Leave your workout?
+        </Text>
+        <Text style={{ color: t.colors.slate, fontSize: t.text.base, marginTop: t.space[2], lineHeight: t.lineHeight(t.text.base) }}>
+          The timer can keep counting while you&apos;re elsewhere, or wait for you. Either way, pick up from the day card.
+        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[3], marginTop: t.space[4] }}>
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: t.colors.ink, fontSize: t.text.base, fontWeight: t.weight.semibold }}>Don’t ask again</Text>
+            <Text style={{ color: t.colors.muted, fontSize: t.text.sm, marginTop: t.space[1] }}>Change it in Settings, under During a workout.</Text>
+          </View>
+          <Switch accessibilityLabel="Don’t ask again" value={remember} onValueChange={setRemember} trackColor={{ true: t.colors.accent, false: t.colors.outline }} thumbColor={t.colors.surface} />
+        </View>
+        <View style={{ flexDirection: 'row', gap: t.space[2], marginTop: t.space[5] }}>
+          <View style={{ flex: 1 }}>
+            <Button variant="quiet" label="Pause timer" onPress={() => onAnswer('pause', remember)} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Button label="Keep it running" onPress={() => onAnswer('run', remember)} />
+          </View>
+        </View>
+      </View>
+    </Modal>
   );
 }
 

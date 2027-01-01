@@ -14,6 +14,8 @@ import { space as spaceTokens } from '../spacing/tokens';
 import { fontFamilies, fontSizes, fontWeights, leading, tracking } from '../typography/tokens';
 
 export type { Accent, ColorName, RadiusName };
+/** The color themes Settings offers (name, label, swatch), and each theme's colors, for the phone's Settings → Color. */
+export { ACCENTS, paletteFor } from '../colors/themes';
 export type Theme = 'light' | 'dark';
 
 /** "16px" -> 16. */

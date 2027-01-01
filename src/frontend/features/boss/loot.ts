@@ -1,27 +1,12 @@
 import { useSyncExternalStore } from 'react';
-import type { Accent } from '@moonshot/design-system/theme';
-import { bossName } from '@moonshot/core/boss/bosses';
 
 // Boss loot: what beating a boss gives besides its XP and its Lunar Find. Every boss gives its crest, which can be worn
 // on the profile picture; a few also unlock a color theme in Settings → Color. Nothing is stored: both follow from the
 // bosses beaten, which are worked out from the saved workouts. Which crest is worn is kept in this browser, as the
 // color theme is.
 
-/** The color themes that are boss loot, and the boss (an index into BOSS_NAMES) that unlocks each. */
-export const THEME_LOOT: { accent: Accent; k: number }[] = [
-  { accent: 'gold', k: 0 },
-  { accent: 'peach', k: 2 },
-];
-
-/** Whether a color theme can be picked, given the bosses beaten. The others are always open. */
-export const accentOpen = (accent: string, won: readonly number[]) => {
-  const loot = THEME_LOOT.find((x) => x.accent === accent);
-  return !loot || won.includes(loot.k);
-};
-
-/** The color themes still locked, each with the boss that opens it, for the line under the swatches. */
-export const lockedThemes = (won: readonly number[]) =>
-  THEME_LOOT.filter((x) => !won.includes(x.k)).map((x) => ({ accent: x.accent, boss: bossName(x.k) }));
+// The color themes are shared with the phone, in core.
+export { THEME_LOOT, accentOpen, lockedThemes } from '@moonshot/core/boss/loot';
 
 const CREST_KEY = 'moonshot.crest';
 const listeners = new Set<() => void>();

@@ -1,6 +1,10 @@
 import { Redirect, useRouter } from 'expo-router';
-import { useState, type ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { useMemo, useState, type ReactNode } from 'react';
+import { Modal, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
+import { ACCENTS, paletteFor } from '@moonshot/design-system/native';
+import { accentOpen, lockedThemes } from '@moonshot/core/boss/loot';
+import { bossesWon } from '@moonshot/core/profile/summary';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { isoOf } from '@moonshot/core/helpers';
 import { backupJson, exportName, workoutsCsv } from '@moonshot/core/export/exportData';
@@ -8,6 +12,8 @@ import { exportInputFrom, exportSummary } from '@moonshot/core/export/fromPlan';
 import { api } from '../src/api';
 import { usePlanContext } from '../src/data/PlanContext';
 import { shareFile } from '../src/data/exportFile';
+import { setSetting, useSettings, type LeaveChoice } from '../src/data/settings';
+import { SegmentedControl } from '../src/ui/SegmentedControl';
 import { Button } from '../src/ui/Button';
 import { SyncPill } from '../src/ui/SyncPill';
 import { useTheme } from '../src/ui/theme';
@@ -22,8 +28,9 @@ const FAILURES: Record<string, string> = {
 const PROVIDERS: Record<string, string> = { 'google-oauth2': 'Google', apple: 'Apple' };
 
 /**
- * Settings, from Profile's gear, as the web app has them (profile spec, rules 11–13): Your data (the spreadsheet and the
- * backup, made on the phone and handed to Android's share sheet), Account (who is signed in, and Sign out, asking
+ * Settings, from Profile's gear, as the web app has them (profile spec, rules 7–8 and 11–14): Appearance (the color
+ * and light or dark, on this phone), During a workout (leaving, the chime, the screen), Your data (the spreadsheet and
+ * the backup, made on the phone and handed to Android's share sheet), Account (who is signed in, and Sign out, asking
  * first) and Delete account.
  */
 export default function Settings() {
@@ -35,6 +42,8 @@ export default function Settings() {
   const [signOut, setSignOut] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [del, setDel] = useState(false);
+  const settings = useSettings();
+  const won = useMemo(() => (model ? bossesWon(model, isoOf(new Date())) : []), [model]);
   if (!session.loading && !session.signedIn) return <Redirect href="/sign-in" />;
 
   const user = session.user as { email?: string; sub?: string } | null;
@@ -84,6 +93,72 @@ export default function Settings() {
         <Text accessibilityRole="header" style={{ color: t.colors.ink, fontSize: t.text['2xl'], fontWeight: t.weight.bold }}>
           Settings
         </Text>
+
+        {card(
+          'Appearance',
+          <>
+            <Text style={{ color: t.colors.muted, fontSize: t.text.sm, marginTop: t.space[1] }}>On this phone</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: t.space[3], marginTop: t.space[4] }}>
+              <View style={{ flex: 1, minWidth: 100 }}>
+                <Text style={{ color: t.colors.ink, fontSize: t.text.base, fontWeight: t.weight.semibold }}>Color</Text>
+                <Text style={{ color: t.colors.muted, fontSize: t.text.base, marginTop: t.space[1] }}>{(ACCENTS.find((a) => a.name === settings.accent) || ACCENTS[0]).label}</Text>
+              </View>
+              <View accessibilityRole="radiogroup" accessibilityLabel="Color" style={{ flexDirection: 'row', gap: t.space[1] }}>
+                {ACCENTS.filter((a) => accentOpen(a.name, won)).map((a) => {
+                  const on = a.name === settings.accent;
+                  return (
+                    <Pressable key={a.name} accessibilityRole="radio" accessibilityLabel={a.label} accessibilityState={{ checked: on }} onPress={() => setSetting('accent', a.name)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+                      <View style={{ width: 32, height: 32, borderRadius: t.radius.full, backgroundColor: a.swatch, alignItems: 'center', justifyContent: 'center', borderWidth: on ? 2 : 0, borderColor: t.colors.ink }}>
+                        {on ? (
+                          <Svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke={paletteFor('light', a.name).surface} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">
+                            <Path d="M5 12l5 5L20 7" />
+                          </Svg>
+                        ) : null}
+                      </View>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+            {lockedThemes(won).length
+              ? body('Boss loot: ' + lockedThemes(won).map((l) => (ACCENTS.find((a) => a.name === l.accent)?.label ?? l.accent) + ' unlocks when you beat ' + l.boss.replace(/^The /, 'the ')).join('. ') + '.')
+              : null}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: t.space[3], marginTop: t.space[4] }}>
+              <Text style={{ flex: 1, minWidth: 100, color: t.colors.ink, fontSize: t.text.base, fontWeight: t.weight.semibold }}>Theme</Text>
+              <View style={{ minWidth: 180 }}>
+                <SegmentedControl label="Theme" options={['Light', 'Dark']} value={t.theme === 'dark' ? 'Dark' : 'Light'} onChange={(x) => setSetting('theme', x === 'Dark' ? 'dark' : 'light')} />
+              </View>
+            </View>
+          </>,
+        )}
+
+        {card(
+          'During a workout',
+          <>
+            <Text style={{ color: t.colors.ink, fontSize: t.text.base, fontWeight: t.weight.semibold, marginTop: t.space[3] }}>When you leave a workout</Text>
+            <View accessibilityRole="radiogroup" accessibilityLabel="When you leave a workout" style={{ marginTop: t.space[2], paddingBottom: t.space[4], borderBottomWidth: 1, borderBottomColor: t.colors.line }}>
+              {([
+                ['ask', 'Ask me each time'],
+                ['run', 'Keep the timer running'],
+                ['pause', 'Pause the timer'],
+              ] as [LeaveChoice, string][]).map(([value, label]) => {
+                const on = settings.leave === value;
+                return (
+                  <Pressable key={value} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => setSetting('leave', value)} style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[3], minHeight: 44 }}>
+                    <View style={{ width: 20, height: 20, borderRadius: t.radius.full, borderWidth: 2, borderColor: on ? t.colors.accent : t.colors.outline, alignItems: 'center', justifyContent: 'center' }}>
+                      {on ? <View style={{ width: 10, height: 10, borderRadius: t.radius.full, backgroundColor: t.colors.accent }} /> : null}
+                    </View>
+                    <Text style={{ color: t.colors.ink, fontSize: t.text.base }}>{label}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <Text style={{ color: t.colors.ink, fontSize: t.text.base, marginTop: t.space[3] }}>Sound</Text>
+            <SwitchRow label="Chime when a rest or hold ends" note="Also ticks softly in a hold’s last 3 seconds. Plays over your music without pausing or lowering it." value={settings.chime} onChange={(on) => setSetting('chime', on)} />
+            <Text style={{ color: t.colors.ink, fontSize: t.text.base, marginTop: t.space[3] }}>Screen</Text>
+            <SwitchRow label="Keep the screen on during a workout" note="From Start until you finish, paused or not. Battery Saver can overrule it." value={settings.awake} onChange={(on) => setSetting('awake', on)} />
+          </>,
+        )}
 
         {card(
           'Your data',
@@ -150,6 +225,19 @@ export default function Settings() {
 
       <DeleteSheet open={del} onClose={() => setDel(false)} onGone={() => void leave()} idToken={session.idToken} />
     </SafeAreaView>
+  );
+}
+
+function SwitchRow({ label, note, value, onChange }: { label: string; note: string; value: boolean; onChange: (on: boolean) => void }) {
+  const t = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[3], marginTop: t.space[3] }}>
+      <View style={{ flex: 1 }}>
+        <Text style={{ color: t.colors.ink, fontSize: t.text.base, fontWeight: t.weight.semibold }}>{label}</Text>
+        <Text style={{ color: t.colors.muted, fontSize: t.text.sm, marginTop: t.space[1], lineHeight: t.lineHeight(t.text.sm) }}>{note}</Text>
+      </View>
+      <Switch accessibilityLabel={label} value={value} onValueChange={onChange} trackColor={{ true: t.colors.accent, false: t.colors.outline }} thumbColor={t.colors.surface} />
+    </View>
   );
 }
 

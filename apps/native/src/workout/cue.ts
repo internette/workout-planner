@@ -1,5 +1,6 @@
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 import { Vibration } from 'react-native';
+import { settingsNow } from '../data/settings';
 
 // The cue when a rest or a timed set runs out, as the web's (live-workout spec, rules 20 and 24): a soft two-note chime
 // for a rest, a clearer three-note one for a timed set, a soft tick for each of a timed set's last three seconds, and a
@@ -24,6 +25,8 @@ function prepare() {
 }
 
 async function play(kind: keyof typeof FILES) {
+  // Settings → During a workout → Chime when a rest or hold ends: off, no sound (the buzz still comes).
+  if (!settingsNow().chime) return;
   try {
     await prepare();
     const p = players[kind] || (players[kind] = createAudioPlayer(FILES[kind]));
