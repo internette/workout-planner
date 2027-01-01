@@ -5,11 +5,9 @@ import { isoOf, minText, noticePatch, plural, editTemplatePatch, dayAbbr, fromIs
 import { iconSvg } from '@/frontend/shared/icons';
 import { blockDays, blockOnDays, blockSessions, PUSH_WEEKS, pushMoves, pushStarts, runBlockDates, runPlace, runWeeks } from '@moonshot/core/programs';
 import { displayName } from '@/shared/auth';
-import { EQUIPMENT } from '@moonshot/core/constants';
-import { kitChip, kitOfAll } from '@moonshot/core/equipment';
+import { kitChip } from '@moonshot/core/equipment';
 import * as db from '@/frontend/data/plannerData';
-import type { BuiltinProgram, Exercise, Program, ProgramRun } from '@moonshot/core/types';
-import { splitSide } from '@moonshot/core/sides';
+import type { Program, ProgramRun } from '@moonshot/core/types';
 import { vendorOn } from '@/shared/vendors';
 import type { ProgramDraft } from '@moonshot/core/programDraft';
 import { STORY_MIN, sessionsFrom, trainingStory } from '@moonshot/core/trainingStory';
@@ -17,122 +15,11 @@ import type { Ctx } from '../planner/store/types';
 import { lastOffers, programChanges, programLifts, type LastOffer } from '@moonshot/core/lastNumbers';
 import { lastAskVals } from '@moonshot/core/lastAsk';
 
-export const BUILTIN = 'builtin:';
-
-
-/**
- * A workout's main lifts and their weights, to tell one week's from the next: "Bench Press 100 lb · Barbell Row 90 lb".
- * One with no weights says how many exercises it has.
- */
-export const liftsLine = (list: Exercise[]) => {
-  const lifts = Array.from(new Map(list.filter((e) => /\d/.test(e.weight)).map((e) => [splitSide(e.name).base, e.weight])));
-  return lifts.length
-    ? lifts.slice(0, 2).map(([name, weight]) => name + ' ' + weight).join(' · ') + (lifts.length > 2 ? ' · +' + (lifts.length - 2) : '')
-    : plural(list.length, 'exercise');
-};
+export { BUILTIN, liftsLine, metaOf, shownBuiltin } from '@moonshot/core/spellbook/program';
+import { BUILTIN, blockLabel, daysAWeek, equipmentOf, liftsLine, metaOf, shownBuiltin, shownOwn, type Shown } from '@moonshot/core/spellbook/program';
 
 /** "Mon", "Mon, Wed, Fri". */
 const dayList = (days: number[]) => days.map((d) => dayAbbr(d)).join(', ');
-
-// The shape every program is shown in, own or built-in: blocks with their workouts (and those workouts' weekdays).
-type Shown = {
-  id: string;
-  builtin: boolean;
-  name: string;
-  notes: string;
-  weeks: number;
-  blocks: {
-    id: string;
-    name: string;
-    weeks: number;
-    byWeek: boolean;
-    workouts: {
-      id: string;
-      name: string;
-      icon: string | null;
-      iconColor: string | null;
-      days: number[];
-      week: number | null;
-      minutes: number;
-      count: number;
-      ride: boolean;
-      lifts: string;
-      kit: { need: string[]; complete: boolean };
-    }[];
-  }[];
-};
-
-function shownOwn(p: Program): Shown {
-  return {
-    id: p.id,
-    builtin: false,
-    name: p.name,
-    notes: p.notes,
-    weeks: p.weeks,
-    blocks: p.blocks.map((b) => ({
-      id: b.id,
-      name: b.name,
-      weeks: b.weeks,
-      byWeek: b.byWeek,
-      workouts: b.workouts.map((w) => ({
-        id: w.id,
-        name: w.name,
-        icon: w.icon,
-        iconColor: w.iconColor,
-        days: w.days,
-        week: w.week,
-        minutes: w.minutes,
-        count: w.list.length,
-        ride: w.kind === 'ride',
-        lifts: liftsLine(w.list),
-        kit: kitOfAll(w.list),
-      })),
-    })),
-  };
-}
-
-export function shownBuiltin(p: BuiltinProgram, catalog: db.BuiltinWorkout[]): Shown {
-  return {
-    id: BUILTIN + p.id,
-    builtin: true,
-    name: p.name,
-    notes: p.notes,
-    weeks: p.weeks,
-    blocks: p.blocks.map((b, bi) => ({
-      id: BUILTIN + p.id + ':' + bi,
-      name: b.name,
-      weeks: b.weeks,
-      byWeek: false,
-      workouts: Array.from(new Set(b.days.flat()))
-        .map((n) => catalog.find((w) => w.name === n))
-        .filter((w): w is db.BuiltinWorkout => !!w)
-        .map((w) => ({
-          id: w.id,
-          name: w.name,
-          icon: w.icon,
-          iconColor: null,
-          days: b.days.flatMap((list, d) => (list.includes(w.name) ? [d] : [])),
-          week: null,
-          minutes: w.minutes,
-          count: w.list.length,
-          ride: false,
-          lifts: liftsLine(w.list),
-          kit: kitOfAll(w.list),
-        })),
-    })),
-  };
-}
-
-const daysAWeek = (p: Shown) => Math.max(0, ...p.blocks.map((b) => blockDays(b)));
-export const metaOf = (p: Shown) =>
-  [plural(p.weeks, 'week'), p.blocks.length > 1 ? plural(p.blocks.length, 'block') : '', plural(daysAWeek(p), 'day') + ' a week']
-    .filter(Boolean)
-    .join(' · ');
-const equipmentOf = (p: Shown) => {
-  const kits = p.blocks.flatMap((b) => b.workouts.map((w) => w.kit));
-  return { need: EQUIPMENT.filter((x) => kits.some((k) => k.need.includes(x))), complete: kits.every((k) => k.complete) };
-};
-const blockLabel = (b: { name: string }, i: number) => b.name || 'Block ' + (i + 1);
 
 export function programVals(ctx: Ctx) {
   const { logic, st } = ctx;
