@@ -41,10 +41,12 @@ export function PlanProvider({ children }: { children: ReactNode }) {
   modelRef.current = model;
 
   const patchModel = useCallback(
-    (fn: (m: Model) => Model) => {
-      const m = modelRef.current;
-      if (m) setPatched({ base: plan.model, model: fn(m) });
-    },
+    // Builds on what's already patched, so two patches in one go both stay.
+    (fn: (m: Model) => Model) =>
+      setPatched((p) => {
+        const m = p.base === plan.model && p.model ? p.model : plan.model;
+        return m ? { base: plan.model, model: fn(m) } : p;
+      }),
     [plan.model],
   );
 

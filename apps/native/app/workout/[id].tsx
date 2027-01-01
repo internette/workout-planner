@@ -35,10 +35,16 @@ import { WorkoutCard } from '../../src/workout/WorkoutCard';
 import { FinishSheet, type FinishDraft } from '../../src/workout/FinishSheet';
 import { ExerciseSheet, FixRows } from '../../src/workout/ExerciseSheet';
 import { FixSet, type FixDraft } from '../../src/workout/FixSet';
+import { SwapSheet } from '../../src/workout/SwapSheet';
+import { setSessionExercises } from '../../src/data/swap';
+import { choiceLine, swapChoices, swapList, swapPool, swapTarget, swapWords } from '@moonshot/core/session/swap';
+import { historyFor } from '@moonshot/core/session/setLog';
+import { splitSide } from '@moonshot/core/sides';
+import type { Exercise } from '@moonshot/core/types';
 
 // Today's lifting workout, as the web's workout page has it (live-workout spec; phone-app spec, rule 18): the date line,
 // the workout card (timer, progress, set card, rest), a notice with Undo, and the exercise list with ticks. What the
-// phone can't do yet (Edit, Swap) opens the web app.
+// phone can't do yet (Edit) opens the web app.
 
 const SIGNAL = 'Your signal dropped before this could save. Try again in a moment.';
 
@@ -46,15 +52,16 @@ export default function Workout() {
   const t = useTheme();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { model, session, liveOf, setLive, save, db, patchModel } = usePlanContext();
+  const { model, session, liveOf, setLive, save, db, patchModel, reload } = usePlanContext();
   const [now, setNow] = useState(Date.now());
-  const [notice, setNotice] = useState<{ text: string; undo?: LiveState } | null>(null);
+  const [notice, setNotice] = useState<{ text: string; undo?: LiveState; back?: Exercise[] } | null>(null);
   const [glow, setGlow] = useState('');
   const [fin, setFin] = useState<FinishDraft | null>(null);
   const [finBusy, setFinBusy] = useState(false);
   const [finError, setFinError] = useState('');
   const [sheet, setSheet] = useState<SheetDraft | null>(null);
   const [fixOne, setFixOne] = useState<FixDraft | null>(null);
+  const [swapping, setSwapping] = useState<{ name: string; q: string; pick: string | null } | null>(null);
   const [logFix, setLogFix] = useState<{ name: string; rows: { w: string; r: string }[] } | null>(null);
 
   const at = model ? model.entries.find((e) => idOf(e.av) === id) : null;
@@ -79,7 +86,7 @@ export default function Workout() {
     setGlow(text);
     setTimeout(() => setGlow(''), 3000);
   };
-  const apply = (step: { s: LiveState; announce?: string; ticks?: { names: string[]; completed: boolean; log?: any } } | null, note?: { text: string; undo?: LiveState }) => {
+  const apply = (step: { s: LiveState; announce?: string; ticks?: { names: string[]; completed: boolean; log?: any } } | null, note?: { text: string; undo?: LiveState; back?: Exercise[] }) => {
     if (!step || !id) return;
     setLive(id, step.s);
     say(step.announce || '');
@@ -224,6 +231,44 @@ export default function Workout() {
     if (step) apply(step);
   };
 
+  // Swap (rules 31–33): for today only, on an exercise not done yet. The session gets the new list on a copy of its own
+  // workout; the notice's Undo puts the old list back.
+  const canSwap = (name: string) => at!.iso === todayIso && !finished && !s.done.includes(name);
+  const lastTop = (name: string) => {
+    const h = historyFor(model.entries, model.setLog, name, todayIso)[0];
+    return h ? h.top : null;
+  };
+  const swapView = (() => {
+    if (!swapping) return null;
+    const tg = swapTarget(list, swapping.name, s.done, s.setsDone);
+    if (!tg.first) return null;
+    const choices = swapChoices({ first: tg.first, list, pool: swapPool(model.EXV, model.library, model.builtins), q: swapping.q, doneBefore: (n) => historyFor(model.entries, model.setLog, n, todayIso).length > 0 });
+    const pick = choices.find((e) => e.name === swapping.pick) || (swapping.q.trim() ? null : choices[0]) || null;
+    const w = swapWords({ first: tg.first, pick, left: tg.left, started: tg.started, q: swapping.q, scanned: null, count: choices.length });
+    return {
+      pick,
+      v: { ...w, pick: pick ? pick.name : '', choices: choices.map((e) => ({ e, line: choiceLine(e, historyFor(model.entries, model.setLog, e.name, todayIso)[0] || null) })) },
+    };
+  })();
+  const putList = (next: Exercise[]) => {
+    const key = av.name + '#phone-' + id;
+    patchModel((m) => ({ ...m, EXV: { ...m.EXV, [key]: next }, entries: m.entries.map((e) => (idOf(e.av) === id ? { ...e, av: { ...e.av, exKey: key } } : e)) }));
+    return setSessionExercises(db, id, next).then(
+      () => reload(),
+      () => setNotice({ text: SIGNAL }),
+    );
+  };
+  const doSwap = () => {
+    if (!swapping || !swapView || !swapView.pick) return;
+    const out = swapList({ list: base, name: swapping.name, pick: swapView.pick, done: s.done, setsDone: s.setsDone, lastTop: lastTop(swapView.pick.name) });
+    setSwapping(null);
+    if (!out) return;
+    const was = s;
+    const next: LiveState = { ...s, done: out.done, justDone: null, hold: s.hold && out.targets.includes(s.hold.name) ? null : s.hold };
+    putList(out.list);
+    apply({ s: next, announce: out.text, ticks: { names: out.done, completed: out.done.length === out.list.length, log: s.setLog } }, { text: out.text, undo: was, back: base });
+  };
+
   const card = (
     <WorkoutCard
       v={v}
@@ -241,6 +286,7 @@ export default function Workout() {
         holdDone: () => s.hold && apply(doneSetLive({ ...s, hold: null }, id, list, s.hold.name, Date.now(), finished, setLogReady)),
         edit: () => v.setCard && openEdit(v.setCard.name),
         change: openChange,
+        swap: v.setCard && canSwap(v.setCard.name) ? () => setSwapping({ name: v.setCard!.name, q: '', pick: null }) : null,
         undo: () => {
           setFixOne(null);
           const u = undoSet(s, id, list, finished, setLogReady);
@@ -277,6 +323,7 @@ export default function Workout() {
                 accessibilityRole="button"
                 onPress={() => {
                   setLive(id, notice.undo!);
+                  if (notice.back) putList(notice.back);
                   const back = notice.undo!;
                   setNotice(null);
                   say('Put back.');
@@ -303,6 +350,16 @@ export default function Workout() {
                   {r.bestNote ? <Text style={{ color: t.colors.accentDeep, fontWeight: t.weight.semibold }}>{' · ✦ ' + r.bestNote}</Text> : null}
                 </Body>
               </View>
+              {canSwap(r.name) && !(v.setCard && v.setCard.name === r.name) ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={'Swap ' + splitSide(r.name).base + ' for another exercise'}
+                  onPress={() => setSwapping({ name: r.name, q: '', pick: null })}
+                  style={{ width: 44, height: 48, alignItems: 'center', justifyContent: 'center' }}
+                >
+                  <Text style={{ color: t.colors.accentDeep, fontSize: t.text.lg }}>⇄</Text>
+                </Pressable>
+              ) : null}
               {r.edit ? (
                 <Pressable
                   accessibilityRole="button"
@@ -338,6 +395,16 @@ export default function Workout() {
         </View>
       </ScrollView>
       {sheet ? <ExerciseSheet s={s} list={list} draft={sheet} setDraft={setSheet} lastTime={lastOf(sheet.name)} onCancel={() => setSheet(null)} onSave={saveEdit} /> : null}
+      {swapView && swapping ? (
+        <SwapSheet
+          v={swapView.v}
+          q={swapping.q}
+          setQ={(q) => setSwapping({ ...swapping, q, pick: null })}
+          setPick={(pick) => setSwapping({ ...swapping, pick })}
+          onCancel={() => setSwapping(null)}
+          onSwap={doSwap}
+        />
+      ) : null}
       {logFix ? <LogFixSheet s={s} list={list} f={logFix} setF={setLogFix} onCancel={() => setLogFix(null)} onSave={saveLogFixNow} /> : null}
       <FinishSheet
         open={!!fin}

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import type { LiveView } from '@moonshot/core/session/live';
+import { splitSide } from '@moonshot/core/sides';
 import { Button } from '../ui/Button';
 import { useTheme } from '../ui/theme';
 import { Body, Micro, Subheading } from '../ui/Type';
@@ -25,6 +26,8 @@ export interface CardActions {
   edit: () => void;
   /** Change on the set just done. */
   change: () => void;
+  /** Swap, for an exercise not done yet on today's workout. */
+  swap: (() => void) | null;
 }
 
 export function WorkoutCard({ v, a, glow, fix }: { v: LiveView; a: CardActions; glow: string; fix?: ReactNode }) {
@@ -126,6 +129,11 @@ export function WorkoutCard({ v, a, glow, fix }: { v: LiveView; a: CardActions; 
             </Pressable>
           </View>
           {v.setCard.lastTime ? <Body tone="muted" style={{ marginTop: t.space[1] }}>{v.setCard.lastTime}</Body> : null}
+          {a.swap ? (
+            <Pressable accessibilityRole="button" accessibilityLabel={'Swap ' + splitSide(v.setCard.name).base + ' for another exercise'} onPress={a.swap} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
+              <Body tone="accent" bold>⇄ Swap</Body>
+            </Pressable>
+          ) : null}
           {v.setCard.button ? (
             <View style={{ marginTop: t.space[4] }}>
               <Button
