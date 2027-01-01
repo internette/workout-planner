@@ -1,6 +1,6 @@
 # Plans from Claude or ChatGPT
 
-_Last checked against the code: 2026-12-31 (main after PR #425)._
+_Last checked against the code: 2027-01-01 (main after PR #431)._
 
 ## What it's for
 
@@ -13,7 +13,7 @@ Letting an outside assistant (Claude, or ChatGPT) see your training and plan wor
 
 ## How it works
 
-1. Connected, the assistant can **read** what Moonshot shows the person (see "What the assistant can read" below) and can **send a plan**. It can't change anything else.
+1. Connected, the assistant can **read** what Moonshot shows the person (see "What the assistant can read" below) and can **send a plan**. Beyond that it makes only the small changes in "What the assistant can do straight away", when the person asks.
 2. A sent plan is saved as a **draft**. A newer plan replaces one not yet decided on, so "change week 2" doesn't leave two drafts behind.
 3. The draft shows as a card on the Calendar (sent while Moonshot was closed or on another device too), and opens to look over: the plan by week (Sunday to Saturday), each workout with its day and what it holds.
 4. **Add N workouts** puts it on the calendar, which then opens on its first day.
@@ -50,9 +50,15 @@ Letting an outside assistant (Claude, or ChatGPT) see your training and plan wor
 26. **Log a workout** on today or a day gone by (never a day ahead, as in the app: it would count for that day). It finds the workout on that day by name. A lift has every exercise ticked and every set logged as planned, as **I did it** does, except the sets the person gave ("squats at 95 for 3 × 8") and any exercises they skipped, which stay unticked. Timed sets are ticked but not logged, as in the app. It's then finished with the time given, else the workout's planned length. A ride, run or walk is finished with the time, miles and climb given. A workout already done isn't logged again.
 27. **Write a Chronicle entry** for a workout on today or a day gone by: a mood (Happy, Neutral, Sad, Mad), an effort (Easy, Steady, Solid, Hard, All out) and notes, with a mood or an effort at least, as in the app. An entry already there is changed: only what's given changes, and notes can be added to the end instead of replacing them. Writing doesn't mark the workout done.
 28. **Move a workout** that hasn't been started to today or a day ahead (Do it today is a move to today). When the same workout is already on that day, it says so and moves it only when asked again to move it anyway, as the app asks first.
-29. **Undo** the assistant's last change ("undo that"): the workout, entry or day goes back exactly as it was before. Changes already undone are skipped; one made more than a week ago can't be undone this way.
+29. **Undo** the assistant's last change ("undo that"): it goes back exactly as it was before. A logged workout, an entry or a moved workout goes back as it was; a push puts the workouts back on their days (and repeats skipped come back); a lighter week puts the numbers back and drops its note; a new readiness check goes, an answer goes, and a removed check comes back with its answers and where it stood. Changes already undone are skipped; one made more than a week ago can't be undone this way.
 30. Each change is noted with the person's account (which assistant made it, what it changed, and how it was before), so it can be undone. The note is kept with the coach's notes, so this needs no migration. The app doesn't show these notes yet.
 31. When Supabase's JWT secret isn't set, these tools say the assistant can't make changes yet and change nothing.
+32. **Push a program back** 1 to 4 weeks (a week unless the person says more), as **Push it back** does: from the first of its workouts missed in the last six days (picked first, as in the app, when there is one), from today, or from its next week, as the person says. Only workouts still to do move (not done, not started, not written about), each keeping its weekday and its place in the program, and the program ends that much later. It finds the program by name among those running, and says what's next: "“Base Builder” is a week later now. Next up: Upper A on Mon, Jan 11."
+33. **Push a week back** 1 to 4 weeks, as the Week view's **Push this week back** does: this week or one ahead (a week runs Sunday to Saturday, as on the Calendar), never a week gone by. Everything still to do that week moves to the same weekday later, a program's later weeks with it, and a weekly repeat's workout that week is skipped. "This week is a week later now. Next up: Leg Day on Thu, Jan 7."
+34. **Take a lighter week**, as **Take a lighter week** does: next week (Monday to Sunday) unless the person asks for the rest of this week. Lifts drop a set (never under 2) and go to about two-thirds the weight, or only drop a set when the person asks for that; stretching, yoga, runs, rides, warm-ups and timed holds stay, and only workouts not done or started change. It's noted for the coach as the app notes it. A week that's already a lighter week isn't made lighter again.
+35. **Add something to get ready for**, as on Progress: the next step of a skill (Pull-up, Push-up, Front splits or Handstand, starting on the step their logs work out), a heavier weight for a lift they've logged a weight for (above their best, with their usual reps), a season or event with its date (today or later) and one to four quick checks, or something of their own with one to four quick checks. Up to six checks, as in the app. The assistant writes an event's quick checks with the person rather than using the coach's **Suggest signs**.
+36. **Answer a quick check** ("my wall sit is 60 sec now"): the answer is saved for that check's quick check, dated today, as the weekend check-in saves it, and counts from then on. It can be any day of the week.
+37. **Remove a readiness check** when the person asks, as **Remove** does.
 
 ## Words on screen
 
@@ -68,6 +74,7 @@ Letting an outside assistant (Claude, or ChatGPT) see your training and plan wor
 - Reading everything the app shows (2026-12-31): the first step of letting the assistant do what the app does (option B: reads everything, does small undoable things straight away, and sends bigger changes as cards to look over). Reading comes first, on its own (PR #427). The reading code reuses the app's own plan and Progress code, with a lint exception for those connector files, rather than moving them to shared code (Antoinette's call).
 - Saving as the person (2026-12-31): the assistant's changes go through the app's own saving code, signed in as the person with a short-lived token, rather than the server's master key with a copy of each save (Antoinette's call).
 - Changes straight away, first part (2027-01-01): log a workout, write a Chronicle entry, move a workout, and undo. Push back, lighter week and readiness checks follow in their own PR; the notice in the app comes after, from a mockup.
+- Changes straight away, second part (2027-01-01): push a program or a week back, take a lighter week, and add, answer or remove readiness checks, each through the app's own saving code and undone like the first part. Moving up a step stays in the app, where the workout it changes is shown.
 
 ## Not doing
 
@@ -77,12 +84,12 @@ Letting an outside assistant (Claude, or ChatGPT) see your training and plan wor
 
 - A link can't pick the connector in Claude: the message names Moonshot, and Claude uses it once it's connected.
 - The reading tools haven't been tried in Claude or ChatGPT yet: checked by tests and build only.
-- The changes (rules 25–31) haven't been tried against the real database or in Claude yet: checked by tests and build only.
+- The changes (rules 25–37) haven't been tried against the real database or in Claude yet: checked by tests and build only.
 
 ## For developers
 
 - Connector: `/api/mcp` (`backend/api/mcp.ts`), tools in `backend/mcp/tools.ts` (`get_training_context`, `save_plan`, and the reading tools `get_calendar`, `get_workout`, `get_exercise_history`, `get_programs`, `get_chronicle`, `get_progress`, `get_coach_checkin`), token check in `backend/mcp/auth.ts`.
-- Changes: `backend/mcp/changes.ts` works out each change from the app's picture (pure, tested in `changes.test.ts`); `backend/mcp/changeTools.ts` runs it with the app's data layer (`setExercisesDone`, `finishSession`, `saveDiary`, `moveSession`) inside `asPerson`, and notes it in `coach_checkins` as `{ kind: 'assistant_change', source, action, text, entryId, before }` for undo.
+- Changes: `backend/mcp/changes.ts` works out each change from the app's picture (pure, tested in `changes.test.ts`); `backend/mcp/changeTools.ts` runs it with the app's data layer (`setExercisesDone`, `finishSession`, `saveDiary`, `moveSession`) inside `asPerson`, and notes it in `coach_checkins` as `{ kind: 'assistant_change', source, action, text, entryId, before }` for undo. Pushes, lighter weeks and readiness checks use `pushRun`/`undoPush`, `pushWeek`/`undoWeekPush`, `lighterPlan`/`patchLighter`/`markLighterWeek` and `addCheck`/`patchCheck`/`removeCheck`, with what their undo needs kept in `before`.
 - Saving as the person: `backend/mcp/asPerson.ts` signs a five-minute HS256 token (`sub`, role `authenticated`) with `SUPABASE_JWT_SECRET` and runs the save in an `AsyncLocalStorage` scope; the app's client in `frontend/data/supabase.ts` is a proxy that uses the client in scope (`setClientScope`), else the page's own.
 - The reading tools load the person's rows (`backend/mcp/rows.ts`, every query filtered to them), build the app's own plan model and derive stages from them (`backend/mcp/picture.ts`: `buildModel`, then `buildContext` and `progressVals` with the person's today), and write out what the tool asks for (`backend/mcp/views.ts`, tested in `views.test.ts`). It reads and writes with the Supabase service role key, always filtered to the verified person.
 - Screen: `features/summon/SummonPlan.tsx`; plan shape and checks in `src/shared/planDraft.ts`; data `plan_drafts` (migration 20261001000000_plan_drafts.sql).
