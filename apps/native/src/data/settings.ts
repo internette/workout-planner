@@ -14,9 +14,11 @@ export interface PhoneSettings {
   leave: LeaveChoice;
   chime: boolean;
   awake: boolean;
+  /** The Spellbook's equipment filter, remembered as the web remembers it in the browser. */
+  equipment: string[];
 }
 
-const DEFAULTS: PhoneSettings = { theme: null, accent: 'pink', leave: 'ask', chime: true, awake: true };
+const DEFAULTS: PhoneSettings = { theme: null, accent: 'pink', leave: 'ask', chime: true, awake: true, equipment: [] };
 const NAME = 'settings';
 let current: PhoneSettings = DEFAULTS;
 const listeners = new Set<() => void>();
