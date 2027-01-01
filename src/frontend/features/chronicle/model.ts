@@ -4,6 +4,7 @@ import { moodSvg } from '@/frontend/shared/icons';
 import { MOOD_COLORS } from '@moonshot/design-system/icons';
 import * as db from '@/frontend/data/plannerData';
 import { celebrate, fromFinish, skipWriting } from '@/frontend/features/chronicle/afterFinish';
+import { entryHint as hintOf, feltLine as feltOf } from '@moonshot/core/chronicle/afterFinish';
 import type { Ctx } from '../planner/store/types';
 
 // Diary: writing and reading an entry, the "saved" screen and the chronicle list with its filters.
@@ -97,9 +98,9 @@ export function diaryVals(ctx: Ctx) {
   // Just finished from the Finish sheet: the celebration says what was done (see SavedScreen).
   const finished = st.screen === 'saved' && st.finishRecap && st.finishRecap.id === entryKey ? st.finishRecap : null;
   // "Neutral · Hard effort", "Neutral" or "Hard effort": how it felt, from whichever was picked.
-  const feltLine = [st.mood || '', st.rpe ? RPE_WORDS[Math.max(1, Math.min(5, st.rpe)) - 1] + ' effort' : ''].filter(Boolean).join(' · ');
+  const feltLine = feltOf(st.mood, st.rpe);
   // A mood or an effort is enough for an entry (an effort alone keeps how hard it felt).
-  const entryHint = !st.mood && !st.rpe ? 'Pick a mood or an effort.' : '';
+  const entryHint = hintOf(st.mood, st.rpe);
   const unloggedItem = (x) => ({
       // The day in two short lines: weekday, then the date (with its month when it isn't this month's).
       dayTop: DOW3[new Date(Y, x.m, x.d).getDay()],
