@@ -1,11 +1,16 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Model } from '@moonshot/core/types';
 import { database } from '../api';
 import { useSession } from '../auth/useSession';
 import { useTheme } from '../ui/theme';
-import { loadPlan } from './plan';
+import { isKeptPlan, keptName } from './kept';
+import { loadPlan, planFromKept } from './plan';
+import { forget, keep, readKept } from './store';
+import type { PlanRows } from '@moonshot/core/plan/reads';
 
-/** The person's plan, loaded with their sign-in when the screen opens, and again on `reload`. */
+/** The person's plan, loaded with their sign-in when the screen opens, and again on `reload`. The rows each read
+ * brings are kept on the phone for that account, so with no signal the app opens on the last plan read (getting-in
+ * spec, rule 14); `fromPhone` says that's what's showing. Signing out forgets them. */
 export function usePlan() {
   const session = useSession();
   const t = useTheme();
@@ -13,22 +18,52 @@ export function usePlan() {
   const [model, setModel] = useState<Model | null>(null);
   const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [fromPhone, setFromPhone] = useState(false);
+  const sub = session.user?.sub || '';
+  const lastSub = useRef('');
+  // A fresh read has landed: the kept plan no longer takes its place.
+  const fresh = useRef(false);
 
   const reload = useCallback(async () => {
     setLoading(true);
     try {
-      setModel(await loadPlan(db, new Date(), t.colors.accent));
+      const { model: m, rows } = await loadPlan(db, new Date(), t.colors.accent);
+      fresh.current = true;
+      setModel(m);
+      setFromPhone(false);
       setFailed(false);
+      if (sub) keep(keptName(sub, 'plan'), { rows, at: Date.now() });
     } catch {
       setFailed(true);
     } finally {
       setLoading(false);
     }
-  }, [db, t.colors.accent]);
+  }, [db, t.colors.accent, sub]);
 
+  // Opening: the plan kept on the phone shows at once while the fresh one loads, and stays if it can't.
   useEffect(() => {
-    if (session.signedIn) reload();
-  }, [session.signedIn, reload]);
+    if (!session.signedIn || !sub) return;
+    lastSub.current = sub;
+    let gone = false;
+    readKept(keptName(sub, 'plan')).then((kept) => {
+      if (gone || fresh.current || !isKeptPlan<PlanRows>(kept)) return;
+      setModel(planFromKept(kept.rows, new Date(), t.colors.accent));
+      setFromPhone(true);
+    });
+    reload();
+    return () => {
+      gone = true;
+    };
+  }, [session.signedIn, sub, reload, t.colors.accent]);
 
-  return { model, failed, loading, reload, session };
+  // Signing out: what was kept for that account goes.
+  useEffect(() => {
+    if (session.loading || session.signedIn || !lastSub.current) return;
+    for (const what of ['plan', 'live', 'waiting'] as const) forget(keptName(lastSub.current, what));
+    lastSub.current = '';
+    fresh.current = false;
+    setModel(null);
+  }, [session.loading, session.signedIn]);
+
+  return { model, failed, loading, reload, session, fromPhone };
 }

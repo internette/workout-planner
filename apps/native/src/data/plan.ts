@@ -21,10 +21,16 @@ export async function readPlanRows(db: SupabaseClient): Promise<PlanRows> {
   return planRowsFrom(Object.fromEntries(answers) as Record<PlanRowKey, ReadAnswer>);
 }
 
-/** The plan as of `today`, read fresh. The fixes it finds in old data are saved back in the background, as on the web.
- * `accent`: today's pink as a hex, from the design system's phone tokens. */
-export async function loadPlan(db: SupabaseClient, today: Date, accent: string): Promise<Model> {
-  const { model, fixes } = planFromRows(await readPlanRows(db), today, accent);
+/** The plan as of `today`, read fresh, with the rows it was built from (kept on the phone). The fixes it finds in old
+ * data are saved back in the background, as on the web. `accent`: today's pink as a hex, from the design system's phone
+ * tokens. */
+export async function loadPlan(db: SupabaseClient, today: Date, accent: string): Promise<{ model: Model; rows: PlanRows }> {
+  const rows = await readPlanRows(db);
+  const { model, fixes } = planFromRows(rows, today, accent);
   if (fixes.length) Promise.all(fixes.map((f) => db.from(f.table).update(f.patch).eq('id', f.id))).catch(() => {});
-  return model;
+  return { model, rows };
 }
+
+/** The plan built again from rows kept on the phone, as of `today` (so "today" is worked out afresh). No fixes are
+ * saved from it: they were saved when it was read. */
+export const planFromKept = (rows: PlanRows, today: Date, accent: string): Model => planFromRows(rows, today, accent).model;
