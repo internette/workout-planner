@@ -48,6 +48,13 @@ Everything around reaching the app: the landing page and sign-in, staying signed
 20. A save that gets through proves the connection works: the plan shown after it is the real one, with that change in it, never the older plan saved on this device.
 21. A save that doesn't get through while the phone still has a signal says **"Your signal dropped before this could save. Try again in a moment."** What you were editing stays on screen to save again. With no connection at all it says "This needs a connection" as before.
 
+### The phone app (coming)
+
+22. The phone app signs in with the same **Google** and **Apple** accounts as the web app, so it shows the same plan. Signing in opens the provider's page in the phone's browser and comes back to the app.
+23. It stays signed in by the same rule as the web app: 30 days without opening it, a year at most.
+24. The server's own features (the coach, reading a photo of equipment, deleting the account) work from the phone app with its sign-in, the same as from the web app. A phone sign-in that has run out, or that isn't from Moonshot's phone app, is treated as signed out.
+25. Until the phone app is set up in the sign-in settings, the server turns every phone sign-in away, and the web app is unchanged.
+
 ## Words on screen
 
 | Where | Words |
@@ -66,10 +73,12 @@ Everything around reaching the app: the landing page and sign-in, staying signed
 - **2026-12-12:** the strip under the tab bar on Android showed as a pink band, because Chrome paints it in the page color and won't let an installed app draw there. Picked the phone's bars in the tab bar's color while it shows (option B) over a tab bar in the page color (A). A native wrapper wouldn't give a native tab bar either.
 - **2026-12-12, after PR #368:** coloring the phone's bars through the browser's theme color turned the top bar white (not wanted) and didn't reach the bottom strip. Changed to: the top stays the page color, and the body takes the tab bar's color while it shows and the screens keep the pink page color (the user's call).
 - **2026-12-29:** with two bars the app said Offline mid-workout. A plan slow to load, or a mistake in the app, counted as "offline", and after one dropped request nothing tried again until the app was left and reopened. Now only a real failure to get through counts, and it retries on its own. A sign-in check that gets no answer is tried again too, rather than throwing away ticks still waiting.
+- **2026-12-31:** a native phone app (Expo, Android first) for widgets, better offline and the Garmin watch, in the same repository as the web app. The plan was approved on 2027-01-01.
+- **2027-01-01:** the phone app sends its own sign-in (the Auth0 ID token, the same one Supabase already accepts) with each request to the server, rather than a new kind of token. The server checks that it was signed by Moonshot's Auth0, is for the phone app, and hasn't run out. No database change.
 
 ## Not doing
 
-- A native app wrapper for now (on hold; the web app stays either way).
+- A wrapper around the web app: the phone app is built natively instead (see the decision of 2026-12-31). The web app stays either way.
 
 ## Not yet checked
 
@@ -78,7 +87,7 @@ Everything around reaching the app: the landing page and sign-in, staying signed
 
 ## For developers
 
-- Sign-in: `src/middleware.ts`, `src/backend/auth0/` (session lengths in `client.ts`), `/api/token`; providers in `vendors.config.ts` and `src/shared/auth.ts`. Landing: `features/auth/`.
+- Sign-in: `src/middleware.ts`, `src/backend/auth0/` (session lengths in `client.ts`; the phone app's sign-in in `phone.ts` and `caller.ts`, token checks in `jwt.ts`), `/api/token`; providers in `vendors.config.ts` and `src/shared/auth.ts`. Landing: `features/auth/`.
 - Setup and tour: `features/setup/` (`packages/core/src/setup/suggest.ts` picks the program), `features/tour/` (seen flag in localStorage).
 - Install: `features/install/` (`installOffer.ts` keeps the answer in localStorage).
 - The phone's bars: `planner/TabBar.tsx` sets `data-tabbar` on `<html>` while it's shown; `html[data-tabbar] body` in `src/app/planner.css` paints the body in the surface color; `PlannerView`'s page wrapper paints the canvas.

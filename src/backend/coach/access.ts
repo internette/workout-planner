@@ -1,8 +1,7 @@
 import 'server-only';
 import { NextResponse } from 'next/server';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { getAuth0 } from '@/backend/auth0/client';
-import { freshIdToken } from '@/backend/auth0/sessionToken';
+import { caller } from '@/backend/auth0/caller';
 import { vendorOn } from '@/shared/vendors';
 
 // Who may ask the coach, and how many requests they have left today: shared by the weekly check-in (api/coach.ts)
@@ -30,19 +29,17 @@ const allowed = (sub: string) => {
 
 export type Who = { sub: string; db: SupabaseClient };
 
-/** The signed-in person with a database client on their own sign-in, or the answer to send when they can't ask. */
+/** The signed-in person (web app or phone app) with a database client on their own sign-in, or the answer to send when they can't ask. */
 export async function signedIn(): Promise<Who | NextResponse> {
-  const auth0 = getAuth0();
-  const session = auth0 ? await auth0.getSession() : null;
-  const token = auth0 ? await freshIdToken(auth0) : null;
-  if (!session || !token) return respond({ state: 'signed_out' }, 401);
-  if (!vendorOn('coach') || !allowed(session.user.sub)) return respond({ state: 'off' });
+  const who = await caller();
+  if (!who) return respond({ state: 'signed_out' }, 401);
+  if (!vendorOn('coach') || !allowed(who.sub)) return respond({ state: 'off' });
   if (!process.env.ANTHROPIC_API_KEY) return respond({ state: 'not_configured' });
   const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
-    accessToken: async () => token.idToken,
+    accessToken: async () => who.idToken,
     auth: { persistSession: false },
   });
-  return { sub: session.user.sub, db };
+  return { sub: who.sub, db };
 }
 
 /** Coach requests the person has used today (UTC). */
