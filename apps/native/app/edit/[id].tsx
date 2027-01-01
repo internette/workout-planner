@@ -12,6 +12,8 @@ import { usePlanContext } from '../../src/data/PlanContext';
 import { planScope, saveEdit, saveToSpellbook, sessionScope } from '../../src/data/edit';
 import { REFUSED } from '../../src/data/sync';
 import { setAfterEdit } from '../../src/workout/afterEdit';
+import { forgetDraft, keepDraft, takeDraft } from '../../src/workout/editDraft';
+import { DRAFT_BACK } from '@moonshot/core/editor/keepDraft';
 import { editWaiting, PHONE_SAVED, UNSYNCED } from '@moonshot/core/editor/onPhone';
 import { Button } from '../../src/ui/Button';
 import { DateField } from '../../src/ui/DateField';
@@ -76,15 +78,27 @@ export default function Edit() {
   const copyNow = useRef<{ dates: string[]; changes: { name: string; sets: string; weight: string }[] } | null>(null);
   // Back from "Browse the full Spellbook" with an exercise added: says so until the next change.
   const [browsed, setBrowsed] = useState('');
+  // Opened again on a draft kept from before the app was closed: says so until dismissed.
+  const [draftBack, setDraftBack] = useState(false);
   const listNow = useRef<Exercise[]>([]);
   listNow.current = list || [];
 
   useEffect(() => {
     if (av && list === null) {
-      setList(start);
-      setName(av.name);
-      setNotes(av.notes || '');
-      setDate(at!.iso);
+      // A draft kept from before the app was closed (rule 40) comes back as it was.
+      const d = id ? takeDraft(id) : null;
+      setList(d ? d.list : start);
+      setName(d && d.name !== null ? d.name : av.name);
+      setNotes(d && d.notes !== null ? d.notes : av.notes || '');
+      setDate(d && d.date !== null ? d.date : at!.iso);
+      if (d) {
+        setKind(d.kind);
+        setWarmup(d.warmup);
+        setCopyOn(d.copyOn);
+        setCopyPicked(d.copyPicked);
+        setDraftBack(true);
+        AccessibilityInfo.announceForAccessibility(DRAFT_BACK);
+      }
     }
   }, [av]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -112,6 +126,27 @@ export default function Edit() {
     [av, at, list, saved, minutes, date, name, notes, kind, warmup, model],
   );
   const dirty = !!edit && (changesWorkout(edit) || !!edit.moveTo);
+
+  // The draft is kept on the phone as it's made (rule 40), and forgotten once saved, discarded or left.
+  const sub = session.user?.sub || '';
+  const left = useRef(false);
+  useEffect(() => {
+    if (!sub || !id || list === null || left.current) return;
+    if (!dirty) {
+      forgetDraft(sub);
+      return;
+    }
+    const d = { entryId: id, at: Date.now(), list, name, notes, date, kind, warmup, copyOn, copyPicked };
+    const timer = setTimeout(() => !left.current && keepDraft(sub, d), 300);
+    return () => clearTimeout(timer);
+  }, [sub, id, dirty, list, name, notes, date, kind, warmup, copyOn, copyPicked]);
+  useEffect(
+    () => () => {
+      left.current = true;
+      if (sub) forgetDraft(sub);
+    },
+    [sub],
+  );
   const nameError = model && av ? nameTaken(model.workouts, name || '', av.name, av.workoutId) : '';
 
   const leave = () => (dirty ? setLeaving(true) : router.back());
@@ -257,6 +292,14 @@ export default function Edit() {
         <Pressable accessibilityRole="button" accessibilityLabel={'Back to ' + av.name} onPress={leave} style={{ minHeight: 48, justifyContent: 'center', alignSelf: 'flex-start', paddingRight: t.space[3] }}>
           <Text style={{ color: t.colors.accentDeep, fontSize: t.text.lg, fontWeight: t.weight.semibold }}>‹ {av.name}</Text>
         </Pressable>
+        {draftBack ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2], marginTop: t.space[4], backgroundColor: t.colors.surface, borderColor: t.colors.accent, borderWidth: 1, borderRadius: t.radius.md, paddingLeft: t.space[3] }}>
+            <Body style={{ flex: 1 }}>{DRAFT_BACK}</Body>
+            <Pressable accessibilityRole="button" accessibilityLabel="Dismiss" onPress={() => setDraftBack(false)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+              <Body tone="muted">✕</Body>
+            </Pressable>
+          </View>
+        ) : null}
         <Micro style={{ marginTop: t.space[4] }}>Editing workout</Micro>
         <TextInput
           accessibilityLabel="Workout name"

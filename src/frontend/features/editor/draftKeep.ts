@@ -3,9 +3,9 @@
 
 import { EDIT_OVERLAYS } from '@/frontend/shared/constants';
 import { workoutDraftDirty } from '@/frontend/shared/helpers';
+import { draftFresh } from '@moonshot/core/editor/keepDraft';
 
-/** How long a kept draft is offered back: after that, opening the app starts fresh. */
-export const KEEP_DRAFT_MS = 12 * 60 * 60 * 1000;
+export { KEEP_DRAFT_MS } from '@moonshot/core/editor/keepDraft';
 
 // Parts of the editor's state that are only about this moment (a dialog open, an undo offer, a tab click waiting),
 // not the draft itself.
@@ -33,9 +33,8 @@ export function draftToKeep(st: any, now: number): KeptDraft | null {
  * session is gone (`place` gives the session's day, or null). The caller opens it with a history step, so Back goes
  * to the workout. */
 export function draftToRestore(kept: unknown, now: number, place: (entryId: string) => Record<string, unknown> | null) {
-  const k = kept as KeptDraft | null;
-  if (!k || typeof k !== 'object' || typeof k.entryId !== 'string' || typeof k.at !== 'number') return null;
-  if (now - k.at > KEEP_DRAFT_MS || now < k.at) return null;
+  if (!draftFresh(kept, now)) return null;
+  const k = kept as KeptDraft;
   const day = place(k.entryId);
   if (!day) return null;
   return {

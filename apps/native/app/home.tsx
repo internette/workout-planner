@@ -24,6 +24,7 @@ import { useTheme } from '../src/ui/theme';
 import { SyncPill } from '../src/ui/SyncPill';
 import { TabBar } from '../src/ui/TabBar';
 import { doItToday } from '../src/workout/doToday';
+import { useDraftBack } from '../src/workout/editDraft';
 
 /**
  * The Calendar's Day view, as the web app has it (calendar spec, Day view; phone-app spec, rules 8–12): the dates row, the
@@ -32,6 +33,8 @@ import { doItToday } from '../src/workout/doToday';
 export default function Home() {
   const t = useTheme();
   const { model, failed, loading, reload, session, liveOf, setLive, db } = usePlanContext();
+  // Edit's draft kept from before the app was closed (workout editor spec, rule 40) opens Edit again.
+  useDraftBack(session.user?.sub || '', model);
   const router = useRouter();
   const today = new Date();
   const todayIso = isoOf(today);
