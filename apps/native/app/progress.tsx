@@ -7,7 +7,7 @@ import { numbersMeta } from '@moonshot/core/progress/progressParts';
 import { yourWeek, type YourWeek } from '@moonshot/core/progress/yourWeek';
 import { liftBests } from '@moonshot/core/progress/numbers';
 import { COACH_OFFLINE } from '@moonshot/core/readiness/add';
-import { answerPatch, checkRows, checksFull, quickCheck, readinessFacts, readyPatch } from '@moonshot/core/readiness/card';
+import { answerPatch, checkRows, checksFull, plannedNow, prepLook, quickCheck, readinessFacts, readyPatch } from '@moonshot/core/readiness/card';
 import type { Check } from '@moonshot/core/readiness/readiness';
 import { api, WEB_URL } from '../src/api';
 import { usePlanContext } from '../src/data/PlanContext';
@@ -81,6 +81,27 @@ export default function Progress() {
   const askSigns = async (name: string, date: string) => {
     const res = await api(session.idToken, '/api/coach/readiness', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ask: 'signs', name, date, today: todayIso }) }).catch(() => null);
     return res ? readAsk(res) : { left: null, problem: COACH_OFFLINE };
+  };
+  // Build my prep (coach spec, rules 42 and 43): the coach's block, then Add to my plan through the server, which saves
+  // it with the web app's own code, and the plan read again.
+  const readiness = async (body: object) => {
+    const res = await api(session.idToken, '/api/readiness', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null);
+    if (!res?.ok) return false;
+    await reload();
+    return true;
+  };
+  const prep = {
+    ask: async (c: { title: string; date: string; left: string[]; prepDays: number[] }) => {
+      const res = await api(session.idToken, '/api/coach/readiness', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ask: 'prep', name: c.title, date: c.date, today: todayIso, left: c.left, days: c.prepDays }),
+      }).catch(() => null);
+      return res ? readAsk(res) : { left: null, problem: COACH_OFFLINE };
+    },
+    look: (items: Parameters<typeof prepLook>[0], date: string) => prepLook(items, model ? plannedNow(model, checks ?? [], todayIso) : [], todayIso, date),
+    add: (items: { exercise: string; sets: string; entryIds: string[] }[]) => readiness({ do: 'addPrep', items, todayIso }),
+    undo: (items: { exercise: string; entryIds: string[] }[]) => readiness({ do: 'removePrep', items, todayIso }),
   };
   const answer = async (value: number | null) => {
     const c = quick && checks?.find((x) => x.id === quick.checkId);
@@ -158,7 +179,7 @@ export default function Progress() {
               {/* The weekly check-in isn't on the phone yet: it opens in the web app. */}
               <Rows t={t} list={[{ title: 'Weekly check-in', meta: 'Opens in the web app', onPress: web('/progress') }]} />
               {/* Readiness: hidden until it's read, and when the checks can't be read. */}
-              {checks ? <ReadinessCard rows={rows} full={checksFull(checks)} onRemove={remove} onAdd={() => setAdding(true)} /> : null}
+              {checks ? <ReadinessCard rows={rows} full={checksFull(checks)} onRemove={remove} onAdd={() => setAdding(true)} prep={prep} /> : null}
               {adding && addCtx ? <AddCheckSheet open ctx={addCtx} onClose={() => setAdding(false)} onSave={add} askCoach={askSigns} /> : null}
             </Part>
 

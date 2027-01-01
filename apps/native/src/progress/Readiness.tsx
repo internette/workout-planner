@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { WEB_URL } from '../api';
 import { plural } from '@moonshot/core/helpers';
 import { checkRowLine } from '@moonshot/core/progress/progressParts';
 import type { CheckRow, QuickCheck } from '@moonshot/core/readiness/card';
+import type { PrepItem } from '@moonshot/core/readiness/prep';
+import { COACH_FAILED } from '@moonshot/core/readiness/add';
 import type { Pill } from '@moonshot/core/readiness/readiness';
 import { Button } from '../ui/Button';
 import { Sheet } from '../ui/Sheet';
@@ -10,7 +13,15 @@ import { StepperRow } from '../ui/Stepper';
 import { useTheme } from '../ui/theme';
 
 // Readiness on the phone, as the web's (progress spec, rules 19, 21 and 25): the card of checks, one check opened with
-// Remove, and the weekend's quick check. Build my prep and a Trial still open the web app.
+// Remove and Build my prep, and the weekend's quick check. Moving or taking off a Trial still opens the web app.
+
+/** Build my prep (coach spec, rules 42 and 43): asking the coach, the look-over, and Add to my plan with its Undo. */
+export interface Prep {
+  ask: (c: CheckRow) => Promise<{ prep?: PrepItem[]; problem: string }>;
+  look: (items: PrepItem[], date: string) => { lines: { text: string; days: string }[]; summary: string; workouts: number; items: { exercise: string; sets: string; entryIds: string[] }[] };
+  add: (items: { exercise: string; sets: string; entryIds: string[] }[]) => Promise<boolean>;
+  undo: (items: { exercise: string; entryIds: string[] }[]) => Promise<boolean>;
+}
 
 type Theme = ReturnType<typeof useTheme>;
 const SAVE_FAILED = 'That didn’t save. Try again once you’re back online.';
@@ -41,7 +52,7 @@ function Pips({ pips, t }: { pips: boolean[]; t: Theme }) {
 const micro = (t: Theme) => ({ color: t.colors.muted, fontSize: t.text.sm, fontWeight: t.weight.semibold, letterSpacing: 0.6, marginBottom: t.space[2] }) as const;
 
 /** The Readiness card: each check in two lines, then Add something to get ready for while there's room. */
-export function ReadinessCard({ rows, full, onRemove, onAdd }: { rows: CheckRow[]; full: boolean; onRemove: (id: string) => Promise<boolean>; onAdd: () => void }) {
+export function ReadinessCard({ rows, full, onRemove, onAdd, prep }: { rows: CheckRow[]; full: boolean; onRemove: (id: string) => Promise<boolean>; onAdd: () => void; prep: Prep }) {
   const t = useTheme();
   const [openId, setOpenId] = useState<string | null>(null);
   const open = rows.find((c) => c.id === openId) ?? null;
@@ -78,19 +89,55 @@ export function ReadinessCard({ rows, full, onRemove, onAdd }: { rows: CheckRow[
           <Button label="Add something to get ready for" onPress={onAdd} />
         </View>
       )}
-      <CheckSheet check={open} onClose={() => setOpenId(null)} onRemove={onRemove} />
+      <CheckSheet check={open} onClose={() => setOpenId(null)} onRemove={onRemove} prep={prep} />
     </View>
   );
 }
 
 /** One check opened (rule 21): its pill and signs, where you are on each, To get there, what changes when you move
  * up and the skill's steps, with Remove. */
-function CheckSheet({ check, onClose, onRemove }: { check: CheckRow | null; onClose: () => void; onRemove: (id: string) => Promise<boolean> }) {
+function CheckSheet({ check, onClose, onRemove, prep }: { check: CheckRow | null; onClose: () => void; onRemove: (id: string) => Promise<boolean>; prep: Prep }) {
   const t = useTheme();
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState('');
-  useEffect(() => setProblem(''), [check?.id]);
+  const [items, setItems] = useState<PrepItem[] | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [coachNote, setCoachNote] = useState('');
+  const [added, setAdded] = useState<{ exercise: string; entryIds: string[] }[] | null>(null);
+  useEffect(() => {
+    setProblem('');
+    setItems(null);
+    setAdded(null);
+    setCoachNote('');
+  }, [check?.id]);
   const c = check;
+  const look = items && c ? prep.look(items, c.date) : null;
+  const buildPrep = async () => {
+    if (!c) return;
+    setAsking(true);
+    const a = await prep.ask(c).catch(() => ({ prep: undefined, problem: COACH_FAILED }));
+    setAsking(false);
+    setCoachNote(a.problem);
+    if (a.prep) setItems(a.prep);
+  };
+  const addPrep = async () => {
+    if (!look) return;
+    setSaving(true);
+    const ok = await prep.add(look.items);
+    setSaving(false);
+    if (ok) {
+      setAdded(look.items);
+      setItems(null);
+    } else setProblem(SAVE_FAILED);
+  };
+  const undoPrep = async () => {
+    if (!added) return;
+    setSaving(true);
+    const ok = await prep.undo(added);
+    setSaving(false);
+    if (ok) setAdded(null);
+    else setProblem(SAVE_FAILED);
+  };
   const remove = async () => {
     if (!c) return;
     setSaving(true);
@@ -136,6 +183,47 @@ function CheckSheet({ check, onClose, onRemove }: { check: CheckRow | null; onCl
               {c.getThere.map((x) => (
                 <Text key={x} style={{ color: t.colors.ink, fontSize: t.text.base, marginBottom: t.space[1] }}>{x}</Text>
               ))}
+            </View>
+          ) : null}
+          {c.trial ? (
+            <View accessibilityLabel={c.trial.line} style={{ padding: t.space[3], borderRadius: t.radius.md, backgroundColor: t.colors.accentTint }}>
+              <Text style={{ color: t.colors.ink, fontSize: t.text.base, fontWeight: t.weight.semibold }}>{c.trial.line}</Text>
+              <Text style={{ color: t.colors.slate, fontSize: t.text.sm, marginTop: t.space[1] }}>A short test, about 15 min. Give each set your best, and the signs you pass count as met.</Text>
+              <Pressable accessibilityRole="link" accessibilityLabel="Move it or take it off, in the web app" onPress={() => Linking.openURL(WEB_URL + '/progress')} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
+                <Text style={{ color: t.colors.accentDeep, fontSize: t.text.base, fontWeight: t.weight.semibold }}>Move it or take it off ›</Text>
+              </Pressable>
+            </View>
+          ) : null}
+          {c.prepDays.length && !added ? (
+            look ? (
+              <View accessibilityLabel="Your prep" style={{ padding: t.space[3], borderRadius: t.radius.md, backgroundColor: t.colors.canvas }}>
+                <Text style={{ color: t.colors.ink, fontSize: t.text.base, fontWeight: t.weight.semibold }}>{look.summary}</Text>
+                {look.lines.map((l) => (
+                  <View key={l.text} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: t.space[3], paddingVertical: t.space[1] }}>
+                    <Text style={{ flex: 1, color: t.colors.ink, fontSize: t.text.base }}>{l.text}</Text>
+                    <Text style={{ color: t.colors.muted, fontSize: t.text.sm }}>{l.days}</Text>
+                  </View>
+                ))}
+                <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: t.space[2], marginTop: t.space[3] }}>
+                  <Button label="Not now" variant="quiet" size="sm" onPress={() => setItems(null)} disabled={saving} />
+                  <Button label="Add to my plan" size="sm" onPress={addPrep} disabled={saving || !look.workouts} />
+                </View>
+              </View>
+            ) : (
+              <View style={{ gap: t.space[1] }}>
+                <Button label={asking ? 'Asking the coach…' : 'Build my prep'} variant="outline" size="sm" onPress={buildPrep} disabled={asking} />
+                <Text accessibilityLiveRegion="polite" style={{ color: coachNote ? t.colors.danger : t.colors.muted, fontSize: t.text.sm }}>
+                  {coachNote || 'A short block for the signs still left, on the days you already train. Uses 1 coach request.'}
+                </Text>
+              </View>
+            )
+          ) : null}
+          {added ? (
+            <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[3], padding: t.space[3], borderRadius: t.radius.md, borderWidth: 1, borderColor: t.colors.accent, backgroundColor: t.colors.surface }}>
+              <Text style={{ flex: 1, color: t.colors.ink, fontSize: t.text.base }}>{'Added to ' + new Set(added.flatMap((x) => x.entryIds)).size + ' workouts.'}</Text>
+              <Pressable accessibilityRole="button" onPress={undoPrep} disabled={saving} style={{ minHeight: 44, justifyContent: 'center' }}>
+                <Text style={{ color: t.colors.accentDeep, fontSize: t.text.base, fontWeight: t.weight.semibold }}>Undo</Text>
+              </Pressable>
             </View>
           ) : null}
           {c.moveUp ? (

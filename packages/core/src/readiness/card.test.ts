@@ -1,6 +1,6 @@
 import type { Sign } from '../skills';
 import type { Model } from '../types';
-import { answerPatch, checkRows, checksFull, quickCheck, readyPatch } from './card';
+import { answerPatch, checkRows, checksFull, plannedNow, prepLook, quickCheck, readyPatch } from './card';
 import type { Check, DoneWorkout, ReadinessFacts } from './readiness';
 
 // docs/specs/progress.md, Readiness (rules 19–25): each check's row and opened view, the day it turned Ready, and the
@@ -63,5 +63,38 @@ describe('the weekend quick check (rule 25)', () => {
     expect(answerPatch(c, 'wall', 60, false, SAT)).toEqual({ answers: { wall: [{ on: SAT, value: 60 }] } });
     expect(answerPatch(c, 'wall', null, false, '2026-12-20')).toEqual({ askedFor: SAT });
     expect(answerPatch(c, 'wall', 60, true, '2026-12-16')).toBeNull();
+  });
+});
+
+describe('Build my prep and Trials (coach spec, rules 42–43; progress spec, rule 27)', () => {
+  const planned = [
+    { entryId: 'e1', iso: '2026-12-22', exercises: ['Squat'], areas: ['Legs'] },
+    { entryId: 'e2', iso: '2026-12-24', exercises: ['Squat'], areas: ['Legs'] },
+    { entryId: 't1', iso: '2026-12-26', exercises: ['Wall Sit'], areas: ['Legs'] },
+  ];
+  const model = {
+    entries: planned.map((p) => ({ iso: p.iso, m: 11, d: Number(p.iso.slice(8)), av: { id: p.entryId, name: 'Legs', exKey: 'k', s: 'p' } })),
+    EXV: { k: [{ name: 'Squat', sets: '3 × 8', weight: '40 lb', areas: ['Legs'] }] },
+  } as unknown as Model;
+
+  it('offers prep for a dated check that isn’t ready, on the weekdays trained before it', () => {
+    const [row] = checkRows([own([wall], { date: '2027-01-10' })], model, facts([]));
+    expect(row.date).toBe('2027-01-10');
+    expect(row.left).toEqual(['Wall sit, 90 sec']);
+    expect(row.prepDays.length).toBeGreaterThan(0);
+    expect(checkRows([own([wall])], model, facts([]))[0].prepDays).toEqual([]);
+  });
+
+  it('leaves a Trial’s own session out of the planned days, and names its day', () => {
+    const c = own([wall], { trial: { entryId: 't1', iso: '2026-12-26' } });
+    expect(plannedNow(model, [c], SAT).map((p) => p.entryId)).toEqual(['e1', 'e2']);
+    expect(checkRows([c], model, facts([]))[0].trial?.iso).toBe('2026-12-26');
+  });
+
+  it('reads the coach’s block back as lines and what Add to my plan saves', () => {
+    const look = prepLook([{ exercise: 'Wall Sit', sets: 3, seconds: 45, days: [2, 4] }], plannedNow(model, [], SAT), SAT, '2027-01-10');
+    expect(look.lines[0].text).toBe('Wall Sit 3 × 45 sec');
+    expect(look.summary).toMatch(/^Adds to your .+ workouts through Jan 10\.$/);
+    expect(look.items[0]).toMatchObject({ exercise: 'Wall Sit', sets: '3 × 45 sec' });
   });
 });
