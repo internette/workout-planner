@@ -2,11 +2,15 @@ import { Redirect, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Linking, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { DOW1, MON3 } from '@moonshot/core/constants';
+import { DOW1, DOW3, DOWFULL, MON3 } from '@moonshot/core/constants';
 import { isoOf, shortDay } from '@moonshot/core/helpers';
-import { datesTitle } from '@moonshot/core/calendar/header';
+import { datesTitle, stepUnit, type CalendarView } from '@moonshot/core/calendar/header';
+import { monthView, weekView } from '@moonshot/core/calendar/week';
 import { dayView, weekStrip, type DayCard as Card } from '@moonshot/core/calendar/day';
 import { DayCard } from '../src/calendar/DayCard';
+import { MonthGrid } from '../src/calendar/MonthGrid';
+import { WeekList } from '../src/calendar/WeekList';
+import { SegmentedControl } from '../src/ui/SegmentedControl';
 import { WEB_URL } from '../src/api';
 import { usePlanContext } from '../src/data/PlanContext';
 import { toggleClock } from '@moonshot/core/session/live';
@@ -28,18 +32,26 @@ export default function Home() {
   const todayIso = isoOf(today);
   const [dayIso, setDayIso] = useState(todayIso);
   const [tapped, setTapped] = useState<string | null>(null);
+  // Day, Week or Month (calendar spec, Where you find it). It always opens on today's Day view.
+  const [cal, setCal] = useState<CalendarView>('Day');
 
   const view = useMemo(() => (model ? dayView(model, dayIso, todayIso, tapped) : null), [model, dayIso, todayIso, tapped]);
   const week = useMemo(() => (model ? weekStrip(model, dayIso, todayIso) : []), [model, dayIso, todayIso]);
+  const weekV = useMemo(() => (model && cal === 'Week' ? weekView(model, dayIso, todayIso) : null), [model, cal, dayIso, todayIso]);
+  const monthV = useMemo(() => (model && cal === 'Month' ? monthView(model, dayIso, todayIso) : null), [model, cal, dayIso, todayIso]);
 
   if (!session.loading && !session.signedIn) return <Redirect href="/sign-in" />;
 
   const [y, m, d] = dayIso.split('-').map(Number);
   const shown = new Date(y, m - 1, d);
+  // The arrows step a day, a week or a month; a month lands on its 1st.
   const step = (n: number) => {
     setTapped(null);
-    setDayIso(isoOf(new Date(y, m - 1, d + n)));
+    if (cal === 'Month') setDayIso(isoOf(new Date(y, m - 1 + n, 1)));
+    else setDayIso(isoOf(new Date(y, m - 1, d + n * (cal === 'Week' ? 7 : 1))));
   };
+  const unit = stepUnit(cal);
+  const unitName = unit === 'day' ? 'day' : unit === 'week' ? 'week' : 'month';
   // Until the phone has the screen a button leads to, it opens the web app there.
   const onWeb = () => Linking.openURL(WEB_URL + '/calendar');
   // A lifting workout opens on the phone, on any day (Start workout starts today's clock, Keep going carries it on, as
@@ -68,8 +80,18 @@ export default function Home() {
       setLive(card.id, toggleClock(live, Date.now()).s);
     router.push({ pathname: '/workout/[id]', params: { id: card.id } });
   };
-  const away = dayIso !== todayIso;
-  const title = datesTitle('Day', shown, today.getFullYear());
+  const title = datesTitle(cal, shown, today.getFullYear());
+  // Away from today: the title comes back to it. On the Week and Month views, away means another week or month.
+  const away = cal === 'Day' ? dayIso !== todayIso : title !== datesTitle(cal, today, today.getFullYear());
+  // A Week view row opens its workout: a lift on the phone, a ride still in the web app.
+  const openRow = (r: { id: string; isRide: boolean }) => (r.isRide ? onWeb() : router.push({ pathname: '/workout/[id]', params: { id: r.id } }));
+  const dayWords = (iso: string) => {
+    const [yy, mm, dd] = iso.split('-').map(Number);
+    const x = new Date(yy, mm - 1, dd);
+    return DOWFULL[x.getDay()] + ', ' + MON3[mm - 1] + ' ' + dd + (yy !== today.getFullYear() ? ', ' + yy : '');
+  };
+  const addLabel = 'Add workout on ' + DOW3[shown.getDay()].charAt(0) + DOW3[shown.getDay()].slice(1).toLowerCase() + ' ' + d;
+  const todayCards = model && cal === 'Month' && m - 1 === today.getMonth() && y === today.getFullYear() ? dayView(model, todayIso, todayIso).groups.flatMap((g) => g.cards) : [];
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: t.colors.canvas }}>
@@ -80,7 +102,7 @@ export default function Home() {
         <SyncPill />
         {/* The dates row: the day as the title between arrows that step a day. Away from today, the title goes back. */}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[1] }}>
-          <StepButton label="Previous day" glyph="‹" onPress={() => step(-1)} />
+          <StepButton label={"Previous " + unitName} glyph="‹" onPress={() => step(-1)} />
           <Pressable
             disabled={!away}
             accessibilityRole={away ? 'button' : 'header'}
@@ -93,9 +115,16 @@ export default function Home() {
           >
             <Text style={{ color: t.colors.ink, fontSize: t.text['2xl'], fontWeight: t.weight.bold, textAlign: 'center' }}>{title}</Text>
           </Pressable>
-          <StepButton label="Next day" glyph="›" onPress={() => step(1)} />
+          <StepButton label={"Next " + unitName} glyph="›" onPress={() => step(1)} />
         </View>
 
+        {/* Day, Week or Month: nothing else sits above the view. */}
+        <View style={{ marginTop: t.space[3] }}>
+          <SegmentedControl label="Calendar view" tabs options={['Day', 'Week', 'Month'] as CalendarView[]} value={cal} onChange={(c) => { setTapped(null); setCal(c); }} />
+        </View>
+
+        {cal === 'Day' ? (
+        <>
         {/* The week strip: picks a day in the week shown; each day's name says how it stands. */}
         <View style={{ flexDirection: 'row', gap: t.space[1], marginTop: t.space[3] }}>
           {week.map((w) => (
@@ -183,6 +212,67 @@ export default function Home() {
             </Text>
             <Button label="+ Add workout" onPress={onWeb} />
           </View>
+        ) : null}
+
+        </>
+        ) : null}
+
+        {cal === 'Week' && weekV ? (
+          <WeekList
+            v={weekV}
+            onOpen={openRow}
+            onAdd={onWeb}
+            onPush={onWeb}
+            onSave={onWeb}
+            onSeeWeek={() => Linking.openURL(WEB_URL + '/progress')}
+            addLabel={addLabel}
+          />
+        ) : null}
+
+        {cal === 'Month' && monthV ? (
+          <>
+            <MonthGrid
+              v={monthV}
+              label={dayWords}
+              onPick={(iso) => {
+                setTapped(null);
+                setDayIso(iso);
+                setCal('Day');
+              }}
+            />
+            {monthV.empty ? (
+              <View style={{ marginTop: t.space[7], padding: t.space[6], borderRadius: t.radius.lg, backgroundColor: t.colors.surface, boxShadow: t.elevation.hairline, alignItems: 'center', gap: t.space[3] }}>
+                <Text accessibilityRole="header" style={{ color: t.colors.ink, fontSize: t.text.xl, fontWeight: t.weight.bold, textAlign: 'center' }}>
+                  {'Nothing on the calendar in ' + monthV.monthName}
+                </Text>
+                <Text style={{ color: t.colors.slate, fontSize: t.text.base, textAlign: 'center', lineHeight: t.lineHeight(t.text.base) }}>
+                  Put a workout on a day and that day gets a quest. The editor lets you pick any day.
+                </Text>
+                <Button variant="outline" size="sm" label={'+ ' + addLabel} onPress={onWeb} />
+              </View>
+            ) : null}
+            {/* Today's workouts under this month's grid. */}
+            {todayCards.length ? (
+              <View style={{ marginTop: t.space[7], gap: t.space[3] }}>
+                <Text accessibilityRole="header" style={{ color: t.colors.muted, fontSize: t.text.sm, fontWeight: t.weight.semibold, letterSpacing: 0.6 }}>
+                  {'TODAY · ' + DOW3[today.getDay()] + ' ' + today.getDate()}
+                </Text>
+                {todayCards.map((c) => (
+                  <Pressable
+                    key={c.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={[c.name, c.typeLabel, c.meta].filter(Boolean).join(', ')}
+                    onPress={() => openRow(c)}
+                    style={{ backgroundColor: t.colors.surface, borderRadius: t.radius.lg, boxShadow: t.elevation.hairline, paddingVertical: t.space[3], paddingHorizontal: t.space[4], minHeight: 48 }}
+                  >
+                    <Text style={{ color: t.colors.muted, fontSize: t.text.sm, fontWeight: t.weight.semibold, letterSpacing: 0.6 }}>{c.typeLabel.toUpperCase()}</Text>
+                    <Text style={{ color: t.colors.ink, fontSize: t.text.lg, fontWeight: t.weight.semibold }}>{c.name}</Text>
+                    <Text style={{ color: t.colors.muted, fontSize: t.text.base, marginTop: t.space[1] }}>{c.meta}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
+          </>
         ) : null}
 
         {/* Sign out lives in Profile on the web; here until Profile comes to the phone. */}
