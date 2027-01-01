@@ -5,6 +5,7 @@ import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { Card } from '@moonshot/design-system/card';
 import { EmptyState } from '@moonshot/design-system/empty-state';
 import { SUMMON_ON, SummonPlan } from '@/frontend/features/summon/SummonPlan';
+import { AssistantChanges } from '@/frontend/features/summon/AssistantChanges';
 import { SectionLabel, Text } from '@moonshot/design-system/typography';
 import { SegmentedControl } from '@moonshot/design-system/segmented-control';
 import { Button, Pressable } from '@moonshot/design-system/buttons';
@@ -139,6 +140,7 @@ export function CalendarScreen({ v }: { v: PlannerVals }) {
           panelId="calendar-view"
         />
       </Stack>
+      {SUMMON_ON ? <AssistantChanges onUndo={v.undoAssistantChange} /> : null}
       {SUMMON_ON ? <SummonPlan onAdd={v.addPlanDraft} adding={!!v.addingPlan} /> : null}
       <div role="tabpanel" id="calendar-view" aria-labelledby={'calendar-view-' + v.calendarView}>
       {v.showDay ? (

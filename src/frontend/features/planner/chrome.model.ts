@@ -74,6 +74,8 @@ export function chromeVals(ctx: Ctx) {
     // The confirmation for this screen, if there is one.
     notice: st.notice && st.notice.screen === st.screen ? st.notice.text : '',
     dismissNotice: () => logic.s({ notice: null }),
+    // Undoes a change an assistant made through the connector, then reloads the plan (assistant-plans spec, rule 43).
+    undoAssistantChange: (c: db.AssistantChange) => logic.save(() => db.undoAssistantChange(c, isoOf(new Date()))),
     noticeUndo: st.notice && st.notice.screen === st.screen && st.notice.undo ? st.notice.undo : null,
     saveError: st.saveError || '',
     dismissError: () => logic.s({ saveError: null }),
