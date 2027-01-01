@@ -1,4 +1,4 @@
-import { noticeText, senderName, sendersOf, whenText } from './assistantNotice';
+import { noticeText, senderName, sendersOf, whenText } from './notice';
 
 // docs/specs/assistant-plans.md, rules 41–42: what the notice and the sheet say.
 
