@@ -45,6 +45,7 @@ Moonshot as an Android app (Android first), next to the web app. It adds what th
 - **2026-12-31:** a native app with Expo (TypeScript), Android first, for widgets, offline and the Garmin watch, in the same repository as the web app. Plan approved 2027-01-01.
 - **2027-01-01:** widgets option B (Today and the week, turning into the current set during a workout) and watch option B (data plus sets on the watch, one buzz when rest ends) picked from the mockup.
 - **2027-01-01:** the Android app is `app.moonshot.planner`. The phone's sign-in page opens in the phone's browser (not inside the app), which Google requires.
+- **2027-01-01:** the app needs Android 8 or newer, because Auth0's Android sign-in library does.
 - **2027-01-01:** the first screens mirror the web's front door and words; the phone's own screens get mockups before they're built.
 
 ## Not doing
