@@ -1,0 +1,306 @@
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { AccessibilityInfo, Alert, Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { DOWFULL, MON3 } from '@moonshot/core/constants';
+import { formatElapsed, idOf, isoOf, plural, toMinutes } from '@moonshot/core/helpers';
+import { typeLabelOf } from '@moonshot/core/calendar/day';
+import { lastTimeLine } from '@moonshot/core/session/setLog';
+import { finishSave, reopenSave } from '@moonshot/core/plan/sessionSaves';
+import { finishMinutes, liftRecap, untickedNote } from '@moonshot/core/session/finish';
+import {
+  addTime,
+  cancelHold,
+  clockSeconds,
+  doneSetLive,
+  endRest,
+  liveView,
+  setsBefore,
+  startHold,
+  tickExercise,
+  toggleClock,
+  undoSet,
+  untickExercise,
+  type LiveState,
+} from '@moonshot/core/session/live';
+import { WEB_URL } from '../../src/api';
+import { usePlanContext } from '../../src/data/PlanContext';
+import { sendSave } from '../../src/data/sessions';
+import { Button } from '../../src/ui/Button';
+import { useTheme } from '../../src/ui/theme';
+import { Body, Micro } from '../../src/ui/Type';
+import { Pips } from '../../src/workout/Countdown';
+import { WorkoutCard } from '../../src/workout/WorkoutCard';
+import { FinishSheet, type FinishDraft } from '../../src/workout/FinishSheet';
+
+// Today's lifting workout, as the web's workout page has it (live-workout spec; phone-app spec, rule 18): the date line,
+// the workout card (timer, progress, set card, rest), a notice with Undo, and the exercise list with ticks. What the
+// phone can't do yet (Edit, the exercise sheet, Swap) opens the web app.
+
+const SIGNAL = 'Your signal dropped before this could save. Try again in a moment.';
+
+export default function Workout() {
+  const t = useTheme();
+  const router = useRouter();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { model, session, liveOf, setLive, save, db, patchModel } = usePlanContext();
+  const [now, setNow] = useState(Date.now());
+  const [notice, setNotice] = useState<{ text: string; undo?: LiveState } | null>(null);
+  const [glow, setGlow] = useState('');
+  const [fin, setFin] = useState<FinishDraft | null>(null);
+  const [finBusy, setFinBusy] = useState(false);
+  const [finError, setFinError] = useState('');
+
+  const at = model ? model.entries.find((e) => idOf(e.av) === id) : null;
+  const av = at ? at.av : null;
+  const list = useMemo(() => (model && av ? model.EXV[av.exKey] || [] : []), [model, av]);
+  const s = id ? liveOf(id) : null;
+  const finished = !!av && !!av.actual && toMinutes(av.actual.hrs, av.actual.mins) > 0;
+  const todayIso = isoOf(new Date(now));
+  const before = useMemo(() => (model && id ? setsBefore(model, id, todayIso) : {}), [model, id, todayIso]);
+  const v = s && id ? liveView({ id, list, s, finished, now, before, lastTime: (name) => (model ? lastTimeLine(model.entries, model.setLog, id, name, todayIso) : '') }) : null;
+
+  // The clock, the rest and a timed set move on each second.
+  useEffect(() => {
+    const tick = setInterval(() => setNow(Date.now()), 500);
+    return () => clearInterval(tick);
+  }, []);
+
+  const say = (text: string) => text && AccessibilityInfo.announceForAccessibility(text);
+  const flash = (text: string) => {
+    setGlow(text);
+    setTimeout(() => setGlow(''), 3000);
+  };
+  const apply = (step: { s: LiveState; announce: string; ticks?: { names: string[]; completed: boolean; log?: any } } | null, note?: { text: string; undo?: LiveState }) => {
+    if (!step || !id) return;
+    setLive(id, step.s);
+    say(step.announce);
+    setNotice(note || null);
+    if (step.ticks) save(id, step.ticks).then((ok) => !ok && setNotice({ text: SIGNAL }));
+  };
+
+  // When a rest runs out: it goes, with "Rest's over" on the card for 3 seconds. When a timed set's time starts and
+  // when it's up: said, and at 0:00 the set is done, as if Done set was tapped.
+  const going = useRef<number>(0);
+  useEffect(() => {
+    if (!s || !id) return;
+    if (s.rest && !s.rest.pausedAt && now >= s.rest.endsAt) {
+      apply(endRest(s, list));
+      flash("Rest's over");
+    } else if (s.hold && !s.hold.pausedAt) {
+      if (s.hold.startsAt && now >= s.hold.startsAt && going.current !== s.hold.startsAt) {
+        going.current = s.hold.startsAt;
+        say('Go. ' + s.hold.total + ' seconds.');
+      }
+      if (now >= s.hold.endsAt) {
+        apply(doneSetLive({ ...s, hold: null }, id, list, s.hold.name, now, finished, !!model?.setLogReady));
+        flash("Time's up, set done");
+      }
+    }
+  }, [now]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (!session.loading && !session.signedIn) return <Redirect href="/sign-in" />;
+  if (!model || !av || !s || !v || !id) {
+    return (
+      <SafeAreaView style={{ flex: 1, backgroundColor: t.colors.canvas, padding: t.space[5] }}>
+        <Back onPress={() => router.back()} />
+        <Body tone="muted" style={{ marginTop: t.space[5] }}>{model ? 'This workout isn’t on your calendar any more.' : 'Loading…'}</Body>
+      </SafeAreaView>
+    );
+  }
+
+  const onWeb = () => Linking.openURL(WEB_URL + '/calendar');
+  const setLogReady = !!model.setLogReady;
+  const clockNow = () => apply(toggleClock(s, Date.now()));
+  const doneNow = () => v.setCard && apply(doneSetLive(s, id, list, v.setCard.name, Date.now(), finished, setLogReady));
+
+  // Start over: clears the ticks and starts the clock from zero, asking first when there's something to lose.
+  const hasProgress = s.done.length > 0;
+  const secs = clockSeconds(s.clock, now);
+  const restart = () => {
+    const fresh: LiveState = { ...s, done: [], setsDone: {}, setLog: {}, saved: {}, rest: null, hold: null, justDone: null, clock: { elapsed: 0, runningSince: Date.now() } };
+    setLive(id, fresh);
+    setNotice(null);
+    if (finished) {
+      patchModel((m) => ({ ...m, entries: m.entries.map((e) => (idOf(e.av) === id ? { ...e, av: { ...e.av, actual: null } } : e)) }));
+      sendSave(db, reopenSave(id)).catch(() => setNotice({ text: SIGNAL }));
+    }
+    if (hasProgress || Object.keys(s.setLog).length) save(id, { names: [], completed: false, log: {} }).then((ok) => !ok && setNotice({ text: SIGNAL }));
+  };
+  const startOver = v.timer.canRestart && !model.DIARY[id]
+    ? () => {
+        if (!hasProgress && secs < 60) return restart();
+        const title = hasProgress ? 'Start this workout over?' : 'Start the timer over?';
+        const body =
+          (hasProgress ? 'This clears the ' + plural(s.done.length, 'exercise') + " you've ticked off and starts the timer again from 0:00." : 'This starts the timer again from 0:00.') +
+          (secs >= 60 ? " You've been going for " + formatElapsed(secs) + '.' : '') +
+          (hasProgress ? " It can't be undone." : '');
+        Alert.alert(title, body, [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Start over', style: 'destructive', onPress: restart },
+        ]);
+      }
+    : null;
+
+  const [y, m, d] = at!.iso.split('-').map(Number);
+  const date = new Date(y, m - 1, d);
+  const dayLabel = DOWFULL[date.getDay()] + ', ' + MON3[m - 1] + ' ' + d;
+
+  // Finish workout: the clock stops and the Finish sheet opens at its time (rule 36). Keep going carries the clock on
+  // as it was; Save records the workout, and if it doesn't go through, the clock stays to finish from again.
+  const recorded = av.actual ? toMinutes(av.actual.hrs, av.actual.mins) : 0;
+  const openFinish = () => {
+    const { minutes } = finishMinutes(s.clock ? clockSeconds(s.clock, Date.now()) : null, recorded);
+    const running = !!s.clock && !!s.clock.runningSince;
+    if (running) setLive(id, toggleClock(s, Date.now()).s);
+    setFinError('');
+    setFin({ hrs: minutes >= 60 ? String(Math.floor(minutes / 60)) : '', mins: minutes ? String(minutes % 60) : '', editTime: false, wasRunning: running });
+  };
+  const finMinutes = fin ? toMinutes(fin.hrs, fin.mins) : 0;
+  const recap = fin ? liftRecap({ list, done: s.done, setsDone: s.setsDone, setLog: s.setLog, before, minutes: finMinutes }) : null;
+  const keepGoing = () => {
+    const was = fin && fin.wasRunning;
+    setFin(null);
+    if (was && s.clock && !s.clock.runningSince) setLive(id, toggleClock(s, Date.now()).s);
+  };
+  const saveFinish = async () => {
+    if (!fin || finMinutes <= 0) return;
+    setFinBusy(true);
+    try {
+      await sendSave(db, finishSave(id, { ride: false, minutes: finMinutes }));
+      const hrs = String(Math.floor(finMinutes / 60));
+      const mins = String(finMinutes % 60);
+      patchModel((m) => ({ ...m, entries: m.entries.map((e) => (idOf(e.av) === id ? { ...e, av: { ...e.av, s: 'c' as const, actual: { ...(e.av.actual || { dist: '', elev: '' }), hrs, mins } } } : e)) }));
+      setLive(id, { ...s, clock: null, rest: null, hold: null, justDone: null });
+      setFin(null);
+      say(finMinutes + ' minutes recorded.');
+      router.back();
+    } catch {
+      setFinError(SIGNAL);
+    } finally {
+      setFinBusy(false);
+    }
+  };
+
+  const card = (
+    <WorkoutCard
+      v={v}
+      glow={glow}
+      a={{
+        clock: clockNow,
+        finish: openFinish,
+        startOver,
+        done: doneNow,
+        start: () => v.setCard && apply(startHold(s, id, list, v.setCard.name, Date.now())),
+        more: () => apply(addTime(s, 30)),
+        skipRest: () => apply({ s: { ...s, rest: null }, announce: '' }),
+        cancelHold: () => apply(cancelHold(s)),
+        holdDone: () => s.hold && apply(doneSetLive({ ...s, hold: null }, id, list, s.hold.name, Date.now(), finished, setLogReady)),
+        undo: () => {
+          const u = undoSet(s, id, list, finished, setLogReady);
+          if (u) apply(u, { text: u.notice });
+        },
+      }}
+    />
+  );
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: t.colors.canvas }}>
+      <ScrollView contentContainerStyle={{ padding: t.space[5], paddingBottom: t.space[7] }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Back onPress={() => router.back()} />
+          <Button variant="outline" size="sm" label="✎ Edit" a11y="Edit" onPress={onWeb} />
+        </View>
+        <Micro style={{ marginTop: t.space[4] }}>{typeLabelOf(av)}</Micro>
+        <Text accessibilityRole="header" style={{ color: t.colors.ink, fontSize: t.text['2xl'], fontWeight: t.weight.bold, marginTop: t.space[1] }}>
+          {av.name}
+        </Text>
+        {/* The day on its own line, so it reads as when and not as one more tag. */}
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: t.space[2], minHeight: 44, marginTop: t.space[4], paddingVertical: t.space[2], borderTopWidth: 1, borderBottomWidth: 1, borderColor: t.colors.line }}>
+          <Text style={{ color: t.colors.ink, fontSize: t.text.lg, fontWeight: t.weight.semibold }}>{dayLabel}</Text>
+          {at!.iso === todayIso ? <Body tone="accent" bold>Today</Body> : null}
+        </View>
+
+        {card}
+
+        {notice ? (
+          <View style={{ marginTop: t.space[4], flexDirection: 'row', alignItems: 'center', gap: t.space[2], backgroundColor: t.colors.accentTint, borderColor: t.colors.accent, borderWidth: 1, borderRadius: t.radius.md, paddingLeft: t.space[3] }}>
+            <Body style={{ flex: 1, paddingVertical: t.space[3] }}>{notice.text}</Body>
+            {notice.undo ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => {
+                  setLive(id, notice.undo!);
+                  const back = notice.undo!;
+                  setNotice(null);
+                  say('Put back.');
+                  save(id, { names: back.done, completed: back.done.length === list.length || finished, log: back.setLog }).then((ok) => !ok && setNotice({ text: SIGNAL }));
+                }}
+                style={{ minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'center' }}
+              >
+                <Body tone="accent" bold>Undo</Body>
+              </Pressable>
+            ) : null}
+            <Pressable accessibilityRole="button" accessibilityLabel="Dismiss" onPress={() => setNotice(null)} style={{ minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'center' }}>
+              <Body tone="muted">✕</Body>
+            </Pressable>
+          </View>
+        ) : null}
+
+        <View style={{ marginTop: t.space[4], gap: t.space[2] }}>
+          {v.rows.map((r) => (
+            <View key={r.name} style={{ backgroundColor: t.colors.surface, borderRadius: t.radius.lg, boxShadow: t.elevation.hairline, padding: t.space[4], flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: t.space[3] }}>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={{ color: r.isDone ? t.colors.muted : t.colors.ink, fontSize: t.text.lg, fontWeight: t.weight.semibold, textDecorationLine: r.isDone ? 'line-through' : 'none' }}>{r.name}</Text>
+                <Body tone="muted" style={{ marginTop: t.space[1] }}>
+                  {r.detail}
+                  {r.bestNote ? <Text style={{ color: t.colors.accentDeep, fontWeight: t.weight.semibold }}>{' · ✦ ' + r.bestNote}</Text> : null}
+                </Body>
+              </View>
+              <Pressable
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: r.isDone }}
+                accessibilityLabel={r.doneAria}
+                onPress={() => {
+                  const step = r.isDone ? untickExercise(s, list, r.name, finished) : tickExercise(s, list, r.name, finished);
+                  if (step) apply(step, { text: step.notice, undo: s });
+                }}
+                style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}
+              >
+                <View style={{ width: 28, height: 28, borderRadius: t.radius.full, borderWidth: 2, borderColor: t.colors.accent, backgroundColor: r.isDone ? t.colors.accent : t.colors.surface, alignItems: 'center', justifyContent: 'center' }}>
+                  {r.isDone ? <Text style={{ color: t.colors.surface, fontSize: t.text.base, fontWeight: t.weight.bold }}>✓</Text> : null}
+                </View>
+              </Pressable>
+              {r.showSets ? (
+                <View style={{ flexBasis: '100%', flexDirection: 'row', alignItems: 'center', gap: t.space[3] }}>
+                  <Pips pips={r.pips} />
+                  <Body tone="slate">{r.setsLabel}</Body>
+                </View>
+              ) : null}
+            </View>
+          ))}
+        </View>
+      </ScrollView>
+      <FinishSheet
+        open={!!fin}
+        draft={fin || { hrs: '', mins: '', editTime: false, wasRunning: false }}
+        setDraft={setFin}
+        recap={recap}
+        note={untickedNote(list.length, list.filter((e) => s.done.includes(e.name)).length)}
+        error={finError}
+        busy={finBusy}
+        onKeepGoing={keepGoing}
+        onSave={saveFinish}
+      />
+    </SafeAreaView>
+  );
+}
+
+function Back({ onPress }: { onPress: () => void }) {
+  const t = useTheme();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel="Back to Calendar" onPress={onPress} style={{ minHeight: 48, justifyContent: 'center', paddingRight: t.space[3] }}>
+      <Text style={{ color: t.colors.accentDeep, fontSize: t.text.lg, fontWeight: t.weight.semibold }}>‹ Calendar</Text>
+    </Pressable>
+  );
+}

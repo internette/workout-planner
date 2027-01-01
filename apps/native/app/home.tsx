@@ -1,4 +1,4 @@
-import { Redirect } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -8,7 +8,8 @@ import { datesTitle } from '@moonshot/core/calendar/header';
 import { dayView, weekStrip, type DayCard as Card } from '@moonshot/core/calendar/day';
 import { DayCard } from '../src/calendar/DayCard';
 import { WEB_URL } from '../src/api';
-import { usePlan } from '../src/data/usePlan';
+import { usePlanContext } from '../src/data/PlanContext';
+import { toggleClock } from '@moonshot/core/session/live';
 import { Button } from '../src/ui/Button';
 import { StatusDot } from '../src/ui/StatusDot';
 import { useTheme } from '../src/ui/theme';
@@ -19,7 +20,8 @@ import { useTheme } from '../src/ui/theme';
  */
 export default function Home() {
   const t = useTheme();
-  const { model, failed, loading, reload, session } = usePlan();
+  const { model, failed, loading, reload, session, liveOf, setLive } = usePlanContext();
+  const router = useRouter();
   const today = new Date();
   const todayIso = isoOf(today);
   const [dayIso, setDayIso] = useState(todayIso);
@@ -38,7 +40,16 @@ export default function Home() {
   };
   // Until the phone has the screen a button leads to, it opens the web app there.
   const onWeb = () => Linking.openURL(WEB_URL + '/calendar');
-  const onAction = (_card: Card, _action: string) => onWeb();
+  // Today's lifting workout opens on the phone (Start workout starts its clock, Keep going carries it on, as on the web).
+  // The rest still opens the web app.
+  const onAction = (card: Card, action: string) => {
+    if (dayIso !== todayIso || card.isRide || (action !== 'open' && action !== 'main')) return onWeb();
+    if (action === 'main' && (card.button === 'Write about it' || card.button === 'View Chronicle entry')) return onWeb();
+    const live = liveOf(card.id);
+    if (live && action === 'main' && (card.button === 'Start workout' ? !live.clock : card.button === 'Keep going' && (!live.clock || !live.clock.runningSince)))
+      setLive(card.id, toggleClock(live, Date.now()).s);
+    router.push({ pathname: '/workout/[id]', params: { id: card.id } });
+  };
   const away = dayIso !== todayIso;
   const title = datesTitle('Day', shown, today.getFullYear());
 

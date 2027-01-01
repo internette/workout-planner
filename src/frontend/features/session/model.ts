@@ -15,7 +15,8 @@ import { weightStep } from '@moonshot/core/weightSteps';
 import { doneLine, lastTimeLine, offPlan, planSet, setLabel, typedSet } from '@moonshot/core/session/setLog';
 import { setsIn, setsRestLine, sheetNumbers, stillToDo, timeIn, todayFields } from '@moonshot/core/session/sets';
 import { setsFor } from './sets';
-import { bestIn, bestValue, bestsIn } from '@moonshot/core/session/bests';
+import { bestIn } from '@moonshot/core/session/bests';
+import { finishMinutes, liftRecap, tookLine, untickedNote } from '@moonshot/core/session/finish';
 import { swapFor } from './swap';
 import { leaveRunningWorkout, pausedClock } from './leave';
 import { clockPatch } from '@moonshot/core/session/clock';
@@ -206,16 +207,14 @@ export function workoutVals(ctx: Ctx) {
     // The timer's reading, unless the session already has a recorded time and the timer only ran a few seconds (a
     // stray tap on Start, say): that mustn't overwrite what was recorded.
     const recorded = actualMinutes(selAct);
-    const useTimer = !!timerState && (timerElapsedSec >= 60 || !recorded);
-    const fromTimer = useTimer ? Math.max(1, Math.round(timerElapsedSec / 60)) : 0;
-    const mins = fromTimer || recorded || plannedRideMin;
+    const { minutes: mins, fromTimer, correcting } = finishMinutes(timerState ? timerElapsedSec : null, recorded, plannedRideMin);
     const a: Partial<Entry['actual']> = selAct.actual || {};
     const gps = selRide ? (st.moonwalk || {})[idOf(selAct)] : null;
     if (timerRunning) pauseTimer();
     logic.s({
       finish: {
         wasRunning: timerRunning,
-        correcting: !fromTimer && recorded > 0,
+        correcting,
         ride: !!selRide,
         hrs: mins >= 60 ? String(Math.floor(mins / 60)) : '',
         mins: mins ? String(mins % 60) : '',
@@ -241,36 +240,14 @@ export function workoutVals(ctx: Ctx) {
       const line = [parseFloat(fin.dist) > 0 ? fin.dist + ' mi' : '', minText(finMinutes)].filter(Boolean).join(' in ');
       return { stats, best: '', bests: [] as { name: string; value: string }[], line: line ? line.charAt(0).toUpperCase() + line.slice(1) + '.' : '' };
     }
-    const setsDone = Object.values((st.setsDone || {})[id] || {}).reduce((n: number, c) => n + (Number(c) || 0), 0);
-    const logged = (st.setLog || {})[id] || {};
-    const lifted = Math.round(
-      Object.values(logged).reduce((sum: number, sets) => sum + (sets || []).reduce((t, x) => t + (x.w != null && x.r != null ? x.w * x.r : 0), 0), 0),
-    );
-    // Every new best in it (heavier, more reps, or more bodyweight reps than any session before this one), in the
-    // workout's order. A first time isn't one, so it isn't said for everything. See session/bests.ts.
-    const found = bestsIn(logged, ctx.setsExcept(id));
-    const bests = selList
-      .map((e) => e.name)
-      .concat(Object.keys(found).filter((n) => !selList.some((e) => e.name === n)))
-      .filter((n) => found[n])
-      .map((name) => ({ name, value: bestValue(found[name]) }));
-    const best = bests[0];
-    const count = setsDone > 0 ? plural(setsDone, 'set') : plural(doneCount, 'exercise');
-    const stats = [
-      { value: minText(finMinutes) || '—', label: 'Time' },
-      setsDone > 0 ? { value: String(setsDone), label: 'Sets' } : { value: doneCount + ' of ' + selList.length, label: 'Exercises' },
-    ];
-    if (lifted > 0) stats.push({ value: lifted.toLocaleString('en-US') + ' lb', label: 'Lifted' });
-    return {
-      stats,
-      best: bests.length > 1 ? bests.length + ' new bests' : best ? 'New best' : '',
-      bests,
-      line:
-        count +
-        (finMinutes > 0 ? ' in ' + minText(finMinutes) : '') +
-        (bests.length > 1 ? ', ' + bests.length + ' new bests' : best ? ', a new best on ' + best.name : '') +
-        '.',
-    };
+    return liftRecap({
+      list: selList,
+      done: (st.done || {})[id] || [],
+      setsDone: (st.setsDone || {})[id] || {},
+      setLog: (st.setLog || {})[id] || {},
+      before: ctx.setsExcept(id),
+      minutes: finMinutes,
+    });
   })();
   const saveFinish = () => {
     if (!fin || !selAct || finMinutes <= 0) return;
@@ -765,7 +742,7 @@ export function workoutVals(ctx: Ctx) {
     finishBests: recap ? recap.bests : [],
     // The time as one line until it's opened to change; a ride's always open, with its distance and climb.
     finishEditTime: !!fin && (fin.correcting || fin.ride || !!fin.editTime || finMinutes <= 0),
-    finishTimeLine: fin && finMinutes > 0 ? 'Took ' + minText(finMinutes) + (fin.planned ? ' (planned)' : '') : '',
+    finishTimeLine: fin ? tookLine(finMinutes, fin.planned) : '',
     openFinishTime: () => patchFinish({ editTime: true }),
     finishIsRide: !!(fin && fin.ride),
     // A lift finished with exercises left unticked is done only because of Finish, so Finish can be undone here (a
@@ -790,9 +767,7 @@ export function workoutVals(ctx: Ctx) {
       : fin.correcting
         ? 'Change what you recorded.'
         : ((fin.ride && !fin.fromTimer ? 'Filled in from your plan. Change anything that went differently.' : '') +
-          (!fin.ride && selList.length > doneCount
-            ? ' ' + plural(selList.length - doneCount, 'exercise') + (selList.length - doneCount === 1 ? " isn't" : " aren't") + ' ticked off. They’ll stay that way.'
-            : '')).trim(),
+          (!fin.ride ? ' ' + untickedNote(selList.length, doneCount) : '')).trim(),
     finishHrs: fin ? fin.hrs : '',
     finishMins: fin ? fin.mins : '',
     finishDist: fin ? fin.dist : '',
