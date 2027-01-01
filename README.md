@@ -109,6 +109,15 @@ Without a refresh token, the server logs "The session has no refresh token" and 
 
 Until they are set, the button refuses and deletes nothing, rather than deleting the data and leaving the name and email with Auth0.
 
+**The phone app's sign-in.** The phone app (coming; Android first) signs in with the same tenant through its own Auth0 application, and sends the ID token it gets with each request to the server as `Authorization: Bearer <token>`. The server checks it (signed by the tenant, made for the phone app, not run out) and reaches Supabase with it, so the coach and account deletion work from the phone. Until `AUTH0_NATIVE_CLIENT_ID` is set, every phone sign-in is turned away and nothing else changes. Setup:
+
+1. In Auth0, Applications → Create Application → **Native**, named Moonshot phone app.
+2. **Settings → Allowed Callback URLs** and **Allowed Logout URLs:** `app.moonshot.planner.auth0://<your tenant>/android/app.moonshot.planner/callback` (your tenant is `AUTH0_DOMAIN`, such as `moonshot.us.auth0.com`). The app's Android package name is `app.moonshot.planner`.
+3. **Settings → Advanced Settings → Grant Types:** tick **Authorization Code** and **Refresh Token**.
+4. **Refresh tokens:** the same as the web app above: rotation on, **Set Idle Refresh Token Lifetime** 2592000 seconds and **Set Maximum Refresh Token Lifetime** 31557600 seconds, so the phone stays signed in 30 days idle and a year at most.
+5. **Connections** tab: turn on Google and Apple. The role claim Action (step 3 of the sign-in setup) runs for every application, so the phone app's ID tokens carry it too, and Supabase accepts them with no change.
+6. Set its Client ID as `AUTH0_NATIVE_CLIENT_ID` in Vercel (not a secret) and redeploy.
+
 Until steps 1 to 5 are done, the landing page's provider buttons say "Sign-in is not set up yet." After step 6 the data you have today is hidden from every account (everyone starts fresh); the last section of the migration shows how to hand it to one account instead.
 
 How it fits together: the buttons are links to `/auth/login?connection=…`, which the Auth0 SDK's middleware turns into a redirect to Auth0 and back to `/auth/callback`. The browser gets the ID token it needs for Supabase from `GET /api/token`, which reads the session cookie on the server, renews the token when it is close to expiring, and returns 401 when signed out. A page opened while signed out goes to `/welcome?returnTo=…`, and signing in comes back to it; an `/api/` route answers 401 instead of redirecting. When the session ends while the planner is open, the page stays put: a "Sign in again" dialog and a banner say so, ticks and the workout clock are kept on the device, and signing in comes back to the same page. `/welcome` sends someone on only when their session's ID token still works, so a session that can no longer be renewed can't loop between the two. Signing out is `/auth/logout`, from the Account card at the foot of Profile, which shows the provider and email and asks first. The same card holds the account deletion described above.
@@ -226,7 +235,8 @@ src/
     api/                The API routes' handlers: token (the ID token for Supabase), accountDelete, mcp (the assistant
                         connector) and oauthProtectedResource (its discovery document)
     auth0/              client.ts (the server's Auth0 client and its callback rules), management.ts (deleting a sign-in),
-                        sessionToken.ts (a fresh ID token from the session)
+                        sessionToken.ts (a fresh ID token from the session), jwt.ts (checking a token the tenant
+                        signed), phone.ts (the phone app's sign-in), caller.ts (who is calling: phone app or web)
     mcp/                The assistant connector's token check (auth.ts) and tools (tools.ts)
   shared/               Used by both sides, and imports neither: auth.ts (the providers, connection names, the
                         NEXT_PUBLIC_AUTH_REQUIRED switch, Account), planDraft.ts (a summoned plan's shape and checks),

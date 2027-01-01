@@ -58,3 +58,12 @@ export const providerName = (sub?: string | null): string | null => {
   const provider = (Object.keys(CONNECTION) as Provider[]).find((p) => CONNECTION[p] === connection);
   return provider ? PROVIDER_NAME[provider] : null;
 };
+
+/**
+ * The token in an `Authorization: Bearer <token>` header, or null when there isn't one. The phone app signs its requests
+ * this way (it has no session cookie); the middleware lets such an API request through, and the route checks the token.
+ */
+export function bearerOf(header: string | null | undefined): string | null {
+  const m = /^Bearer\s+(\S+)\s*$/i.exec(header || '');
+  return m ? m[1] : null;
+}

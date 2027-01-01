@@ -1,9 +1,8 @@
 import 'server-only';
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
-import { getAuth0 } from '@/backend/auth0/client';
+import { caller } from '@/backend/auth0/caller';
 import { deleteAuth0User, MANAGEMENT_CONFIGURED } from '@/backend/auth0/management';
-import { freshIdToken } from '@/backend/auth0/sessionToken';
 
 // Everything a person owns, children before parents in case the tables reference each other.
 const TABLES = [
@@ -31,10 +30,8 @@ const respond = (body: object, status: number) => NextResponse.json(body, { stat
  * sign-in to reach it, and running it again after a failure is safe.
  */
 export async function POST(request: Request) {
-  const auth0 = getAuth0();
-  const session = auth0 ? await auth0.getSession() : null;
-  const token = auth0 ? await freshIdToken(auth0) : null;
-  if (!session || !token) return respond({ error: 'signed_out' }, 401);
+  const token = await caller();
+  if (!token) return respond({ error: 'signed_out' }, 401);
 
   // A typed confirmation, so a stray or forged request cannot delete anyone.
   const body = (await request.json().catch(() => null)) as { confirm?: string } | null;
@@ -43,7 +40,7 @@ export async function POST(request: Request) {
   // Deleting only the data would leave their name and email with Auth0, so without the means to remove both, remove neither.
   if (!MANAGEMENT_CONFIGURED()) return respond({ error: 'not_configured' }, 503);
 
-  const sub = session.user.sub;
+  const sub = token.sub;
   try {
     // The person's own token, so row-level security limits every delete to their rows, whatever is asked for here.
     const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {

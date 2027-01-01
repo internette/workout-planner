@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { connectionOn, safeReturnTo } from '@/shared/auth';
+import { bearerOf, connectionOn, safeReturnTo } from '@/shared/auth';
 import { getAuth0 } from '@/backend/auth0/client';
 
 // Public: the front door, a shared program's page, the design-system site (another app, forwarded by next.config.js), the SDK's own routes
@@ -16,6 +16,10 @@ const isPublic = (path: string) =>
   path.startsWith('/.well-known/') ||
   path.startsWith('/design-system') ||
   path.startsWith('/auth/');
+
+// The phone app has no session cookie: it signs its API requests with a bearer token, which each route checks itself
+// (see backend/auth0/caller.ts) and answers 401 when it isn't good.
+const isPhoneApi = (request: NextRequest) => request.nextUrl.pathname.startsWith('/api/') && !!bearerOf(request.headers.get('authorization'));
 
 // On unless NEXT_PUBLIC_AUTH_REQUIRED=false (see shared/auth.ts).
 const required = () => process.env.NEXT_PUBLIC_AUTH_REQUIRED !== 'false';
@@ -40,7 +44,7 @@ export async function middleware(request: NextRequest) {
   const auth0 = getAuth0();
   if (!auth0) {
     // Sign-in is not configured, so nobody can be signed in. The front door says so.
-    return required() && !isPublic(pathname) ? toFrontDoor() : NextResponse.next();
+    return required() && !isPublic(pathname) && !isPhoneApi(request) ? toFrontDoor() : NextResponse.next();
   }
 
   // Mounts /auth/login, /auth/callback and /auth/logout, and keeps the session cookie fresh. Its response must be
@@ -48,7 +52,7 @@ export async function middleware(request: NextRequest) {
   const response = await auth0.middleware(request);
   if (pathname.startsWith('/auth/')) return response;
 
-  if (required() && !isPublic(pathname) && !(await auth0.getSession(request))) return toFrontDoor();
+  if (required() && !isPublic(pathname) && !isPhoneApi(request) && !(await auth0.getSession(request))) return toFrontDoor();
   return response;
 }
 
