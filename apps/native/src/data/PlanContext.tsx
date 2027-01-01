@@ -15,7 +15,9 @@ import { saveTicks, sendSave } from './sessions';
 import { setSessionExercises } from './swap';
 import { keptLives, keptName, livesFrom } from './kept';
 import { keep, readKept } from './store';
-import { updateWidget } from '../widget/update';
+import { addWidgetListener, updateWidget, widgetLiveFor } from '../widget/update';
+import { readWidgetProps } from '../../modules/widget-store';
+import { applyPresses, widgetPresses } from '@moonshot/core/widget/live';
 import { SyncQueue, type Kept, type Outcome } from './sync';
 
 // The plan and each workout's live state (its clock, sets done, rest), kept once for every screen, so the Day view and
@@ -121,12 +123,6 @@ export function PlanProvider({ children }: { children: ReactNode }) {
     subRef.current = '';
     setSyncTick((n) => n + 1);
   }, [plan.session.loading, plan.session.signedIn, q]);
-  // The home screen widget shows the plan as it stands (rule 28), and nothing of it once signed out.
-  useEffect(() => {
-    if (plan.session.loading) return;
-    if (!plan.session.signedIn) updateWidget(null, true);
-    else if (model) updateWidget(model, false);
-  }, [model, plan.session.loading, plan.session.signedIn]);
   // "Saved" shows for a moment, then goes.
   useEffect(() => {
     if (!q.justSaved()) return;
@@ -202,6 +198,48 @@ export function PlanProvider({ children }: { children: ReactNode }) {
     [q, patchModel],
   );
   const queue = useCallback((id: string, w: Waiting) => q.queue(id, w), [q]);
+
+  // The home screen widget (rules 28 and 29): the plan as it stands, and during a workout its sets ahead; nothing of
+  // it once signed out. Done set pressed on the widget is done here for real first, at the time it was pressed, and
+  // saved like any other: at once while the app is running, else the next time it opens.
+  const livesRef = useRef(lives);
+  livesRef.current = lives;
+  const takePresses = useCallback(() => {
+    const m = modelRef.current;
+    if (!m) return false;
+    const stored = readWidgetProps('Today') as { live?: { id?: string } | null } | null;
+    const id = stored && stored.live && stored.live.id;
+    if (!id) return false;
+    const pressed = widgetPresses(stored, id);
+    const at = m.entries.find((e) => idOf(e.av) === id);
+    const s = livesRef.current[id];
+    if (!pressed.length || !at || !s) return false;
+    const out = applyPresses(s, id, m.EXV[at.av.exKey] || [], pressed, Date.now(), !!m.setLogReady);
+    setLives((all) => ({ ...all, [id]: out.s }));
+    if (out.ticks) save(id, out.ticks);
+    // Given fresh sets right away, so the same presses aren't read twice.
+    updateWidget(m, false, null, true);
+    return true;
+  }, [save]);
+  useEffect(() => {
+    if (plan.session.loading) return;
+    if (!plan.session.signedIn) return updateWidget(null, true, null);
+    if (!model || keptRead !== sub) return;
+    if (takePresses()) return;
+    updateWidget(model, false, widgetLiveFor(model, lives, Date.now()));
+  }, [model, lives, keptRead, sub, plan.session.loading, plan.session.signedIn, takePresses]);
+  useEffect(() => {
+    const onWidget = addWidgetListener((target) => {
+      if (target !== 'done-set') return;
+      takePresses();
+    });
+    const onFront = AppState.addEventListener('change', (st) => st === 'active' && takePresses());
+    return () => {
+      onWidget();
+      onFront.remove();
+    };
+  }, [takePresses]);
+
 
   const nameOf = (id: string) => {
     const at = model && model.entries.find((e) => idOf(e.av) === id);
