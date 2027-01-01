@@ -63,7 +63,7 @@ export const formatElapsed = (totalSec: number) => {
   const h = Math.floor(sec / 3600);
   const m = Math.floor((sec % 3600) / 60);
   const s = sec % 60;
-  const pad2 = n => String(n).padStart(2, '0');
+  const pad2 = (n: number) => String(n).padStart(2, '0');
   return (h ? h + ':' + pad2(m) : String(m)) + ':' + pad2(s);
 };
 // An exercise in one line: "4 × 8 · 95 lb", "3 × 12 · bodyweight", "3 × 12 · 20 lb · Medium band", or just "3 sets"
