@@ -1,10 +1,10 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { CheckIn, LighterMark } from '@moonshot/core/coach/checkIn';
+import type { CheckIn, LighterMark, Undo } from '@moonshot/core/coach/checkIn';
 import { api } from '../api';
 import { keep, readKept } from './store';
 
 // The weekly check-in on the phone (coach spec, rules 1–9): the same /api/coach the web app asks, signed with the
-// phone's ID token, and what the card keeps for the week on this phone (suggestions set aside with Not now).
+// phone's ID token, and what the card keeps for the week on this phone (suggestions set aside with Not now, changes made and what their Undo needs).
 
 export type CoachReply = { state: string; left?: number; checkIn?: CheckIn | null };
 
@@ -41,6 +41,7 @@ export async function lighterWeeks(db: SupabaseClient): Promise<LighterMark[] | 
 
 // Kept on this phone for the week of the check-in, as the web keeps them in its browser.
 const hiddenName = (week: string) => 'coach-hidden-' + week;
+const appliedName = (week: string) => 'coach-applied-' + week;
 
 /** Suggestions set aside with Not now this week (by their place in the check-in). */
 export async function readHidden(week: string): Promise<number[]> {
@@ -48,6 +49,25 @@ export async function readHidden(week: string): Promise<number[]> {
   return Array.isArray(v) ? v.filter((n): n is number => typeof n === 'number') : [];
 }
 export const writeHidden = (week: string, hidden: number[]) => keep(hiddenName(week), hidden);
+
+/** A change made from the card: what the suggestion now says it did, and what Undo needs to put it back, so Undo is
+ * still there after leaving Progress and coming back. */
+export type Applied = { text: string; undo?: Undo };
+export async function readApplied(week: string): Promise<Record<number, Applied>> {
+  const v = await readKept(appliedName(week));
+  return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<number, Applied>) : {};
+}
+export const writeApplied = (week: string, applied: Record<number, Applied>) => keep(appliedName(week), applied);
+
+/** A change, or its Undo, saved through the server as the person signed in (the web's own saving code). */
+export async function sendChange(idToken: TokenSource, body: object): Promise<boolean> {
+  try {
+    const res = await api(idToken, '/api/coach/change', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
 
 /** Whether the check-in was shown last time, so the card holds its place while it loads. */
 export const readSeen = async () => (await readKept('coach-seen')) === true;

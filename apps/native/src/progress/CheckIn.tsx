@@ -2,18 +2,22 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { buttonFor, CHANGES, KIND_LABELS, lighterTaken, nextWith, planIn, PROBLEMS, type Kind, type LighterMark, type Plan } from '@moonshot/core/coach/checkIn';
+import { appliedText, buttonFor, CHANGES, changeRequest, KIND_LABELS, lighterTaken, nextWith, planIn, PROBLEMS, undoRequest, type Kind, type LighterMark, type Plan, type Suggestion } from '@moonshot/core/coach/checkIn';
+import { plural } from '@moonshot/core/helpers';
 import { arrangeSuggestions } from '@moonshot/core/progress/coachDone';
 import type { Model } from '@moonshot/core/types';
 import { WEB_URL } from '../api';
-import { askCheckIn, lighterWeeks, readCheckIn, readHidden, readSeen, writeHidden, writeSeen, type CoachReply } from '../data/coach';
+import { askCheckIn, lighterWeeks, readApplied, readCheckIn, readHidden, readSeen, sendChange, writeApplied, writeHidden, writeSeen, type Applied, type CoachReply } from '../data/coach';
 import { Button } from '../ui/Button';
+import { Sheet } from '../ui/Sheet';
 import { useTheme } from '../ui/theme';
 
 // The weekly check-in on Progress, as the web's card (coach spec, rules 1–9): this week's check-in from the server,
 // compact with the rest opening in place, Not now (kept for the week on this phone), done suggestions folded away, and
 // Refresh. Each change is worked out from the plan on the phone (@moonshot/core/coach/checkIn), so a button is only
-// offered where it does something, with its count. Saving a change, a swap and a lighter week still open the web app.
+// offered where it does something, with its count. Make this change opens a sheet with the before and after; one more
+// tap saves it through the server (/api/coach/change), and Undo puts it back (kept for the week on this phone). A swap
+// and a lighter week still open the web app.
 
 type Theme = ReturnType<typeof useTheme>;
 type Token = () => Promise<string | null>;
@@ -50,7 +54,7 @@ function Mark({ t }: { t: Theme }) {
   );
 }
 
-export function CheckInCard({ model, idToken, db, todayIso }: { model: Model; idToken: Token; db: SupabaseClient; todayIso: string }) {
+export function CheckInCard({ model, idToken, db, todayIso, reload }: { model: Model; idToken: Token; db: SupabaseClient; todayIso: string; reload: () => Promise<unknown> }) {
   const t = useTheme();
   const [reply, setReply] = useState<CoachReply | null>(null);
   const [seen, setSeen] = useState(false);
@@ -60,6 +64,13 @@ export function CheckInCard({ model, idToken, db, todayIso }: { model: Model; id
   const [showDone, setShowDone] = useState(false);
   const [open, setOpen] = useState(false);
   const [marks, setMarks] = useState<LighterMark[]>([]);
+  const [applied, setApplied] = useState<Record<number, Applied>>({});
+  // Changes made during this visit: they keep their tick and Undo in place until leaving Progress.
+  const [appliedNow, setAppliedNow] = useState<number[]>([]);
+  const [sheet, setSheet] = useState<{ i: number; s: Suggestion; plan: Plan } | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [sheetProblem, setSheetProblem] = useState<string | null>(null);
+  const [refreshAsk, setRefreshAsk] = useState(false);
 
   useEffect(() => {
     void readSeen().then(setSeen);
@@ -68,7 +79,10 @@ export function CheckInCard({ model, idToken, db, todayIso }: { model: Model; id
       if (!live) return;
       setReply(r);
       void writeSeen(r.state === 'ok');
-      if (r.checkIn) setHidden(await readHidden(r.checkIn.weekStart));
+      if (r.checkIn) {
+        setHidden(await readHidden(r.checkIn.weekStart));
+        setApplied(await readApplied(r.checkIn.weekStart));
+      }
     });
     return () => {
       live = false;
@@ -100,6 +114,10 @@ export function CheckInCard({ model, idToken, db, todayIso }: { model: Model; id
     if (r.state === 'ok' && r.checkIn) {
       setReply(r);
       setHidden(await readHidden(r.checkIn.weekStart));
+      // A fresh check-in has new suggestions: what was changed from the last one no longer lines up.
+      setApplied({});
+      setAppliedNow([]);
+      void writeApplied(r.checkIn.weekStart, {});
       setShowDone(false);
     } else {
       setProblem(PROBLEMS[r.state] ?? PROBLEMS.error);
@@ -123,8 +141,8 @@ export function CheckInCard({ model, idToken, db, todayIso }: { model: Model; id
     check
       ? check.suggestions.map((s, i) => ({
           kind: s.kind,
-          applied: false,
-          appliedNow: false,
+          applied: !!applied[i],
+          appliedNow: appliedNow.includes(i),
           alreadyInPlan: plans[i]?.kind === 'none' && !!(plans[i] as { done?: boolean }).done,
           lighterTaken: s.kind === 'lighter_week' && lighterTaken(marks, s, todayIso),
           swapGone: s.kind === 'swap' && !!s.exercise && !nextWith(model, s.exercise, todayIso),
@@ -136,7 +154,7 @@ export function CheckInCard({ model, idToken, db, todayIso }: { model: Model; id
   const shown = check ? arranged.shown.map((i) => ({ s: check.suggestions[i], i })) : [];
   const doneHere = arranged.folded.length;
   // Folded: the first suggestion to act on (a "keep it" needs nothing), else the first.
-  const first = shown.find(({ s }) => s.kind !== 'keep') ?? shown[0];
+  const first = shown.find(({ s, i }) => !applied[i] && s.kind !== 'keep') ?? shown[0];
   const list = open || !first ? shown : [first];
   const more = shown.length - list.length;
   const showSummary = open || shown.length <= 1;
@@ -148,6 +166,42 @@ export function CheckInCard({ model, idToken, db, todayIso }: { model: Model; id
     void writeHidden(check.weekStart, next);
   };
   const web = () => Linking.openURL(WEB_URL + '/progress');
+  const day = (iso: string) => dayText(iso, true);
+
+  const markApplied = (i: number, a: Applied | null) => {
+    if (!check) return;
+    const next = { ...applied };
+    if (a) next[i] = a;
+    else delete next[i];
+    setApplied(next);
+    if (a) setAppliedNow((now) => (now.includes(i) ? now : [...now, i]));
+    void writeApplied(check.weekStart, next);
+  };
+
+  const confirm = async () => {
+    const req = sheet ? changeRequest(sheet.plan, todayIso) : null;
+    if (!sheet || !req) return;
+    setSaving(true);
+    setSheetProblem(null);
+    const ok = await sendChange(idToken, req.body);
+    if (ok) await reload();
+    setSaving(false);
+    if (!ok) return setSheetProblem('That didn’t save. Check your connection and try again.');
+    markApplied(sheet.i, { text: appliedText(sheet.s.kind, sheet.plan, day), undo: req.undo });
+    setSheet(null);
+  };
+
+  const undoChange = async (i: number) => {
+    const before = applied[i];
+    if (!before?.undo) return;
+    markApplied(i, null);
+    const ok = await sendChange(idToken, undoRequest(before.undo, todayIso));
+    // Not saved: the change is still there, and so is its Undo.
+    if (!ok) return markApplied(i, before);
+    await reload();
+  };
+
+  const refresh = () => (Object.keys(applied).length ? setRefreshAsk(true) : void ask());
 
   return (
     <View accessibilityLabel="Weekly check-in" style={card(t)}>
@@ -178,14 +232,34 @@ export function CheckInCard({ model, idToken, db, todayIso }: { model: Model; id
                     {s.exercise ? ' · ' + s.exercise : s.workout ? ' · ' + s.workout : ''}
                   </Text>
                   <Text style={body(t, 'ink')}>{s.text}</Text>
-                  {s.kind !== 'keep' ? (
+                  {applied[i] ? (
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: t.space[3], marginTop: t.space[1] }}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
+                        <View importantForAccessibility="no-hide-descendants" style={{ width: 22, height: 22, borderRadius: t.radius.full, backgroundColor: t.colors.accent, alignItems: 'center', justifyContent: 'center' }}>
+                          <Text style={{ color: t.colors.surface, fontSize: t.text.sm, fontWeight: t.weight.bold }}>✓</Text>
+                        </View>
+                        <Text style={{ color: t.colors.accentDeep, fontSize: t.text.base, fontWeight: t.weight.semibold }}>{applied[i].text}</Text>
+                      </View>
+                      {applied[i].undo ? (
+                        <Pressable accessibilityRole="button" accessibilityLabel={'Undo: ' + applied[i].text} onPress={() => void undoChange(i)} hitSlop={12} style={{ minHeight: 44, justifyContent: 'center' }}>
+                          <Text style={{ color: t.colors.accentDeep, fontSize: t.text.base, fontWeight: t.weight.semibold, textDecorationLine: 'underline' }}>Undo</Text>
+                        </Pressable>
+                      ) : null}
+                    </View>
+                  ) : s.kind !== 'keep' ? (
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: t.space[2], marginTop: t.space[1] }}>
                       {CHANGES.includes(s.kind) ? (
                         p?.kind === 'none' ? (
                           <Text style={[body(t, 'muted'), { marginRight: t.space[2] }]}>{p.short}</Text>
                         ) : p ? (
-                          // Saving the change is in the web app for now.
-                          <Button size="sm" label={buttonFor(p, (iso) => dayText(iso, true))} a11y={buttonFor(p, (iso) => dayText(iso, true)) + ', opens in the web app'} onPress={web} />
+                          <Button
+                            size="sm"
+                            label={buttonFor(p, day)}
+                            onPress={() => {
+                              setSheet({ i, s, plan: p });
+                              setSheetProblem(null);
+                            }}
+                          />
                         ) : null
                       ) : s.kind === 'lighter_week' ? (
                         lighterTaken(marks, s, todayIso) ? (
@@ -231,7 +305,7 @@ export function CheckInCard({ model, idToken, db, todayIso }: { model: Model; id
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: t.space[2], marginTop: t.space[4] }}>
         {check ? (
-          <Button size="sm" variant="quiet" label={asking ? 'Checking in…' : 'Refresh'} onPress={ask} disabled={asking || left < 1} />
+          <Button size="sm" variant="quiet" label={asking ? 'Checking in…' : 'Refresh'} onPress={refresh} disabled={asking || left < 1} />
         ) : (
           <Button label={asking ? 'Checking in…' : 'Get this week’s check-in'} onPress={ask} disabled={asking || left < 1} />
         )}
@@ -261,7 +335,88 @@ export function CheckInCard({ model, idToken, db, todayIso }: { model: Model; id
           />
         ) : null}
       </View>
+
+      <Sheet open={refreshAsk} onClose={() => setRefreshAsk(false)} title="Get a new check-in?">
+        <Text style={[body(t, 'slate'), { marginTop: t.space[3] }]}>
+          You made {plural(Object.keys(applied).length, 'change')} from this check-in. A new one replaces it and uses one of today’s coach requests. Your changes stay in your plan, but you won’t be able to undo them from here.
+        </Text>
+        <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: t.space[2], marginTop: t.space[5] }}>
+          <Button variant="quiet" label="Cancel" onPress={() => setRefreshAsk(false)} />
+          <Button
+            label="Get a new one"
+            onPress={() => {
+              setRefreshAsk(false);
+              void ask();
+            }}
+          />
+        </View>
+      </Sheet>
+
+      {sheet ? <ChangeSheet sheet={sheet} saving={saving} problem={sheetProblem} onClose={() => !saving && setSheet(null)} onConfirm={() => void confirm()} t={t} /> : null}
     </View>
+  );
+}
+
+/** Make this change: the before and after (each run of weeks when the plan steps up week by week), which upcoming
+ * workouts it changes, and one more tap to save it. */
+function ChangeSheet({ sheet, saving, problem, onClose, onConfirm, t }: { sheet: { s: Suggestion; plan: Plan }; saving: boolean; problem: string | null; onClose: () => void; onConfirm: () => void; t: Theme }) {
+  const { s, plan: p } = sheet;
+  if (p.kind === 'none') return null;
+  const title = s.kind === 'move_day' ? s.workout ?? 'Move a day' : s.kind === 'add' ? 'Add ' + (s.change?.new_exercise ?? 'an exercise') : s.exercise ?? 'Make this change';
+  const span = (dates: string[]) => (dates.length === 1 ? dayText(dates[0]) : dayText(dates[0]) + ' to ' + dayText(dates[dates.length - 1]));
+  const steps = p.kind === 'exercise' && p.steps.length > 1 ? p.steps : null;
+  return (
+    <Sheet open onClose={onClose} title={title}>
+      <View accessibilityLiveRegion="polite" style={{ gap: t.space[3], marginTop: t.space[3] }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: t.colors.mist, borderRadius: t.radius.md, padding: t.space[3] }}>
+          <View style={{ flex: 1, alignItems: 'center' }}>
+            <Text style={{ color: t.colors.muted, fontSize: t.text.sm, fontWeight: t.weight.semibold, letterSpacing: 0.6 }}>{steps ? 'NEXT WORKOUT' : 'NOW'}</Text>
+            <Text style={{ color: t.colors.muted, fontSize: t.text.xl, fontWeight: t.weight.bold }}>{p.kind === 'move' ? dayText(p.from, true) : p.before}</Text>
+          </View>
+          <Text importantForAccessibility="no" style={{ color: t.colors.muted, fontSize: t.text.xl }}>→</Text>
+          <View style={{ flex: 1, alignItems: 'center' }}>
+            <Text style={{ color: t.colors.muted, fontSize: t.text.sm, fontWeight: t.weight.semibold, letterSpacing: 0.6 }}>NEW</Text>
+            <Text style={{ color: t.colors.accentDeep, fontSize: t.text.xl, fontWeight: t.weight.bold }}>{p.kind === 'move' ? dayText(p.to, true) : p.after}</Text>
+          </View>
+        </View>
+        {steps && p.kind === 'exercise' ? (
+          <View>
+            <Text style={[body(t, 'ink'), { fontWeight: t.weight.semibold }]}>
+              {(s.kind === 'lighter' ? 'Every week goes down ' : 'Every week goes up ') + p.by + ', so your plan keeps its steps:'}
+            </Text>
+            {steps.map((st, k) => (
+              <View key={k} style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: t.space[3], paddingVertical: t.space[2], borderTopWidth: k ? 1 : 0, borderTopColor: t.colors.line }}>
+                <Text style={body(t, 'slate')}>{st.from === st.to ? dayText(st.from, true) : dayText(st.from) + ' to ' + dayText(st.to)}</Text>
+                <Text style={body(t, 'ink')}>
+                  {st.before} → <Text style={{ fontWeight: t.weight.bold }}>{st.after}</Text>
+                </Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
+        <Text style={body(t, 'slate')}>
+          {p.kind === 'move'
+            ? 'Only this one workout moves. The rest of your plan stays where it is.'
+            : p.kind === 'add'
+              ? `${p.exercise.name}, ${p.exercise.sets}, goes at the end of ${p.workout} in ${plural(p.entryIds.length, 'upcoming workout')} (${span(p.dates)}). Workouts you’ve done keep what they had.`
+              : `In ${plural(p.count, 'upcoming workout')} (${p.workouts.join(', ')}), ${span(p.dates)}. Workouts you’ve done keep what they had.`}
+        </Text>
+        {problem ? (
+          <View accessibilityRole="alert" style={{ borderRadius: t.radius.md, borderWidth: 1, borderColor: t.colors.danger, padding: t.space[3] }}>
+            <Text style={{ color: t.colors.danger, fontSize: t.text.base }}>{problem}</Text>
+          </View>
+        ) : null}
+      </View>
+      <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: t.space[2], marginTop: t.space[5] }}>
+        <Button variant="quiet" label="Cancel" onPress={onClose} disabled={saving} />
+        <Button
+          label={saving ? 'Saving…' : p.kind === 'move' ? 'Move it' : p.kind === 'add' ? 'Add to ' + plural(p.entryIds.length, 'workout') : 'Change ' + plural(p.count, 'workout')}
+          busy={saving}
+          disabled={saving}
+          onPress={onConfirm}
+        />
+      </View>
+    </Sheet>
   );
 }
 
