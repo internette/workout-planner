@@ -22,11 +22,14 @@ export async function readPlanRows(db: SupabaseClient): Promise<PlanRows> {
 }
 
 /** The plan as of `today`, read fresh, with the rows it was built from (kept on the phone). The fixes it finds in old
- * data are saved back in the background, as on the web. `accent`: today's pink as a hex, from the design system's phone
+ * data are saved back in the background, as on the web. `overlay` lays what's waiting on the phone over the rows. `accent`: today's pink as a hex, from the design system's phone
  * tokens. */
-export async function loadPlan(db: SupabaseClient, today: Date, accent: string): Promise<{ model: Model; rows: PlanRows }> {
+export async function loadPlan(db: SupabaseClient, today: Date, accent: string, overlay?: (rows: PlanRows) => PlanRows): Promise<{ model: Model; rows: PlanRows }> {
   const rows = await readPlanRows(db);
-  const { model, fixes } = planFromRows(rows, today, accent);
+  const built = planFromRows(rows, today, accent);
+  const fixes = built.fixes;
+  // What's still waiting on the phone shows as saved already (the fixes come from the rows as read).
+  const model = overlay ? planFromRows(overlay(rows), today, accent).model : built.model;
   if (fixes.length) Promise.all(fixes.map((f) => db.from(f.table).update(f.patch).eq('id', f.id))).catch(() => {});
   return { model, rows };
 }

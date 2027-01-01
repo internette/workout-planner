@@ -1,6 +1,7 @@
 import { EX_DRAFT_CLEARED, homeLabel } from '@/frontend/shared/constants';
 import { exerciseDraftDirty, idOf, isoOf, monDay, monthPatch, noticePatch, workoutDraftDirty } from '@/frontend/shared/helpers';
 import { NAV_IDS, type NavId } from './navIds';
+import { syncPill } from '@moonshot/core/offline/waiting';
 import * as db from '@/frontend/data/plannerData';
 import type { Ctx } from './store/types';
 import type { ConfirmState, Screen } from './store/state';
@@ -87,11 +88,7 @@ export function chromeVals(ctx: Ctx) {
     // No signal: "Offline · 4 waiting", and "Saved" for a moment once it's all saved. Pressing it says what's waiting.
     syncPill: st.signedOut
       ? null
-      : logic.offline
-        ? { tone: 'offline' as const, text: logic.waitingCount ? `Offline · ${logic.waitingCount} waiting` : 'Offline' }
-        : logic.justSaved
-          ? { tone: 'saved' as const, text: 'Saved' }
-          : null,
+      : syncPill({ offline: logic.offline, waitingCount: logic.waitingCount, justSaved: logic.justSaved }),
     syncPillOpen: !!st.syncPillOpen,
     setSyncPillOpen: (on: boolean) => logic.s({ syncPillOpen: on }),
     syncDetail: syncDetail(logic),

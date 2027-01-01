@@ -122,3 +122,27 @@ export function withWaiting(
     ? { ...rows, plan, diary, workouts: workouts.concat(copies), exercises: (rows.exercises as any[]).concat(copiedExercises) }
     : { ...rows, plan, diary };
 }
+
+/** What's waiting to be saved, a line each, by workout: "Sets and ticks on Pull day", "Finishing Pull day". */
+export function waitingLines(unsaved: Record<string, unknown>, waiting: Record<string, Waiting>, name: (id: string) => string): string[] {
+  const lines: string[] = [];
+  Object.keys(unsaved).forEach((id) => lines.push('Sets and ticks on ' + name(id)));
+  Object.entries(waiting).forEach(([id, w]) => {
+    if (w.patch || w.template) lines.push('Changes to ' + name(id));
+    else if (w.swap) lines.push('Exercises swapped on ' + name(id));
+    (w.spread || []).forEach(() => lines.push('Later workouts after ' + name(id)));
+    if (w.rideDone != null) lines.push((w.rideDone ? 'Marking ' : 'Unmarking ') + name(id) + ' done');
+    if (w.finish) lines.push('Finishing ' + name(id));
+    if (w.diary) lines.push('Chronicle entry for ' + name(id));
+  });
+  return lines;
+}
+
+/** The pill at the top (getting-in spec, rule 16): "Offline · 4 waiting" with no signal, "Saved" for a moment once it
+ * has all gone through, otherwise none. */
+export const syncPill = (o: { offline: boolean; waitingCount: number; justSaved: boolean }) =>
+  o.offline
+    ? { tone: 'offline' as const, text: o.waitingCount ? `Offline · ${o.waitingCount} waiting` : 'Offline' }
+    : o.justSaved
+      ? { tone: 'saved' as const, text: 'Saved' }
+      : null;

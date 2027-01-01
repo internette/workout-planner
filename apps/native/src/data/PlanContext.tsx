@@ -3,15 +3,24 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Model, SetLog } from '@moonshot/core/types';
 import { idOf, isoOf } from '@moonshot/core/helpers';
 import { sessionFrom, type LiveState } from '@moonshot/core/session/live';
+import { AppState } from 'react-native';
+import { finishSave, diarySave } from '@moonshot/core/plan/sessionSaves';
+import { showsOffline } from '@moonshot/core/offline/connection';
+import { syncPill, waitingLines, withWaiting, type SpreadWaiting, type Waiting } from '@moonshot/core/offline/waiting';
+import type { PlanTargets } from '@moonshot/core/plan/planTargets';
+import type { PlanRows } from '@moonshot/core/plan/reads';
 import { usePlan } from './usePlan';
-import { database } from '../api';
-import { saveTicks } from './sessions';
+import { api, database } from '../api';
+import { saveTicks, sendSave } from './sessions';
+import { setSessionExercises } from './swap';
 import { keptLives, keptName, livesFrom } from './kept';
 import { keep, readKept } from './store';
+import { SyncQueue, type Kept, type Outcome } from './sync';
 
 // The plan and each workout's live state (its clock, sets done, rest), kept once for every screen, so the Day view and
 // the workout page show the same thing and leaving the workout page keeps its clock going. Today's are kept on the
-// phone too, so Android closing the app mid-workout loses nothing (phone-app spec, rule 25).
+// phone too, so Android closing the app mid-workout loses nothing (phone-app spec, rule 25). Saves go through the
+// waiting list (./sync): with no signal they're kept on the phone, shown as saved, and sent when it's back (rule 26).
 
 type Ticks = { names: string[]; completed: boolean; log?: SetLog };
 
@@ -27,17 +36,96 @@ interface Plan {
   /** A workout's live state: as left on this visit, else from its saved ticks and sets. */
   liveOf: (id: string) => LiveState | null;
   setLive: (id: string, s: LiveState) => void;
-  /** Saves a workout's ticks and set log, and shows them on the Day view at once. Says when it couldn't save. */
-  save: (id: string, ticks: Ticks) => Promise<boolean>;
+  /** Saves a workout's ticks and set log, and shows them on the Day view at once: sent, kept on the phone to send
+   * when there's signal, or refused (the problem says why). */
+  save: (id: string, ticks: Ticks) => Promise<Outcome>;
+  /** Saves part of a workout the same way: a swap, a finish, a Chronicle entry, a carry to later workouts. */
+  queue: (id: string, w: Waiting) => Promise<Outcome>;
+  /** The pill at the top: "Offline · N waiting", then "Saved" for a moment; what's waiting; how old the plan is. */
+  sync: { pill: ReturnType<typeof syncPill>; lines: string[]; asOf: number | null; resync: () => void };
+  /** A save the database refused, said once. */
+  problem: string | null;
+  dismissProblem: () => void;
   /** Puts the plan's copy of a workout's ticks right, without saving (after the workout's own save). */
   patchModel: (fn: (m: Model) => Model) => void;
 }
 
 const Ctx = createContext<Plan | null>(null);
 
+/** Throws for a server answer that isn't a yes: no answer or a passing fault is "offline" (kept and tried again),
+ * anything else the server turning it away. */
+async function ok(r: Response) {
+  if (r.ok) return r;
+  throw new Error(r.status >= 500 || r.status === 401 || r.status === 408 ? 'offline' : 'HTTP ' + r.status);
+}
+
 export function PlanProvider({ children }: { children: ReactNode }) {
-  const plan = usePlan();
+  const qRef = useRef<SyncQueue | null>(null);
+  const subRef = useRef('');
+  const plan = usePlan({
+    overlay: (rows: PlanRows) => (qRef.current ? withWaiting(rows, qRef.current.unsaved, qRef.current.waiting) : rows),
+    beforeOpen: async (sub) => {
+      subRef.current = sub;
+      const k = await readKept(keptName(sub, 'waiting'));
+      qRef.current?.restore(k as Partial<Kept> | null);
+    },
+  });
   const db = useMemo(() => database(plan.session.idToken), [plan.session.idToken]);
+  const dbRef = useRef(db);
+  dbRef.current = db;
+  const idToken = plan.session.idToken;
+  const tokenRef = useRef(idToken);
+  tokenRef.current = idToken;
+  const reloadRef = useRef(plan.reload);
+  reloadRef.current = plan.reload;
+  const signedInRef = useRef(plan.session.signedIn);
+  signedInRef.current = plan.session.signedIn;
+  const [, setSyncTick] = useState(0);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  // The waiting list, made once. Each part is sent as the web sends it (the same rows and the same server route).
+  if (!qRef.current) {
+    const later = (body: object) =>
+      api(tokenRef.current, '/api/later-sets', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(ok);
+    const spreadBase = (s: SpreadWaiting) => ({ runId: s.runId, entryId: s.entryId, todayIso: s.todayIso });
+    qRef.current = new SyncQueue(
+      {
+        ticks: (id, t) => saveTicks(dbRef.current, id, t),
+        swap: (id, list) => setSessionExercises(dbRef.current, id, list).then(() => undefined),
+        finish: (id, f) => sendSave(dbRef.current, finishSave(id, f)),
+        diary: (id, d) => sendSave(dbRef.current, diarySave(id, d)),
+        planSpread: async (s) => ((await (await later({ ...spreadBase(s), changes: s.sets || [], plan: true })).json()).targets || {}) as PlanTargets,
+        applySpread: (s) => later({ ...spreadBase(s), targets: s.targets }).then(() => undefined),
+      },
+      {
+        keep: (k) => subRef.current && keep(keptName(subRef.current, 'waiting'), k),
+        changed: () => setSyncTick((n) => n + 1),
+        refused: (m) => setProblem(m),
+        signedOut: () => !signedInRef.current,
+        // What waited has all gone through: read the plan again, as saved.
+        landed: () => reloadRef.current(),
+      },
+    );
+  }
+  const q = qRef.current;
+
+  // Back to the app: try what's waiting now. Signing out: it goes, with the rest of what was kept.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && q.resume());
+    return () => sub.remove();
+  }, [q]);
+  useEffect(() => {
+    if (plan.session.loading || plan.session.signedIn) return;
+    q.clear();
+    subRef.current = '';
+    setSyncTick((n) => n + 1);
+  }, [plan.session.loading, plan.session.signedIn, q]);
+  // "Saved" shows for a moment, then goes.
+  useEffect(() => {
+    if (!q.justSaved()) return;
+    const t = setTimeout(() => setSyncTick((n) => n + 1), 3100);
+    return () => clearTimeout(t);
+  });
   const [lives, setLives] = useState<Record<string, LiveState>>({});
   const [patched, setPatched] = useState<{ base: Model | null; model: Model | null }>({ base: null, model: null });
   // A fresh read replaces what was patched locally.
@@ -94,24 +182,36 @@ export function PlanProvider({ children }: { children: ReactNode }) {
     return () => clearTimeout(t);
   }, [lives, sub, keptRead, isoOfEntry]);
 
+  // Shown at once; the plan's copy is put right here, the save goes through the waiting list.
   const save = useCallback(
-    async (id: string, ticks: Ticks) => {
+    (id: string, ticks: Ticks) => {
       patchModel((m) => ({
         ...m,
         done: { ...m.done, [id]: ticks.names },
         ...(ticks.log ? { setLog: { ...m.setLog, [id]: ticks.log } } : {}),
       }));
-      try {
-        await saveTicks(db, id, ticks);
-        return true;
-      } catch {
-        return false;
-      }
+      return q.saveTicks(id, ticks);
     },
-    [db, patchModel],
+    [q, patchModel],
   );
+  const queue = useCallback((id: string, w: Waiting) => q.queue(id, w), [q]);
 
-  const value: Plan = { ...plan, model, db, liveOf, setLive, save, patchModel };
+  const nameOf = (id: string) => {
+    const at = model && model.entries.find((e) => idOf(e.av) === id);
+    return at ? at.av.name : 'a workout';
+  };
+  const offline = showsOffline({ phoneOffline: false, readFailed: plan.failed, writesStuck: q.offline });
+  const sync = {
+    pill: plan.session.signedIn ? syncPill({ offline, waitingCount: q.count, justSaved: q.justSaved() }) : null,
+    lines: waitingLines(q.unsaved, q.waiting, nameOf),
+    asOf: plan.fromPhone ? plan.keptAt : null,
+    resync: () => {
+      q.resume();
+      if (plan.failed) plan.reload();
+    },
+  };
+
+  const value: Plan = { ...plan, model, db, liveOf, setLive, save, queue, patchModel, sync, problem, dismissProblem: () => setProblem(null) };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

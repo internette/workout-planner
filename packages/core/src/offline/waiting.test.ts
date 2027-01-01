@@ -1,6 +1,6 @@
 // Checked against docs/specs/workout-editor.md rules 35–37 ("Only this workout" kept on the phone, shown at once, on a
 // copy of its own with exactly the list shown) and getting-in.md rule 15 (last write wins).
-import { mergeWaiting, withWaiting } from './waiting';
+import { mergeWaiting, syncPill, waitingLines, withWaiting } from './waiting';
 import type { PlanRows } from '../plan/reads';
 
 const rows = () =>
@@ -71,5 +71,23 @@ describe('a change to the workout itself, waiting on the phone', () => {
     const a = { runId: 'r', entryId: 's1', todayIso: '2026-12-31', sets: [] };
     const b = { ...a, todayIso: '2027-01-01' };
     expect(mergeWaiting(mergeWaiting(undefined, { spread: [a] }), { spread: [b] }).spread).toEqual([a, b]);
+  });
+});
+
+describe('what the pill says (getting-in rules 15–16)', () => {
+  it('lists what is waiting, a line each, by workout', () => {
+    const name = (id: string) => ({ s1: 'Pull day', s2: 'Leg day' } as Record<string, string>)[id];
+    expect(waitingLines({ s1: {} }, { s2: { swap: [], finish: { ride: false, minutes: 40 }, diary: { mood: null, rpe: 3, note: '' } } }, name)).toEqual([
+      'Sets and ticks on Pull day',
+      'Exercises swapped on Leg day',
+      'Finishing Leg day',
+      'Chronicle entry for Leg day',
+    ]);
+  });
+  it('says Offline with how many are waiting, then Saved for a moment', () => {
+    expect(syncPill({ offline: true, waitingCount: 4, justSaved: false })).toEqual({ tone: 'offline', text: 'Offline · 4 waiting' });
+    expect(syncPill({ offline: true, waitingCount: 0, justSaved: false })!.text).toBe('Offline');
+    expect(syncPill({ offline: false, waitingCount: 0, justSaved: true })!.text).toBe('Saved');
+    expect(syncPill({ offline: false, waitingCount: 0, justSaved: false })).toBeNull();
   });
 });

@@ -11,14 +11,17 @@ import type { PlanRows } from '@moonshot/core/plan/reads';
 /** The person's plan, loaded with their sign-in when the screen opens, and again on `reload`. The rows each read
  * brings are kept on the phone for that account, so with no signal the app opens on the last plan read (getting-in
  * spec, rule 14); `fromPhone` says that's what's showing. Signing out forgets them. */
-export function usePlan() {
+export function usePlan(opts: { overlay: (rows: PlanRows) => PlanRows; beforeOpen: (sub: string) => Promise<void> }) {
   const session = useSession();
+  const optsRef = useRef(opts);
+  optsRef.current = opts;
   const t = useTheme();
   const db = useMemo(() => database(session.idToken), [session.idToken]);
   const [model, setModel] = useState<Model | null>(null);
   const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [fromPhone, setFromPhone] = useState(false);
+  const [keptAt, setKeptAt] = useState<number | null>(null);
   const sub = session.user?.sub || '';
   const lastSub = useRef('');
   // A fresh read has landed: the kept plan no longer takes its place.
@@ -27,12 +30,16 @@ export function usePlan() {
   const reload = useCallback(async () => {
     setLoading(true);
     try {
-      const { model: m, rows } = await loadPlan(db, new Date(), t.colors.accent);
+      const { model: m, rows } = await loadPlan(db, new Date(), t.colors.accent, (r) => optsRef.current.overlay(r));
       fresh.current = true;
       setModel(m);
       setFromPhone(false);
       setFailed(false);
-      if (sub) keep(keptName(sub, 'plan'), { rows, at: Date.now() });
+      if (sub) {
+        const at = Date.now();
+        keep(keptName(sub, 'plan'), { rows, at });
+        setKeptAt(at);
+      }
     } catch {
       setFailed(true);
     } finally {
@@ -45,12 +52,17 @@ export function usePlan() {
     if (!session.signedIn || !sub) return;
     lastSub.current = sub;
     let gone = false;
-    readKept(keptName(sub, 'plan')).then((kept) => {
-      if (gone || fresh.current || !isKeptPlan<PlanRows>(kept)) return;
-      setModel(planFromKept(kept.rows, new Date(), t.colors.accent));
-      setFromPhone(true);
+    // What's waiting on the phone is read back first, so both plans show it.
+    optsRef.current.beforeOpen(sub).then(() => {
+      if (gone) return;
+      readKept(keptName(sub, 'plan')).then((kept) => {
+        if (gone || fresh.current || !isKeptPlan<PlanRows>(kept)) return;
+        setModel(planFromKept(optsRef.current.overlay(kept.rows), new Date(), t.colors.accent));
+        setKeptAt(kept.at);
+        setFromPhone(true);
+      });
+      reload();
     });
-    reload();
     return () => {
       gone = true;
     };
@@ -65,5 +77,5 @@ export function usePlan() {
     setModel(null);
   }, [session.loading, session.signedIn]);
 
-  return { model, failed, loading, reload, session, fromPhone };
+  return { model, failed, loading, reload, session, fromPhone, keptAt };
 }

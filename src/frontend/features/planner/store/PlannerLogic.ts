@@ -3,7 +3,7 @@ import { DCLogic } from './dcLogic';
 import * as db from '@/frontend/data/plannerData';
 import { isSignedOut } from '@/frontend/data/session';
 import { readPlan, savePlan } from '@/frontend/data/offlinePlan';
-import { mergeWaiting, withWaiting, type Waiting } from './waiting';
+import { mergeWaiting, waitingLines, withWaiting, type Waiting } from '@moonshot/core/offline/waiting';
 import { isUnreachable, retryDelay, showsOffline } from '@moonshot/core/offline/connection';
 import type { Model, SetLog } from '@moonshot/core/types';
 import { HOME_OF, MONTHS } from '@/frontend/shared/constants';
@@ -478,17 +478,7 @@ export class PlannerLogic extends DCLogic<PlannerState> {
   /** What's waiting to be saved, a line each, by workout: "Ticks on Pull day", "Finish of Pull day". */
   waitingList(): string[] {
     const name = (id: string) => this.model?.entries.find((x) => x.av.id === id)?.av.name || 'a workout';
-    const lines: string[] = [];
-    Object.keys(this.unsaved).forEach((id) => lines.push('Sets and ticks on ' + name(id)));
-    Object.entries(this.waiting).forEach(([id, w]) => {
-      if (w.patch || w.template) lines.push('Changes to ' + name(id));
-      else if (w.swap) lines.push('Exercises swapped on ' + name(id));
-      (w.spread || []).forEach(() => lines.push('Later workouts after ' + name(id)));
-      if (w.rideDone != null) lines.push((w.rideDone ? 'Marking ' : 'Unmarking ') + name(id) + ' done');
-      if (w.finish) lines.push('Finishing ' + name(id));
-      if (w.diary) lines.push('Chronicle entry for ' + name(id));
-    });
-    return lines;
+    return waitingLines(this.unsaved, this.waiting, name);
   }
   /** Queues part of a workout to be saved (see `waiting`), without saving it yet: the write that called this saves it
    * with flushWaiting. Ticks too (`ticks`), the same as saveTicks. */

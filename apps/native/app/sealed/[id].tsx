@@ -9,6 +9,7 @@ import { usePlanContext } from '../../src/data/PlanContext';
 import { Button } from '../../src/ui/Button';
 import { useTheme } from '../../src/ui/theme';
 import { Body, Subheading } from '../../src/ui/Type';
+import { SyncPill } from '../../src/ui/SyncPill';
 
 // Workout sealed, the workout's celebration after Finish (chronicle spec, rule 6): what was written and what was done,
 // Read this entry (or Write about it when skipped), Up next, See your progress and Back to calendar. What you earned
@@ -39,6 +40,7 @@ export default function Sealed() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: t.colors.canvas }}>
       <ScrollView contentContainerStyle={{ padding: t.space[5], paddingTop: t.space[7] * 2, paddingBottom: t.space[7] * 2, alignItems: 'stretch' }}>
+        <SyncPill />
         <View style={{ alignSelf: 'center', width: 96, height: 96, borderRadius: t.radius.full, backgroundColor: t.colors.accentTint, alignItems: 'center', justifyContent: 'center' }}>
           <View style={{ width: 66, height: 66, borderRadius: t.radius.full, backgroundColor: t.colors.surface, boxShadow: t.elevation.raised, alignItems: 'center', justifyContent: 'center' }}>
             <Text style={{ color: t.colors.accent, fontSize: t.text['3xl'], fontWeight: t.weight.bold }}>✓</Text>
