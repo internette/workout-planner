@@ -1,4 +1,4 @@
-import { Redirect, useRouter } from 'expo-router';
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { AccessibilityInfo, Linking, Modal, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -10,9 +10,12 @@ import { usePlanContext } from '../src/data/PlanContext';
 import { setSetting, useSettings } from '../src/data/settings';
 import { Button } from '../src/ui/Button';
 import { SegmentedControl } from '../src/ui/SegmentedControl';
+import { getPick, setPick } from '../src/workout/pick';
+import { allIn } from '@moonshot/core/editor/add';
 import { SyncPill } from '../src/ui/SyncPill';
 import { TabBar } from '../src/ui/TabBar';
 import { useTheme } from '../src/ui/theme';
+import { Body } from '../src/ui/Type';
 
 /**
  * The Spellbook, as the web app has it (spellbook spec, rules 1–6): the title with how many, + New, the Workouts /
@@ -24,9 +27,13 @@ export default function Spellbook() {
   const router = useRouter();
   const { model, loading, reload, session } = usePlanContext();
   const { equipment } = useSettings();
-  const [view, setView] = useState<SpellbookView>('workouts');
+  // Opened from Edit's "Browse the full Spellbook": picking an exercise for that workout, on the Exercises view and
+  // narrowed to its target areas, as the web's.
+  const { pick: picking } = useLocalSearchParams<{ pick?: string }>();
+  const [pick] = useState(() => (picking ? getPick() : null));
+  const [view, setView] = useState<SpellbookView>(pick ? 'exercises' : 'workouts');
   const [typed, setTyped] = useState('');
-  const [areas, setAreas] = useState<string[]>([]);
+  const [areas, setAreas] = useState<string[]>(pick ? pick.areas : []);
   const [kind, setKind] = useState('all');
   const [filterOpen, setFilterOpen] = useState(false);
   const [groupsOpen, setGroupsOpen] = useState<Record<string, boolean>>({});
@@ -56,7 +63,20 @@ export default function Spellbook() {
     ) : (
       <View style={{ height: t.space[4] }} />
     );
-  const rowCard = (rows: { key: string; eyebrow?: string; title: string; meta: string; onPress: () => void; right?: string }[]) => (
+  const inWorkout = pick ? pick.names() : [];
+  const exerciseOf = (id: string) => (model ? model.library.find((e) => e.id === id) || model.builtins.find((e) => e.id === id) || Object.values(model.EX).flat().find((e) => e.id === id) || null : null);
+  const addIt = (id: string) => {
+    const e = exerciseOf(id);
+    if (!pick || !e) return;
+    pick.onPick(e);
+    setPick(null);
+    router.back();
+  };
+  const backToWorkout = () => {
+    setPick(null);
+    router.back();
+  };
+  const rowCard = (rows: { key: string; eyebrow?: string; title: string; meta: string; onPress: () => void; right?: string; add?: { id: string; inWorkout: boolean } }[]) => (
     <View style={{ backgroundColor: t.colors.surface, borderRadius: t.radius.lg, boxShadow: t.elevation.hairline, overflow: 'hidden' }}>
       {rows.map((r, i) => (
         <Pressable
@@ -72,6 +92,13 @@ export default function Spellbook() {
             {r.meta ? <Text style={{ color: t.colors.muted, fontSize: t.text.base, marginTop: t.space[1] }}>{r.meta}</Text> : null}
           </View>
           {r.right ? <Text style={{ color: t.colors.accentDeep, fontSize: t.text.base, fontWeight: t.weight.semibold }}>{r.right}</Text> : null}
+          {r.add ? (
+            r.add.inWorkout ? (
+              <Text style={{ color: t.colors.muted, fontSize: t.text.sm, fontWeight: t.weight.semibold }}>In workout</Text>
+            ) : (
+              <Button variant="outline" size="sm" label="+ Add" a11y={'Add ' + r.title + ' to ' + (pick?.title || 'workout')} onPress={() => addIt(r.add!.id)} />
+            )
+          ) : null}
           <Text importantForAccessibility="no" style={{ color: t.colors.muted, fontSize: t.text.xl }}>
             ›
           </Text>
@@ -104,6 +131,16 @@ export default function Spellbook() {
           <Button size="sm" label="+ New" a11y={view === 'workouts' ? 'New workout' : view === 'programs' ? 'New program' : 'New exercise'} onPress={web('/spellbook')} />
         </View>
 
+        {/* Stays in view at the top, so it's clear the Spellbook is picking for a workout. */}
+        {pick ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: t.space[2], marginTop: t.space[3], padding: t.space[3], borderRadius: t.radius.lg, backgroundColor: t.colors.surface, boxShadow: t.elevation.overlay }}>
+            <Body style={{ flex: 1, minWidth: 160 }}>
+              {'Adding to '}
+              <Body bold>{pick.title.trim() || 'your workout'}</Body>
+            </Body>
+            <Button variant="outline" size="sm" label="‹ Back to workout" a11y="Back to workout" onPress={backToWorkout} />
+          </View>
+        ) : null}
         {v ? (
           <>
             <View style={{ marginTop: t.space[4] }}>
@@ -169,7 +206,7 @@ export default function Spellbook() {
               ? v.exercises.map((g) => (
                   <View key={g.label}>
                     {section(g.label, g.count)}
-                    {rowCard(g.items.map((e, i) => ({ key: e.id + i, title: e.name, meta: e.detail, onPress: () => router.push({ pathname: '/exercise/[id]', params: { id: e.id } }) })))}
+                    {rowCard(g.items.map((e, i) => ({ key: e.id + i, title: e.name, meta: e.detail, onPress: () => router.push({ pathname: '/exercise/[id]', params: { id: e.id } }), add: pick ? { id: e.id, inWorkout: allIn(inWorkout, e.name) } : undefined })))}
                   </View>
                 ))
               : null}

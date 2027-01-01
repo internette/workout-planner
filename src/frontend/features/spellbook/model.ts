@@ -1,5 +1,6 @@
 import { typeLabelOf } from '@/frontend/components/KindTag';
 import { forWorkout, oneSided, splitSide } from '@moonshot/core/sides';
+import { allIn, browsedText } from '@moonshot/core/editor/add';
 import { exerciseMatches, emptyListText, workoutMatches, type SpellbookFilter } from '@moonshot/core/spellbook/filter';
 import { EQUIPMENT, EQUIPMENT_GROUPS, EX_DRAFT_CLEARED, MONTHS, TARGET_AREAS } from '@/frontend/shared/constants';
 import { iconOptions, iconSvg, typeIcon } from '@/frontend/shared/icons';
@@ -745,10 +746,7 @@ export function arsenalVals(ctx: Ctx) {
   // How much of an exercise a workout's names already hold. A sided copy ("Pallof Press · Left") counts as the exercise
   // itself; one done on each side is only all there with both sides (or as one plain row, from before it went in twice).
   const sidesIn = (names: string[], name: string) => names.filter((n) => splitSide(n).base === name);
-  const allIn = (names: string[], name: string) => {
-    const have = sidesIn(names, name);
-    return have.length > 0 && (!oneSided(name) || have.length >= 2 || have.some((n) => !splitSide(n).side));
-  };
+
   // What adding says: both sides when it went in twice.
   const sidesWord = (n: number) => (n > 1 ? ' (left and right sides)' : '');
   const addToWorkout = (e) => {
@@ -769,7 +767,7 @@ export function arsenalVals(ctx: Ctx) {
         ...patch,
         arsenalPick: null,
         arsenalAreas: pick.prevAreas || [],
-        ...noticePatch('“' + e.name + '” added' + sidesWord(items.length) + '. Save to keep it.', 'edit'),
+        ...noticePatch(browsedText(e.name, items.length), 'edit'),
       });
     }
     // Otherwise ask which workout it goes in: one of the saved ones, or a new one.

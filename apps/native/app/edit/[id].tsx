@@ -1,5 +1,5 @@
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, BackHandler, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { exLine, idOf, isoOf } from '@moonshot/core/helpers';
@@ -18,6 +18,8 @@ import { useTheme } from '../../src/ui/theme';
 import { Body, Micro } from '../../src/ui/Type';
 import { EditExerciseSheet } from '../../src/workout/EditExerciseSheet';
 import { AddExerciseSheet } from '../../src/workout/AddExerciseSheet';
+import { setPick } from '../../src/workout/pick';
+import { addTo, areasOf, browsedText } from '@moonshot/core/editor/add';
 
 // Edit for a workout on the calendar, as the web's editor (workout editor spec): its name, its date, each exercise
 // with its pencil (the exercise's sheet), moving them, taking one out with Undo, Add exercise from the Spellbook, and
@@ -53,6 +55,10 @@ export default function Edit() {
   const [leaving, setLeaving] = useState(false);
   const [busy, setBusy] = useState(false);
   const [hint, setHint] = useState('');
+  // Back from "Browse the full Spellbook" with an exercise added: says so until the next change.
+  const [browsed, setBrowsed] = useState('');
+  const listNow = useRef<Exercise[]>([]);
+  listNow.current = list || [];
 
   useEffect(() => {
     if (av && list === null) {
@@ -103,6 +109,25 @@ export default function Edit() {
   }
 
   const say = (text: string) => text && AccessibilityInfo.announceForAccessibility(text);
+  // "Browse the full Spellbook": the Spellbook picks for this workout, then comes back with the exercise in it.
+  const browse = () => {
+    setAdding(false);
+    setPick({
+      title: name ?? '',
+      names: () => listNow.current.map((e) => e.name),
+      areas: areasOf(listNow.current),
+      onPick: (e) => {
+        const before = listNow.current;
+        const r = addTo(before, e);
+        if (!r) return;
+        setList(r.list);
+        const text = browsedText(e.name, r.list.length - before.length);
+        setBrowsed(text);
+        say(text);
+      },
+    });
+    router.push({ pathname: '/spellbook', params: { pick: '1' } });
+  };
   // Saved: today's changes from the exercise's sheet are in the workout now, so the set card follows what was saved.
   const done = async () => {
     if (s) setLive(id, { ...s, liveEx: {}, saved: {} });
@@ -206,6 +231,15 @@ export default function Edit() {
           </View>
         ))}
 
+        {browsed ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2], marginTop: t.space[4], backgroundColor: t.colors.surface, borderColor: t.colors.accent, borderWidth: 1, borderRadius: t.radius.md, paddingLeft: t.space[3] }}>
+            <Body style={{ flex: 1 }}>{browsed}</Body>
+            <Pressable accessibilityRole="button" accessibilityLabel="Dismiss" onPress={() => setBrowsed('')} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+              <Body tone="muted">✕</Body>
+            </Pressable>
+          </View>
+        ) : null}
+
         {/* Just taken out of the list: says so, with a way to put it back. */}
         {undo ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2], marginTop: t.space[4], backgroundColor: t.colors.surface, borderColor: t.colors.accent, borderWidth: 1, borderRadius: t.radius.md, paddingLeft: t.space[3] }}>
@@ -279,6 +313,7 @@ export default function Edit() {
           idToken={session.idToken}
           onAdd={setList}
           onFresh={async (fresh) => !!(await saveToSpellbook(session.idToken, fresh, todayIso))}
+          onBrowse={browse}
           onClose={() => setAdding(false)}
         /> : null}
 
