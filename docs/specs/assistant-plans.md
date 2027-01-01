@@ -51,7 +51,7 @@ Letting an outside assistant (Claude, or ChatGPT) see your training and plan wor
 27. **Write a Chronicle entry** for a workout on today or a day gone by: a mood (Happy, Neutral, Sad, Mad), an effort (Easy, Steady, Solid, Hard, All out) and notes, with a mood or an effort at least, as in the app. An entry already there is changed: only what's given changes, and notes can be added to the end instead of replacing them. Writing doesn't mark the workout done.
 28. **Move a workout** that hasn't been started to today or a day ahead (Do it today is a move to today). When the same workout is already on that day, it says so and moves it only when asked again to move it anyway, as the app asks first.
 29. **Undo** the assistant's last change ("undo that"): it goes back exactly as it was before. A logged workout, an entry or a moved workout goes back as it was; a push puts the workouts back on their days (and repeats skipped come back); a lighter week puts the numbers back and drops its note; a new readiness check goes, an answer goes, and a removed check comes back with its answers and where it stood. Changes already undone are skipped; one made more than a week ago can't be undone this way.
-30. Each change is noted with the person's account (which assistant made it, what it changed, and how it was before), so it can be undone. The note is kept with the coach's notes, so this needs no migration. The app doesn't show these notes yet.
+30. Each change is noted with the person's account (which assistant made it, what it changed, and how it was before), so it can be undone. The note is kept with the coach's notes, so this needs no migration. The app shows them as a notice (rules 41–44).
 31. When Supabase's JWT secret isn't set, these tools say the assistant can't make changes yet and change nothing.
 32. **Push a program back** 1 to 4 weeks (a week unless the person says more), as **Push it back** does: from the first of its workouts missed in the last six days (picked first, as in the app, when there is one), from today, or from its next week, as the person says. Only workouts still to do move (not done, not started, not written about), each keeping its weekday and its place in the program, and the program ends that much later. It finds the program by name among those running, and says what's next: "“Base Builder” is a week later now. Next up: Upper A on Mon, Jan 11."
 33. **Push a week back** 1 to 4 weeks, as the Week view's **Push this week back** does: this week or one ahead (a week runs Sunday to Saturday, as on the Calendar), never a week gone by. Everything still to do that week moves to the same weekday later, a program's later weeks with it, and a weekly repeat's workout that week is skipped. "This week is a week later now. Next up: Leg Day on Thu, Jan 7."
@@ -62,9 +62,13 @@ Letting an outside assistant (Claude, or ChatGPT) see your training and plan wor
 
 ### Undoing from Moonshot
 
-38. Moonshot reads the changes any assistant made in the last week and can undo each one itself, exactly as the chat's undo does (rule 29). The notice that shows them (option A of the mockup) comes in its own step.
+38. Moonshot reads the changes any assistant made in the last week and can undo each one itself, exactly as the chat's undo does (rule 29).
 39. A change can be undone unless a later change, not undone, touched the same workout: that one has to be undone first, so undoing an older change never wipes out a newer one. Changes that don't touch one workout (a push, a lighter week, readiness) can each be undone on their own.
 40. A change undone or put away in the app is marked so on its note (undone, seen), so it isn't shown again on any device, and the chat's undo skips one already undone.
+41. **The notice.** On the Calendar, changes from an assistant not yet seen (and not undone) show as the usual notice at the top. One change says what it did, after who made it ("Claude logged Leg Day on Tue, Dec 29: 6 sets as planned, 45 min.", or "From Claude: …" when its words don't start with what it did), with **Undo**. Several say how many ("Claude made 3 changes in Moonshot.") with **See them**. It's looked for again whenever Moonshot comes back into view, as after the chat.
+42. **See them** opens a sheet, "Changes from Claude": the week's changes, newest first, each with what it did, when ("Today", "Yesterday", "Tue, Dec 29") and **Undo**. One that can't be undone yet (rule 39) says "Undo the later change first"; one undone says **Undone**. **Done** closes it and puts them away.
+43. The notice's ✕ puts them away (rule 40). **Undo** saves through the app's usual save, so the calendar shows it put back at once; the notice then says "Put back as it was." If it doesn't go through: "That didn't go through. Try again in a moment."
+44. When the changes can't be read (offline, say), nothing shows.
 
 ## Words on screen
 
@@ -72,6 +76,7 @@ Letting an outside assistant (Claude, or ChatGPT) see your training and plan wor
 |-------|-------|
 | Plan card | "Claude sent you a new program", "Add 6 workouts", "Ask Claude for changes", "Don’t keep it" |
 | After adding | "Your new program is on the calendar: 6 workouts, starting Dec 21." |
+| Assistant's changes | "Claude logged Leg Day on Tue, Dec 29: …", "Claude made 3 changes in Moonshot.", "Undo", "See them", "Changes from Claude", "Made in your chats this week. Each can be undone for a week.", "Undo the later change first", "Undone", "Done", "Put back as it was." |
 | Errors | "That didn't go through. Try again in a moment." |
 
 ## Decisions and why
@@ -91,12 +96,13 @@ Letting an outside assistant (Claude, or ChatGPT) see your training and plan wor
 
 - A link can't pick the connector in Claude: the message names Moonshot, and Claude uses it once it's connected.
 - The reading tools haven't been tried in Claude or ChatGPT yet: checked by tests and build only.
+- The notice (rules 41–44) hasn't been tried in the app: checked by tests and build only.
 - The changes (rules 25–37) haven't been tried against the real database or in Claude yet: checked by tests and build only.
 
 ## For developers
 
 - Connector: `/api/mcp` (`backend/api/mcp.ts`), tools in `backend/mcp/tools.ts` (`get_training_context`, `save_plan`, and the reading tools `get_calendar`, `get_workout`, `get_exercise_history`, `get_programs`, `get_chronicle`, `get_progress`, `get_coach_checkin`), token check in `backend/mcp/auth.ts`.
-- Changes: `backend/mcp/changes.ts` works out each change from the app's picture (pure, tested in `changes.test.ts`); `backend/mcp/changeTools.ts` runs it with the app's data layer (`setExercisesDone`, `finishSession`, `saveDiary`, `moveSession`) inside `asPerson`, and notes it in `coach_checkins` as `{ kind: 'assistant_change', source, action, text, entryId, before }` for undo. Pushes, lighter weeks and readiness checks use `pushRun`/`undoPush`, `pushWeek`/`undoWeekPush`, `lighterPlan`/`patchLighter`/`markLighterWeek` and `addCheck`/`patchCheck`/`removeCheck`, with what their undo needs kept in `before`. Reading and undoing the notes lives in `frontend/data/planner/assistantChanges.ts` (`listAssistantChanges`, `canUndo`, `undoAssistantChange`, `markSeen`, tested in `assistantChanges.test.ts`); the connector's `undo_last_change` uses it too.
+- Changes: `backend/mcp/changes.ts` works out each change from the app's picture (pure, tested in `changes.test.ts`); `backend/mcp/changeTools.ts` runs it with the app's data layer (`setExercisesDone`, `finishSession`, `saveDiary`, `moveSession`) inside `asPerson`, and notes it in `coach_checkins` as `{ kind: 'assistant_change', source, action, text, entryId, before }` for undo. Pushes, lighter weeks and readiness checks use `pushRun`/`undoPush`, `pushWeek`/`undoWeekPush`, `lighterPlan`/`patchLighter`/`markLighterWeek` and `addCheck`/`patchCheck`/`removeCheck`, with what their undo needs kept in `before`. Reading and undoing the notes lives in `frontend/data/planner/assistantChanges.ts` (`listAssistantChanges`, `canUndo`, `undoAssistantChange`, `markSeen`, tested in `assistantChanges.test.ts`); the connector's `undo_last_change` uses it too. The notice and sheet: `features/summon/AssistantChanges.tsx` (words in `assistantNotice.ts`, tested in `assistantNotice.test.ts`), on the Calendar beside the plan card.
 - Saving as the person: `backend/mcp/asPerson.ts` signs a five-minute HS256 token (`sub`, role `authenticated`) with `SUPABASE_JWT_SECRET` and runs the save in an `AsyncLocalStorage` scope; the app's client in `frontend/data/supabase.ts` is a proxy that uses the client in scope (`setClientScope`), else the page's own.
 - The reading tools load the person's rows (`backend/mcp/rows.ts`, every query filtered to them), build the app's own plan model and derive stages from them (`backend/mcp/picture.ts`: `buildModel`, then `buildContext` and `progressVals` with the person's today), and write out what the tool asks for (`backend/mcp/views.ts`, tested in `views.test.ts`). It reads and writes with the Supabase service role key, always filtered to the verified person.
 - Screen: `features/summon/SummonPlan.tsx`; plan shape and checks in `packages/core/src/planDraft.ts`; data `plan_drafts` (migration 20261001000000_plan_drafts.sql).
