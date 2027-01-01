@@ -45,7 +45,8 @@ it("builds the web's plan from the rows, and saves back the fixes it finds", asy
     workout_exercises: ['e1', 'e2'].map((id) => ({ id, workout_id: 'w1', name: 'Pallof Press', sets: 3, reps: 8 })),
     plan_entries: [{ id: 'p1', workout_id: 'w1', scheduled_date: '2026-12-10', done_exercises: ['Pallof Press'] }],
   });
-  const model = await loadPlan(db, new Date(2026, 11, 11), '#D63479');
+  const { model, rows } = await loadPlan(db, new Date(2026, 11, 11), '#D63479');
+  expect(rows.workouts.length).toBeGreaterThan(0);
   expect(model.EX.Core.map((e) => e.name)).toEqual(['Pallof Press · Left', 'Pallof Press · Right']);
   await new Promise((r) => setTimeout(r, 0));
   expect(updates.map((u) => u.table)).toEqual(['workout_exercises', 'workout_exercises', 'plan_entries']);
