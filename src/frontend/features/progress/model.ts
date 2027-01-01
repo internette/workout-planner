@@ -2,6 +2,7 @@ import { weekLine } from '@moonshot/core/progress/progressParts';
 import { goalFromCheck } from '@/frontend/features/programs/programGoals';
 import { shieldText, weekRow } from '@moonshot/core/progress/weekRow';
 import { stuckWith } from '@moonshot/core/progress/stuckWith';
+import { weightChoices } from '@moonshot/core/readiness/add';
 import { answerPatch, checkRows, checksFull, quickCheck, readyPatch } from '@moonshot/core/readiness/card';
 import { longestHolds } from '@moonshot/core/progress/holds';
 import {
@@ -327,7 +328,9 @@ export function progressVals(ctx: Ctx) {
       const sk = SKILLS.find((k) => k.id === id)!;
       return { step: i, count: sk.steps.length, name: sk.steps[i].name };
     },
-    weightChoices: Object.keys(weightBest).sort((a, b) => a.localeCompare(b)),
+    weightChoices: weightChoices(weightBest),
+    // What Add something to get ready for checks a draft against (@moonshot/core/readiness/add).
+    addContext: () => ({ today: todayIso, bests: weightBest, facts: readyFacts() }),
     weightBest: (exercise: string) => weightBest[exercise] ?? 0,
     weightReps: (exercise: string) => usualReps(exercise, readyFacts()),
     loadChecks: () =>

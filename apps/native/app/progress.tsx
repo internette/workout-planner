@@ -5,11 +5,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { isoOf } from '@moonshot/core/helpers';
 import { numbersMeta } from '@moonshot/core/progress/progressParts';
 import { yourWeek, type YourWeek } from '@moonshot/core/progress/yourWeek';
+import { liftBests } from '@moonshot/core/progress/numbers';
+import { COACH_OFFLINE } from '@moonshot/core/readiness/add';
 import { answerPatch, checkRows, checksFull, quickCheck, readinessFacts, readyPatch } from '@moonshot/core/readiness/card';
 import type { Check } from '@moonshot/core/readiness/readiness';
-import { WEB_URL } from '../src/api';
+import { api, WEB_URL } from '../src/api';
 import { usePlanContext } from '../src/data/PlanContext';
-import { listChecks, patchCheck, removeCheck } from '../src/data/readiness';
+import { addCheck, listChecks, patchCheck, removeCheck } from '../src/data/readiness';
+import { AddCheckSheet, readAsk } from '../src/progress/AddCheck';
 import { QuickCheckIn, ReadinessCard } from '../src/progress/Readiness';
 import { GemCard, GemIcon } from '../src/ui/GemCard';
 import { StatusDot } from '../src/ui/StatusDot';
@@ -48,6 +51,8 @@ export default function Progress() {
   const facts = useMemo(() => (model ? readinessFacts(model, todayIso) : null), [model, todayIso]);
   const rows = useMemo(() => (model && facts && checks ? checkRows(checks, model, facts) : []), [model, facts, checks]);
   const quick = useMemo(() => (facts && checks?.length ? quickCheck(checks, facts) : null), [facts, checks]);
+  const [adding, setAdding] = useState(false);
+  const addCtx = useMemo(() => (model && facts ? { today: todayIso, bests: liftBests(model, todayIso), facts } : null), [model, facts, todayIso]);
   const patchLocal = (id: string, patch: Partial<Check>) => setChecks((list) => (list ? list.map((c) => (c.id === id ? { ...c, ...patch } : c)) : list));
   // A check seen Ready (or its last step reached) for the first time keeps today as that day (rule 23).
   const fresh = rows.filter((c) => c.newlyReady).map((c) => c.id).join(',');
@@ -66,6 +71,16 @@ export default function Progress() {
     const ok = await removeCheck(db, id).catch(() => false);
     if (ok) setChecks((list) => (list ? list.filter((c) => c.id !== id) : list));
     return ok;
+  };
+  const add = async (check: Parameters<typeof addCheck>[1]) => {
+    const saved = await addCheck(db, check, todayIso).catch(() => null);
+    if (saved) setChecks((list) => [...(list ?? []), saved]);
+    return !!saved;
+  };
+  // Suggest signs (coach spec, rule 41), from the server as the person signed in.
+  const askSigns = async (name: string, date: string) => {
+    const res = await api(session.idToken, '/api/coach/readiness', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ask: 'signs', name, date, today: todayIso }) }).catch(() => null);
+    return res ? readAsk(res) : { left: null, problem: COACH_OFFLINE };
   };
   const answer = async (value: number | null) => {
     const c = quick && checks?.find((x) => x.id === quick.checkId);
@@ -143,7 +158,8 @@ export default function Progress() {
               {/* The weekly check-in isn't on the phone yet: it opens in the web app. */}
               <Rows t={t} list={[{ title: 'Weekly check-in', meta: 'Opens in the web app', onPress: web('/progress') }]} />
               {/* Readiness: hidden until it's read, and when the checks can't be read. */}
-              {checks ? <ReadinessCard rows={rows} full={checksFull(checks)} onRemove={remove} /> : null}
+              {checks ? <ReadinessCard rows={rows} full={checksFull(checks)} onRemove={remove} onAdd={() => setAdding(true)} /> : null}
+              {adding && addCtx ? <AddCheckSheet open ctx={addCtx} onClose={() => setAdding(false)} onSave={add} askCoach={askSigns} /> : null}
             </Part>
 
             <Part title="Look back" t={t}>

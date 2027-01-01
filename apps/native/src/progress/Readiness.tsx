@@ -1,17 +1,16 @@
 import { useEffect, useState } from 'react';
-import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { plural } from '@moonshot/core/helpers';
 import { checkRowLine } from '@moonshot/core/progress/progressParts';
 import type { CheckRow, QuickCheck } from '@moonshot/core/readiness/card';
 import type { Pill } from '@moonshot/core/readiness/readiness';
-import { WEB_URL } from '../api';
 import { Button } from '../ui/Button';
 import { Sheet } from '../ui/Sheet';
 import { StepperRow } from '../ui/Stepper';
 import { useTheme } from '../ui/theme';
 
 // Readiness on the phone, as the web's (progress spec, rules 19, 21 and 25): the card of checks, one check opened with
-// Remove, and the weekend's quick check. Adding a check, Build my prep and a Trial still open the web app.
+// Remove, and the weekend's quick check. Build my prep and a Trial still open the web app.
 
 type Theme = ReturnType<typeof useTheme>;
 const SAVE_FAILED = 'That didn’t save. Try again once you’re back online.';
@@ -42,7 +41,7 @@ function Pips({ pips, t }: { pips: boolean[]; t: Theme }) {
 const micro = (t: Theme) => ({ color: t.colors.muted, fontSize: t.text.sm, fontWeight: t.weight.semibold, letterSpacing: 0.6, marginBottom: t.space[2] }) as const;
 
 /** The Readiness card: each check in two lines, then Add something to get ready for while there's room. */
-export function ReadinessCard({ rows, full, onRemove }: { rows: CheckRow[]; full: boolean; onRemove: (id: string) => Promise<boolean> }) {
+export function ReadinessCard({ rows, full, onRemove, onAdd }: { rows: CheckRow[]; full: boolean; onRemove: (id: string) => Promise<boolean>; onAdd: () => void }) {
   const t = useTheme();
   const [openId, setOpenId] = useState<string | null>(null);
   const open = rows.find((c) => c.id === openId) ?? null;
@@ -74,10 +73,9 @@ export function ReadinessCard({ rows, full, onRemove }: { rows: CheckRow[]; full
       ) : (
         <Text style={{ color: t.colors.muted, fontSize: t.text.base, lineHeight: t.lineHeight(t.text.base) }}>Pick something to get ready for, and Progress tells you when you are.</Text>
       )}
-      {/* Adding a check isn't on the phone yet: it opens the web app. */}
       {full ? null : (
         <View style={{ marginTop: t.space[3] }}>
-          <Button label="Add something to get ready for" a11y="Add something to get ready for. Opens in the web app" onPress={() => Linking.openURL(WEB_URL + '/progress')} />
+          <Button label="Add something to get ready for" onPress={onAdd} />
         </View>
       )}
       <CheckSheet check={open} onClose={() => setOpenId(null)} onRemove={onRemove} />
