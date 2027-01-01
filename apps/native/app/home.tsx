@@ -13,6 +13,7 @@ import { toggleClock } from '@moonshot/core/session/live';
 import { Button } from '../src/ui/Button';
 import { StatusDot } from '../src/ui/StatusDot';
 import { useTheme } from '../src/ui/theme';
+import { SyncPill } from '../src/ui/SyncPill';
 
 /**
  * The Calendar's Day view, as the web app has it (calendar spec, Day view; phone-app spec, rules 8–12): the dates row, the
@@ -59,6 +60,7 @@ export default function Home() {
         contentContainerStyle={{ padding: t.space[5], paddingBottom: t.space[7] }}
         refreshControl={<RefreshControl refreshing={loading && !!model} onRefresh={reload} tintColor={t.colors.accent} />}
       >
+        <SyncPill />
         {/* The dates row: the day as the title between arrows that step a day. Away from today, the title goes back. */}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[1] }}>
           <StepButton label="Previous day" glyph="‹" onPress={() => step(-1)} />

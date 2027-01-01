@@ -6,7 +6,7 @@ import { DOWFULL, MON3 } from '@moonshot/core/constants';
 import { formatElapsed, idOf, isoOf, monDay, plural, toMinutes } from '@moonshot/core/helpers';
 import { typeLabelOf } from '@moonshot/core/calendar/day';
 import { lastTimeLine } from '@moonshot/core/session/setLog';
-import { finishSave, reopenSave } from '@moonshot/core/plan/sessionSaves';
+import { reopenSave } from '@moonshot/core/plan/sessionSaves';
 import { finishMinutes, liftRecap, untickedNote } from '@moonshot/core/session/finish';
 import {
   addTime,
@@ -26,7 +26,7 @@ import {
 import { fixOneSet, openSheet, pencilAria, saveLogFix, saveSheet, withLive, type LaterChange, type SheetDraft } from '@moonshot/core/session/sheet';
 import { laterWorkouts } from '@moonshot/core/session/laterWorkouts';
 import { backChange } from '@moonshot/core/session/sets';
-import { api, WEB_URL } from '../../src/api';
+import { WEB_URL } from '../../src/api';
 import { usePlanContext } from '../../src/data/PlanContext';
 import { sendSave } from '../../src/data/sessions';
 import { Button } from '../../src/ui/Button';
@@ -39,11 +39,12 @@ import { ExerciseSheet, FixRows } from '../../src/workout/ExerciseSheet';
 import { FixSet, type FixDraft } from '../../src/workout/FixSet';
 import { SwapSheet } from '../../src/workout/SwapSheet';
 import { playChime, playTick } from '../../src/workout/cue';
-import { setSessionExercises } from '../../src/data/swap';
+import { inTime } from '../../src/data/sync';
 import { choiceLine, swapChoices, swapList, swapPool, swapTarget, swapWords } from '@moonshot/core/session/swap';
 import { historyFor } from '@moonshot/core/session/setLog';
 import { splitSide } from '@moonshot/core/sides';
 import type { Exercise } from '@moonshot/core/types';
+import { SyncPill } from '../../src/ui/SyncPill';
 
 // Today's lifting workout, as the web's workout page has it (live-workout spec; phone-app spec, rule 18): the date line,
 // the workout card (timer, progress, set card, rest), a notice with Undo, and the exercise list with ticks. What the
@@ -55,7 +56,7 @@ export default function Workout() {
   const t = useTheme();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { model, session, liveOf, setLive, save, db, patchModel, reload } = usePlanContext();
+  const { model, session, liveOf, setLive, save, queue, db, patchModel, reload } = usePlanContext();
   const [now, setNow] = useState(Date.now());
   const [notice, setNotice] = useState<{ text: string; undo?: LiveState; back?: Exercise[]; laterBack?: LaterChange[] } | null>(null);
   const [glow, setGlow] = useState('');
@@ -94,7 +95,7 @@ export default function Workout() {
     setLive(id, step.s);
     say(step.announce || '');
     setNotice(note || null);
-    if (step.ticks) save(id, step.ticks).then((ok) => !ok && setNotice({ text: SIGNAL }));
+    if (step.ticks) save(id, step.ticks);
   };
 
   // When a rest runs out: it goes, with "Rest's over" on the card for 3 seconds. When a timed set's time starts and
@@ -154,7 +155,7 @@ export default function Workout() {
       patchModel((m) => ({ ...m, entries: m.entries.map((e) => (idOf(e.av) === id ? { ...e, av: { ...e.av, actual: null } } : e)) }));
       sendSave(db, reopenSave(id)).catch(() => setNotice({ text: SIGNAL }));
     }
-    if (hasProgress || Object.keys(s.setLog).length) save(id, { names: [], completed: false, log: {} }).then((ok) => !ok && setNotice({ text: SIGNAL }));
+    if (hasProgress || Object.keys(s.setLog).length) save(id, { names: [], completed: false, log: {} });
   };
   const startOver = v.timer.canRestart && !model.DIARY[id]
     ? () => {
@@ -195,23 +196,21 @@ export default function Workout() {
   const saveFinish = async () => {
     if (!fin || finMinutes <= 0) return;
     setFinBusy(true);
-    try {
-      await sendSave(db, finishSave(id, { ride: false, minutes: finMinutes }));
-      const hrs = String(Math.floor(finMinutes / 60));
-      const mins = String(finMinutes % 60);
-      patchModel((m) => ({ ...m, entries: m.entries.map((e) => (idOf(e.av) === id ? { ...e, av: { ...e.av, s: 'c' as const, actual: { ...(e.av.actual || { dist: '', elev: '' }), hrs, mins } } } : e)) }));
-      setLive(id, { ...s, clock: null, rest: null, hold: null, justDone: null });
-      setFin(null);
-      // Straight on to writing about it, or to Workout sealed if it's already written about (live-workout rule 37).
-      const line = recap ? recap.line : '';
-      const entry = model.DIARY[id];
-      if (entry) router.replace({ pathname: '/sealed/[id]', params: { id, line, wrote: '1', mood: entry.mood || '', rpe: String(entry.rpe || '') } });
-      else router.replace({ pathname: '/write/[id]', params: { id, line } });
-    } catch {
-      setFinError(SIGNAL);
-    } finally {
-      setFinBusy(false);
-    }
+    // Kept on the phone first and sent from there (phone-app rule 26): with no signal, or one too weak to answer in a
+    // few seconds, it's saved on the phone and goes on.
+    const out = await inTime(queue(id, { finish: { ride: false, minutes: finMinutes } }));
+    setFinBusy(false);
+    if (out === 'refused') return;
+    const hrs = String(Math.floor(finMinutes / 60));
+    const mins = String(finMinutes % 60);
+    patchModel((m) => ({ ...m, entries: m.entries.map((e) => (idOf(e.av) === id ? { ...e, av: { ...e.av, s: 'c' as const, actual: { ...(e.av.actual || { dist: '', elev: '' }), hrs, mins } } } : e)) }));
+    setLive(id, { ...s, clock: null, rest: null, hold: null, justDone: null });
+    setFin(null);
+    // Straight on to writing about it, or to Workout sealed if it's already written about (live-workout rule 37).
+    const line = recap ? recap.line : '';
+    const entry = model.DIARY[id];
+    if (entry) router.replace({ pathname: '/sealed/[id]', params: { id, line, wrote: '1', mood: entry.mood || '', rpe: String(entry.rpe || '') } });
+    else router.replace({ pathname: '/write/[id]', params: { id, line } });
   };
 
   // The exercise's sheet, from the set card's pencil or an exercise's (rules 28–30).
@@ -229,17 +228,12 @@ export default function Workout() {
     return splitSide(name).base + ' in ' + plural(l.count, 'later workout') + (l.last ? ', through ' + monDay(new Date(ly, lm - 1, ld)) : '') + '.';
   };
   // Sends a change to the program's later workouts through the server, which saves it with the web's own code.
+  // Kept on the phone and sent from there: the server works out the later workouts' numbers once, then saves them
+  // with the web's own code (rule 26).
   const sendLater = (changes: LaterChange[]) =>
-    api(session.idToken, '/api/later-sets', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ runId: av.program!.runId, entryId: id, todayIso, changes }),
-    })
-      .then((r) => {
-        if (!r.ok) throw new Error(String(r.status));
-        return reload();
-      })
-      .catch(() => setNotice({ text: 'The later workouts didn’t change. ' + SIGNAL }));
+    queue(id, { spread: [{ runId: av.program!.runId, entryId: id, todayIso, sets: changes }] }).then((out) => {
+      if (out === 'saved') reload();
+    });
   const saveEdit = () => {
     if (!sheet) return;
     const step = saveSheet(s, list, sheet, finished, setLogReady, laterOf(sheet.name).count);
@@ -290,10 +284,9 @@ export default function Workout() {
   const putList = (next: Exercise[]) => {
     const key = av.name + '#phone-' + id;
     patchModel((m) => ({ ...m, EXV: { ...m.EXV, [key]: next }, entries: m.entries.map((e) => (idOf(e.av) === id ? { ...e, av: { ...e.av, exKey: key } } : e)) }));
-    return setSessionExercises(db, id, next).then(
-      () => reload(),
-      () => setNotice({ text: SIGNAL }),
-    );
+    return queue(id, { swap: next }).then((out) => {
+      if (out === 'saved') reload();
+    });
   };
   const doSwap = () => {
     if (!swapping || !swapView || !swapView.pick) return;
@@ -336,6 +329,7 @@ export default function Workout() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: t.colors.canvas }}>
       <ScrollView contentContainerStyle={{ padding: t.space[5], paddingBottom: t.space[7] }}>
+        <SyncPill />
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <Back onPress={() => router.back()} />
           <Button variant="outline" size="sm" label="✎ Edit" a11y="Edit" onPress={onWeb} />
@@ -365,7 +359,7 @@ export default function Workout() {
                   const back = notice.undo!;
                   setNotice(null);
                   say('Put back.');
-                  save(id, { names: back.done, completed: back.done.length === list.length || finished, log: back.setLog }).then((ok) => !ok && setNotice({ text: SIGNAL }));
+                  save(id, { names: back.done, completed: back.done.length === list.length || finished, log: back.setLog });
                 }}
                 style={{ minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'center' }}
               >
