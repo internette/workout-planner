@@ -7,6 +7,7 @@ import { useViewport } from './useViewport';
 import { pathForState, stateForPath } from './routes';
 import { exerciseDraftDirty, noticePatch, workoutDraftDirty } from '@/frontend/shared/helpers';
 import { draftToKeep, draftToRestore } from '../editor/draftKeep';
+import { DRAFT_BACK } from '@moonshot/core/editor/keepDraft';
 import type { Account } from '@/shared/auth';
 import { logoutUrl } from '../auth/links';
 import { forgetPlan, keepBuildFiles } from '@/frontend/data/offlinePlan';
@@ -459,7 +460,7 @@ export default function Planner({ account = null }: { account?: Account | null }
         return;
       }
       logic.setState(back.detail);
-      logic.nav({ ...back.edit, ...noticePatch('Your changes are still here.', 'edit') });
+      logic.nav({ ...back.edit, ...noticePatch(DRAFT_BACK, 'edit') });
     } catch {
       // Unreadable or unavailable storage: nothing to bring back.
     }

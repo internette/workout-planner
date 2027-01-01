@@ -75,7 +75,7 @@ export function usePlan(opts: { overlay: (rows: PlanRows) => PlanRows; beforeOpe
   // Signing out: what was kept for that account goes.
   useEffect(() => {
     if (session.loading || session.signedIn || !lastSub.current) return;
-    for (const what of ['plan', 'live', 'waiting'] as const) forget(keptName(lastSub.current, what));
+    for (const what of ['plan', 'live', 'waiting', 'editDraft'] as const) forget(keptName(lastSub.current, what));
     lastSub.current = '';
     lastRows.current = null;
     fresh.current = false;
