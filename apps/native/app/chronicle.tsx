@@ -1,12 +1,12 @@
 import { Redirect, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { AccessibilityInfo, Linking, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
+import { AccessibilityInfo, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { isoOf } from '@moonshot/core/helpers';
 import { CHRONICLE_SCOPES, chronicleList, scopeDates, type ChronicleScope } from '@moonshot/core/chronicle/list';
-import { WEB_URL } from '../src/api';
 import { usePlanContext } from '../src/data/PlanContext';
 import { Button } from '../src/ui/Button';
+import { DateField } from '../src/ui/DateField';
 import { Face } from '../src/ui/Mood';
 import { SyncPill } from '../src/ui/SyncPill';
 import { TabBar } from '../src/ui/TabBar';
@@ -15,7 +15,7 @@ import { useTheme } from '../src/ui/theme';
 /**
  * The Chronicle, as the web app has it (chronicle spec, rules 10–11): the title with how many entries, + New, Show
  * entries from (All, Week, 30 days, Range), and the entries newest first under their months. An entry opens to read.
- * Writing a new one from here still opens the web app.
+ * + New picks the workout to write about.
  */
 export default function Chronicle() {
   const t = useTheme();
@@ -29,7 +29,7 @@ export default function Chronicle() {
   if (!session.loading && !session.signedIn) return <Redirect href="/sign-in" />;
 
   const colors = { Happy: t.colors.accent, Neutral: t.colors.slate, Sad: t.colors.periwinkle, Mad: t.colors.danger } as const;
-  const newEntry = () => Linking.openURL(WEB_URL + '/chronicle');
+  const newEntry = () => router.push('/new-entry');
   const pick = (s: ChronicleScope) => {
     setScope(s);
     if (s === 'range' && !range.from) setRange(scopeDates('range', todayIso));
@@ -38,9 +38,9 @@ export default function Chronicle() {
       AccessibilityInfo.announceForAccessibility(chronicleList(model, s, d.from, d.to, todayIso).results);
     }
   };
-  // A date typed as 2027-01-06; the To date never comes before the From date.
-  const setFrom = (x: string) => setRange((r) => ({ from: x, to: r.to && x.length === 10 && r.to < x ? x : r.to }));
-  const setTo = (x: string) => setRange((r) => ({ from: r.from, to: r.from && x.length === 10 && x < r.from ? r.from : x }));
+  // The To date never comes before the From date.
+  const setFrom = (x: string) => setRange((r) => ({ from: x, to: r.to && r.to < x ? x : r.to }));
+  const setTo = (x: string) => setRange((r) => ({ from: r.from, to: r.from && x < r.from ? r.from : x }));
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: t.colors.canvas }}>
@@ -87,11 +87,11 @@ export default function Chronicle() {
             </View>
             {scope === 'range' ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2], borderBottomWidth: 1.5, borderStyle: 'dashed', borderBottomColor: t.colors.outline }}>
-                <DateBox label="From date" value={range.from || dates.from} onChange={setFrom} />
+                <DateField label="From date" value={range.from || dates.from} onChange={setFrom} />
                 <Text importantForAccessibility="no" style={{ color: t.colors.muted, fontSize: t.text.base, fontWeight: t.weight.semibold }}>
                   →
                 </Text>
-                <DateBox label="To date" value={range.to || dates.to} onChange={setTo} />
+                <DateField label="To date" value={range.to || dates.to} onChange={setTo} min={range.from || dates.from} />
               </View>
             ) : null}
           </View>
@@ -138,20 +138,5 @@ export default function Chronicle() {
       </ScrollView>
       <TabBar current="chronicle" />
     </SafeAreaView>
-  );
-}
-
-function DateBox({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
-  const t = useTheme();
-  return (
-    <TextInput
-      accessibilityLabel={label}
-      value={value}
-      onChangeText={(x) => onChange(x.replace(/[^0-9-]/g, '').slice(0, 10))}
-      placeholder="2027-01-06"
-      placeholderTextColor={t.colors.muted}
-      keyboardType="numbers-and-punctuation"
-      style={{ flex: 1, minHeight: 44, color: t.colors.ink, fontSize: t.text.base }}
-    />
   );
 }
