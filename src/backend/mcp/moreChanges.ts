@@ -3,7 +3,7 @@ import { MON3 } from '@/frontend/shared/constants';
 import { isoAdd, nextWeek, restOfWeek } from '@/frontend/shared/lighterWeek';
 import { PUSH_WEEKS, pushMoves, pushStarts } from '@/frontend/shared/programs';
 import { SKILLS, type Sign } from '@/frontend/shared/skills';
-import { weekPushPlan } from '@/frontend/shared/weekPush';
+import { weekPushPlan } from '@moonshot/core/weekPush';
 import { dayName } from './changes';
 import type { Picture } from './picture';
 

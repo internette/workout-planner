@@ -9,7 +9,7 @@ import { WorkoutIcon } from '@/frontend/shared/icons';
 import { IconTile } from '@moonshot/design-system/icon-tile';
 import { Text } from '@moonshot/design-system/typography';
 import { vars } from '@moonshot/design-system/colors';
-import { shortDate, type PlanDraft, type PlanWorkout } from '@/shared/planDraft';
+import { shortDate, type PlanDraft, type PlanWorkout } from '@moonshot/core/planDraft';
 import { discardPlanDraft, latestPlanDraft } from '@/frontend/data/plannerData';
 import { vendorOn } from '@/shared/vendors';
 import { plural } from '@/frontend/shared/helpers';

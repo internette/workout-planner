@@ -8,7 +8,7 @@ import { achievementStage } from '@/frontend/features/achievements/derive';
 import { coveredDays, usesByDay } from '@/frontend/features/moonwalk/effects';
 import { heaviest, planSet } from '@/frontend/features/session/setLog';
 import { parseSets } from '@/frontend/data/planner/convert';
-import { currentStreak, longestStreak } from '@/frontend/features/streak/count';
+import { currentStreak, longestStreak } from '@moonshot/core/streak/count';
 
 // Streaks, weekly buckets, XP and rank, records and quest counts, derived from every entry.
 /** One session in a week of the Progress chart. */

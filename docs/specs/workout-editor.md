@@ -123,7 +123,7 @@ Building a new workout, or changing one: its type, name, exercises and their set
 
 - Screens: `src/frontend/features/editor/` (EditorScreen, TypePickerScreen, TypeChoiceCards, EditorHeader, EditorExerciseItem, AddExercisePanel, PhotoAdd, CopyToDays, SavedChoices, RidePlanFields, LeaveEditorDialog); values in `editor/model.ts`; selected workout in `session/derive.ts`.
 - Last numbers: `shared/lastNumbers.ts` (what last time was, what it changes), `shared/lastAsk.ts` and `components/LastNumbersDialog.tsx` (the question), `copyWithNumbers` in `data/planner/sessions.ts`.
-- Weight steps: `shared/weightSteps.ts`, `components/WeightStepper.tsx`. Sides: `shared/sides.ts`; compare by `splitSide(name).base`; adds and removes through `putIn` / `takeOut`.
+- Weight steps: `shared/weightSteps.ts`, `components/WeightStepper.tsx`. Sides: `packages/core/src/sides.ts`; compare by `splitSide(name).base`; adds and removes through `putIn` / `takeOut`.
 - Saving: `data/planner/workoutTemplate.ts`; plan weights `planWeights.ts`; copies `copySession` in `data/planner/sessions.ts`. Repeat weeks `REPEAT_WEEKS` in `shared/schedule.ts`.
 - Photo: `shared/photo.ts` (shrink), `shared/usePhotoScan.ts`, `POST /api/coach/scan`.
 - Kinds, holds, equipment and muscles each depend on their migration's ready flag.

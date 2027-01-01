@@ -9,7 +9,7 @@ import { ok, okOr, insertExercises, isAhead, patchExercise, untouchedIds, SESSIO
 import { deletePlanEntries } from './sessions';
 import { createLibraryExercise } from './exercises';
 import { draftBlocks, draftNewExercises } from '@/frontend/shared/programFromDraft';
-import type { ProgramDraft } from '@/shared/programDraft';
+import type { ProgramDraft } from '@moonshot/core/programDraft';
 
 /** A workout as a program holds it: everything but where it came from. */
 export interface WorkoutCopy {

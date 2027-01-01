@@ -7,7 +7,7 @@ import { weightStep, stepWeight } from '@/frontend/shared/weightSteps';
 import { offPlan, planSet, setLabel, startSet as startFrom, typedSet } from './setLog';
 import { bestIn, bestSpoken } from './bests';
 import { countAt } from './clock';
-import { pairName, splitSide } from '@/frontend/shared/sides';
+import { pairName, splitSide } from '@moonshot/core/sides';
 
 // Sets, and the rest between them. Each "Done set" counts one; the last of an exercise's sets ticks it off, the same
 // as its tick does. After a set, that exercise's rest counts down (unless nothing is left to do), with the next set

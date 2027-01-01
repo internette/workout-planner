@@ -13,7 +13,7 @@ import { SectionLabel, Text } from '@moonshot/design-system/typography';
 import { EQUIPMENT } from '@/frontend/shared/constants';
 import { exLine, plural } from '@/frontend/shared/helpers';
 import { usePhotoScan } from '@/frontend/shared/usePhotoScan';
-import { musclesOf } from '@/shared/muscles';
+import { musclesOf } from '@moonshot/core/muscles';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 
 type Found = { name: string; known: boolean; areas: string[]; muscles: string[]; equipment: string[]; how: string; detail?: string };

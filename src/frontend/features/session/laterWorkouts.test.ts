@@ -1,5 +1,5 @@
 import { laterWorkouts, type DaySession } from './laterWorkouts';
-import { withSide } from '@/frontend/shared/sides';
+import { withSide } from '@moonshot/core/sides';
 
 // docs/specs/live-workout.md rule 28b: the switch says how many later workouts of the program have the exercise, and
 // the date of the last. Done workouts, earlier ones, other programs and workouts outside a program don't count.

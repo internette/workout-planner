@@ -1,4 +1,4 @@
-import type { Track } from '@/frontend/features/moonwalk/track';
+import type { Track } from '@moonshot/core/moonwalk/track';
 import type { SetupDraft } from '@/frontend/features/setup/model';
 import type { Exercise, SetLog } from '@/frontend/data/plannerData';
 import type { Mood } from '@moonshot/design-system/icons';

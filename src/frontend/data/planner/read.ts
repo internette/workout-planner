@@ -1,4 +1,4 @@
-import { splitSide, unlabeledPairs, withSide } from '@/frontend/shared/sides';
+import { splitSide, unlabeledPairs, withSide } from '@moonshot/core/sides';
 // Loading everything the planner shows, in one go.
 
 import { supabase } from '../supabase';

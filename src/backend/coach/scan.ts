@@ -1,8 +1,8 @@
 import 'server-only';
 import Anthropic from '@anthropic-ai/sdk';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { EQUIPMENT, TARGET_AREAS } from '@/shared/equipmentList';
-import { MUSCLES_BY_AREA, areaOfMuscle, guessMuscles, musclesOf } from '@/shared/muscles';
+import { EQUIPMENT, TARGET_AREAS } from '@moonshot/core/equipmentList';
+import { MUSCLES_BY_AREA, areaOfMuscle, guessMuscles, musclesOf } from '@moonshot/core/muscles';
 import { COACH_MODEL, CoachRefused } from './claude';
 
 // Reading a photo of gym equipment: Claude says what the equipment is (from the app's own list) and which exercises

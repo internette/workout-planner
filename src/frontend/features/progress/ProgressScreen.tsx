@@ -14,7 +14,7 @@ import { PageHeader } from '@moonshot/design-system/page-header';
 import { SectionLabel } from '@moonshot/design-system/typography';
 import { CoachCard } from '@/frontend/features/progress/CoachCard';
 import { ReadinessCard } from '@/frontend/features/progress/ReadinessCard';
-import { numbersMeta, weekCards } from '@/frontend/features/progress/progressParts';
+import { numbersMeta, weekCards } from '@moonshot/core/progress/progressParts';
 
 /** One of the page's three parts: its name, then its cards, 16px apart. */
 function Part({ title, children }: { title: string; children: ReactNode }) {

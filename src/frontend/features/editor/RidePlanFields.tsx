@@ -4,7 +4,7 @@ import { Label, TextField } from '@moonshot/design-system/text-field';
 import { Text } from '@moonshot/design-system/typography';
 import { DurationFields } from '@/frontend/components/DurationFields';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
-import { RIDE_ZONES } from '@/shared/planDraft';
+import { RIDE_ZONES } from '@moonshot/core/planDraft';
 
 /** A ride’s plan (or a run’s or walk’s): distance, elevation, duration and effort zone. */
 export function RidePlanFields({ v }: { v: PlannerVals }) {

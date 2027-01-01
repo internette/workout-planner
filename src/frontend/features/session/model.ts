@@ -1,4 +1,4 @@
-import { exerciseIdByName as exerciseIdOf } from '@/frontend/features/spellbook/exerciseId';
+import { exerciseIdByName as exerciseIdOf } from '@moonshot/core/spellbook/exerciseId';
 import { typeLabelOf } from '@/frontend/components/KindTag';
 import { isoAdd, lighterOn, shortDay as shortDayOf } from '@/frontend/shared/lighterWeek';
 import { programPlace } from '@/frontend/shared/programs';
@@ -8,8 +8,8 @@ import { afterFinish } from '@/frontend/features/chronicle/afterFinish';
 import { iconSvg, typeIcon } from '@/frontend/shared/icons';
 import * as db from '@/frontend/data/plannerData';
 import type { Ctx } from '../planner/store/types';
-import { DEFAULT_ZONE } from '@/shared/planDraft';
-import { splitSide } from '@/frontend/shared/sides';
+import { DEFAULT_ZONE } from '@moonshot/core/planDraft';
+import { splitSide } from '@moonshot/core/sides';
 import type { Entry, Exercise, LoggedSet } from '@/frontend/data/plannerData';
 import { weightStep } from '@/frontend/shared/weightSteps';
 import { doneLine, lastTimeLine, offPlan, planSet, setLabel, typedSet } from './setLog';
@@ -19,7 +19,7 @@ import { swapFor } from './swap';
 import { leaveRunningWorkout, pausedClock } from './leave';
 import { clockPatch } from './clock';
 import { dropTrack, openPouch } from '../moonwalk/model';
-import { milesText } from '../moonwalk/track';
+import { milesText } from '@moonshot/core/moonwalk/track';
 import type { DayStatus } from '@moonshot/design-system/status-dot';
 
 // The day card and the workout detail screen (today's quest, exercise preview, completion).

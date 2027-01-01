@@ -1,9 +1,9 @@
 import type { Ctx } from '../planner/store/types';
 import { idOf, isoOf, numericOnly, isoDay, plural } from '@/frontend/shared/helpers';
 import { heaviest } from '@/frontend/features/session/setLog';
-import { exerciseIdByName as exerciseIdOf } from '@/frontend/features/spellbook/exerciseId';
-import { MUSCLES_BY_AREA, areaOfMuscle } from '@/shared/muscles';
-import { CLIMBING_MUSCLES, LOW_PER_WEEK, countBalance, exercisesFor, isClimbing, perWeek, type BalanceSession } from '@/shared/muscleBalance';
+import { exerciseIdByName as exerciseIdOf } from '@moonshot/core/spellbook/exerciseId';
+import { MUSCLES_BY_AREA, areaOfMuscle } from '@moonshot/core/muscles';
+import { CLIMBING_MUSCLES, LOW_PER_WEEK, countBalance, exercisesFor, isClimbing, perWeek, type BalanceSession } from '@moonshot/core/muscleBalance';
 import { parseSets } from '@/frontend/data/planner/convert';
 
 // The coach's numbers on Progress, under the check-in card: the numbers the coach reads, counted here from

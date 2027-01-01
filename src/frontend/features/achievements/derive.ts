@@ -1,5 +1,5 @@
 import { idOf, numericOnly, toMinutes } from '@/frontend/shared/helpers';
-import { splitSide } from '@/frontend/shared/sides';
+import { splitSide } from '@moonshot/core/sides';
 import { setsIn } from '@/frontend/features/session/sets';
 import type { CalendarCtx } from '@/frontend/features/planner/store/types';
 import type { BossWin } from '@/frontend/features/boss/derive';

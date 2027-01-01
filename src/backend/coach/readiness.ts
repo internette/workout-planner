@@ -1,6 +1,6 @@
 import 'server-only';
 import Anthropic from '@anthropic-ai/sdk';
-import { TARGET_AREAS } from '@/shared/equipmentList';
+import { TARGET_AREAS } from '@moonshot/core/equipmentList';
 import { COACH_MODEL, CoachRefused } from './claude';
 
 // Readiness with the coach (docs/specs/coach.md, rules 41 to 44): signs for a season or event, and a short prep block

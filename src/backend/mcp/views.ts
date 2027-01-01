@@ -4,7 +4,7 @@ import { doneLine, historyFor, lastTimeLine } from '@/frontend/features/session/
 import { DOWFULL, RANKS } from '@/frontend/shared/constants';
 import { exLine, isTimed } from '@/frontend/shared/helpers';
 import { runPlace } from '@/frontend/shared/programs';
-import { splitSide } from '@/frontend/shared/sides';
+import { splitSide } from '@moonshot/core/sides';
 import type { Entry, Exercise } from '@/frontend/data/planner/types';
 import type { Picture } from './picture';
 

@@ -14,7 +14,7 @@ import { Pips } from '@moonshot/design-system/status-dot';
 import { Stepper } from '@moonshot/design-system/stepper';
 import { TextField } from '@moonshot/design-system/text-field';
 import { SectionLabel, Text } from '@moonshot/design-system/typography';
-import { checkRowLine } from '@/frontend/features/progress/progressParts';
+import { checkRowLine } from '@moonshot/core/progress/progressParts';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { weightProblem, type Check, type CheckType, type Pill } from '@/frontend/features/progress/readiness';
 import type { Sign, SkillId } from '@/frontend/shared/skills';

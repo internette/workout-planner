@@ -176,7 +176,7 @@ Each step works on its exercises at a lighter dose than its sign (Dead Hang 3 ×
 - Coach numbers: `features/coach/CoachSections.tsx`.
 - Screens: `src/frontend/features/progress/` (ProgressScreen with its three parts, StreakBanner, ThisWeekCard, CoachCard, SessionsPerWeekCard, AllTimeCard, PersonalBestsCard, RanksDialog, NumbersScreen for The numbers at /progress/numbers); values in `progress/model.ts`.
 - Readiness: `progress/readiness.ts` (signs and checks, tested) and `shared/skills.ts` (the built-in skills, tested). The workouts it reads: `progress/readinessData.ts` (tested). On screen: `progress/ReadinessCard.tsx` (the card, a check opened, Add, and the weekend quick check) and `progress/MoveUpCard.tsx` (Move up inside a Day view workout card, and the Finish sheet's news). What Move up changes: `progress/moveUp.ts` (tested), saved by `data/planner/moveUp.ts`. Trials: `progress/trials.ts` (which check, on which day, how it went; tested), put on the calendar by `data/planner/moveUp.ts` and shown in the check and on the Finish sheet (`FinishTrial` in `progress/MoveUpCard.tsx`). Saved by `data/planner/readiness.ts` in `coach_checkins` (kind "readiness"), which also turns old goal rows (kind "goal", read by `progress/goals.ts`) into checks in place.
-- What you stuck with: `progress/stuckWith.ts` (tested), card `StuckWithCard`. Longest holds: `progress/holds.ts` (tested).
+- What you stuck with: `progress/stuckWith.ts` (tested), card `StuckWithCard`. Longest holds: `packages/core/src/progress/holds.ts` (tested).
 - Week in review and its new bests: `progress/weekReview.ts` (tested); card `WeekReviewCard`.
-- The Calendar row's words: `progress/weekRow.ts` (tested), shown by `calendar/CalendarScreen.tsx`.
+- The Calendar row's words: `packages/core/src/progress/weekRow.ts` (tested), shown by `calendar/CalendarScreen.tsx`.
 - Streak and weekly buckets: `planner/store/derive/stats.ts`. Shields: `features/streak/shields.ts`.

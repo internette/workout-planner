@@ -4,7 +4,7 @@
 
 import { supabase } from '../supabase';
 import { checkFromGoal, type Answer, type Check, type CheckType } from '@/frontend/features/progress/readiness';
-import type { Goal, GoalCheck, GoalKind } from '@/frontend/features/progress/goals';
+import type { Goal, GoalCheck, GoalKind } from '@moonshot/core/progress/goals';
 
 const TYPES: CheckType[] = ['skill', 'weight', 'event', 'own'];
 const GOAL_KINDS: GoalKind[] = ['lift', 'hold', 'sessions', 'streak', 'own'];

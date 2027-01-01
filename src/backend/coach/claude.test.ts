@@ -1,7 +1,7 @@
 jest.mock('server-only', () => ({}));
 import { tidy, type CheckIn, type Suggestion } from './claude';
 import type { CoachContext } from './gather';
-import { weightSteps } from './progression';
+import { weightSteps } from '@moonshot/core/coach/progression';
 
 // docs/specs/coach.md rule 3: at most four suggestions, of the known kinds; anything naming a workout or exercise
 // that isn't really there is dropped. Rule 8: an add only uses exercises listed for a low muscle.

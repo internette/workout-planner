@@ -4,7 +4,7 @@
 // sign-in, like any other workout.
 
 import { supabase } from '../supabase';
-import { DEFAULT_ZONE, type PlanDraft, type PlanWorkout } from '@/shared/planDraft';
+import { DEFAULT_ZONE, type PlanDraft, type PlanWorkout } from '@moonshot/core/planDraft';
 import type { Exercise, Model } from './types';
 import { numStr, estimateMinutes } from './convert';
 import { isTimed } from '@/frontend/shared/helpers';

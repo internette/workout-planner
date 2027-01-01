@@ -1,9 +1,9 @@
 // A program the coach wrote (docs/specs/coach.md, "The program wizard", rule 32) as the app saves it: blocks of workout
 // copies on their weekdays, the way a built-in or shared program is copied in. No database calls here.
 
-import { DEFAULT_ZONE } from '@/shared/planDraft';
-import type { DraftExercise, DraftWorkout, ProgramDraft } from '@/shared/programDraft';
-import { forWorkout } from './sides';
+import { DEFAULT_ZONE } from '@moonshot/core/planDraft';
+import type { DraftExercise, DraftWorkout, ProgramDraft } from '@moonshot/core/programDraft';
+import { forWorkout } from '@moonshot/core/sides';
 import type { Exercise } from '@/frontend/data/planner/types';
 import type { WorkoutCopy } from '@/frontend/data/planner/programs';
 

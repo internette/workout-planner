@@ -4,7 +4,7 @@ import * as db from '@/frontend/data/plannerData';
 import { isSignedOut } from '@/frontend/data/session';
 import { readPlan, savePlan } from '@/frontend/data/offlinePlan';
 import { mergeWaiting, withWaiting, type Waiting } from './waiting';
-import { isUnreachable, retryDelay, showsOffline } from './connection';
+import { isUnreachable, retryDelay, showsOffline } from '@moonshot/core/offline/connection';
 import type { Model, SetLog } from '@/frontend/data/plannerData';
 import { HOME_OF, MONTHS } from '@/frontend/shared/constants';
 import { monthPatch, noticePatch } from '@/frontend/shared/helpers';

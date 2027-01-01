@@ -25,7 +25,7 @@ import { BossBattle } from '../boss/BossBattle';
 import type { PlannerVals } from './store/types';
 import { AchievementUnlock } from '../achievements/AchievementUnlock';
 import { PouchDialog } from '../moonwalk/PouchDialog';
-import { ceremoniesWait as waitForCeremonies, ceremonyPlays, earnedRows, type Earned } from './ceremonies';
+import { ceremoniesWait as waitForCeremonies, ceremonyPlays, earnedRows, type Earned } from '@moonshot/core/ceremonies';
 import { useBossLoot, useMoonwalk } from '../moonwalk/useMoonwalk';
 import { CharmPicker } from '../moonwalk/CharmPicker';
 import { setMoonwalkAccount, tracksKey } from '../moonwalk/storage';

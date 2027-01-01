@@ -1,7 +1,7 @@
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { MUSCLES_BY_AREA, areaOfMuscle } from '@/shared/muscles';
-import { BALANCE_WEEKS, CLIMBING_MUSCLES, countBalance, exercisesFor, perWeek, type BalanceSession } from '@/shared/muscleBalance';
+import { MUSCLES_BY_AREA, areaOfMuscle } from '@moonshot/core/muscles';
+import { BALANCE_WEEKS, CLIMBING_MUSCLES, countBalance, exercisesFor, perWeek, type BalanceSession } from '@moonshot/core/muscleBalance';
 
 // Muscle balance for the coach, written out for Claude: sets per muscle over the last four weeks (counted as the
 // Progress counts them, in shared/muscleBalance.ts), which muscles are low, and the exercises in Moonshot that work

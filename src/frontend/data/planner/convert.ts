@@ -1,11 +1,11 @@
 // Converting between database columns and the strings and shapes the screens use. No database calls here.
 
 import { colors } from '@moonshot/design-system/colors';
-import { DEFAULT_ZONE } from '@/shared/planDraft';
+import { DEFAULT_ZONE } from '@moonshot/core/planDraft';
 import { LIFT_MINUTES, RIDE_MINUTES } from '@/frontend/shared/constants';
 import { holdInName, minText } from '@/frontend/shared/helpers';
 import type { Exercise, WorkoutEdit } from './types';
-import { bandOfLevel, levelOfBand } from '@/frontend/shared/bands';
+import { bandOfLevel, levelOfBand } from '@moonshot/core/bands';
 
 // A held exercise's sets are timed, "3 × 45 sec", from hold_seconds in place of reps.
 export const fmtSets = (sets: number | null, reps: number | null, hold: number | null = null) =>

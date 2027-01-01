@@ -2,7 +2,7 @@ import { RANKS } from '@/frontend/shared/constants';
 import { plural } from '@/frontend/shared/helpers';
 import type { Ctx } from '../planner/store/types';
 import { ACCENTS } from '@moonshot/design-system/colors';
-import { FINDS, PER_SET, SETS } from '@/frontend/features/moonwalk/catalog';
+import { FINDS, PER_SET, SETS } from '@moonshot/core/moonwalk/catalog';
 import { BOSS_COUNT, BOSS_DAYS, BOSS_XP, bossName, bossRank } from './bosses';
 import { THEME_LOOT } from './loot';
 

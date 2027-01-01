@@ -1,4 +1,4 @@
-import { splitSide } from '@/frontend/shared/sides';
+import { splitSide } from '../sides';
 
 /** The id of the exercise with this name (either side of a Left/Right pair), for opening its page: the Spellbook's
  * own first, then the built-ins, then one only in a workout. Null when there's none. */
