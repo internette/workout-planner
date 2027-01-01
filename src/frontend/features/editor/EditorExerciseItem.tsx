@@ -13,7 +13,7 @@ import { AreaChoice } from '@/frontend/components/AreaChoice';
 import { IconPicker } from '@/frontend/components/IconPicker';
 import { ExerciseName } from '@/frontend/components/ExerciseName';
 import { t } from '@/frontend/features/planner/viewHelpers';
-import { BAND_LEVELS } from '@/frontend/shared/bands';
+import { BAND_LEVELS } from '@moonshot/core/bands';
 import logStyles from '@/frontend/features/session/setlog.module.css';
 
 const COUNTED_BY = [

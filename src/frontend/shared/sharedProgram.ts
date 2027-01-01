@@ -5,7 +5,7 @@
 import { ICON_KEYS } from './icons';
 import { EQUIPMENT, TARGET_AREAS } from './constants';
 import { kitOfAll } from './equipment';
-import { DEFAULT_ZONE, RIDE_ZONES } from '@/shared/planDraft';
+import { DEFAULT_ZONE, RIDE_ZONES } from '@moonshot/core/planDraft';
 
 export interface SharedExercise {
   name: string;

@@ -2,7 +2,7 @@ import { Gem } from '@moonshot/design-system/icons';
 import { Text } from '@moonshot/design-system/typography';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { StatusDot } from '@moonshot/design-system/status-dot';
-import { streakTitle } from '@/frontend/features/progress/progressParts';
+import { streakTitle } from '@moonshot/core/progress/progressParts';
 
 /** Progress: the streak at the top of the week card (spec rules 2, 3 and 5): "18 day streak", its line and this week's
  * shield, then a dot for each recent training day, as the calendar draws them. No card of its own and no key: the

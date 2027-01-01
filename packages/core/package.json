@@ -1,0 +1,9 @@
+{
+  "name": "@moonshot/core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Moonshot's rules in plain TypeScript (streaks, sides, the coach's drafts, Moonwalk, progress and more), shared by the web app, its server and the phone app. No React, no browser and no database: pass in the data.",
+  "exports": {
+    "./*": "./src/*.ts"
+  }
+}

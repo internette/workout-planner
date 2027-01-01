@@ -1,6 +1,6 @@
 import { typeLabelOf } from '@/frontend/components/KindTag';
-import { forWorkout, oneSided, splitSide } from '@/frontend/shared/sides';
-import { exerciseMatches, emptyListText, workoutMatches, type SpellbookFilter } from './filter';
+import { forWorkout, oneSided, splitSide } from '@moonshot/core/sides';
+import { exerciseMatches, emptyListText, workoutMatches, type SpellbookFilter } from '@moonshot/core/spellbook/filter';
 import { EQUIPMENT, EQUIPMENT_GROUPS, EX_DRAFT_CLEARED, MONTHS, TARGET_AREAS } from '@/frontend/shared/constants';
 import { iconOptions, iconSvg, typeIcon } from '@/frontend/shared/icons';
 import { DEFAULT_WEEKS, dayNames, pickedDays, planDays, toggleDay } from '@/frontend/shared/schedule';
@@ -11,9 +11,9 @@ import { kitOf } from '@/frontend/shared/equipment';
 import { historyFor } from '../session/setLog';
 import { lastOffers, type LastOffer } from '@/frontend/shared/lastNumbers';
 import { lastAskVals } from '@/frontend/shared/lastAsk';
-import { areaOfMuscle, muscleChoice } from '@/shared/muscles';
+import { areaOfMuscle, muscleChoice } from '@moonshot/core/muscles';
 import { areaToggles, draftBand, plainExercise, DRAFT_CLEARED, draftClash, draftItem, draftOpened, draftReady, equipmentToggles } from '@/frontend/shared/exerciseDraft';
-import { bandLevelOf, bandWeight, takesWeight, usesBand, type BandLevel } from '@/frontend/shared/bands';
+import { bandLevelOf, bandWeight, takesWeight, usesBand, type BandLevel } from '@moonshot/core/bands';
 import type { BuiltinWorkout, Exercise, WorkoutSummary } from '@/frontend/data/plannerData';
 
 // Spellbook (the 'arsenal' screen): the exercise library, its search and the add-exercise form.

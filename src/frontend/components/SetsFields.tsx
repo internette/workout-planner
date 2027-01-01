@@ -3,7 +3,7 @@ import { Chip, ChipGroup } from '@moonshot/design-system/chip';
 import { SegmentedControl } from '@moonshot/design-system/segmented-control';
 import { Label, TextField } from '@moonshot/design-system/text-field';
 import { Text } from '@moonshot/design-system/typography';
-import { BAND_LEVELS, type BandLevel } from '@/frontend/shared/bands';
+import { BAND_LEVELS, type BandLevel } from '@moonshot/core/bands';
 import { WeightStepper, type WeightStep } from '@/frontend/components/WeightStepper';
 
 type OnChange = ChangeEventHandler<HTMLInputElement>;

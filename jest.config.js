@@ -7,5 +7,9 @@ const createJestConfig = nextJest({ dir: './' });
 
 module.exports = createJestConfig({
   testEnvironment: 'node',
-  testMatch: ['<rootDir>/src/**/*.test.ts', '<rootDir>/packages/design-system/src/**/*.test.ts'],
+  testMatch: [
+    '<rootDir>/src/**/*.test.ts',
+    '<rootDir>/packages/design-system/src/**/*.test.ts',
+    '<rootDir>/packages/core/src/**/*.test.ts',
+  ],
 });

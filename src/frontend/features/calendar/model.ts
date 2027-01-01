@@ -3,9 +3,9 @@ import { STATUS_NAMES } from '@/frontend/components/statusNames';
 import { DOW1, DOW3, DOWFULL, MON3, MONTHS } from '@/frontend/shared/constants';
 import { fromIso, isoMonthDay, isoOf, mod12, monDay, monthPatch, noticePatch, plural, shortDay, longDay } from '@/frontend/shared/helpers';
 import { PUSH_WEEKS } from '@/frontend/shared/programs';
-import { weekPushPlan } from '@/frontend/shared/weekPush';
+import { weekPushPlan } from '@moonshot/core/weekPush';
 import * as db from '@/frontend/data/plannerData';
-import { shortDate, type PlanDraft } from '@/shared/planDraft';
+import { shortDate, type PlanDraft } from '@moonshot/core/planDraft';
 import { datesTitle, stepUnit, weekPrograms, weekRange, type CalendarView } from './header';
 import type { Ctx } from '../planner/store/types';
 

@@ -5,7 +5,7 @@ import { SectionLabel, Text } from '@moonshot/design-system/typography';
 import { Button } from '@moonshot/design-system/buttons';
 import { Check, Gem, Moon, Sparkle, SparkleField } from '@moonshot/design-system/icons';
 import { ListRow } from '@moonshot/design-system/list-row';
-import type { EarnedRow } from '@/frontend/features/planner/ceremonies';
+import type { EarnedRow } from '@moonshot/core/ceremonies';
 
 /** A row of What you earned, with what tapping it opens (the rank ladder, the boss's ceremony, the achievements). */
 export type EarnedItem = EarnedRow & { open: () => void };

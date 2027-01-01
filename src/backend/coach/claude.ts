@@ -1,7 +1,7 @@
 import 'server-only';
 import Anthropic from '@anthropic-ai/sdk';
 import type { CoachContext } from './gather';
-import { holdsWeight } from './progression';
+import { holdsWeight } from '@moonshot/core/coach/progression';
 
 // The coach itself: one request to Claude with the person's recent training, answered as JSON in a fixed shape.
 // The key (ANTHROPIC_API_KEY) is read here, on the server, and never reaches the browser.

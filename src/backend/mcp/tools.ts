@@ -1,6 +1,6 @@
 import 'server-only';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { checkPlan, PLAN_LIMITS, RIDE_ZONES, shortDate } from '@/shared/planDraft';
+import { checkPlan, PLAN_LIMITS, RIDE_ZONES, shortDate } from '@moonshot/core/planDraft';
 import { READ_TOOL_NAMES, READ_TOOLS, runReadTool } from './readTools';
 import { CHANGE_TOOL_NAMES, CHANGE_TOOLS, runChangeTool } from './changeTools';
 

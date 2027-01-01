@@ -6,7 +6,7 @@ import { CoachRefused } from '@/backend/coach/claude';
 import { gatherContext, weekStartOf } from '@/backend/coach/gather';
 import { askProgram, ProgramUnfit } from '@/backend/coach/program';
 import { readCatalog } from '@/backend/coach/scan';
-import { cleanAnswers, DRAFT_LIMITS, type ProgramAnswers, type ProgramDraft } from '@/shared/programDraft';
+import { cleanAnswers, DRAFT_LIMITS, type ProgramAnswers, type ProgramDraft } from '@moonshot/core/programDraft';
 
 // The program wizard (docs/specs/coach.md, "The program wizard", rules 28 to 34).
 // - GET: the draft waiting to be looked over, if any, and the last answers given (to fill the wizard in again).

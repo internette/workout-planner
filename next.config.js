@@ -9,8 +9,9 @@ const designSystemUrl = (
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
-  // The design system is a workspace package shipped as TypeScript source (packages/design-system), so Next compiles it.
-  transpilePackages: ['@moonshot/design-system'],
+  // The design system and the shared rules are workspace packages shipped as TypeScript source (packages/design-system,
+  // packages/core), so Next compiles them.
+  transpilePackages: ['@moonshot/design-system', '@moonshot/core'],
   // The Arsenal is now the Spellbook. Old links and bookmarks still land there.
   async redirects() {
     return [{ source: '/arsenal', destination: '/spellbook', permanent: true }];

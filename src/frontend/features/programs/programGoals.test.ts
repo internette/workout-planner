@@ -2,7 +2,7 @@
 // to build in for each kind) and rule 48 (where each goal sits in the draft).
 import type { Sign } from '@/frontend/shared/skills';
 import { checkView, type Check, type DoneWorkout, type ReadinessFacts } from '@/frontend/features/progress/readiness';
-import type { ProgramDraft } from '@/shared/programDraft';
+import type { ProgramDraft } from '@moonshot/core/programDraft';
 import { goalChoices, goalFromCheck, goalPlaces } from './programGoals';
 
 const TODAY = '2026-12-19';

@@ -1,4 +1,4 @@
-import type { Rarity } from './catalog';
+import type { Rarity } from '@moonshot/core/moonwalk/catalog';
 
 // A Find's placeholder art until the real ones are designed: one shape per rarity, in its color, on its tint, with a
 // 1.5px outline in the rarity's deep shade. The bright colors are under 3:1 on their tints; the outline is 4.75:1 or more.

@@ -3,7 +3,7 @@
 //  - Spreadsheet: a CSV with one row per set of every workout done, for Numbers, Excel or Google Sheets.
 //  - Backup: a JSON file with everything, done or planned.
 import { idOf, isTimed, splitSetsReps } from '@/frontend/shared/helpers';
-import { splitSide } from '@/frontend/shared/sides';
+import { splitSide } from '@moonshot/core/sides';
 import { planSet } from '@/frontend/features/session/setLog';
 import type { DiaryEntry, Entry, Exercise, LoggedSet, Model } from '@/frontend/data/plannerData';
 

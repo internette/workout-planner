@@ -3,7 +3,7 @@
 // where a new skill check starts, and which quick checks the weekend asks. Pure: pass in the workouts done.
 import type { SessionKind } from '@/frontend/shared/trainingStory';
 import { skillById, type Sign, type SkillId, type SkillStep } from '@/frontend/shared/skills';
-import { goalTitle, type Goal } from './goals';
+import { goalTitle, type Goal } from '@moonshot/core/progress/goals';
 import { isoDay, weekendOf, plural } from '@/frontend/shared/helpers';
 
 /** One exercise in a finished workout: its sets as done (a ticked exercise without logged sets brings its planned

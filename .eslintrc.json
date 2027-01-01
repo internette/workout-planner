@@ -18,6 +18,36 @@
   "overrides": [
     {
       "files": [
+        "packages/core/**"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "@/*",
+                  "**/src/*",
+                  "react",
+                  "react-*",
+                  "next",
+                  "next/*",
+                  "@supabase/*",
+                  "@auth0/*",
+                  "@moonshot/design-system",
+                  "@moonshot/design-system/*",
+                  "**/packages/design-system/*"
+                ],
+                "message": "Shared rules run on the web, the server and the phone: no app code, React, database, sign-in or design system here. Pass in the data."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
         "src/frontend/**"
       ],
       "rules": {
@@ -98,7 +128,9 @@
         "src/backend/mcp/asPerson.ts",
         "src/backend/mcp/asPerson.test.ts",
         "src/backend/mcp/changes.ts",
-        "src/backend/mcp/changes.test.ts", "src/backend/mcp/moreChanges.ts", "src/backend/mcp/moreChanges.test.ts",
+        "src/backend/mcp/changes.test.ts",
+        "src/backend/mcp/moreChanges.ts",
+        "src/backend/mcp/moreChanges.test.ts",
         "src/backend/mcp/changeTools.ts",
         "src/backend/mcp/testRows.ts"
       ],

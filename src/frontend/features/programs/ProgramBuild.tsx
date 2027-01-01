@@ -22,7 +22,7 @@ import { TextField } from '@moonshot/design-system/text-field';
 import { Text } from '@moonshot/design-system/typography';
 import { WeekStrip } from '@moonshot/design-system/week-strip';
 import { WeekdayToggles } from '@moonshot/design-system/weekday-toggles';
-import { EQUIPMENT, EQUIPMENT_GROUPS } from '@/shared/equipmentList';
+import { EQUIPMENT, EQUIPMENT_GROUPS } from '@moonshot/core/equipmentList';
 import {
   CHANGE_PICKS,
   CROSS,
@@ -42,7 +42,7 @@ import {
   type ProgramAnswers,
   type ProgramDraft,
   type Stretching,
-} from '@/shared/programDraft';
+} from '@moonshot/core/programDraft';
 import { draftExercises, draftShape } from '@/frontend/shared/programFromDraft';
 import { isoOf } from '@/frontend/shared/helpers';
 import { usePhotoScan } from '@/frontend/shared/usePhotoScan';

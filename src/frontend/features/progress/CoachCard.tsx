@@ -11,7 +11,7 @@ import * as db from '@/frontend/data/plannerData';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { LighterWeekSheet, undoLighter, type LighterApplied } from '@/frontend/features/coach/LighterWeekSheet';
 import { lighterOn, nextWeek, rangeText, writeLighter } from '@/frontend/shared/lighterWeek';
-import { arrangeSuggestions } from '@/frontend/features/progress/coachDone';
+import { arrangeSuggestions } from '@moonshot/core/progress/coachDone';
 
 // Progress: the weekly coach check-in. Claude looks over the last four weeks and suggests what to change; the server
 // (/api/coach) keeps each week's check-in, so opening Progress again shows it without asking Claude again. When the

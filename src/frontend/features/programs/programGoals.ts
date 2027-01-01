@@ -1,9 +1,9 @@
 // Goals from Progress in the program wizard (docs/specs/coach.md, rules 45 to 48): a Readiness check turned into what
 // the coach is asked to build in, and where each goal ended up in the draft it wrote.
 
-import { checkRowLine } from '@/frontend/features/progress/progressParts';
+import { checkRowLine } from '@moonshot/core/progress/progressParts';
 import { doseText, signTitle, signsOf, stepsOf, type Check, type CheckView } from '@/frontend/features/progress/readiness';
-import type { ProgramDraft, ProgramGoal } from '@/shared/programDraft';
+import type { ProgramDraft, ProgramGoal } from '@moonshot/core/programDraft';
 
 const DAY3 = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const lc = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);

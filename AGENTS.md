@@ -7,7 +7,7 @@ Guidance for AI coding agents working in this repository. Claude Code loads it t
 Moonshot is a workout planner with a magical-girl theme, built as a Next.js 14 PWA. People schedule workouts on a calendar, run them live, keep a diary, and earn XP up a rank ladder with boss battles.
 
 - **Data:** Supabase. **Sign-in:** Auth0 (Google and Apple, switched in `vendors.config.ts`). **AI coach:** the Claude API, with the key kept server-side in Vercel.
-- **Code layout:** `src/app` (routes), `src/frontend` (screens, components, data), `src/backend` (API, Auth0, coach, MCP connector), `src/shared` (used by both), and the design system in `packages/design-system`.
+- **Code layout:** `src/app` (routes), `src/frontend` (screens, components, data), `src/backend` (API, Auth0, coach, MCP connector), `src/shared` (used by both), Moonshot's rules in plain TypeScript in `packages/core` (shared with the coming phone app: no React, browser, database or sign-in there), and the design system in `packages/design-system`.
 - **Deploys:** Vercel deploys `main` straight to production. There's no CI, so anything merged goes live.
 - **Checks.** Check a change with `npm ci`, `npm run typecheck`, `npm run lint`, `npm test` and `npm run build`. The app needs Auth0 and Supabase keys to run, so a cloud session can't open it; say when a change was checked by tests and build only.
 

@@ -9,7 +9,7 @@ import { nameKey, toExercise } from './convert';
 import { ok, isAhead, SESSION_COLS } from './db';
 import { updateWorkout } from './workouts';
 import { updateWorkoutTemplate } from './workoutTemplate';
-import { splitSide } from '@/frontend/shared/sides';
+import { splitSide } from '@moonshot/core/sides';
 
 const sameExercise = (a: string, b: string) => {
   const x = splitSide(a);

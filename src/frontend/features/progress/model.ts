@@ -1,8 +1,8 @@
-import { weekLine } from '@/frontend/features/progress/progressParts';
+import { weekLine } from '@moonshot/core/progress/progressParts';
 import { goalFromCheck } from '@/frontend/features/programs/programGoals';
-import { shieldText, weekRow } from '@/frontend/features/progress/weekRow';
+import { shieldText, weekRow } from '@moonshot/core/progress/weekRow';
 import { stuckWith } from '@/frontend/features/progress/stuckWith';
-import { longestHolds } from '@/frontend/features/progress/holds';
+import { longestHolds } from '@moonshot/core/progress/holds';
 import {
   checkView,
   lastAnswer,
@@ -35,8 +35,8 @@ import { plural, questSeed, dayAbbr, isoOf, noticePatch, isoDay, weekendOf } fro
 import type { Ctx } from '../planner/store/types';
 import { MOOD_COLORS, MOODS } from '@moonshot/design-system/icons';
 import { iconSvg } from '@/frontend/shared/icons';
-import { splitSide } from '@/frontend/shared/sides';
-import { exerciseIdByName as exerciseIdOf } from '@/frontend/features/spellbook/exerciseId';
+import { splitSide } from '@moonshot/core/sides';
+import { exerciseIdByName as exerciseIdOf } from '@moonshot/core/spellbook/exerciseId';
 import type { DayStatus } from '@moonshot/design-system/status-dot';
 
 // Progress and profile: streaks, weekly chart, records, XP and the rank ladder.

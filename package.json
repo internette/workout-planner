@@ -16,6 +16,7 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^1.18.0",
     "@auth0/nextjs-auth0": "^4.30.0",
+    "@moonshot/core": "0.1.0",
     "@moonshot/design-system": "0.1.0",
     "@supabase/supabase-js": "^2.116.0",
     "maplibre-gl": "4.7.1",

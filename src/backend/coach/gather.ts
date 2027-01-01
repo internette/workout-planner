@@ -1,7 +1,7 @@
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { muscleBalance } from './balance';
-import { weightSteps, weightStepsText, type LiftSession, type WeightStep } from './progression';
+import { weightSteps, weightStepsText, type LiftSession, type WeightStep } from '@moonshot/core/coach/progression';
 
 // What the coach reads: the person's last four weeks of sessions (what was planned, what was done, each set as
 // logged, how it felt) and the week ahead, written out as plain text for Claude. Read with the person's own sign-in,

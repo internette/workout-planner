@@ -10,7 +10,7 @@ export const DOW1 = ['S','M','T','W','T','F','S'];
 export const DOW3 = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
 export const DOWFULL = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 // The body regions, and what an exercise can need: shared with the server (src/shared/equipmentList.ts).
-export { EQUIPMENT, EQUIPMENT_GROUPS, TARGET_AREAS } from '@/shared/equipmentList';
+export { EQUIPMENT, EQUIPMENT_GROUPS, TARGET_AREAS } from '@moonshot/core/equipmentList';
 
 export const QUESTS = [
   { title:'Hold the barrier', note:'Hold your ground to the very end. Nothing gets past you.',

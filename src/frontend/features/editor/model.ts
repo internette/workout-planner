@@ -9,19 +9,19 @@ import { themed } from '@moonshot/design-system/colors';
 import type { Ctx } from '../planner/store/types';
 import { setsFor, setsIn, withStart } from '../session/sets';
 import { swapFor } from '../session/swap';
-import { muscleChoice, musclesKnown } from '@/shared/muscles';
+import { muscleChoice, musclesKnown } from '@moonshot/core/muscles';
 import { doneLine, lastTimeLine, planSet } from '../session/setLog';
 import { lastOffers, sessionOffers, type LastOffer } from '@/frontend/shared/lastNumbers';
 import { copyAskVals, lastAskVals } from '@/frontend/shared/lastAsk';
 import { bestIn } from '../session/bests';
 import { editedMinutes, setChangeMinutes } from './length';
 import { kindOf } from '@/frontend/components/KindTag';
-import { DEFAULT_ZONE } from '@/shared/planDraft';
+import { DEFAULT_ZONE } from '@moonshot/core/planDraft';
 import { stepWeight, weightStep } from '@/frontend/shared/weightSteps';
 import { areaToggles, draftBand, draftWeighted, plainExercise, DRAFT_CLEARED, draftClash, draftHint, draftItem, draftOpened, draftReady, equipmentKnown, equipmentToggles } from '@/frontend/shared/exerciseDraft';
-import { forWorkout, oneSided, otherSide, pairName, splitSide, withSide } from '@/frontend/shared/sides';
+import { forWorkout, oneSided, otherSide, pairName, splitSide, withSide } from '@moonshot/core/sides';
 import { programOfWorkout } from '@/frontend/shared/programs';
-import { bandLevelOf, bandWeight, takesWeight, usesBand, type BandLevel } from '@/frontend/shared/bands';
+import { bandLevelOf, bandWeight, takesWeight, usesBand, type BandLevel } from '@moonshot/core/bands';
 import type { BuiltinWorkout, WorkoutSummary } from '@/frontend/data/plannerData';
 
 // Create / edit workout screen: ride plan, exercise list, icons, date picker, save and delete.

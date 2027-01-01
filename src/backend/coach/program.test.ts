@@ -1,6 +1,6 @@
 jest.mock('server-only', () => ({}));
 import { programPrompt } from './program';
-import { cleanAnswers } from '@/shared/programDraft';
+import { cleanAnswers } from '@moonshot/core/programDraft';
 
 // docs/specs/coach.md rules 28 and 33: the coach is given the answers, the Spellbook and recent training; a change
 // sends the draft so far with what to change, and asks to keep the rest.

@@ -1,5 +1,5 @@
 import { draftBlocks, draftExercises, draftNewExercises, draftShape } from './programFromDraft';
-import type { DraftExercise, DraftWorkout, ProgramDraft } from '@/shared/programDraft';
+import type { DraftExercise, DraftWorkout, ProgramDraft } from '@moonshot/core/programDraft';
 
 // docs/specs/coach.md rules 28, 31 and 32: a kept program is an ordinary one. Its blocks hold each workout on its days;
 // a week-by-week block has a copy for each week with weights climbing; its new exercises go to the Spellbook.

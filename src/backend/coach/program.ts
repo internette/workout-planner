@@ -1,7 +1,7 @@
 import 'server-only';
 import Anthropic from '@anthropic-ai/sdk';
-import { EQUIPMENT, TARGET_AREAS } from '@/shared/equipmentList';
-import { musclesOf } from '@/shared/muscles';
+import { EQUIPMENT, TARGET_AREAS } from '@moonshot/core/equipmentList';
+import { musclesOf } from '@moonshot/core/muscles';
 import {
   checkProgram,
   crossName,
@@ -9,7 +9,7 @@ import {
   type CatalogExercise,
   type ProgramAnswers,
   type ProgramDraft,
-} from '@/shared/programDraft';
+} from '@moonshot/core/programDraft';
 import { COACH_MODEL, CoachRefused } from './claude';
 
 // The program wizard's request (docs/specs/coach.md, "The program wizard"): Claude writes a whole program from the

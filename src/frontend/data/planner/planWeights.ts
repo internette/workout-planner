@@ -9,7 +9,7 @@ import { parseSets, parseWeight, toExercise } from './convert';
 import { ok, isFinished, SESSION_COLS } from './db';
 import { updateWorkout } from './workouts';
 import { updateWorkoutTemplate } from './workoutTemplate';
-import { sameExercise } from '@/frontend/shared/sides';
+import { sameExercise } from '@moonshot/core/sides';
 
 /** An exercise's new weight, by its name in the session, and the weight it had there before (`from`). */
 export interface WeightChange {

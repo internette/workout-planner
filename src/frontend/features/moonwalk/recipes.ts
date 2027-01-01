@@ -5,9 +5,9 @@
 // glimmer in 8. Hidden recipes come in 3 pages: about 1 in 4 Rare or Lunar glimmers, 1 in 10 pouches from a long
 // session (2 mi on foot, 8 on a bike), and every boss beaten. A page goes to the Hidden recipe closest to whole.
 // Each Starbook set finished lets one Legendary recipe be picked.
-import { FINDS, PER_SET, SETS } from './catalog';
-import { CHARMS, PAGES } from './charms';
-import { rng } from './pouch';
+import { FINDS, PER_SET, SETS } from '@moonshot/core/moonwalk/catalog';
+import { CHARMS, PAGES } from '@moonshot/core/moonwalk/charms';
+import { rng } from '@moonshot/core/moonwalk/pouch';
 import type { CharmRow, Entry, FoundRow } from '@/frontend/data/plannerData';
 
 export type RecipeState = {
