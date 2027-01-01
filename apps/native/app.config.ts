@@ -32,6 +32,22 @@ const config: ExpoConfig = {
     // workout notification buzzed the watch and was taken out).
     ['expo-audio', { recordAudioAndroid: false, enableBackgroundPlayback: false, microphonePermission: false }],
     // "Scan another machine": the camera and photos, never the microphone.
+    // The home screen widget (phone-app spec, rule 28): Android only for now.
+    [
+      'expo-widgets',
+      {
+        enableAndroid: true,
+        widgets: [
+          {
+            name: 'Today',
+            displayName: 'Moonshot: today',
+            description: 'Today’s workout, your streak and your week.',
+            ios: null,
+            android: { minWidth: 250, minHeight: 180, targetCellWidth: 4, targetCellHeight: 3, resizeMode: 'both' },
+          },
+        ],
+      },
+    ],
     ['expo-image-picker', { cameraPermission: 'Moonshot uses the camera to read a photo of a gym machine.', photosPermission: 'Moonshot reads a photo of a gym machine you pick.', microphonePermission: false }],
   ],
   experiments: { typedRoutes: false },

@@ -15,6 +15,7 @@ import { saveTicks, sendSave } from './sessions';
 import { setSessionExercises } from './swap';
 import { keptLives, keptName, livesFrom } from './kept';
 import { keep, readKept } from './store';
+import { updateWidget } from '../widget/update';
 import { SyncQueue, type Kept, type Outcome } from './sync';
 
 // The plan and each workout's live state (its clock, sets done, rest), kept once for every screen, so the Day view and
@@ -120,6 +121,12 @@ export function PlanProvider({ children }: { children: ReactNode }) {
     subRef.current = '';
     setSyncTick((n) => n + 1);
   }, [plan.session.loading, plan.session.signedIn, q]);
+  // The home screen widget shows the plan as it stands (rule 28), and nothing of it once signed out.
+  useEffect(() => {
+    if (plan.session.loading) return;
+    if (!plan.session.signedIn) updateWidget(null, true);
+    else if (model) updateWidget(model, false);
+  }, [model, plan.session.loading, plan.session.signedIn]);
   // "Saved" shows for a moment, then goes.
   useEffect(() => {
     if (!q.justSaved()) return;
