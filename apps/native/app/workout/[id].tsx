@@ -36,6 +36,7 @@ import { FinishSheet, type FinishDraft } from '../../src/workout/FinishSheet';
 import { ExerciseSheet, FixRows } from '../../src/workout/ExerciseSheet';
 import { FixSet, type FixDraft } from '../../src/workout/FixSet';
 import { SwapSheet } from '../../src/workout/SwapSheet';
+import { playChime, playTick } from '../../src/workout/cue';
 import { setSessionExercises } from '../../src/data/swap';
 import { choiceLine, swapChoices, swapList, swapPool, swapTarget, swapWords } from '@moonshot/core/session/swap';
 import { historyFor } from '@moonshot/core/session/setLog';
@@ -96,20 +97,31 @@ export default function Workout() {
 
   // When a rest runs out: it goes, with "Rest's over" on the card for 3 seconds. When a timed set's time starts and
   // when it's up: said, and at 0:00 the set is done, as if Done set was tapped.
+  // Each runs out with its chime and a buzz (rules 20 and 24); a timed set's last three seconds tick softly.
   const going = useRef<number>(0);
+  const ticked = useRef('');
   useEffect(() => {
     if (!s || !id) return;
     if (s.rest && !s.rest.pausedAt && now >= s.rest.endsAt) {
       apply(endRest(s, list));
       flash("Rest's over");
+      playChime('rest');
     } else if (s.hold && !s.hold.pausedAt) {
       if (s.hold.startsAt && now >= s.hold.startsAt && going.current !== s.hold.startsAt) {
         going.current = s.hold.startsAt;
-        say('Go. ' + s.hold.total + ' seconds.');
+        // Only when it has just started, not when the page comes back to one long since going.
+        if (now - s.hold.startsAt < 2000) say('Go. ' + s.hold.total + ' seconds.');
+      }
+      const left = Math.ceil((s.hold.endsAt - now) / 1000);
+      const lead = !!s.hold.startsAt && now < s.hold.startsAt;
+      if (!lead && left >= 1 && left <= 3 && ticked.current !== s.hold.endsAt + ':' + left) {
+        ticked.current = s.hold.endsAt + ':' + left;
+        playTick();
       }
       if (now >= s.hold.endsAt) {
         apply(doneSetLive({ ...s, hold: null }, id, list, s.hold.name, now, finished, !!model?.setLogReady));
         flash("Time's up, set done");
+        playChime('hold');
       }
     }
   }, [now]); // eslint-disable-line react-hooks/exhaustive-deps

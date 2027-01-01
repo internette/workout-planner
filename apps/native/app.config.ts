@@ -28,6 +28,9 @@ const config: ExpoConfig = {
     ['react-native-auth0', { domain }],
     // Auth0's Android sign-in library needs Android 8 (API 26) or newer.
     ['expo-build-properties', { android: { minSdkVersion: 26 } }],
+    // The chimes only: no recording, and no playing in the background, which would put a media notification up (a
+    // workout notification buzzed the watch and was taken out).
+    ['expo-audio', { recordAudioAndroid: false, enableBackgroundPlayback: false, microphonePermission: false }],
   ],
   experiments: { typedRoutes: false },
   extra: { auth0Domain: domain, eas: { projectId: '733e014f-8181-4a0b-9b25-f69474bc7c85' } },
