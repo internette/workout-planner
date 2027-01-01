@@ -11,6 +11,7 @@ export function Button({
   size = 'lg',
   busy,
   disabled,
+  a11y,
 }: {
   label: string;
   onPress: () => void;
@@ -18,6 +19,8 @@ export function Button({
   size?: 'sm' | 'lg';
   busy?: boolean;
   disabled?: boolean;
+  /** What a screen reader says, when it's more than the label ("Done: Squat, set 2 of 3"). */
+  a11y?: string;
 }) {
   const t = useTheme();
   const solid = variant === 'solid';
@@ -25,7 +28,7 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={a11y || label}
       accessibilityState={{ disabled: !!disabled, busy: !!busy }}
       onPress={onPress}
       disabled={disabled}

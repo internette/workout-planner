@@ -3,14 +3,31 @@
 // down, the set just done with Undo, and the exercise list. Plus the steps its buttons take. Plain data in and out, so
 // the phone app draws exactly what the web app's workout page shows, with the web's words.
 
-import { exLine, formatElapsed, plural } from '../helpers';
+import { exLine, formatElapsed, idOf, isTimed, plural } from '../helpers';
 import { splitSide } from '../sides';
-import type { Exercise, LoggedSet, SetLog } from '../types';
+import type { Exercise, LoggedSet, Model, SetLog } from '../types';
 import { bestIn, bestSpoken } from './bests';
 import type { Clock, HoldState, RestState } from './clock';
 import { doneSet, type LiveSession } from './doneSet';
-import { doneLine, setLabel, startSet } from './setLog';
+import { doneLine, planSet, setLabel, startSet } from './setLog';
 import { GET_READY, justDoneIn, nextIn, nextLine, putBackSet, restIn, setCardButton, setsIn, timeIn, withStart, type NextSet, type SetCardButton } from './sets';
+
+/** Each exercise's sets from every workout up to today except `skip`, for new bests, as the web counts them: a set
+ * ticked off without being logged counts as the plan had it; timed sets are left out. */
+export function setsBefore(model: Pick<Model, 'entries' | 'EXV' | 'done' | 'setLog'>, skip: string, todayIso: string): Record<string, LoggedSet[]> {
+  const out: Record<string, LoggedSet[]> = {};
+  for (const x of model.entries) {
+    if (x.iso > todayIso || x.av.ride || idOf(x.av) === skip) continue;
+    const ticked = model.done[idOf(x.av)] || [];
+    const logged = model.setLog[idOf(x.av)] || {};
+    for (const e of model.EXV[x.av.exKey] || []) {
+      if (isTimed(e.sets)) continue;
+      const sets = logged[e.name] && logged[e.name].length ? logged[e.name] : ticked.includes(e.name) ? [planSet(e)] : [];
+      if (sets.length) out[e.name] = (out[e.name] || []).concat(sets);
+    }
+  }
+  return out;
+}
 
 /** A set's weight and reps saved to start from (what Undo puts back): for set `set` of its exercise. */
 export type SavedSet = { set: number; w: number | null; r: number | null; only?: boolean };

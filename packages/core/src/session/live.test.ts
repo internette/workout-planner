@@ -145,3 +145,20 @@ describe('opening a session already under way', () => {
     expect(view(s).setCard).toMatchObject({ label: 'Set 2 of 3', logged: '45 lb × 8' });
   });
 });
+
+describe('new bests', () => {
+  it('count every workout up to today but this one, a ticked set without a log as planned', async () => {
+    const { setsBefore } = await import('./live');
+    const model = {
+      entries: [
+        { iso: '2026-12-20', av: { id: 'a', exKey: 'W' } },
+        { iso: '2026-12-31', av: { id: 'p1', exKey: 'W' } },
+        { iso: '2027-01-05', av: { id: 'later', exKey: 'W' } },
+      ],
+      EXV: { W: list },
+      done: { a: ['Lunge'], later: ['Squat'] },
+      setLog: { a: { Squat: [{ w: 35, r: 8 }] }, p1: { Squat: [{ w: 99, r: 1 }] } },
+    } as any;
+    expect(setsBefore(model, 'p1', '2026-12-31')).toEqual({ Squat: [{ w: 35, r: 8 }], Lunge: [{ w: 20, r: 10 }] });
+  });
+});
