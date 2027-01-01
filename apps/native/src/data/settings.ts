@@ -1,0 +1,47 @@
+import { useSyncExternalStore } from 'react';
+import type { Accent } from '@moonshot/design-system/native';
+import { keep, readKept } from './store';
+
+// The settings kept on this phone, as the web keeps them in the browser (profile spec, rules 7–8 and 14): the color
+// and light or dark, what leaving a workout does with its clock, the chime, and keeping the screen on. Read once when
+// the app opens; every screen that uses one redraws when it changes.
+
+export type LeaveChoice = 'ask' | 'run' | 'pause';
+export interface PhoneSettings {
+  /** Light or dark; null follows the phone's own setting until one is picked. */
+  theme: 'light' | 'dark' | null;
+  accent: Accent;
+  leave: LeaveChoice;
+  chime: boolean;
+  awake: boolean;
+}
+
+const DEFAULTS: PhoneSettings = { theme: null, accent: 'pink', leave: 'ask', chime: true, awake: true };
+const NAME = 'settings';
+let current: PhoneSettings = DEFAULTS;
+const listeners = new Set<() => void>();
+
+void readKept(NAME).then((saved) => {
+  if (saved && typeof saved === 'object') {
+    current = { ...DEFAULTS, ...(saved as Partial<PhoneSettings>) };
+    listeners.forEach((fn) => fn());
+  }
+});
+
+export function setSetting<K extends keyof PhoneSettings>(key: K, value: PhoneSettings[K]) {
+  current = { ...current, [key]: value };
+  listeners.forEach((fn) => fn());
+  void keep(NAME, current);
+}
+
+export const settingsNow = () => current;
+
+export function useSettings(): PhoneSettings {
+  return useSyncExternalStore(
+    (fn) => {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
+    () => current,
+  );
+}

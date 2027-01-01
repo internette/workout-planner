@@ -226,3 +226,8 @@ function programRows(model: Model, todayIso: string): { program: ProfileProgram 
     programs,
   };
 }
+
+/** The bosses beaten (indexes into BOSS_NAMES), for boss loot such as Settings → Color's Gold and Peach. */
+export function bossesWon(model: Model, todayIso: string): number[] {
+  return bossStage(replayFrom(model, todayIso)).bossWins.map((w) => w.k);
+}
