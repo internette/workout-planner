@@ -228,11 +228,14 @@ const LEGS = ['Quads', 'Hamstrings', 'Glutes', 'Calves'];
 /**
  * Checks a program as the coach sent it against the answers and the Spellbook, and returns a clean copy (exercise names
  * as the Spellbook spells them, `new` set by the app, not the coach) or the problems, worded for the coach to fix.
+ * `assistant`: a program an outside assistant sent (assistant-plans spec, rule 45). Only its shape is checked: there are
+ * no wizard answers, so equipment, days, length, warm-ups, stretching, cross training and goals aren't held to any.
  */
 export function checkProgram(
   raw: unknown,
   answers: ProgramAnswers,
   catalog: CatalogExercise[],
+  { assistant = false }: { assistant?: boolean } = {},
 ): { draft: ProgramDraft } | { problems: string[] } {
   const problems: string[] = [];
   const r = (raw ?? {}) as Record<string, any>;
@@ -240,7 +243,7 @@ export function checkProgram(
   if (!name) problems.push('name is missing.');
   const known = new Map(catalog.map((e) => [lower(e.name), e]));
   const have = new Set(answers.equipment);
-  const fits = (need: string[] | null | undefined) => need == null || need.every((x) => have.has(x));
+  const fits = (need: string[] | null | undefined) => assistant || need == null || need.every((x) => have.has(x));
 
   // Workouts
   const list: any[] = Array.isArray(r.workouts) ? r.workouts : [];
@@ -254,7 +257,7 @@ export function checkProgram(
     if (!wName) return void problems.push(`workouts[${i}].name is missing.`);
     if (byName.has(lower(wName))) problems.push(`${at} is listed twice; workout names must be unique.`);
     const kind = w?.kind === 'ride' || w?.kind === 'run' ? w.kind : 'lift';
-    const cross = w?.cross === true;
+    const cross = !assistant && w?.cross === true;
     const minutes = isInt(w?.minutes, 5, 240) ? w.minutes : 0;
     if (!minutes) problems.push(`${at}: minutes must be a whole number from 5 to 240.`);
     const exList: any[] = Array.isArray(w?.exercises) ? w.exercises : [];
@@ -276,11 +279,11 @@ export function checkProgram(
       const hold = isInt(x?.hold_seconds, 5, 600) ? x.hold_seconds : null;
       if ((reps == null) === (hold == null)) problems.push(`${ex}: give either reps (1 to 50) or hold_seconds (5 to 600), not both.`);
       let weight = typeof x?.weight_lb === 'number' && x.weight_lb > 0 && x.weight_lb <= 1000 ? Math.round(x.weight_lb * 2) / 2 : null;
-      if (!have.size && weight != null) problems.push(`${ex}: they have no equipment, so no weights.`);
+      if (!assistant && !have.size && weight != null) problems.push(`${ex}: they have no equipment, so no weights.`);
       const capped = (equipment || []).length > 0 && (equipment || []).every((e) => CAPPED.includes(e));
       if (weight != null && answers.heaviestLb != null && capped && weight > answers.heaviestLb)
         problems.push(`${ex}: ${weight} lb is over their heaviest dumbbell (${answers.heaviestLb} lb).`);
-      if (!have.size) weight = null;
+      if (!assistant && !have.size) weight = null;
       exercises.push({
         name: eName,
         sets,
@@ -305,8 +308,8 @@ export function checkProgram(
       notes: text(w?.notes, DRAFT_LIMITS.notes),
       exercises,
     };
-    if (workout.warmup && !answers.warmup) problems.push(`${at} is a warm-up, but they asked for no warm-ups.`);
-    if (workout.stretch && answers.stretching === 'none') problems.push(`${at} is a stretch, but they asked for no stretching.`);
+    if (!assistant && workout.warmup && !answers.warmup) problems.push(`${at} is a warm-up, but they asked for no warm-ups.`);
+    if (!assistant && workout.stretch && answers.stretching === 'none') problems.push(`${at} is a stretch, but they asked for no stretching.`);
     workouts.push(workout);
     byName.set(lower(wName), workout);
   });
@@ -341,14 +344,14 @@ export function checkProgram(
       if (names.length) days.push({ day: d.day, workouts: names });
     });
     days.sort((x, y) => x.day - y.day);
-    checkDays(at, days, byName, answers, crossDays, problems);
+    if (!assistant) checkDays(at, days, byName, answers, crossDays, problems);
     return { name: bName, weeks, by_week, climb_lb, climb_every, days };
   });
   const total = blocks.reduce((s, b) => s + b.weeks, 0);
-  if (blocks.length && total !== answers.weeks) problems.push(`The blocks add up to ${total} weeks; they asked for ${answers.weeks}.`);
+  if (!assistant && blocks.length && total !== answers.weeks) problems.push(`The blocks add up to ${total} weeks; they asked for ${answers.weeks}.`);
   workouts.filter((w) => !used.has(w.name)).forEach((w) => problems.push(`Workout "${w.name}" isn't on any day.`));
 
-  if (blocks[0]) checkGoals(blocks[0], byName, answers, known, fits, problems);
+  if (!assistant && blocks[0]) checkGoals(blocks[0], byName, answers, known, fits, problems);
 
   if (problems.length) return { problems: uniq(problems) };
   return { draft: { name, summary: text(r.summary, DRAFT_LIMITS.summary), workouts, blocks } };

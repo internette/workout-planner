@@ -14,7 +14,7 @@ export { lighterPlan, lighterPatches, lighterUndo, patchLighter, markLighterWeek
 export { listChecks, addCheck, removeCheck, patchCheck } from './planner/readiness';
 export { swapStep, setWeight, restoreWeights, addPrep, removePrep, scheduleTrial } from './planner/moveUp';
 export { deleteLibraryExercise, createLibraryExercise, updateLibraryExercise } from './planner/exercises';
-export { latestPlanDraft, discardPlanDraft, addPlanDraft } from './planner/drafts';
+export { latestPlanDraft, discardPlanDraft, addPlanDraft, decidePlanDraft } from './planner/drafts';
 export { undoAssistantChange, type AssistantChange } from './planner/assistantChanges';
 export { estimateMinutes, workoutPatch, entryPatch } from './planner/convert';
 export { programSnapshot, copiesSnapshot, entryCopy, weekBlock, myShare, shareProgram, stopSharing, copySharedProgram, type MyShare, type ShareTarget } from './planner/share';

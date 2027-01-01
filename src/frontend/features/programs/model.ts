@@ -108,14 +108,20 @@ export function programVals(ctx: Ctx) {
       const story = trainingStory(sessionsFrom(model), todayIso);
       return story.done >= STORY_MIN ? story : null;
     })(),
-    /** Keeps a draft as an ordinary program, then opens it (with the Start sheet, for Start program). */
-    keep: (draft: ProgramDraft, start: boolean) =>
-      logic.saveOnce('program', () => db.createProgramFromDraft(draft), (id: string) => ({
+    /** Keeps a draft as an ordinary program, then opens it (with the Start sheet, for Start program). A program an
+     * assistant sent passes its plan_drafts row, which is marked added once the program is saved. */
+    keep: (draft: ProgramDraft, start: boolean, planDraftId?: string) =>
+      logic.saveOnce('program', async () => {
+        const id = await db.createProgramFromDraft(draft);
+        if (planDraftId) await db.decidePlanDraft(planDraftId, 'added');
+        return id;
+      }, (id: string) => ({
         programBuild: null,
         screen: 'program',
         programId: id,
         programStart: start ? { date: isoOf(nextSunday(today)), block: 0 } : null,
-        hist: (st.hist || []).concat([{ screen: buildSt?.from || 'arsenal' }]),
+        // Back returns to where it was kept from: the wizard's way in, or the Calendar for an assistant's program.
+        hist: (st.hist || []).concat([{ screen: planDraftId ? st.screen : buildSt?.from || 'arsenal' }]),
         ...noticePatch('“' + draft.name + '” is in your programs.', 'program'),
       })),
   };

@@ -294,3 +294,54 @@ describe('goals from Progress (rules 45 to 47)', () => {
     expect(describeAnswers(answers())).not.toContain('Goals from their Progress page');
   });
 });
+
+// docs/specs/assistant-plans.md rule 45: a program from an outside assistant is checked for its shape only.
+describe('checkProgram for a program an assistant sent', () => {
+  const free = (raw: unknown) => checkProgram(raw, cleanAnswers({}), catalog, { assistant: true });
+  const freeProblems = (raw: unknown) => {
+    const r = free(raw);
+    return 'problems' in r ? r.problems : [];
+  };
+  const simple = (x: Record<string, unknown> = {}) => ({
+    name: 'Ski Season Strong',
+    summary: 'Legs and balance for your ski trip.',
+    workouts: [wo('Ski Legs', [ex('goblet squat', { weight_lb: 80 }), ex('Barbell Back Squat', { weight_lb: 95 })], { minutes: 70 })],
+    blocks: [
+      { name: 'Build', weeks: 3, by_week: true, climb_lb: 5, climb_every: 1, days: [{ day: 2, workouts: ['Ski Legs'] }, { day: 6, workouts: ['Ski Legs'] }] },
+      { name: 'Peak', weeks: 2, by_week: false, climb_lb: 0, climb_every: 1, days: [{ day: 2, workouts: ['Ski Legs'] }] },
+    ],
+    ...x,
+  });
+
+  it('keeps a program with no wizard answers to hold it to: any days, weeks, length and weights', () => {
+    const r = free(simple());
+    expect('draft' in r).toBe(true);
+    if (!('draft' in r)) return;
+    expect(r.draft.blocks.map((b) => b.weeks)).toEqual([3, 2]);
+    expect(r.draft.workouts[0].exercises.map((e) => [e.name, e.weight_lb, e.new])).toEqual([
+      ['Goblet Squat', 80, false],
+      ['Barbell Back Squat', 95, true],
+    ]);
+  });
+
+  it('needs no warm-up or stretch, and allows them', () => {
+    expect(freeProblems(simple({ workouts: [...simple().workouts, warm], blocks: [{ name: 'B', weeks: 4, by_week: false, climb_lb: 0, climb_every: 1, days: [{ day: 1, workouts: ['Warm-up', 'Ski Legs'] }] }] }))).toEqual([]);
+  });
+
+  it('still checks its shape', () => {
+    expect(freeProblems(simple({ name: '' }))).toContain('name is missing.');
+    expect(freeProblems(simple({ blocks: [] }))).toContain('blocks must be a list of 1 to 4 blocks.');
+    expect(freeProblems(simple({ workouts: [wo('Ski Legs', [])] }))).toContain('Workout "Ski Legs" has no exercises.');
+    expect(freeProblems(simple({ blocks: [{ name: 'Build', weeks: 3, days: [{ day: 2, workouts: ['Yoga'] }] }] }))).toEqual(
+      expect.arrayContaining(['Block "Build", Tuesday: "Yoga" isn\'t one of the workouts.', 'Workout "Ski Legs" isn\'t on any day.']),
+    );
+    expect(freeProblems(simple({ workouts: [wo('Ski Legs', [ex('Push-up', { reps: null, hold_seconds: null })])] }))).toContain(
+      'Workout "Ski Legs", Push-up: give either reps (1 to 50) or hold_seconds (5 to 600), not both.',
+    );
+  });
+
+  it("doesn't take cross training: a workout marked as cross training is an ordinary workout", () => {
+    const r = free(simple({ workouts: [wo('Ski Legs', [ex('Push-up')], { cross: true })] }));
+    expect('draft' in r && r.draft.workouts[0].cross).toBe(false);
+  });
+});
