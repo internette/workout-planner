@@ -9,7 +9,7 @@ import { lastTimeLine } from '@moonshot/core/session/setLog';
 import { withLive } from '@moonshot/core/session/sheet';
 import type { Exercise } from '@moonshot/core/types';
 import { usePlanContext } from '../../src/data/PlanContext';
-import { planScope, saveEdit, sessionScope } from '../../src/data/edit';
+import { planScope, saveEdit, saveToSpellbook, sessionScope } from '../../src/data/edit';
 import { Button } from '../../src/ui/Button';
 import { DateField } from '../../src/ui/DateField';
 import { Sheet } from '../../src/ui/Sheet';
@@ -32,7 +32,7 @@ export default function Edit() {
   const t = useTheme();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { model, session, liveOf, setLive, reload } = usePlanContext();
+  const { model, session, sync, liveOf, setLive, reload } = usePlanContext();
   const at = model && id ? model.entries.find((e) => idOf(e.av) === id) : null;
   const av = at ? at.av : null;
   const saved = useMemo(() => (model && av ? model.EXV[av.exKey] || [] : []), [model, av]);
@@ -270,7 +270,17 @@ export default function Edit() {
         />
       ) : null}
 
-      {adding ? <AddExerciseSheet model={model} list={list} timeReady={!!model.holdReady} onAdd={setList} onClose={() => setAdding(false)} /> : null}
+      {adding ? <AddExerciseSheet
+          model={model}
+          list={list}
+          timeReady={!!model.holdReady}
+          workoutName={name ?? ''}
+          online={!(sync.pill && sync.pill.tone === 'offline')}
+          idToken={session.idToken}
+          onAdd={setList}
+          onFresh={async (fresh) => !!(await saveToSpellbook(session.idToken, fresh, todayIso))}
+          onClose={() => setAdding(false)}
+        /> : null}
 
       <Sheet open={!!ask} onClose={() => setAsk(null)} title="How should this change be saved?">
         {ask ? (

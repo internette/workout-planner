@@ -24,7 +24,9 @@ export type EditAsk =
       todayIso: string;
       /** A program session's weights, carried by as much to its later workouts. */
       plan: { runId: string; weights: WeightChange[] } | null;
-    };
+    }
+  /** New exercises picked from a photo, saved to the Spellbook as they go into the workout (rule 20). */
+  | { do: 'spellbook'; exercises: Exercise[]; todayIso: string };
 
 /** One exercise's fields, as an edit sends them: only those an exercise has, each the right shape. */
 function exerciseFields(p: unknown, whole: boolean): Partial<Exercise> | null {
@@ -117,6 +119,11 @@ export function readEdit(b: any): EditAsk | null {
         plan = { runId: b.plan.runId, weights };
       }
       return { do: 'save', edit, mode: b.mode, todayIso: b.todayIso, plan };
+    }
+    case 'spellbook': {
+      if (!Array.isArray(b.exercises) || !b.exercises.length || b.exercises.length > 20) return null;
+      const exercises = b.exercises.map((e: unknown) => exerciseFields(e, true));
+      return exercises.every(Boolean) ? { do: 'spellbook', exercises: exercises as Exercise[], todayIso: b.todayIso } : null;
     }
   }
   return null;

@@ -9,23 +9,51 @@ import { SwitchRow } from '../ui/Sheet';
 import { StepperRow } from '../ui/Stepper';
 import { useTheme } from '../ui/theme';
 import { Body } from '../ui/Type';
+import { PhotoAdd } from './PhotoAdd';
 
 // Add exercise, as the web's (workout editor spec, rules 17–19). From Spellbook: narrowed to the workout's target areas
 // ("Showing exercises for Chest and Arms." with Show everything), searchable, and open for several adds in a row; each
 // row's + adds it (both sides for one done a side at a time), and it leaves the list. Create new: a name, Reps or Time,
 // sets, weight and rest (3 × 10, 60 sec rest, no weight to start), target areas and Each side, then Add to workout.
-// From a photo is still on the web.
+// From a photo: the coach reads a photo of the equipment, or pick it from the chips (PhotoAdd).
+
+const TABS = [
+  { value: 'lib' as const, label: 'From Spellbook' },
+  { value: 'new' as const, label: 'Create new' },
+  { value: 'photo' as const, label: 'From a photo' },
+];
 
 const num = (text: string, n: number, min: number) => String(Math.max(min, (parseInt(text, 10) || 0) + n));
 
-export function AddExerciseSheet({ model, list, timeReady, onAdd, onClose }: { model: Model; list: Exercise[]; timeReady: boolean; onAdd: (list: Exercise[]) => void; onClose: () => void }) {
+export function AddExerciseSheet({
+  model,
+  list,
+  timeReady,
+  workoutName,
+  online,
+  idToken,
+  onAdd,
+  onFresh,
+  onClose,
+}: {
+  model: Model;
+  list: Exercise[];
+  timeReady: boolean;
+  workoutName: string;
+  online: boolean;
+  idToken: () => Promise<string | null>;
+  onAdd: (list: Exercise[]) => void;
+  /** New exercises from a photo, to save to the Spellbook; false when that didn't work. */
+  onFresh: (fresh: Exercise[]) => Promise<boolean>;
+  onClose: () => void;
+}) {
   const t = useTheme();
   // Narrowed to the areas the workout had when the list opened, so adding one doesn't shrink the list under you.
   const [areas] = useState(() => areasOf(list));
   const [everything, setEverything] = useState(false);
   const [q, setQ] = useState('');
   const [note, setNote] = useState('');
-  const [mode, setMode] = useState<'lib' | 'new'>('lib');
+  const [mode, setMode] = useState<'lib' | 'new' | 'photo'>('lib');
   const [d, setD] = useState<NewDraft>(newDraft());
   const clash = inWorkout(d, list);
   const problem = clash ? '' : draftProblem(d);
@@ -41,7 +69,12 @@ export function AddExerciseSheet({ model, list, timeReady, onAdd, onClose }: { m
               Add exercise
             </Text>
             <View style={{ marginTop: t.space[3] }}>
-              <SegmentedControl label="Add exercise from" options={['From Spellbook', 'Create new']} value={mode === 'new' ? 'Create new' : 'From Spellbook'} onChange={(v) => setMode(v === 'Create new' ? 'new' : 'lib')} />
+              <SegmentedControl
+                label="Add exercise from"
+                options={TABS.map((x) => x.label)}
+                value={(TABS.find((x) => x.value === mode) ?? TABS[0]).label}
+                onChange={(v) => setMode((TABS.find((x) => x.label === v) ?? TABS[0]).value)}
+              />
             </View>
             {note ? <Body style={{ marginTop: t.space[3] }}>{note}</Body> : null}
             {mode === 'lib' ? (
@@ -101,6 +134,23 @@ export function AddExerciseSheet({ model, list, timeReady, onAdd, onClose }: { m
             ) : null}
             {p.more ? <Body tone="muted" style={{ marginTop: t.space[3] }}>{p.more}</Body> : null}
               </View>
+            ) : mode === 'photo' ? (
+              <PhotoAdd
+                model={model}
+                list={list}
+                addable={addable(model, list)}
+                workoutName={workoutName}
+                online={online}
+                idToken={idToken}
+                onAdd={(next, text) => {
+                  onAdd(next);
+                  setNote(text);
+                  say(text);
+                }}
+                onFresh={async (fresh) => {
+                  if (!(await onFresh(fresh))) setNote('They’re in this workout, but couldn’t be saved to your Spellbook. Check your connection.');
+                }}
+              />
             ) : (
               <View>
                 <TextInput
