@@ -1,9 +1,12 @@
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Fragment, useCallback, useMemo, useState } from 'react';
-import { Linking, Pressable, Text, View } from 'react-native';
+import { AccessibilityInfo, Linking, Pressable, Text, View } from 'react-native';
 import { isoOf } from '@moonshot/core/helpers';
 import { programPage } from '@moonshot/core/spellbook/program';
 import { WEB_URL } from '../../src/api';
+import { movedText, endWords } from '@moonshot/core/spellbook/programRun';
+import { endRun, moveRun, pushRun, undoPush } from '../../src/data/program';
+import { EndRunSheet, MoveRunSheet, PushRunSheet } from '../../src/spellbook/ProgramRunSheets';
 import { usePlanContext } from '../../src/data/PlanContext';
 import { Button } from '../../src/ui/Button';
 import { Chips, DeleteLink, SpellbookPage } from '../../src/spellbook/Page';
@@ -13,22 +16,31 @@ import { takeAfterEdit } from '../../src/workout/afterEdit';
 /**
  * A program's page, as the web app has it (programs spec, rules 5 and 7–9): its weeks and days a week, equipment and
  * notes, how far through a running one you are, and its blocks with their week and workouts. A built-in program's
- * workouts open their own pages. Start program, Change start, Push it back, End program, Edit and Copy still open the
- * web app.
+ * workouts open their own pages. Change start, Push it back (with Undo) and End program open their sheets (rules 10 and
+ * 15–22). Start program, Edit and Copy still open the web app.
  */
 export default function ProgramPage() {
   const t = useTheme();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { model, session } = usePlanContext();
+  const { model, session, reload } = usePlanContext();
   const v = useMemo(() => (model && id ? programPage(model, id, isoOf(new Date())) : null), [model, id]);
   const [open, setOpen] = useState<Record<string, boolean>>({});
   // Kept from a program Claude sent: "“Ski Season Strong” is in your programs.", until dismissed.
-  const [notice, setNotice] = useState('');
+  const [notice, setNoticeText] = useState('');
+  const [undo, setUndo] = useState<(() => Promise<void>) | null>(null);
+  const setNotice = (text: string, andUndo: (() => Promise<void>) | null = null) => {
+    setNoticeText(text);
+    setUndo(() => andUndo);
+    if (text) AccessibilityInfo.announceForAccessibility(text);
+  };
+  // Which run's sheet is open: Change start, Push it back or End program.
+  const [sheet, setSheet] = useState<{ kind: 'move' | 'push' | 'end'; runId: string } | null>(null);
   useFocusEffect(
     useCallback(() => {
       const text = id ? takeAfterEdit('program:' + id) : null;
       if (text) setNotice(text);
+      // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [id]),
   );
   if (!session.loading && !session.signedIn) return <Redirect href="/sign-in" />;
@@ -41,8 +53,13 @@ export default function ProgramPage() {
     );
   }
   const page = web('/spellbook/programs/' + encodeURIComponent(v.id));
-  const link = (label: string) => (
-    <Pressable key={label} accessibilityRole="button" onPress={page} style={{ minHeight: 44, justifyContent: 'center' }}>
+  const todayIso = isoOf(new Date());
+  const own = model?.programs?.find((p) => p.id === v.id) ?? null;
+  const runOf = (runId: string) => model?.programRuns.find((r) => r.id === runId) ?? null;
+  const open_ = sheet && own ? runOf(sheet.runId) : null;
+  const close = () => setSheet(null);
+  const link = (label: string, runId: string, kind: 'move' | 'push') => (
+    <Pressable key={label} accessibilityRole="button" onPress={() => setSheet({ kind, runId })} style={{ minHeight: 44, justifyContent: 'center' }}>
       <Text style={{ color: t.colors.accentDeep, fontSize: t.text.base, fontWeight: t.weight.semibold }}>{label}</Text>
     </Pressable>
   );
@@ -52,6 +69,11 @@ export default function ProgramPage() {
       {notice ? (
         <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2], marginBottom: t.space[3], paddingLeft: t.space[3], borderRadius: t.radius.md, borderWidth: 1, borderColor: t.colors.accent, backgroundColor: t.colors.surface }}>
           <Text style={{ flex: 1, color: t.colors.ink, fontSize: t.text.base, lineHeight: t.lineHeight(t.text.base), paddingVertical: t.space[3] }}>{notice}</Text>
+          {undo ? (
+            <Pressable accessibilityRole="button" onPress={() => undo()} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: t.space[2] }}>
+              <Text style={{ color: t.colors.accentDeep, fontSize: t.text.base, fontWeight: t.weight.semibold }}>Undo</Text>
+            </Pressable>
+          ) : null}
           <Pressable accessibilityRole="button" accessibilityLabel="Dismiss" onPress={() => setNotice('')} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
             <Text style={{ color: t.colors.muted, fontSize: t.text.base }}>✕</Text>
           </Pressable>
@@ -73,8 +95,8 @@ export default function ProgramPage() {
       {v.runs.length === 1 ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: t.space[3], marginTop: t.space[2] }}>
           <Text style={muted}>{v.runs[0].label + ' · ' + v.runs[0].dates}</Text>
-          {link('Change start')}
-          {v.runs[0].canPush ? link('Push it back') : null}
+          {link('Change start', v.runs[0].key, 'move')}
+          {v.runs[0].canPush ? link('Push it back', v.runs[0].key, 'push') : null}
         </View>
       ) : null}
       {!v.runs.length ? (
@@ -88,9 +110,9 @@ export default function ProgramPage() {
               <Text style={{ color: t.colors.ink, fontSize: t.text.base, fontWeight: t.weight.semibold }}>{r.label}</Text>
               <Text style={muted}>{r.dates}</Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: t.space[3] }}>
-                {link('Change start')}
-                {r.canPush ? link('Push it back') : null}
-                <Pressable accessibilityRole="button" onPress={page} style={{ minHeight: 44, justifyContent: 'center' }}>
+                {link('Change start', r.key, 'move')}
+                {r.canPush ? link('Push it back', r.key, 'push') : null}
+                <Pressable accessibilityRole="button" onPress={() => setSheet({ kind: 'end', runId: r.key })} style={{ minHeight: 44, justifyContent: 'center' }}>
                   <Text style={{ color: t.colors.danger, fontSize: t.text.base, fontWeight: t.weight.semibold }}>End program</Text>
                 </Pressable>
               </View>
@@ -155,7 +177,63 @@ export default function ProgramPage() {
           );
         })}
       </View>
-      {v.runs.length === 1 ? <DeleteLink label="End program" onPress={page} /> : null}
+      {v.runs.length === 1 ? <DeleteLink label="End program" onPress={() => setSheet({ kind: 'end', runId: v.runs[0].key })} /> : null}
+      {own && open_ && sheet?.kind === 'move' ? (
+        <MoveRunSheet
+          program={own}
+          run={open_}
+          onClose={close}
+          onSave={async (date) => {
+            const r = await moveRun(session.idToken, own.id, open_.id, date, todayIso);
+            if (!r) return false;
+            close();
+            setNotice('gone' in r ? 'This program changed. Have another look.' : movedText(own.name, date, r.first));
+            await reload();
+            return true;
+          }}
+        />
+      ) : null}
+      {own && open_ && model && sheet?.kind === 'push' ? (
+        <PushRunSheet
+          model={model}
+          program={own}
+          run={open_}
+          todayIso={todayIso}
+          onClose={close}
+          onSave={async (m) => {
+            const r = await pushRun(session.idToken, open_.id, m.from, m.weeks);
+            if (!r) return false;
+            close();
+            const pushId = r.pushId;
+            setNotice(
+              m.savedText(r),
+              pushId
+                ? async () => {
+                    const ok = await undoPush(session.idToken, pushId, r.ids, m.weeks);
+                    setNotice(ok ? m.undoneText : 'This needs a connection. Try again when you have signal.', ok ? null : undo);
+                    await reload();
+                  }
+                : null,
+            );
+            await reload();
+            return true;
+          }}
+        />
+      ) : null}
+      {own && open_ && sheet?.kind === 'end' ? (
+        <EndRunSheet
+          name={own.name}
+          onClose={close}
+          onSave={async () => {
+            const ok = await endRun(session.idToken, open_.id, todayIso);
+            if (!ok) return false;
+            close();
+            setNotice(endWords(own.name).done);
+            await reload();
+            return true;
+          }}
+        />
+      ) : null}
     </SpellbookPage>
   );
 }

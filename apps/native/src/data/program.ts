@@ -1,0 +1,25 @@
+import { api } from '../api';
+
+// A running program's buttons (programs spec, rules 10 and 15–22), through the server route /api/program, which runs the
+// web's own saving signed in as the person: Change start, Push it back (and its Undo) and End program.
+
+type TokenSource = () => Promise<string | null>;
+
+async function post<T>(idToken: TokenSource, body: object): Promise<T | null> {
+  try {
+    const res = await api(idToken, '/api/program', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    return res.ok ? ((await res.json()) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+export const moveRun = (idToken: TokenSource, programId: string, runId: string, startIso: string, todayIso: string) =>
+  post<{ first: string | null; count: number } | { gone: true }>(idToken, { do: 'move', programId, runId, startIso, todayIso });
+
+export const pushRun = (idToken: TokenSource, runId: string, from: string, weeks: number) =>
+  post<{ pushId: string | null; ids: string[]; count: number; first: string | null }>(idToken, { do: 'push', runId, from, weeks });
+
+export const undoPush = (idToken: TokenSource, pushId: string, ids: string[], weeks: number) => post<{ ok: true }>(idToken, { do: 'undoPush', pushId, ids, weeks });
+
+export const endRun = (idToken: TokenSource, runId: string, todayIso: string) => post<{ ok: true }>(idToken, { do: 'end', runId, todayIso });
