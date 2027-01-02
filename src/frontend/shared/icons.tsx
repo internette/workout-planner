@@ -14,8 +14,7 @@ const WORKOUT_ICONS: Record<string, ComponentType<IconProps>> = {
   run: Runner,
 };
 
-/** A workout's own icon when none was picked: the runner for a run or walk, the bike for a ride, else the dumbbell. */
-export const typeIcon = (ride: { run?: boolean } | null | undefined | false) => (ride ? (ride.run ? 'run' : 'bike') : 'h');
+export { typeIcon } from '@moonshot/core/editor/icon';
 
 /** Every workout icon's key, in the order they're offered. */
 export const ICON_KEYS = Object.keys(WORKOUT_ICONS);

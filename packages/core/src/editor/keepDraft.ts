@@ -35,6 +35,9 @@ export type PhoneDraft = {
   copyPicked: string[];
   /** Exercises ticked off in Edit (rule 41), or null when the ticks weren't touched. */
   ticked?: string[] | null;
+  /** The workout's icon and its color as picked in Edit, or null while as saved. */
+  icon?: string | null;
+  iconColor?: string | null;
 };
 
 const strOrNull = (v: unknown) => v === null || typeof v === 'string';
@@ -60,5 +63,7 @@ export function phoneDraftBack(kept: unknown, now: number, onPlan: (entryId: str
     copyOn: k.copyOn === true,
     copyPicked: Array.isArray(k.copyPicked) ? k.copyPicked.filter((d: unknown) => typeof d === 'string') : [],
     ticked: Array.isArray(k.ticked) ? k.ticked.filter((n: unknown) => typeof n === 'string') : null,
+    icon: typeof k.icon === 'string' ? k.icon : null,
+    iconColor: typeof k.iconColor === 'string' ? k.iconColor : null,
   };
 }

@@ -16,6 +16,7 @@ import { lastOffers, sessionOffers, type LastOffer } from '@moonshot/core/lastNu
 import { copyAskVals, lastAskVals } from '@moonshot/core/lastAsk';
 import { bestIn } from '@moonshot/core/session/bests';
 import { editedMinutes, setChangeMinutes } from '@moonshot/core/editor/length';
+import { iconAfterType } from '@moonshot/core/editor/icon';
 import { nameTaken, planQuestion, sessionQuestion } from '@moonshot/core/editor/save';
 import { countProblem } from '@moonshot/core/editor/list';
 import { kindOf } from '@/frontend/components/KindTag';
@@ -483,18 +484,16 @@ export function editVals(ctx: Ctx) {
     typeChoices: (() => {
       type T = 'lift' | 'cycle' | 'stretch' | 'yoga' | 'run';
       const cur: T = !lift ? (runView ? 'run' : 'cycle') : stretchOn ? 'stretch' : yogaOn ? 'yoga' : 'lift';
-      const DEFAULT_ICON = { lift: null, cycle: null, stretch: 'lunge', yoga: 'flower', run: null };
       const ridden = (t: T) => t === 'cycle' || t === 'run';
       const pick = (t: T) => {
         const kind = t === 'stretch' || t === 'yoga' ? t : 'main';
-        const icon = (st.icons || {})[listKey];
         // Its icon follows the type when it was the last type's own (or none), not when it was picked by hand.
-        const ownIcon = icon == null || ['h', 'bike', 'lunge', 'flower', 'run'].includes(icon);
+        const icon = (st.icons || {})[listKey];
         logic.s({
           ...(creating ? { newType: ridden(t) ? 'cycle' : 'lift' } : {}),
           workoutKinds: Object.assign({}, st.workoutKinds, { [listKey]: kind }),
           rRun: ridden(t) ? t === 'run' : null,
-          ...(creating && ownIcon ? { icons: Object.assign({}, st.icons, { [listKey]: DEFAULT_ICON[t] }) } : {}),
+          ...(creating ? { icons: Object.assign({}, st.icons, { [listKey]: iconAfterType(icon, t) }) } : {}),
           retype: false,
         });
       };

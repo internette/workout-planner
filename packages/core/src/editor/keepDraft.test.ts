@@ -17,11 +17,15 @@ describe('keeping Edit’s draft (workout editor spec, rule 40)', () => {
   });
 
   it('brings the phone’s draft back with the changes as they were', () => {
-    expect(phoneDraftBack(draft, now, () => true)).toEqual({ ...draft, ticked: null });
+    expect(phoneDraftBack(draft, now, () => true)).toEqual({ ...draft, ticked: null, icon: null, iconColor: null });
   });
 
   it('brings back the exercises ticked off in Edit (rule 41)', () => {
     expect(phoneDraftBack({ ...draft, ticked: ['Row', 3] }, now, () => true)?.ticked).toEqual(['Row']);
+  });
+
+  it('brings back the workout’s icon and color as picked', () => {
+    expect(phoneDraftBack({ ...draft, icon: 'v', iconColor: '#7C8FC9' }, now, () => true)).toMatchObject({ icon: 'v', iconColor: '#7C8FC9' });
   });
 
   it('starts fresh when the session is gone or what was kept doesn’t look like a draft', () => {

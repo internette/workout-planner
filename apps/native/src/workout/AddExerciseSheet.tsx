@@ -5,6 +5,7 @@ import { addNew, AREAS, draftProblem, inWorkout, newDraft, sidedOf, toggleArea, 
 import type { Exercise, Model } from '@moonshot/core/types';
 import { musclesKnown, muscleChoice } from '@moonshot/core/muscles';
 import { AreaChoice } from '../ui/AreaChoice';
+import { IconGrid } from '../ui/WorkoutIcon';
 import { Button } from '../ui/Button';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { SwitchRow } from '../ui/Sheet';
@@ -202,6 +203,13 @@ export function AddExerciseSheet({
                   areas={AREAS.map((a) => ({ name: a, on: d.areas.includes(a), toggle: () => setD(toggleArea(d, a)) }))}
                   muscles={musclesKnown(model) ? muscleChoice(d.name, d.areas, d.muscles, (muscles) => put({ muscles })) : null}
                 />
+                {/* Its icon, as the web's form offers: the grid, the dumbbell picked until another is. */}
+                <Body tone="slate" bold style={{ marginTop: t.space[4] }}>
+                  Icon
+                </Body>
+                <View style={{ marginTop: t.space[2] }}>
+                  <IconGrid icon={d.icon || 'h'} onPick={(icon) => put({ icon })} />
+                </View>
                 {/* Done one side at a time: it goes in twice, as Left and Right. Guessed from the name until switched. */}
                 <SwitchRow label="Each side" note={sidedOf(d) ? 'Goes in twice, once for the left side and once for the right.' : 'Goes in once.'} value={sidedOf(d)} onChange={(on) => put({ sided: on })} />
                 {problem ? <Body tone="muted" style={{ marginTop: t.space[4] }}>{problem}</Body> : null}

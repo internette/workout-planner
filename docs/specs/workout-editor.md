@@ -15,7 +15,7 @@ Building a new workout, or changing one: its type, name, exercises and their set
 
 ### Starting a workout
 
-1. A new workout starts with **What kind of workout?**: **Lifting**, **Cycling**, **Run/Walk**, **Stretching** or **Yoga**. The type sets the default icon (unless one was picked by hand).
+1. A new workout starts with **What kind of workout?**: **Lifting**, **Cycling**, **Run/Walk**, **Stretching** or **Yoga**. The type sets the default icon (unless one was picked by hand). The workout's icon sits on its tile beside the name, with a pencil on its corner; pressing it opens the icons (Dumbbell, Upright dumbbell, Small dumbbell, Bike, Lotus flower, Lunge, Runner) and the colors (Pink, which follows the theme's color, Periwinkle, Teal, Slate and Peach). A new icon or color is a change to the workout (rule 30).
 2. A lift can later become a stretch or yoga and back, and a ride a run or walk and back, from the type chip beside its length. A lift can't become a ride (a ride has a plan instead of exercises).
 3. A **warm-up** is a switch of its own, on any kind.
 4. From a calendar day, **Or one from your Spellbook** lists saved and built-in workouts to put on that day instead of building one. A built-in one is saved to the person's own workouts first. One already on that day says so before adding a second. If any of its lifts were different last time, it asks **Pick up where you left off?** first (see "Your last numbers" below).
@@ -40,7 +40,7 @@ Building a new workout, or changing one: its type, name, exercises and their set
 
 17. **Add exercise** has three tabs: **From Spellbook**, **Create new**, **From a photo** (only where the coach is switched on).
 18. **From Spellbook** starts narrowed to the workout's target areas ("Showing exercises for Chest, Arms and Shoulders", with a way to show everything), is searchable, and stays open so several can be added in a row. A search with no match offers to create it under that name. **Browse the full Spellbook** opens the real Spellbook and comes back with the exercise added.
-19. **Create new** starts at 3 × 10 with 60 sec rest and no weight. Its name must be new among the person's exercises, the built-ins, and this workout.
+19. **Create new** starts at 3 × 10 with 60 sec rest and no weight, and the dumbbell icon until another is picked. Its name must be new among the person's exercises, the built-ins, and this workout.
 20. **From a photo:** take or choose a photo of a machine, rack, bench or weights. The coach names the equipment and lists exercises for it, **In your Spellbook** first, then **New to you**. Tick several and add them in one go; new ones are saved to the Spellbook (3 × 10, 60 sec rest). Picking the equipment from the list instead needs no photo, no coach and works offline. The photo is shrunk on the phone, sent once and not kept. It counts against the coach's daily limit only once the equipment is recognised.
 
 ### Days

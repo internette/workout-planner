@@ -32,6 +32,12 @@ describe('Create new', () => {
     expect(addNew([], { ...toggleArea(newDraft('Plank'), 'Core'), time: '45' })!.list[0].sets).toBe('3 × 45 sec');
   });
 
+  it('keeps the icon picked, else the dumbbell', () => {
+    const d = toggleArea(newDraft('Curl'), 'Arms');
+    expect(addNew([], d)!.list[0].i).toBe('h');
+    expect(addNew([], { ...d, icon: 'd' })!.list[0].i).toBe('d');
+  });
+
   it('keeps the muscles picked once the database can, and none picked as none', () => {
     const d = toggleArea(newDraft('Curl'), 'Arms');
     expect(addNew([], { ...d, muscles: ['Biceps'] }, true)!.list[0].muscles).toEqual(['Biceps']);

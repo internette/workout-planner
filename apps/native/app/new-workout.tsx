@@ -25,6 +25,8 @@ import { Body, Micro } from '../src/ui/Type';
 import { ScheduleSheet } from '../src/spellbook/ScheduleSheet';
 import { setAfterEdit } from '../src/workout/afterEdit';
 import { ExerciseEditor } from '../src/workout/ExerciseEditor';
+import { IconPicker } from '../src/ui/WorkoutIcon';
+import { iconAfterType } from '@moonshot/core/editor/icon';
 
 // New workout, as the web's (workout editor spec, rules 1–6 and 21–22): "What kind of workout?" first (Lifting,
 // Stretching or Yoga here; Cycling and Run/Walk still open the web app, since the phone has no ride plan yet), and
@@ -43,6 +45,14 @@ export default function NewWorkout() {
   const { model, session, sync, reload } = usePlanContext();
   const todayIso = isoOf(new Date());
   const [kind, setKind] = useState<WorkoutKind | null>(null);
+  // Its icon and color (rules 1 and 8): the type sets the icon unless one was picked by hand; null shows the dumbbell.
+  const [icon, setIcon] = useState<string | null>(null);
+  const [iconColor, setIconColor] = useState<string | null>(null);
+  const [iconsOpen, setIconsOpen] = useState(false);
+  const pickKind = (k: WorkoutKind) => {
+    setKind(k);
+    setIcon(iconAfterType(icon, k === 'main' ? 'lift' : k));
+  };
   const [retype, setRetype] = useState(false);
   const [name, setName] = useState('');
   const [date, setDate] = useState(params.day && /^\d{4}-\d{2}-\d{2}$/.test(params.day) ? params.day : todayIso);
@@ -122,8 +132,8 @@ export default function NewWorkout() {
         isRide: false,
         durationMinutes: minutes,
         ride: null,
-        icon: null,
-        iconColor: null,
+        icon,
+        iconColor,
         exercises: list.map(({ id: _id, ...e }) => e as Exercise),
         dates: days.send.dates,
         repeatDays: days.send.repeatDays,
@@ -171,7 +181,7 @@ export default function NewWorkout() {
             </Text>
             <TypeChoices
               ready={{ stretch: !!model.stretchReady, yoga: !!model.yogaReady, run: !!model.runReady }}
-              onPick={(k) => (k ? setKind(k) : Linking.openURL(WEB_URL + '/calendar'))}
+              onPick={(k) => (k ? pickKind(k) : Linking.openURL(WEB_URL + '/calendar'))}
             />
             {dayChoices && dayChoices.workouts.some((g) => g.items.length) ? (
               <>
@@ -209,16 +219,33 @@ export default function NewWorkout() {
           </>
         ) : (
           <>
-            <Micro style={{ marginTop: t.space[4] }}>New workout</Micro>
-            <TextInput
-              accessibilityLabel="Workout name"
-              value={name}
-              onChangeText={setName}
-              placeholder="Name this workout"
-              placeholderTextColor={t.colors.muted}
-              style={{ color: t.colors.ink, fontSize: t.text['2xl'], fontWeight: t.weight.bold, minHeight: 48, borderBottomWidth: 1, borderBottomColor: clash ? t.colors.danger : t.colors.line, marginTop: t.space[1] }}
-            />
-            {clash ? <Text style={{ color: t.colors.danger, fontSize: t.text.sm, marginTop: t.space[1] }}>{clash}</Text> : null}
+            {/* The workout's icon and color picker beside its name (rule 8), as in Edit. */}
+            <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: t.space[3], marginTop: t.space[5] }}>
+              <IconPicker
+                icon={icon || 'h'}
+                color={iconColor}
+                open={iconsOpen}
+                onToggle={() => setIconsOpen(!iconsOpen)}
+                onPick={(k) => {
+                  setIcon(k);
+                  setIconsOpen(false);
+                }}
+                onColor={setIconColor}
+                label="Choose workout icon"
+              />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Micro>New workout</Micro>
+                <TextInput
+                  accessibilityLabel="Workout name"
+                  value={name}
+                  onChangeText={setName}
+                  placeholder="Name this workout"
+                  placeholderTextColor={t.colors.muted}
+                  style={{ color: t.colors.ink, fontSize: t.text['2xl'], fontWeight: t.weight.bold, minHeight: 48, borderBottomWidth: 1, borderBottomColor: clash ? t.colors.danger : t.colors.line, marginTop: t.space[1] }}
+                />
+                {clash ? <Text style={{ color: t.colors.danger, fontSize: t.text.sm, marginTop: t.space[1] }}>{clash}</Text> : null}
+              </View>
+            </View>
             {clashWith && schedule && !fromSpellbook ? (
               <View style={{ marginTop: t.space[3], alignSelf: 'flex-start' }}>
                 <Button variant="outline" label={'Schedule your saved “' + clashWith.name + '” instead'} onPress={() => setScheduling(clashWith.id)} />
@@ -347,7 +374,7 @@ export default function NewWorkout() {
           ready={{ stretch: !!model.stretchReady, yoga: !!model.yogaReady, run: !!model.runReady }}
           current={kind}
           onPick={(k) => {
-            if (k) setKind(k);
+            if (k) pickKind(k);
             setRetype(false);
           }}
         />

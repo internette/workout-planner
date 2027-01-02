@@ -6,6 +6,7 @@ import type { Exercise } from '@moonshot/core/types';
 import { AREAS } from '@moonshot/core/editor/create';
 import { muscleChoice } from '@moonshot/core/muscles';
 import { AreaChoice } from '../ui/AreaChoice';
+import { IconPicker } from '../ui/WorkoutIcon';
 import { Button } from '../ui/Button';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { SwitchRow } from '../ui/Sheet';
@@ -42,6 +43,7 @@ export function EditExerciseSheet({
   const start = list.find((x) => x.name === name);
   const [e, setE] = useState<Exercise | undefined>(start);
   const [splitNow, setSplit] = useState(split);
+  const [iconsOpen, setIconsOpen] = useState(false);
   if (!e || !start) return null;
   const n = sheetNumbers(e);
   const partner = partnerOf(list, name);
@@ -114,8 +116,26 @@ export function EditExerciseSheet({
               })}
               muscles={e.muscles === undefined ? null : muscleChoice(e.name, e.areas || [], e.muscles, (muscles) => setE({ ...e, muscles }))}
             />
-            {/* Removing closes the sheet; Undo is under the list. */}
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: t.space[2], marginTop: t.space[4], paddingTop: t.space[3], borderTopWidth: 1, borderTopColor: t.colors.line }}>
+            {/* Its icon and removing it, with the rest of its settings. Removing closes the sheet; Undo is under the list. */}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: t.space[2], marginTop: t.space[4], paddingTop: t.space[3], borderTopWidth: 1, borderTopColor: t.colors.line }}>
+              <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: t.space[3], flexGrow: 1 }}>
+                <IconPicker
+                  size="sm"
+                  icon={e.i || 'h'}
+                  open={iconsOpen}
+                  onToggle={() => setIconsOpen(!iconsOpen)}
+                  onPick={(i) => {
+                    setE({ ...e, i });
+                    setIconsOpen(false);
+                  }}
+                  label={'Choose icon for ' + e.name}
+                />
+                {iconsOpen ? null : (
+                  <Body tone="muted" style={{ lineHeight: 44 }}>
+                    Icon
+                  </Body>
+                )}
+              </View>
               {words.sideLabel ? <Button variant="quiet" size="sm" label={words.sideLabel} onPress={() => onRemove([name], words.sideNotice)} /> : null}
               <Button variant="quiet" tone="danger" size="sm" label={'✕ ' + words.label} a11y={words.aria} onPress={() => onRemove(partner ? [name, partner.name] : [name], words.notice)} />
             </View>

@@ -21,6 +21,8 @@ export interface NewDraft {
   sided: boolean | null;
   /** Muscles picked under the areas (kept once the muscles migration has run); none picked saves as null. */
   muscles?: string[];
+  /** Its icon, by the key the database stores; the dumbbell until one is picked. */
+  icon?: string;
 }
 
 /** The form as it opens: real values in its boxes, what it saves if left alone. A search with no match fills the name. */
@@ -62,7 +64,7 @@ export function addNew(list: Exercise[], d: NewDraft, musclesReady = false): { l
     sets: d.time !== undefined ? joinSetsTime(d.sets, d.time) : joinSetsReps(d.sets, d.reps) || '3 × 10',
     weight: withLb(d.weight) || '—',
     rest: withSec(d.rest) || '60 sec',
-    i: 'h',
+    i: d.icon || 'h',
     areas: d.areas,
     ...(musclesReady ? { muscles: d.muscles && d.muscles.length ? d.muscles : null } : {}),
   };

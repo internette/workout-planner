@@ -33,6 +33,8 @@ import { SyncPill } from '../../src/ui/SyncPill';
 import { useTheme } from '../../src/ui/theme';
 import { Body, Micro } from '../../src/ui/Type';
 import { ExerciseEditor } from '../../src/workout/ExerciseEditor';
+import { IconPicker } from '../../src/ui/WorkoutIcon';
+import { iconEdit, shownIcon } from '@moonshot/core/editor/icon';
 
 // Edit for a workout on the calendar, as the web's editor (workout editor spec): its name, its date, each exercise
 // with its pencil (the exercise's sheet), moving them, taking one out with Undo, Add exercise from the Spellbook, and
@@ -40,8 +42,8 @@ import { ExerciseEditor } from '../../src/workout/ExerciseEditor';
 // the saved workout, or This workout and later ones in a program. Each is kept on the phone first and shown at once,
 // then sent (rules 35–38), as the web does; copying to other days saves through the server and needs a connection.
 // Ticks are part of the edit until Save (rule 41). Delete this session asks first, then needs a connection (rule 34).
-// Repeat weekly saves through the server, so it needs a connection (rule 39). A ride's plan, areas, muscles and the icon
-// are still on the web for now.
+// Repeat weekly saves through the server, so it needs a connection (rule 39). The workout's icon and color are picked
+// on the tile beside its name. A ride's plan is still on the web for now.
 
 const WEEKS = [...REPEAT_WEEKS].reverse().map(String);
 const SIGNAL = 'Your signal dropped before this could save. Try again in a moment.';
@@ -101,6 +103,10 @@ export default function Edit() {
   const [copyWeekAt, setCopyWeekAt] = useState(0);
   const [copyAsk, setCopyAsk] = useState<{ more: boolean } | null>(null);
   const copyNow = useRef<{ dates: string[]; changes: { name: string; sets: string; weight: string }[] } | null>(null);
+  // The workout's icon and its color (rules 7–8), as picked here; null while as saved. The tile opens the choices.
+  const [icon, setIcon] = useState<string | null>(null);
+  const [iconColor, setIconColor] = useState<string | null>(null);
+  const [iconsOpen, setIconsOpen] = useState(false);
   // Opened again on a draft kept from before the app was closed: says so until dismissed.
   const [draftBack, setDraftBack] = useState(false);
 
@@ -118,6 +124,8 @@ export default function Edit() {
         setCopyOn(d.copyOn);
         setCopyPicked(d.copyPicked);
         setTicked(d.ticked ?? null);
+        setIcon(d.icon ?? null);
+        setIconColor(d.iconColor ?? null);
         setDraftBack(true);
         AccessibilityInfo.announceForAccessibility(DRAFT_BACK);
       }
@@ -148,7 +156,8 @@ export default function Edit() {
     [av, at, list, saved, minutes, date, name, notes, kind, warmup, model],
   );
   // Repeat weekly goes with the edit as its dates and weekdays, as the web's does.
-  const edit = base && repeat && repeats && repeats.dates.length ? { ...base, repeatDates: repeats.dates, repeatDays: repeats.days } : base;
+  const withIcon = base ? { ...base, ...iconEdit({ picked: icon, pickedColor: iconColor, saved: av?.icon ?? null, savedColor: av?.iconColor ?? null }) } : null;
+  const edit = withIcon && repeat && repeats && repeats.dates.length ? { ...withIcon, repeatDates: repeats.dates, repeatDays: repeats.days } : withIcon;
   const doneNow = id ? (s ? s.done : (model?.done[id] ?? [])) : [];
   const ticksChanged = ticked !== null && (ticked.length !== doneNow.length || ticked.some((n) => !doneNow.includes(n)));
   const dirty = !!edit && (changesWorkout(edit) || !!edit.moveTo || ticksChanged || edit.repeatDates.length > 0);
@@ -162,10 +171,10 @@ export default function Edit() {
       forgetDraft(sub);
       return;
     }
-    const d = { entryId: id, at: Date.now(), list, name, notes, date, kind, warmup, copyOn, copyPicked, ticked };
+    const d = { entryId: id, at: Date.now(), list, name, notes, date, kind, warmup, copyOn, copyPicked, ticked, icon, iconColor };
     const timer = setTimeout(() => !left.current && keepDraft(sub, d), 300);
     return () => clearTimeout(timer);
-  }, [sub, id, dirty, list, name, notes, date, kind, warmup, copyOn, copyPicked, ticked]);
+  }, [sub, id, dirty, list, name, notes, date, kind, warmup, copyOn, copyPicked, ticked, icon, iconColor]);
   useEffect(
     () => () => {
       left.current = true;
@@ -316,16 +325,33 @@ export default function Edit() {
             </Pressable>
           </View>
         ) : null}
-        <Micro style={{ marginTop: t.space[4] }}>Editing workout</Micro>
-        <TextInput
-          accessibilityLabel="Workout name"
-          value={name || ''}
-          onChangeText={setName}
-          placeholder="Name this workout"
-          placeholderTextColor={t.colors.muted}
-          style={{ color: t.colors.ink, fontSize: t.text['2xl'], fontWeight: t.weight.bold, minHeight: 48, borderBottomWidth: 1, borderBottomColor: nameError ? t.colors.danger : t.colors.line, marginTop: t.space[1] }}
-        />
-        {nameError ? <Text style={{ color: t.colors.danger, fontSize: t.text.sm, marginTop: t.space[1] }}>{nameError}</Text> : null}
+        {/* The workout's icon and color picker beside its name (rule 8), as the web's editor top. */}
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: t.space[3], marginTop: t.space[5] }}>
+          <IconPicker
+            icon={shownIcon(icon, av.icon, av.ride)}
+            color={iconColor ?? av.iconColor}
+            open={iconsOpen}
+            onToggle={() => setIconsOpen(!iconsOpen)}
+            onPick={(k) => {
+              setIcon(k);
+              setIconsOpen(false);
+            }}
+            onColor={setIconColor}
+            label="Choose workout icon"
+          />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Micro>Editing workout</Micro>
+            <TextInput
+              accessibilityLabel="Workout name"
+              value={name || ''}
+              onChangeText={setName}
+              placeholder="Name this workout"
+              placeholderTextColor={t.colors.muted}
+              style={{ color: t.colors.ink, fontSize: t.text['2xl'], fontWeight: t.weight.bold, minHeight: 48, borderBottomWidth: 1, borderBottomColor: nameError ? t.colors.danger : t.colors.line, marginTop: t.space[1] }}
+            />
+            {nameError ? <Text style={{ color: t.colors.danger, fontSize: t.text.sm, marginTop: t.space[1] }}>{nameError}</Text> : null}
+          </View>
+        </View>
 
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[3], marginTop: t.space[4], borderBottomWidth: 1, borderBottomColor: t.colors.line }}>
           <Body tone="slate" bold>
