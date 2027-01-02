@@ -27,6 +27,7 @@ import { areaToggles, draftBand, draftWeighted, plainExercise, DRAFT_CLEARED, dr
 import { forWorkout, oneSided, otherSide, pairName, splitSide, withSide } from '@moonshot/core/sides';
 import { programOfWorkout } from '@moonshot/core/programs';
 import { editWaiting, UNSYNCED } from '@moonshot/core/editor/onPhone';
+import { canRepeat, repeatSaved, seriesNote, sessionRepeat } from '@moonshot/core/editor/repeat';
 import { tickAnnounce, ticksToSave } from '@moonshot/core/editor/ticks';
 import { deleteQuestion } from '@moonshot/core/editor/deleteSession';
 import { createdNotice, plannedText as plannedOf } from '@moonshot/core/editor/newWorkout';
@@ -157,7 +158,16 @@ export function editVals(ctx: Ctx) {
       has: (d) => logic.model.entries.some((x) => x.m === relM(d) && x.d === d.getDate() && x.av.name === name),
     });
   // A session's repeats: the plan from its day, without the session itself.
-  const repeatsAfter = (name) => planFor(name, true).dates.filter((d) => d.getTime() !== startDate.getTime());
+  const repeatOf = (name) =>
+    sessionRepeat({
+      start: startDate,
+      picked: st.repeatDays,
+      weeks: repeatWeeks,
+      name,
+      today: new Date(Y, TODAY_M, TODAY_D),
+      repeatDaysReady: !!logic.model.repeatDaysReady,
+      has: (d, n) => logic.model.entries.some((x) => x.m === relM(d) && x.d === d.getDate() && x.av.name === n),
+    });
   // What adding them does, said the same way before and after saving.
   const plannedText = (dates: Date[], skipped: number) =>
     plannedOf({ dates, skipped, repeat: !!st.repeat, days: repeatDays, weeks: repeatWeeks, year: Y });
@@ -779,7 +789,7 @@ export function editVals(ctx: Ctx) {
     needs: selRide ? null : needsLine(selList),
     inSeries: !!(selAct && selAct.series),
     // A program's session repeats as the program does: a weekly series on top would double it up.
-    canRepeat: !tplMode && !(selAct && (selAct.series || selAct.program)),
+    canRepeat: !tplMode && !!selAct && canRepeat(selAct),
     copy: copyVals,
     // Asked by Save when copying a session whose logged sets differ from its plan; the answer saves.
     copyAsk:
@@ -817,10 +827,7 @@ export function editVals(ctx: Ctx) {
           }
         : null,
     // The series' own day, not this session's date (which may have just been moved in this editor).
-    seriesNote:
-      'Part of a weekly series: it repeats every ' +
-      seriesDayNames +
-      '. To stop the repeats, tap “Weekly series” on this session’s page.',
+    seriesNote: seriesNote(selAct && selAct.seriesDays && selAct.seriesDays.length ? selAct.seriesDays : [selDate.getDay()]),
     // The Weekly series chip opens a panel saying when it repeats, with End series in it (which still asks first).
     seriesOpen: !!st.seriesOpen,
     toggleSeries: () => logic.s({ seriesOpen: !st.seriesOpen }),
@@ -996,7 +1003,7 @@ export function editVals(ctx: Ctx) {
             }),
             order: reordered ? selList.map((e) => e.name) : undefined,
           },
-          repeatDates: st.repeat && !selAct.series ? repeatsAfter(baseName).map(isoOf) : [],
+          repeatDates: st.repeat && !selAct.series ? repeatOf(baseName).dates : [],
           repeatDays: st.repeat && !selAct.series ? repeatDays : [],
           // Only a flag the database has: without the stretches migration there's no stretch to clear.
           warmup: warmupChanged ? warmupOn : undefined,
@@ -1021,10 +1028,7 @@ export function editVals(ctx: Ctx) {
             ? {}
             : noticePatch(
                 'Changes saved.' +
-                  (edit.repeatDates.length
-                    ? ' Repeats every ' + dayNames(repeatDays) + ', ' +
-                      plural(edit.repeatDates.length, 'more session') + ' on the calendar.'
-                    : '') +
+                  repeatSaved(repeatDays, edit.repeatDates.length) +
                   copiedText(copyTo, copyChanges.length > 0),
                 'detail',
               ),
@@ -1368,12 +1372,7 @@ export function editVals(ctx: Ctx) {
     repeatNote: creating
       ? 'Every ' + dayNames(repeatDays) + ', ' + plural(createPlan.dates.length, 'session') + ' in all.' +
         (createPlan.skipped ? ' ' + plural(createPlan.skipped, 'day') + ' that already have it are left out.' : '')
-      : (() => {
-          const n = repeatsAfter(baseName).length;
-          return n
-            ? 'Adds this workout every ' + dayNames(repeatDays) + ' after this one, ' + plural(n, 'more session') + '.'
-            : 'The weeks after this one have gone by or already have it.';
-        })(),
+      : repeatOf(baseName).note,
     // Creating: whether the new workout also goes on the calendar. Editing a session is always on the calendar.
     isCreating: creating,
     scheduleOn: creating ? st.schedule !== false : true,

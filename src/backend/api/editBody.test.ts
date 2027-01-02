@@ -53,6 +53,16 @@ describe("the phone's Edit", () => {
     expect(readEdit({ do: 'save', edit, mode: 'session', todayIso: today, copy: { dates: [], changes: [] } })).toBeNull();
   });
 
+  it('takes Repeat weekly’s dates and weekdays (workout editor spec, rule 21)', () => {
+    const repeat = { repeatDates: ['2027-01-14', '2027-01-07', '2027-01-07'], repeatDays: [4, 2] };
+    expect(readEdit({ do: 'save', edit: { ...edit, ...repeat }, mode: 'plain', todayIso: today })).toMatchObject({
+      edit: { repeatDates: ['2027-01-07', '2027-01-14'], repeatDays: [2, 4] },
+    });
+    expect(readEdit({ do: 'save', edit: { ...edit, repeatDates: ['soon'] }, mode: 'plain', todayIso: today })).toBeNull();
+    expect(readEdit({ do: 'save', edit: { ...edit, repeatDates: ['2027-01-07'], repeatDays: [9] }, mode: 'plain', todayIso: today })).toBeNull();
+    expect(readEdit({ do: 'save', edit: { ...edit, repeatDays: [2] }, mode: 'plain', todayIso: today })).toBeNull();
+  });
+
   it('takes a new name and notes', () => {
     expect(readEdit({ do: 'save', edit: { ...edit, name: 'Push day A', notes: 'Slow' }, mode: 'update', todayIso: today })).toMatchObject({ edit: { name: 'Push day A', notes: 'Slow' } });
   });
