@@ -103,16 +103,16 @@ export const coachLeft = (n: number | null) =>
 export function startingAnswers(
   last: ProgramAnswers | null | undefined,
   profile: {
-    days?: number[];
-    minutes?: number;
-    equipment?: string[];
-    trains?: string[];
+    days?: number[] | null;
+    minutes?: number | null;
+    equipment?: string[] | null;
+    trains?: string[] | null;
   } | null,
 ): ProgramAnswers {
   if (last) return cleanAnswers(last);
   return cleanAnswers({
-    days: profile?.days,
-    minutes: profile?.minutes,
+    days: profile?.days ?? undefined,
+    minutes: profile?.minutes ?? undefined,
     equipment: profile?.equipment ?? EQUIPMENT,
     goals: profile?.trains?.includes("stretch")
       ? ["strength", "mobility"]

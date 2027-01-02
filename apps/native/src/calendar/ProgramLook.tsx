@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Modal, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { lookOver } from "@moonshot/core/assistant/programLook";
@@ -9,7 +9,8 @@ import { useTheme } from "../ui/theme";
 // A program from Claude or ChatGPT, on the coach's look-over page as the web shows it (assistant-plans spec, rules
 // 45–48; coach spec, rule 31): "Draft from Claude · not saved yet", its shape, Claude's reasons, each block with its
 // weekdays, and each workout opening to its exercises, with the look-over's own buttons. The page's words are shared
-// with the web (@moonshot/core/assistant/programLook).
+// with the web (@moonshot/core/assistant/programLook). The coach's own wizard uses it too (phone-app spec, rule 57), with
+// "Draft · not saved yet", ‹ Answers, From your training and Your goals, and Change something.
 
 export function ProgramLook({
   program,
@@ -20,6 +21,11 @@ export function ProgramLook({
   onKeep,
   onAsk,
   onDiscard,
+  draftLine,
+  onBack,
+  extra,
+  askLabel,
+  children,
 }: {
   program: ProgramDraft;
   /** "Claude", "ChatGPT" or "Your assistant". */
@@ -31,6 +37,16 @@ export function ProgramLook({
   /** Ask the assistant for changes, when one is on. */
   onAsk: (() => void) | null;
   onDiscard: () => void;
+  /** The line at the top; "Draft from Claude · not saved yet" unless given. */
+  draftLine?: string;
+  /** ‹ Answers, back to the wizard's answers, in the Close button's place. */
+  onBack?: () => void;
+  /** Cards under the reasons: From your training and Your goals. */
+  extra?: ReactNode;
+  /** The ask button's words; "Ask Claude for changes" unless given. */
+  askLabel?: string;
+  /** A sheet over the page, such as Change something. */
+  children?: ReactNode;
 }) {
   const t = useTheme();
   const v = lookOver(program);
@@ -57,7 +73,11 @@ export function ProgramLook({
               minHeight: 44,
             }}
           >
-            <Text style={muted}>Draft from {from} · not saved yet</Text>
+            {onBack ? (
+              <Button variant="quiet" size="sm" label="‹ Answers" a11y="Back to your answers" onPress={onBack} />
+            ) : null}
+            <Text style={muted}>{draftLine ?? `Draft from ${from} · not saved yet`}</Text>
+            {onBack ? null : (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Close"
@@ -74,6 +94,7 @@ export function ProgramLook({
                 ✕
               </Text>
             </Pressable>
+            )}
           </View>
           <Text
             accessibilityRole="header"
@@ -116,6 +137,7 @@ export function ProgramLook({
               </Text>
             </View>
           ) : null}
+          {extra}
           {v.blocks.map((blk) => (
             <View key={blk.title} style={{ marginTop: t.space[6] }}>
               <View
@@ -304,7 +326,7 @@ export function ProgramLook({
             {onAsk ? (
               <Button
                 variant="outline"
-                label={`Ask ${from} for changes`}
+                label={askLabel ?? `Ask ${from} for changes`}
                 disabled={busy}
                 onPress={onAsk}
               />
@@ -318,6 +340,7 @@ export function ProgramLook({
           </View>
         </ScrollView>
       </SafeAreaView>
+      {children}
     </Modal>
   );
 }

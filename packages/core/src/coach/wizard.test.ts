@@ -39,6 +39,18 @@ test("answers start from Customize your experience, else the last ones given", (
   expect(startingAnswers(last, { days: [1, 3, 5] }).days).toEqual([2]);
 });
 
+test("a saved profile with nothing set yet starts from the defaults", () => {
+  const a = startingAnswers(null, {
+    days: null,
+    minutes: null,
+    equipment: null,
+    trains: null,
+  });
+  expect(a.days.length).toBeGreaterThan(0);
+  expect(a.minutes).toBeGreaterThan(0);
+  expect(a.goals).toEqual(["strength"]);
+});
+
 test("Next needs a goal on step 1, a day on step 2 and days for each other training", () => {
   const a = cleanAnswers({ days: [1], goals: ["strength"] });
   expect(canNext(1, { ...a, goals: [] })).toBe(false);
