@@ -15,7 +15,8 @@ import { MoveUpInline, useMoveUpPlace } from '../src/progress/MoveUp';
 import { MonthGrid } from '../src/calendar/MonthGrid';
 import { WeekList } from '../src/calendar/WeekList';
 import { SegmentedControl } from '../src/ui/SegmentedControl';
-import { WEB_URL } from '../src/api';
+import { api, WEB_URL } from '../src/api';
+import { WeekPushSheet } from '../src/calendar/WeekPushSheet';
 import { usePlanContext } from '../src/data/PlanContext';
 import { toggleClock } from '@moonshot/core/session/live';
 import { Button } from '../src/ui/Button';
@@ -40,6 +41,10 @@ export default function Home() {
   useDraftBack(session.user?.sub || '', model);
   // Back from New workout: what it added, said once ("“Pull day” is on Tue, Jan 5. That day has a quest now.").
   const [notice, setNotice] = useState('');
+  // A notice's Undo (Push this week back's), while it shows.
+  const [undo, setUndo] = useState<(() => void) | null>(null);
+  const [pushing, setPushing] = useState(false);
+  const [savingWeek, setSavingWeek] = useState(false);
   useFocusEffect(
     useCallback(() => {
       const text = takeAfterEdit('home');
@@ -90,6 +95,50 @@ export default function Home() {
   const unitName = unit === 'day' ? 'day' : unit === 'week' ? 'week' : 'month';
   // Until the phone has the screen a button leads to, it opens the web app there.
   const onWeb = () => Linking.openURL(WEB_URL + '/calendar');
+  // The Week view's Push this week back and Save as program go through the server, which runs the web's own saves.
+  const weekStartIso = (() => {
+    const [y, m, d] = dayIso.split('-').map(Number);
+    const x = new Date(y, m - 1, d);
+    return isoOf(new Date(x.getFullYear(), x.getMonth(), x.getDate() - x.getDay()));
+  })();
+  const sendWeek = async (body: object): Promise<any> => {
+    const res = await api(session.idToken, '/api/week', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null);
+    return res?.ok ? res.json().catch(() => null) : null;
+  };
+  const say = (text: string, back: (() => void) | null = null) => {
+    setNotice(text);
+    setUndo(() => back);
+    AccessibilityInfo.announceForAccessibility(text);
+  };
+  const pushWeek = async (weeks: number): Promise<string | null> => {
+    const out = await sendWeek({ do: 'push', week: weekStartIso, weeks, todayIso });
+    if (!out) return 'This needs a connection. Try again when you have signal.';
+    setPushing(false);
+    if (out.nothing) return say(out.nothing), null;
+    await reload();
+    const pushed = out.pushed;
+    say(out.text, pushed && (pushed.count || pushed.skipped?.length)
+      ? () => {
+          setUndo(null);
+          void sendWeek({ do: 'undoPush', pushed, weeks }).then(async (back) => {
+            if (!back) return say('This needs a connection. Try again when you have signal.');
+            await reload();
+            say(back.text);
+          });
+        }
+      : null);
+    return null;
+  };
+  const saveWeek = async () => {
+    if (savingWeek) return;
+    setSavingWeek(true);
+    const out = await sendWeek({ do: 'saveWeek', week: weekStartIso, todayIso });
+    setSavingWeek(false);
+    if (!out?.programId) return say('This needs a connection. Try again when you have signal.');
+    await reload();
+    say('Saved as a program. Name it, set its weeks, and start it from its page.');
+    router.push({ pathname: '/program/[id]', params: { id: out.programId } });
+  };
   // A workout opens on the phone, on any day: a lift on its workout page, a ride or run on its own (Start workout, Start
   // ride or Start run starts today's clock, Keep going carries it on, as on the web). Write about it opens its writing
   // page; Do it today instead moves it to today and opens it there. The rest still opens the web app.
@@ -142,7 +191,12 @@ export default function Home() {
         {notice ? (
           <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2], marginBottom: t.space[3], paddingLeft: t.space[3], borderRadius: t.radius.md, borderWidth: 1, borderColor: t.colors.accent, backgroundColor: t.colors.surface }}>
             <Text style={{ flex: 1, color: t.colors.ink, fontSize: t.text.base, lineHeight: t.lineHeight(t.text.base), paddingVertical: t.space[3] }}>{notice}</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="Dismiss" onPress={() => setNotice('')} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+            {undo ? (
+              <Pressable accessibilityRole="button" onPress={undo} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: t.space[1] }}>
+                <Text style={{ color: t.colors.accent, fontSize: t.text.base, fontWeight: t.weight.semibold }}>Undo</Text>
+              </Pressable>
+            ) : null}
+            <Pressable accessibilityRole="button" accessibilityLabel="Dismiss" onPress={() => { setNotice(''); setUndo(null); }} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
               <Text style={{ color: t.colors.muted, fontSize: t.text.base }}>✕</Text>
             </Pressable>
           </View>
@@ -305,8 +359,8 @@ export default function Home() {
             v={weekV}
             onOpen={openRow}
             onAdd={addOn}
-            onPush={onWeb}
-            onSave={onWeb}
+            onPush={() => setPushing(true)}
+            onSave={saveWeek}
             onSeeWeek={() => Linking.openURL(WEB_URL + '/progress')}
             addLabel={addLabel}
           />
@@ -359,6 +413,7 @@ export default function Home() {
         ) : null}
 
       </ScrollView>
+      {model && pushing ? <WeekPushSheet open={pushing} model={model} startIso={weekStartIso} onClose={() => setPushing(false)} onSave={pushWeek} /> : null}
       <TabBar current="calendar" />
     </SafeAreaView>
   );
