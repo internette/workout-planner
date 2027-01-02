@@ -223,7 +223,7 @@ function MoveDialog({ v }: { v: PlannerVals }) {
             </Text>
           ) : null}
           <Text variant="body" tone="muted" as="p" style={{ margin: 'var(--space-2) 0 0' }}>
-            Its sessions still ahead move to match. Ones you’ve done, started or written about stay where they are.
+            {m.note}
           </Text>
         </Card>
       </div>
