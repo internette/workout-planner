@@ -51,6 +51,9 @@ import { useTheme } from "../../src/ui/theme";
 import { Body, Micro } from "../../src/ui/Type";
 import { takeAfterEdit } from "../../src/workout/afterEdit";
 import { doItToday } from "../../src/workout/doToday";
+import { keepEarned } from "../../src/data/earned";
+import { earnedBetween } from "@moonshot/core/earnedBetween";
+import type { Model } from "@moonshot/core/types";
 import { MoveDayLine, MoveSheet } from "../../src/workout/MoveSheet";
 import { canMoveDay } from "@moonshot/core/session/moveDay";
 import { FinishSheet, type FinishDraft } from "../../src/workout/FinishSheet";
@@ -502,14 +505,19 @@ export default function Ride() {
       hrs: String(Math.floor(finMinutes / 60)),
       mins: String(finMinutes % 60),
     };
-    patchModel((mm) => ({
+    // Finished is completed, as the save says, so it counts as done straight away.
+    const finished = (mm: Model): Model => ({
       ...mm,
+      rideDone: { ...mm.rideDone, [id]: true },
       entries: mm.entries.map((e) =>
         idOf(e.av) === id
           ? { ...e, av: { ...e.av, s: "c" as const, actual } }
           : e,
       ),
-    }));
+    });
+    // What it earned, for Workout sealed's What you earned (ranks-and-rewards rule 21c).
+    keepEarned({ id, ...earnedBetween(model, finished(model), todayIso) });
+    patchModel(finished);
     setLive(id, { ...s, clock: null } as LiveState);
     setFin(null);
     // Straight on to writing about it, or to Workout sealed if it's already written about (live-workout rule 37). A
