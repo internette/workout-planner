@@ -6,6 +6,7 @@ import { ProgressBar } from '@moonshot/design-system/progress-bar';
 import { Text } from '@moonshot/design-system/typography';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { BossGlyph } from './BossGlyph';
+import { bossHit, bossHitText } from '@moonshot/core/boss/card';
 import styles from './boss.module.css';
 
 /** The boss being fought: its HP, the days left, and on the session page a hit for each tick. On the Day view the
@@ -20,9 +21,10 @@ export function BossCard({ v, live = false, children }: { v: PlannerVals; live?:
     if (hpLeft == null) return;
     const before = last.current;
     last.current = hpLeft;
-    if (!live || before == null || hpLeft >= before) return;
+    const n = live ? bossHit(before, hpLeft) : null;
+    if (n == null) return;
     const id = Date.now();
-    setHit({ n: before - hpLeft, id });
+    setHit({ n, id });
     const t = window.setTimeout(() => setHit((h) => (h && h.id === id ? null : h)), 1200);
     return () => window.clearTimeout(t);
   }, [hpLeft, live]);
@@ -61,7 +63,7 @@ export function BossCard({ v, live = false, children }: { v: PlannerVals; live?:
       </Text>
       {children}
       <span className="sr-only" aria-live="polite">
-        {hit ? hit.n + ' damage. ' + b.hpLabel : ''}
+        {hit ? bossHitText(hit.n, b.hpLabel) : ''}
       </span>
       {hit ? (
         <span key={hit.id} aria-hidden="true" className={styles.hit}>

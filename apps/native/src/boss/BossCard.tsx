@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react';
-import { Text, View } from 'react-native';
-import type { BossCardWords } from '@moonshot/core/boss/card';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { AccessibilityInfo, Text, View } from 'react-native';
+import { bossHit, bossHitText, type BossCardWords } from '@moonshot/core/boss/card';
 import { useTheme } from '../ui/theme';
 import { Body, Micro, Subheading } from '../ui/Type';
 import { BossGlyph } from './BossGlyph';
@@ -8,10 +8,24 @@ import { BossGlyph } from './BossGlyph';
 /**
  * The boss being fought, as the web's card (ranks spec, rules 7–12): the boss in its rank's deep shade on that rank's
  * tint, its name, the days left, its HP bar, today's damage and what beating it opens. On the Day view the day's other
- * lines (the streak row) sit at its foot as `children`.
+ * lines (the streak row) sit at its foot as `children`. On the workout page (`live`), a tick that takes HP off shows
+ * that hit ("−40") beside the HP for a moment, and a screen reader hears it (rule 11).
  */
-export function BossCard({ b, children }: { b: BossCardWords; children?: ReactNode }) {
+export function BossCard({ b, live = false, children }: { b: BossCardWords; live?: boolean; children?: ReactNode }) {
   const t = useTheme();
+  const last = useRef<number | null>(null);
+  const [hit, setHit] = useState<{ n: number; id: number } | null>(null);
+  useEffect(() => {
+    const before = last.current;
+    last.current = b.hpLeft;
+    const n = live ? bossHit(before, b.hpLeft) : null;
+    if (n == null) return;
+    const id = Date.now();
+    setHit({ n, id });
+    AccessibilityInfo.announceForAccessibility(bossHitText(n, b.hpLabel));
+    const timer = setTimeout(() => setHit((h) => (h && h.id === id ? null : h)), 1200);
+    return () => clearTimeout(timer);
+  }, [b.hpLeft, live]); // eslint-disable-line react-hooks/exhaustive-deps
   const c = t.colors as unknown as Record<string, string>;
   const tint = c[b.color + 'Tint'] ?? t.colors.accentTint;
   const deep = b.color === 'slate' ? t.colors.slate : (c[b.color + 'Deep'] ?? t.colors.accentDeep);
@@ -31,7 +45,14 @@ export function BossCard({ b, children }: { b: BossCardWords; children?: ReactNo
         <View style={{ width: b.pct + '%', height: '100%', backgroundColor: t.colors.accent, borderRadius: t.radius.full }} />
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: t.space[3], rowGap: t.space[1], marginTop: t.space[2] }}>
-        <Body bold style={{ fontVariant: ['tabular-nums'] }}>{b.hpLabel}</Body>
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: t.space[2] }}>
+          <Body bold style={{ fontVariant: ['tabular-nums'] }}>{b.hpLabel}</Body>
+          {hit ? (
+            <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+              <Body tone="accent" bold>{'−' + hit.n}</Body>
+            </View>
+          ) : null}
+        </View>
         <Body tone="muted">{b.note}</Body>
       </View>
       <Body tone="slate" style={{ marginTop: t.space[2] }}>{b.blocked}</Body>

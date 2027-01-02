@@ -31,6 +31,8 @@ import { fixOneSet, openSheet, pencilAria, saveLogFix, saveSheet, withLive, type
 import { laterWorkouts } from '@moonshot/core/session/laterWorkouts';
 import { backChange } from '@moonshot/core/session/sets';
 import { usePlanContext } from '../../src/data/PlanContext';
+import { BossCard } from '../../src/boss/BossCard';
+import { bossCardOf } from '@moonshot/core/boss/card';
 import { sendSave } from '../../src/data/sessions';
 import { Button } from '../../src/ui/Button';
 import { useTheme } from '../../src/ui/theme';
@@ -115,6 +117,11 @@ export default function Workout() {
         ? finishReadiness(checks, { ...model, done: { ...model.done, [id]: s.done }, setLog: { ...model.setLog, [id]: s.setLog } }, id, todayIso)
         : null,
     [!!fin, model, id, s, checks, todayIso], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  // Today's session only: the boss being fought, counted with the ticks as they are on the page, so each tick hits it.
+  const boss = useMemo(
+    () => (model && id && at && at.iso === todayIso ? bossCardOf(s ? { ...model, done: { ...model.done, [id]: s.done }, setLog: { ...model.setLog, [id]: s.setLog } } : model, todayIso) : null),
+    [model, id, at?.iso, s?.done, s?.setLog, todayIso], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const v = s && id ? liveView({ id, list, s, finished, now, before, lastTime: (name) => (model ? lastTimeLine(model.entries, model.setLog, id, name, todayIso) : '') }) : null;
 
@@ -524,6 +531,9 @@ export default function Workout() {
             <Button variant="outline" label="Do it today instead" onPress={doItTodayNow} />
           </View>
         ) : null}
+
+        {/* Today's session: each tick hits the boss being fought (ranks spec, rule 11). */}
+        {boss ? <BossCard b={boss} live /> : null}
 
         {notice ? (
           <View style={{ marginTop: t.space[4], flexDirection: 'row', alignItems: 'center', gap: t.space[2], backgroundColor: t.colors.accentTint, borderColor: t.colors.accent, borderWidth: 1, borderRadius: t.radius.md, paddingLeft: t.space[3] }}>

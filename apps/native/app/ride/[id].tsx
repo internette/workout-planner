@@ -1,3 +1,5 @@
+import { BossCard } from "../../src/boss/BossCard";
+import { bossCardOf } from "@moonshot/core/boss/card";
 import {
   Redirect,
   useFocusEffect,
@@ -379,6 +381,7 @@ export default function Ride() {
   const date = new Date(y, m - 1, d);
   const dayLabel = DOWFULL[date.getDay()] + ", " + MON3[m - 1] + " " + d;
   const isPast = at!.iso < todayIso;
+  const boss = at!.iso === todayIso ? bossCardOf(model, todayIso) : null;
   const isFuture = at!.iso > todayIso;
   const showCard = !isFuture && (!!s.clock || (!done && !isPast));
   const isMissed = isPast && !done && !s.clock;
@@ -753,6 +756,9 @@ export default function Ride() {
             />
           </View>
         ) : null}
+
+        {/* Today's session: the boss being fought (ranks spec, rule 11). */}
+        {boss ? <BossCard b={boss} live /> : null}
 
         {notice ? (
           <View
