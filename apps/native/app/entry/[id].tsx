@@ -37,7 +37,7 @@ export default function EntryPage() {
   const date = at ? new Date(at.iso + 'T12:00') : new Date(Y, en.m, en.d);
   const name = en.workout || (at ? at.av.name : '') || 'Workout';
   const colors: Record<MoodName, string> = { Happy: t.colors.accent, Neutral: t.colors.slate, Sad: t.colors.periwinkle, Mad: t.colors.danger };
-  const viewWorkout = () => (at && !at.av.ride ? router.push({ pathname: '/workout/[id]', params: { id } }) : Linking.openURL(WEB_URL + '/calendar'));
+  const viewWorkout = () => (at ? router.push({ pathname: at.av.ride ? '/ride/[id]' : '/workout/[id]', params: { id } }) : Linking.openURL(WEB_URL + '/calendar'));
   const remove = () =>
     Alert.alert('Delete this entry?', 'Your reflection for ' + monDay(date) + ' will be gone for good.', [
       { text: 'Cancel', style: 'cancel' },

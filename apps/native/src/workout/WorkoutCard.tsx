@@ -30,9 +30,10 @@ export interface CardActions {
   swap: (() => void) | null;
 }
 
-export function WorkoutCard({ v, a, glow, fix }: { v: LiveView; a: CardActions; glow: string; fix?: ReactNode }) {
+/** A ride's or run's card is only its clock (live-workout spec: progress is for a lift). */
+export function WorkoutCard({ v, a, glow, fix, timerOnly = false }: { v: LiveView; a: CardActions; glow: string; fix?: ReactNode; timerOnly?: boolean }) {
   const t = useTheme();
-  const showProgress = true;
+  const showProgress = !timerOnly;
   const big = v.setCard && v.setCard.button;
   return (
     <View
@@ -66,6 +67,8 @@ export function WorkoutCard({ v, a, glow, fix }: { v: LiveView; a: CardActions; 
           {showProgress ? <View style={{ height: 1, backgroundColor: t.colors.line, marginVertical: t.space[4] }} /> : null}
         </>
       ) : null}
+      {timerOnly ? null : (
+        <>
 
       <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
         <Micro>Progress</Micro>
@@ -159,6 +162,8 @@ export function WorkoutCard({ v, a, glow, fix }: { v: LiveView; a: CardActions; 
           {v.progress.note}
         </Body>
       ) : null}
+        </>
+      )}
     </View>
   );
 }

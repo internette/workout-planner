@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Modal, Pressable, Text, TextInput, View } from 'react-native';
-import { digitsOnly, rollMinutes, toMinutes } from '@moonshot/core/helpers';
+import { digitsOnly, numericOnly, rollMinutes, toMinutes } from '@moonshot/core/helpers';
 import { tookLine, type LiftRecap } from '@moonshot/core/session/finish';
 import { Button } from '../ui/Button';
 import { useTheme } from '../ui/theme';
@@ -14,6 +14,8 @@ export interface FinishDraft {
   mins: string;
   editTime: boolean;
   wasRunning: boolean;
+  /** A ride's or run's distance (miles) and climb (feet), its time always open to change (live-workout rule 41). */
+  ride?: { dist: string; elev: string };
 }
 
 export function FinishSheet({
@@ -45,7 +47,8 @@ export function FinishSheet({
 }) {
   const t = useTheme();
   const minutes = toMinutes(draft.hrs, draft.mins);
-  const editing = draft.editTime || minutes <= 0;
+  const ride = draft.ride;
+  const editing = !!ride || draft.editTime || minutes <= 0;
   return (
     <Modal visible={open} transparent animationType="slide" onRequestClose={onKeepGoing}>
       <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: t.colors.scrim }}>
@@ -76,6 +79,11 @@ export function FinishSheet({
             </View>
           ) : null}
           {extra}
+          {ride ? (
+            <View style={{ marginTop: t.space[4] }}>
+              <Field label="Distance" note="(miles)" decimal value={ride.dist} onChange={(dist) => setDraft({ ...draft, ride: { ...ride, dist: numericOnly(dist) } })} />
+            </View>
+          ) : null}
           {editing ? (
             <View style={{ flexDirection: 'row', gap: t.space[3], marginTop: t.space[4] }}>
               <Field label="Hours" value={draft.hrs} onChange={(hrs) => setDraft({ ...draft, hrs: digitsOnly(hrs).slice(0, 2) })} />
@@ -97,6 +105,11 @@ export function FinishSheet({
               </Pressable>
             </View>
           )}
+          {ride ? (
+            <View style={{ marginTop: t.space[4] }}>
+              <Field label="Elevation" note="(feet)" value={ride.elev} onChange={(elev) => setDraft({ ...draft, ride: { ...ride, elev: digitsOnly(elev).slice(0, 6) } })} />
+            </View>
+          ) : null}
           {error ? <Body tone="accent" style={{ marginTop: t.space[3] }}>{error}</Body> : null}
           <View style={{ flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: t.space[2], marginTop: t.space[5] }}>
             <Button variant="quiet" label={cancelLabel} onPress={onKeepGoing} />
@@ -110,14 +123,17 @@ export function FinishSheet({
   );
 }
 
-function Field({ label, value, onChange, onBlur }: { label: string; value: string; onChange: (v: string) => void; onBlur?: () => void }) {
+function Field({ label, note, decimal, value, onChange, onBlur }: { label: string; note?: string; decimal?: boolean; value: string; onChange: (v: string) => void; onBlur?: () => void }) {
   const t = useTheme();
   return (
     <View style={{ flex: 1 }}>
-      <Body tone="slate" bold>{label}</Body>
+      <Body tone="slate" bold>
+        {label}
+        {note ? <Text style={{ fontWeight: t.weight.regular, color: t.colors.muted }}>{' ' + note}</Text> : null}
+      </Body>
       <TextInput
-        accessibilityLabel={label}
-        keyboardType="number-pad"
+        accessibilityLabel={label + (note ? ' ' + note : '')}
+        keyboardType={decimal ? 'decimal-pad' : 'number-pad'}
         value={value}
         onChangeText={onChange}
         onBlur={onBlur}
