@@ -1,4 +1,5 @@
-import { EQUIPMENT, EQUIPMENT_GROUPS, TARGET_AREAS } from './constants';
+import { EQUIPMENT_GROUPS, TARGET_AREAS } from './constants';
+import { toggleEquipment } from './editor/create';
 import { bandLevelOf, bandWeight, takesWeight, usesBand, type BandLevel } from './bands';
 import { musclesKnown } from './muscles';
 import { countsOk, joinSetsReps, joinSetsTime, withLb, withSec } from './helpers';
@@ -101,6 +102,6 @@ export const equipmentToggles = (picked: string[], set: (list: string[]) => void
     label: g.label,
     items: g.items.map((name) => {
       const on = picked.includes(name);
-      return { name, on, toggle: () => set(EQUIPMENT.filter((x) => (x === name ? !on : picked.includes(x)))) };
+      return { name, on, toggle: () => set(toggleEquipment(picked, name)) };
     }),
   }));
