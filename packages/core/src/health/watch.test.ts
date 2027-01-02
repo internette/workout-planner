@@ -1,4 +1,4 @@
-import { heartStats, spanText, takenIds, watchActual, watchCard, watchFrom, watchMatch, watchOffer, watchOthers, watchStatsOf, whenText, workoutWindow, type WatchWorkout } from "./watch";
+import { healthWords, heartStats, kindOfExercise, watchStatsFromTotals, spanText, takenIds, watchActual, watchCard, watchFrom, watchMatch, watchOffer, watchOthers, watchStatsOf, whenText, workoutWindow, type WatchWorkout } from "./watch";
 import type { Entry } from "../types";
 
 // Phone-app spec, rules 67–70: what a watch adds through Health Connect, read only.
@@ -78,5 +78,23 @@ describe("a run or ride the watch recorded", () => {
 
   it("knows which watch workouts sessions already used", () => {
     expect(takenIds([{ av: run({ watch: { avgHr: 1, maxHr: 1, cal: null, start: 0, end: 1, from: "b" } }) }, { av: run() }])).toEqual(["b"]);
+  });
+});
+
+describe("reading Health Connect", () => {
+  it("sorts Health Connect's exercise types into runs, walks, rides and strength", () => {
+    expect([56, 57, 79, 37, 8, 9, 70, 81, 0].map(kindOfExercise)).toEqual(["run", "run", "walk", "walk", "ride", "ride", "strength", "strength", "other"]);
+  });
+
+  it("saves the totals it has, rounded, or nothing", () => {
+    expect(watchStatsFromTotals({ avg: 127.6, max: 162, cal: 311.6 }, 1, 2, "s")).toEqual({ avgHr: 128, maxHr: 162, cal: 312, from: "s", start: 1, end: 2 });
+    expect(watchStatsFromTotals({ avg: 0, max: 0, cal: 0 }, 1, 2)).toBeNull();
+  });
+
+  it("says when it last read", () => {
+    const now = at(18);
+    expect(healthWords.connected(null, now)).toBe("Connected. Nothing read yet.");
+    expect(healthWords.connected(now - 2 * 60000, now)).toBe("Connected. Last read 2 minutes ago.");
+    expect(healthWords.connected(at(9, 5), now)).toBe("Connected. Last read 9:05 AM.");
   });
 });

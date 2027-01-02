@@ -1,6 +1,6 @@
 import { Redirect, useRouter } from 'expo-router';
-import { useMemo, useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { ACCENTS, paletteFor } from '@moonshot/design-system/native';
 import { accentOpen, lockedThemes } from '@moonshot/core/boss/loot';
@@ -9,7 +9,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { isoOf } from '@moonshot/core/helpers';
 import { backupJson, exportName, workoutsCsv } from '@moonshot/core/export/exportData';
 import { exportInputFrom, exportSummary } from '@moonshot/core/export/fromPlan';
+import { healthWords } from '@moonshot/core/health/watch';
 import { api } from '../src/api';
+import { connectHealth, disconnectHealth, healthState, type HealthState } from '../src/health/healthConnect';
 import { usePlanContext } from '../src/data/PlanContext';
 import { shareFile } from '../src/data/exportFile';
 import { setSetting, useSettings, type LeaveChoice } from '../src/data/settings';
@@ -71,6 +73,29 @@ export default function Settings() {
     setLeaving(false);
     setSignOut(false);
     router.replace('/sign-in');
+  };
+
+  // Watch and health (phone-app spec, rule 67): Health Connect's state, checked when Settings opens.
+  const [health, setHealth] = useState<HealthState | null>(null);
+  const [healthBusy, setHealthBusy] = useState(false);
+  const [healthNote, setHealthNote] = useState('');
+  useEffect(() => {
+    void healthState().then((s) => {
+      setHealth(s);
+      if (s !== 'on' && settings.healthOn) setSetting('healthOn', false);
+    });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const connect = async () => {
+    setHealthBusy(true);
+    setHealthNote('');
+    const on = await connectHealth();
+    setHealthBusy(false);
+    setHealth(on ? 'on' : 'off');
+    if (!on) setHealthNote(healthWords.declined);
+  };
+  const disconnect = async () => {
+    await disconnectHealth();
+    setHealth('off');
   };
 
   const card = (title: string, children: ReactNode, danger = false) => (
@@ -161,6 +186,37 @@ export default function Settings() {
             <SwitchRow label="Keep the screen on during a workout" note="From Start until you finish, paused or not. Battery Saver can overrule it." value={settings.awake} onChange={(on) => setSetting('awake', on)} />
           </>,
         )}
+
+        {health && health !== 'unavailable' ? (
+          card(
+            healthWords.title,
+            <>
+              <Text style={{ color: t.colors.ink, fontSize: t.text.base, fontWeight: t.weight.semibold, marginTop: t.space[3] }}>{healthWords.name}</Text>
+              {body(healthWords.about)}
+              {health === 'update' ? body(healthWords.update, 'ink') : null}
+              {health === 'on' ? (
+                <>
+                  {body(healthWords.connected(settings.healthRead, Date.now()), 'ink')}
+                  <Pressable accessibilityRole="button" onPress={() => void disconnect()} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
+                    <Text style={{ color: t.colors.accentDeep, fontSize: t.text.base, fontWeight: t.weight.semibold }}>{healthWords.disconnect}</Text>
+                  </Pressable>
+                </>
+              ) : health === 'off' ? (
+                <View style={{ alignSelf: 'flex-start', marginTop: t.space[3] }}>
+                  <Button variant="outline" size="sm" label={healthBusy ? healthWords.connecting : healthWords.connect} onPress={() => void connect()} busy={healthBusy} disabled={healthBusy} />
+                </View>
+              ) : null}
+              {healthNote ? (
+                <Text accessibilityRole="alert" style={{ color: t.colors.danger, fontSize: t.text.base, marginTop: t.space[2] }}>
+                  {healthNote}
+                </Text>
+              ) : null}
+              {body(healthWords.garmin)}
+            </>,
+          )
+        ) : health === 'unavailable' && Platform.OS === 'android' ? (
+          card(healthWords.title, body(healthWords.missing))
+        ) : null}
 
         {card(
           'Getting started',
