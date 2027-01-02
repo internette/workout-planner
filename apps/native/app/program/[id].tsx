@@ -9,6 +9,9 @@ import { EndRunSheet, MoveRunSheet, PushRunSheet } from '../../src/spellbook/Pro
 import { ProgramStartSheet } from '../../src/spellbook/ProgramStartSheet';
 import { programEdit } from '../../src/data/programEdit';
 import { copiedText } from '@moonshot/core/spellbook/programEdit';
+import { programSnapshot } from '@moonshot/core/programSnapshot';
+import { nameToShow } from '@moonshot/core/spellbook/share';
+import { ShareSheet } from '../../src/spellbook/ShareSheet';
 import { setAfterEdit, takeAfterEdit } from '../../src/workout/afterEdit';
 import { usePlanContext } from '../../src/data/PlanContext';
 import { Button } from '../../src/ui/Button';
@@ -21,6 +24,7 @@ import { useTheme } from '../../src/ui/theme';
  * workouts open their own pages, and your own program's open in the workout editor. Change start, Push it back (with Undo) and End program open their sheets (rules 10 and
  * 15–22), and Start program its Start sheet (rules 11–13), which then opens the Calendar's Week view on its first session.
  * Edit opens the program editor; Copy to my programs copies a built-in one into your programs and opens the copy there.
+ * Share opens its link sheet (rule 30) on your own program.
  */
 export default function ProgramPage() {
   const t = useTheme();
@@ -41,6 +45,7 @@ export default function ProgramPage() {
   const [sheet, setSheet] = useState<{ kind: 'move' | 'push' | 'end'; runId: string } | null>(null);
   const [starting, setStarting] = useState(false);
   const [copying, setCopying] = useState(false);
+  const [sharing, setSharing] = useState(false);
   useFocusEffect(
     useCallback(() => {
       const text = id ? takeAfterEdit('program:' + id) : null;
@@ -114,9 +119,15 @@ export default function ProgramPage() {
           {v.runs[0].canPush ? link('Push it back', v.runs[0].key, 'push') : null}
         </View>
       ) : null}
-      {!v.runs.length ? (
-        <View style={{ marginTop: t.space[5] }}>
-          <Button size="lg" label="Start program" onPress={() => setStarting(true)} />
+      {/* Not running, it can be started; your own program can be shared, running or not (rule 30). */}
+      {!v.runs.length || own ? (
+        <View style={{ flexDirection: 'row', gap: t.space[2], marginTop: t.space[5] }}>
+          {!v.runs.length ? (
+            <View style={{ flex: 1 }}>
+              <Button size="lg" label="Start program" onPress={() => setStarting(true)} />
+            </View>
+          ) : null}
+          {own ? <Button size="lg" variant="outline" label="Share" onPress={() => setSharing(true)} /> : null}
         </View>
       ) : null}
       {v.runs.length > 1
@@ -261,6 +272,17 @@ export default function ProgramPage() {
             await reload();
             return true;
           }}
+        />
+      ) : null}
+      {own ? (
+        <ShareSheet
+          open={sharing}
+          onClose={() => setSharing(false)}
+          target={{ programId: own.id }}
+          name={own.name}
+          program={programSnapshot(own, { notes: true, by: null })}
+          asRan={false}
+          by={nameToShow(session.user as { name?: string; email?: string } | null, model?.profile?.name)}
         />
       ) : null}
     </SpellbookPage>

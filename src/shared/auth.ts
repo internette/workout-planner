@@ -1,6 +1,7 @@
 // Sign-in settings both sides use: the middleware and the server's routes, and the sign-in page and the planner. The
 // server's Auth0 client is in backend/auth0/client.ts; the browser's links and ID token are in frontend/.
 
+import { nameToShow } from '@moonshot/core/spellbook/share';
 import { vendorOn } from './vendors';
 
 export type Provider = 'google' | 'apple';
@@ -45,9 +46,7 @@ export const signInName = (a: Account | null): string => (a?.name && a.name !== 
  * then fills it with the email, so a name that is just the email does not count; the part of the email before the @ is
  * the next best thing.
  */
-export const displayName = (a: Account | null, chosen?: string | null): string => {
-  return chosen?.trim() || signInName(a) || a?.email?.split('@')[0] || 'You';
-};
+export const displayName = (a: Account | null, chosen?: string | null): string => nameToShow(a, chosen);
 
 /** What each provider is called on screen. */
 export const PROVIDER_NAME: Record<Provider, string> = { google: 'Google', apple: 'Apple' };

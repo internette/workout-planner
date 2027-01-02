@@ -4,6 +4,7 @@ import { isoOf, noticePatch, plural, dayAbbr, fromIso, isoDay, nextSunday } from
 import { iconSvg } from '@/frontend/shared/icons';
 import { keptRuns, programRunPage, programRunsPage, runAddedText } from '@moonshot/core/profile/runs';
 import type { SharedProgram } from '@moonshot/core/sharedProgram';
+import { sharedCopy } from '@moonshot/core/spellbook/share';
 import { displayName } from '@/shared/auth';
 import * as db from '@/frontend/data/plannerData';
 import type { ProgramRun } from '@moonshot/core/types';
@@ -125,11 +126,8 @@ export function historyVals(ctx: Ctx) {
         target: { runId: page.r.id } as db.ShareTarget,
         asRan: true,
         name: page.r.name,
-        snapshot: (o: { notes: boolean; showName: boolean }) => ({
-          ...page.shown,
-          by: o.showName ? displayName(logic.auth.account, logic.model.profile?.name) : null,
-          workouts: o.notes ? page.shown.workouts : page.shown.workouts.map((w) => ({ ...w, notes: '' })),
-        }),
+        snapshot: (o: { notes: boolean; showName: boolean }) =>
+          sharedCopy(page.shown, { notes: o.notes, by: o.showName ? displayName(logic.auth.account, logic.model.profile?.name) : null }),
         canShowName: !!logic.auth.account,
       }
     : null;

@@ -229,6 +229,8 @@ export function programRunPage(
   let before = 0;
   return {
     runId: r.id,
+    // The program as it ran, in the shared format: what its Share link shows.
+    shown,
     // Finished, the card under the name says so: the eyebrow keeps to the dates.
     eyebrow:
       (status === "running"

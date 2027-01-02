@@ -9,12 +9,8 @@ import { plainExercise as plain } from '@moonshot/core/programSnapshot';
 import { ok, okOr } from './db';
 import { createProgramFrom, type WorkoutCopy } from './programs';
 
-export interface MyShare {
-  id: string;
-  name: string;
-  opens: number;
-  updatedAt: string;
-}
+import type { MyShare } from '@moonshot/core/spellbook/share';
+export type { MyShare };
 
 export { programSnapshot } from '@moonshot/core/programSnapshot';
 
