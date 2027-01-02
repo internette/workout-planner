@@ -103,7 +103,7 @@ export default function Profile() {
     ? [
         { title: 'Bosses', meta: v.bosses, onPress: () => router.push('/bosses') },
         { title: 'Achievements', meta: v.achievements, onPress: () => router.push('/achievements') },
-        ...(v.moonwalk || []).map((r) => ({ title: r.title, meta: r.meta, onPress: web(r.key === 'charms' ? '/profile/charms' : '/profile/starbook') })),
+        ...(v.moonwalk || []).map((r) => ({ title: r.title, meta: r.meta, onPress: r.key === 'charms' ? web('/profile/charms') : () => router.push('/starbook') })),
         ...(v.programs ? [{ title: 'All your programs', meta: v.programs, onPress: () => router.push('/programs') }] : []),
       ]
     : [];

@@ -2,7 +2,8 @@
 // finished, and the Starbook on Profile. Only Run/Walk and Cycling sessions collect.
 import type { Ctx } from '../planner/store/types';
 import type { PlannerLogic } from '../planner/store/PlannerLogic';
-import { FINDS, FIND_COUNT, PER_SET, RARITIES, SETS, rarityOf } from '@moonshot/core/moonwalk/catalog';
+import { FINDS, FIND_COUNT, RARITIES, rarityOf } from '@moonshot/core/moonwalk/catalog';
+import { setOfFind, starbookPage } from '@moonshot/core/moonwalk/starbook';
 import { addFix, newTrack, starMiles, starsOf, MAX_STARS, type Fix, type Track } from '@moonshot/core/moonwalk/track';
 import { knownCells, rememberCells, takeGlimmer, takenGlimmers } from './storage';
 import { glimmerDay } from '@moonshot/core/moonwalk/glimmers';
@@ -89,21 +90,14 @@ export function moonwalkVals(ctx: Ctx) {
   // The session being tracked right now, wherever the app is: the one whose clock is running.
   const watching = Object.keys(tracks).find((k) => (st.workoutTimer || {})[k]?.runningSince) || null;
 
-  // The Starbook.
-  const copies = new Map<number, number>();
-  found.forEach((r) => copies.set(r.findId, (copies.get(r.findId) || 0) + 1));
-  const stamped = copies.size;
-  const setIx = Math.min(SETS.length - 1, Math.max(0, st.starbookSet ?? 0));
-  const setFinds = FINDS.slice(setIx * PER_SET, (setIx + 1) * PER_SET);
-  const tile = (fid: number) => {
+  // The Starbook (words from core; colors drawn here).
+  const book = starbookPage(found, st.starbookSet ?? 0);
+  const withLook = <T extends { rarity: (typeof RARITIES)[number]['key'] }>(x: T) => ({ ...x, ...look(x.rarity) });
+  const tileLook = (fid: number) => {
+    const n = found.filter((r) => r.findId === fid).length;
     const f = FINDS[fid];
-    const n = copies.get(fid) || 0;
     return { key: String(fid), name: n ? f.name : 'Not found yet', rarity: f.rarity, rarityLabel: rarityOf(f.rarity).label, found: n > 0, copies: n, ...look(f.rarity) };
   };
-  const latest = found
-    .slice(-3)
-    .reverse()
-    .map((r, i) => ({ ...tile(r.findId), key: r.findId + '-' + i, setName: SETS[FINDS[r.findId].set].name }));
 
   const pouch = st.pouch || null;
   const pouchText = pouch ? pouchWords(pouch) : null;
@@ -148,10 +142,10 @@ export function moonwalkVals(ctx: Ctx) {
     pouchOpen: !!pouch,
     pouchTitle: pouchText ? pouchText.title : '',
     pouchNote: pouchText ? pouchText.note : '',
-    pouchFinds: pouch ? pouch.finds.map((f, i) => ({ ...tile(f.id), name: FINDS[f.id].name, key: f.id + '-' + i, isNew: f.isNew })) : [],
+    pouchFinds: pouch ? pouch.finds.map((f, i) => ({ ...tileLook(f.id), name: FINDS[f.id].name, key: f.id + '-' + i, isNew: f.isNew })) : [],
     closePouch: () => logic.s({ pouch: null }),
     pouchToStarbook: () => {
-      const first = pouch && pouch.finds[0] ? FINDS[pouch.finds[0].id].set : 0;
+      const first = pouch && pouch.finds[0] ? setOfFind(pouch.finds[0].id) : 0;
       logic.s({ pouch: null });
       logic.nav({ screen: 'starbook', starbookSet: first, monthOpen: false });
     },
@@ -160,20 +154,17 @@ export function moonwalkVals(ctx: Ctx) {
     moonwalkReady: ready,
     isStarbook: st.screen === 'starbook',
     goStarbook: () => logic.nav({ screen: 'starbook', monthOpen: false }),
-    sbLabel: stamped + ' of ' + FIND_COUNT,
-    sbFound: stamped,
+    sbLabel: book.label,
+    sbFound: found.length ? new Set(found.map((r) => r.findId)).size : 0,
     sbTotal: FIND_COUNT,
-    sbPct: (stamped / FIND_COUNT) * 100,
-    sbLatest: latest,
-    sbSets: SETS.map((s, k) => {
-      const have = FINDS.slice(k * PER_SET, (k + 1) * PER_SET).filter((f) => copies.has(f.id)).length;
-      return { key: s.key, label: s.name, on: k === setIx, have, pick: () => logic.s({ starbookSet: k }) };
-    }),
-    sbSetName: SETS[setIx].name,
-    sbSetHint: SETS[setIx].hint,
-    sbSetLabel: setFinds.filter((f) => copies.has(f.id)).length + ' of ' + PER_SET,
-    sbTiles: setFinds.map((f) => tile(f.id)),
-    sbRarities: RARITIES.map((r) => ({ key: r.key, label: r.label, per: r.perSet, ...look(r.key) })),
+    sbPct: book.pct,
+    sbLatest: book.latest.map(withLook),
+    sbSets: book.sets.map((s, k) => ({ ...s, pick: () => logic.s({ starbookSet: k }) })),
+    sbSetName: book.setName,
+    sbSetHint: book.setHint,
+    sbSetLabel: book.setLabel,
+    sbTiles: book.tiles.map(withLook),
+    sbRarities: book.rarities.map((r) => ({ ...r, ...look(r.key) })),
   };
 }
 

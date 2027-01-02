@@ -59,7 +59,7 @@ import { canMoveDay } from "@moonshot/core/session/moveDay";
 import { FinishSheet, type FinishDraft } from "../../src/workout/FinishSheet";
 import { LeaveSheet } from "../../src/workout/LeaveSheet";
 import { WorkoutCard } from "../../src/workout/WorkoutCard";
-import { Linking, Vibration } from "react-native";
+import { Vibration } from "react-native";
 import * as Location from "expo-location";
 import {
   bossFightOn,
@@ -86,7 +86,6 @@ import {
   starsOf,
   type Fix,
 } from "@moonshot/core/moonwalk/track";
-import { WEB_URL } from "../../src/api";
 import { MoonwalkCard, PouchSheet } from "../../src/moonwalk/MoonwalkCard";
 import { MoonwalkMap } from "../../src/moonwalk/MoonwalkMap";
 import {
@@ -924,8 +923,11 @@ export default function Ride() {
         onStarbook={() => {
           const then = pouch?.then;
           setPouch(null);
-          // The Starbook is still on the web (Profile's own pages).
-          void Linking.openURL(WEB_URL + "/profile/starbook");
+          // The Starbook, open at the set of the first Find in the pouch.
+          router.push({
+            pathname: "/starbook",
+            params: { set: String(pouch?.firstSet ?? 0) },
+          });
           then?.();
         }}
       />
