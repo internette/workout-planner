@@ -7,6 +7,8 @@ import { programPlace } from '../programs';
 import { doneLine } from '../session/setLog';
 import type { Entry, Exercise, Model } from '../types';
 import type { DayStatus } from './header';
+import { isDone } from '../streak/now';
+import { shieldsFromPlan } from '../streak/shields';
 
 export interface DayExercise {
   name: string;
@@ -212,6 +214,9 @@ export function weekStrip(model: Model, dayIso: string, todayIso: string) {
   const [y, m, d] = dayIso.split('-').map(Number);
   const at = new Date(y, m - 1, d);
   const iso = (x: Date) => x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
+  // A missed day the week's streak shield covers shows a shield, not a miss (calendar spec, rule 20).
+  const num = (s: string) => Math.round(Date.UTC(Number(s.slice(0, 4)), Number(s.slice(5, 7)) - 1, Number(s.slice(8, 10))) / 864e5);
+  const shields = shieldsFromPlan(model, Number(todayIso.slice(0, 4)), num(todayIso), (av) => isDone(model, av));
   return Array.from({ length: 7 }, (_, i) => {
     const day = new Date(y, m - 1, d - at.getDay() + i);
     const dIso = iso(day);
@@ -223,7 +228,9 @@ export function weekStrip(model: Model, dayIso: string, todayIso: string) {
         : dIso < todayIso
           ? cards.some((c) => c.dot === 'done' || c.dot === 'partly')
             ? 'partly'
-            : 'missed'
+            : shields.has(num(dIso))
+              ? 'shielded'
+              : 'missed'
           : 'planned';
     return { iso: dIso, date: day.getDate(), weekday: day.getDay(), picked: dIso === dayIso, today: dIso === todayIso, status };
   });

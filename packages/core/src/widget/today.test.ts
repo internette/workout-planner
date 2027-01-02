@@ -49,7 +49,8 @@ describe('before a workout', () => {
   it('shows the week Sunday to Saturday, with today marked and each day as it stands', () => {
     const w = widgetToday(model([done('a', '2027-01-04'), session('b', '2027-01-05'), session('c', TODAY), session('d', '2027-01-08')]), TODAY);
     expect(w.week.map((d) => d.letter).join('')).toBe('SMTWTFS');
-    expect(w.week.map((d) => d.status)).toEqual(['rest', 'done', 'missed', 'planned', 'rest', 'planned', 'rest']);
+    // The week's shield covers Tuesday's miss; the widget draws a shielded day as a dash, as it does a missed one.
+    expect(w.week.map((d) => d.status)).toEqual(['rest', 'done', 'shielded', 'planned', 'rest', 'planned', 'rest']);
     expect(w.week.findIndex((d) => d.today)).toBe(3);
   });
 });

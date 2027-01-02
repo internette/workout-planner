@@ -127,7 +127,12 @@ describe('the week strip', () => {
     const m = model({ plan: [session('p1', 'w1', '2027-01-04'), session('p2', 'w2', '2027-01-05', { status: 'completed' }), session('p3', 'w1', TODAY)] });
     const week = weekStrip(m, TODAY, TODAY);
     expect(week.map((d) => d.date)).toEqual([3, 4, 5, 6, 7, 8, 9]);
-    expect(week.map((d) => d.status)).toEqual(['rest', 'missed', 'done', 'planned', 'rest', 'rest', 'rest']);
+    expect(week.map((d) => d.status)).toEqual(['rest', 'shielded', 'done', 'planned', 'rest', 'rest', 'rest']);
     expect(week[3]).toMatchObject({ picked: true, today: true });
+  });
+
+  it('shows a shield, not a miss, on the missed day the week’s streak shield covers (calendar spec, rule 20)', () => {
+    const m = model({ plan: [session('p1', 'w1', '2027-01-04'), session('p2', 'w1', '2027-01-05'), session('p3', 'w1', TODAY)] });
+    expect(weekStrip(m, TODAY, TODAY).map((d) => d.status)).toEqual(['rest', 'shielded', 'missed', 'planned', 'rest', 'rest', 'rest']);
   });
 });
