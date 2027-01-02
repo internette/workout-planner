@@ -1,7 +1,7 @@
 import { api } from '../api';
 
-// A running program's buttons (programs spec, rules 10 and 15–22), through the server route /api/program, which runs the
-// web's own saving signed in as the person: Change start, Push it back (and its Undo) and End program.
+// A program's buttons (programs spec, rules 10–13 and 15–22), through the server route /api/program, which runs the
+// web's own saving signed in as the person: Start program, Change start, Push it back (and its Undo) and End program.
 
 type TokenSource = () => Promise<string | null>;
 
@@ -23,3 +23,10 @@ export const pushRun = (idToken: TokenSource, runId: string, from: string, weeks
 export const undoPush = (idToken: TokenSource, pushId: string, ids: string[], weeks: number) => post<{ ok: true }>(idToken, { do: 'undoPush', pushId, ids, weeks });
 
 export const endRun = (idToken: TokenSource, runId: string, todayIso: string) => post<{ ok: true }>(idToken, { do: 'end', runId, todayIso });
+
+/** Start program: the day, block and days it moves to (null when it stays on its own), and whether its lifts take their last numbers. */
+export const startProgram = (
+  idToken: TokenSource,
+  send: { programId: string; date: string; block: number; days: number[] | null; useLast: boolean; todayIso: string },
+) =>
+  post<{ id: string; first: string | null; count: number; text: string } | { gone: true } | { error: string; why?: string }>(idToken, { do: 'start', ...send });

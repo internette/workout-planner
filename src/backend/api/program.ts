@@ -3,15 +3,73 @@ import { NextResponse } from "next/server";
 import { caller } from "@/backend/auth0/caller";
 import { asPerson, PERSON_CONFIGURED } from "@/backend/mcp/asPerson";
 import { readPlanRows } from "@/shared/planRows";
-import { readProgram } from "./programBody";
+import { readProgram, type ProgramAsk } from "./programBody";
+import { programChanges } from "@moonshot/core/lastNumbers";
+import { BUILTIN } from "@moonshot/core/spellbook/program";
+import { startSheet } from "@moonshot/core/spellbook/programStart";
+import type { Model } from "@moonshot/core/types";
 
-// A running program's buttons from the phone (docs/specs/programs.md, rules 10 and 15–22): Change start, Push it back
-// (and its Undo) and End program. It runs the web app's own saving code (data/planner/programs.ts) signed in as the
+// A program's buttons from the phone (docs/specs/programs.md, rules 10–13 and 15–22): Start program, Change start, Push
+// it back (and its Undo) and End program. It runs the web app's own saving code (data/planner/programs.ts) signed in as the
 // caller, so row-level security keeps it to their rows and the rows written are exactly the web's. The phone works out
 // the sheets and their words itself; the web app calls its data layer directly and doesn't use this.
 
 const respond = (body: object, status: number) =>
   NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
+
+type StartAsk = Extract<ProgramAsk, { do: "start" }>;
+
+/**
+ * Start program, the way the web app's Start sheet does it (rules 5 and 11–13): the sheet is worked out again here from
+ * what was picked, so the days it moves to and the last numbers it takes are the same ones the phone showed. A built-in
+ * one is copied first, then its lifts take their last numbers (when that was the answer), then it moves off another
+ * program's days (when it does), then it starts.
+ */
+async function start(model: Model, ask: StartAsk, read: () => Promise<Model>) {
+  const [programs, { programSnapshot }] = await Promise.all([
+    import("@/frontend/data/planner/programs"),
+    import("@/frontend/data/planner/share"),
+  ]);
+  const sheet = startSheet(model, ask.programId, ask.todayIso, {
+    date: ask.date,
+    block: ask.block,
+    ...(ask.days ? { days: ask.days } : { both: true }),
+  });
+  if (!sheet) return { gone: true };
+  if (!sheet.canStart) return { error: "cant_start", why: sheet.whyNot };
+  const { block, date } = sheet;
+  const offers = ask.useLast ? sheet.offers : [];
+  let own = (model.programs || []).find((p) => p.id === ask.programId);
+  if (!own) {
+    const bp = (model.builtinPrograms || []).find(
+      (p) => BUILTIN + p.id === ask.programId,
+    );
+    if (!bp) return { gone: true };
+    const id = await programs.copyBuiltinProgram(
+      bp,
+      model.builtinWorkouts || [],
+    );
+    own = ((await read()).programs || []).find((p) => p.id === id);
+    if (!own) return { gone: true };
+  }
+  if (offers.length)
+    own = await programs.setLiftNumbers(
+      own,
+      programChanges(own.blocks, block, offers),
+    );
+  if (sheet.send.days)
+    own = await programs.moveProgramDays(own, sheet.send.days);
+  const r = await programs.startProgram(own, date, block, ask.todayIso, {
+    name: own.name,
+    snapshot: programSnapshot(own, { notes: true, by: null }),
+  });
+  return {
+    id: own.id,
+    first: r.first,
+    count: r.count,
+    text: sheet.doneText(r.count, r.first, offers.length > 0),
+  };
+}
 
 export async function POST(request: Request) {
   const who = await caller();
@@ -32,15 +90,15 @@ export async function POST(request: Request) {
         await programs.endRun(ask.runId, ask.todayIso);
         return { ok: true };
       }
-      // Change start: the program's blocks and the run's first block, read as the caller.
+      // Start program and Change start: the plan, read as the caller.
       const [{ supabase }, { picture }] = await Promise.all([
         import("@/frontend/data/supabase"),
         import("@/backend/mcp/picture"),
       ]);
-      const { model } = picture(
-        await readPlanRows(supabase, who.sub),
-        ask.todayIso,
-      );
+      const read = async () =>
+        picture(await readPlanRows(supabase, who.sub), ask.todayIso).model;
+      const model = await read();
+      if (ask.do === "start") return await start(model, ask, read);
       const program = (model.programs || []).find(
         (p) => p.id === ask.programId,
       );

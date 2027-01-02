@@ -7,17 +7,19 @@ import { WEB_URL } from '../../src/api';
 import { movedText, endWords } from '@moonshot/core/spellbook/programRun';
 import { endRun, moveRun, pushRun, undoPush } from '../../src/data/program';
 import { EndRunSheet, MoveRunSheet, PushRunSheet } from '../../src/spellbook/ProgramRunSheets';
+import { ProgramStartSheet } from '../../src/spellbook/ProgramStartSheet';
+import { setAfterEdit, takeAfterEdit } from '../../src/workout/afterEdit';
 import { usePlanContext } from '../../src/data/PlanContext';
 import { Button } from '../../src/ui/Button';
 import { Chips, DeleteLink, SpellbookPage } from '../../src/spellbook/Page';
 import { useTheme } from '../../src/ui/theme';
-import { takeAfterEdit } from '../../src/workout/afterEdit';
 
 /**
  * A program's page, as the web app has it (programs spec, rules 5 and 7–9): its weeks and days a week, equipment and
  * notes, how far through a running one you are, and its blocks with their week and workouts. A built-in program's
  * workouts open their own pages. Change start, Push it back (with Undo) and End program open their sheets (rules 10 and
- * 15–22). Start program, Edit and Copy still open the web app.
+ * 15–22), and Start program its Start sheet (rules 11–13), which then opens the Calendar's Week view on its first session.
+ * Edit and Copy still open the web app.
  */
 export default function ProgramPage() {
   const t = useTheme();
@@ -36,6 +38,7 @@ export default function ProgramPage() {
   };
   // Which run's sheet is open: Change start, Push it back or End program.
   const [sheet, setSheet] = useState<{ kind: 'move' | 'push' | 'end'; runId: string } | null>(null);
+  const [starting, setStarting] = useState(false);
   useFocusEffect(
     useCallback(() => {
       const text = id ? takeAfterEdit('program:' + id) : null;
@@ -101,7 +104,7 @@ export default function ProgramPage() {
       ) : null}
       {!v.runs.length ? (
         <View style={{ marginTop: t.space[5] }}>
-          <Button size="lg" label="Start program" onPress={page} />
+          <Button size="lg" label="Start program" onPress={() => setStarting(true)} />
         </View>
       ) : null}
       {v.runs.length > 1
@@ -178,6 +181,20 @@ export default function ProgramPage() {
         })}
       </View>
       {v.runs.length === 1 ? <DeleteLink label="End program" onPress={() => setSheet({ kind: 'end', runId: v.runs[0].key })} /> : null}
+      {starting && model ? (
+        <ProgramStartSheet
+          model={model}
+          programId={v.id}
+          idToken={session.idToken}
+          onClose={() => setStarting(false)}
+          onStarted={(text, firstIso) => {
+            setStarting(false);
+            void reload();
+            setAfterEdit('home', text);
+            router.dismissTo({ pathname: '/home', params: { day: firstIso, view: 'Week' } });
+          }}
+        />
+      ) : null}
       {own && open_ && sheet?.kind === 'move' ? (
         <MoveRunSheet
           program={own}

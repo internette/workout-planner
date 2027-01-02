@@ -18,6 +18,7 @@ import { lastAskVals } from '@moonshot/core/lastAsk';
 
 export { BUILTIN, liftsLine, metaOf, shownBuiltin } from '@moonshot/core/spellbook/program';
 import { endWords, movedText, moveSheet, pushSheet } from '@moonshot/core/spellbook/programRun';
+import { startSheet } from '@moonshot/core/spellbook/programStart';
 import { BUILTIN, blockLabel, daysAWeek, equipmentOf, liftsLine, metaOf, shownBuiltin, shownOwn, type Shown } from '@moonshot/core/spellbook/program';
 
 /** "Mon", "Mon, Wed, Fri". */
@@ -279,52 +280,16 @@ export function programVals(ctx: Ctx) {
 
   // ---- Starting it
   const startSt = st.programStart || null;
-  // What starts: one of the person's own programs, or a built-in one, which becomes theirs as it starts.
-  const startable = ownProgram ? { name: ownProgram.name, blocks: ownProgram.blocks } : builtinProgram && shown ? { name: shown.name, blocks: shown.blocks } : null;
+  // What starts: one of the person's own programs, or a built-in one, which becomes theirs as it starts. The sheet's
+  // numbers and words are shared with the phone (core spellbook/programStart.ts).
+  const sheet = startSt && st.programId && (ownProgram || builtinProgram) ? startSheet({ ...model, setLog: st.setLog }, st.programId, todayIso, startSt) : null;
   const programStart =
-    startable && startSt
+    sheet && startSt
       ? (() => {
-          // Its blocks, as starting it needs them.
-          type StartBlock = { name: string; weeks: number; workouts: { id: string; name: string; icon: string | null; iconColor: string | null; days: number[]; week: number | null }[] };
-          const base: StartBlock[] = startable.blocks;
-          const block = Math.min(startSt.block, Math.max(0, base.length - 1));
-          const date = startSt.date < todayIso ? todayIso : startSt.date;
-          const end0 = isoOf(runBlockDates(base, date, block).slice(-1)[0]?.to ?? fromIso(date));
-          // Other programs running at the same time, and the weekdays they have then.
-          const overlap = (model.programs || [])
-            .filter((p) => p.id !== ownProgram?.id)
-            .flatMap((p) => runsOf(p.id).filter(live).map((r) => ({ p, r })))
-            .filter(({ r }) => r.start <= end0 && r.end >= date);
-          const others = overlap.map(({ p, r }) => ({ p, days: daysThen(p, r, date) }));
-          const busy = new Set(others.flatMap((o) => [...o.days.keys()]));
-          // Its own weekdays, in the block it starts at, and how many it needs in its busiest week.
-          const ownDays = [...new Set(base[block]?.workouts.flatMap((w) => w.days) ?? [])].sort((a, b) => a - b);
-          const needs = Math.max(0, ...base.slice(block).map((b) => blockDays(b)));
-          const shared = ownDays.filter((d) => busy.has(d));
-          // Shared days: it moves to the free days (enough of them to fit, keeping its own days when there aren't), unless
-          // the person keeps both.
-          const free = [0, 1, 2, 3, 4, 5, 6].filter((d) => !busy.has(d));
-          const suggested = free.length >= needs ? free : [...free, ...ownDays.filter((d) => busy.has(d))].slice(0, Math.max(needs, free.length)).sort((a, b) => a - b);
-          const chosen = startSt.days ?? suggested;
-          const moving = shared.length > 0 && !startSt.both;
-          const fits = chosen.length >= needs;
-          const blocks = moving && fits ? base.map((b) => ({ ...b, workouts: blockOnDays(b.workouts, chosen) })) : base;
-          const lands = runBlockDates(blocks, date, block);
-          const end = isoOf(lands.length ? lands[lands.length - 1].to : fromIso(date));
-          const sessions = blocks.slice(block).reduce((n, b) => n + blockSessions(b), 0);
-          const newDays = new Set(blocks[block]?.workouts.flatMap((w) => w.days) ?? []);
-          const stillShared = [...newDays].filter((d) => busy.has(d)).sort((a, b) => a - b);
-          const names = overlap.map(({ p }) => '“' + p.name + '”').join(' and ');
-          const shortNames = overlap.map(({ p }) => p.name).join(' and ');
+          const { block, date, offers: startOffers } = sheet;
+          const moving = !!sheet.send.days;
+          const chosen = sheet.send.days || [];
           const setSt = (patch: Partial<NonNullable<typeof startSt>>) => logic.s({ programStart: { ...startSt, ...patch } });
-          // Its lifts as they'd run from that block, and the ones that were different last time. A built-in one's
-          // come from the catalog's workouts.
-          const liftBlocks = ownProgram
-            ? ownProgram.blocks
-            : (shown?.blocks || []).map((b) => ({
-                workouts: b.workouts.map((w) => ({ week: w.week, list: catalog.find((c) => c.name === w.name)?.list || [] })),
-              }));
-          const startOffers = lastOffers(programLifts(liftBlocks, block), model.entries, st.setLog, todayIso);
           const asking = st.lastAsk && st.lastAsk.from === 'program' && st.lastAsk.name === st.programId ? st.lastAsk : null;
           // Starts it; with `offers`, its lifts start from them.
           const begin = (offers: LastOffer[]) =>
@@ -338,8 +303,8 @@ export function programVals(ctx: Ctx) {
               // Moved off the days another program has: onto the days picked, then started there.
               if (moving) own = await db.moveProgramDays(own, chosen);
               const r = await db.startProgram(own, date, block, todayIso, { name: own.name, snapshot: db.programSnapshot(own, { notes: true, by: null }) });
-              return { ...r, id: own.id, name: own.name };
-            }, (r: { first: string | null; count: number; id: string; name: string }) => {
+              return { ...r, id: own.id, name: own.name, withLast: offers.length > 0 };
+            }, (r: { first: string | null; count: number; id: string; name: string; withLast: boolean }) => {
               const at = r.first ? fromIso(r.first) : fromIso(date);
               return {
                 programStart: null,
@@ -351,71 +316,43 @@ export function programVals(ctx: Ctx) {
                 yOff: at.getFullYear() - today.getFullYear(),
                 day: at.getDate(),
                 hist: [],
-                ...noticePatch('“' + r.name + '” begins: ' + plural(r.count, 'session') + ' on your calendar from ' + monDay(at) + (offers.length ? ', starting from your last numbers ✨' : '.'), 'day'),
+                ...noticePatch(sheet.doneText(r.count, r.first, r.withLast), 'day'),
               };
             });
           return {
             open: true,
-            title: 'Start ' + startable.name,
+            title: sheet.title,
             date,
-            min: todayIso,
-            setDate: (e) => setSt({ date: e.target.value || todayIso }),
-            blocks: base.length > 1 ? base.map((b, i) => ({ value: String(i), label: blockLabel(b, i) })) : null,
+            min: sheet.min,
+            setDate: (e: { target: { value: string } }) => setSt({ date: e.target.value || todayIso }),
+            blocks: sheet.blocks,
             block: String(block),
             setBlock: (v: string) => setSt({ block: Number(v) }),
-            summary: monDay(fromIso(date)) + ' – ' + monDay(fromIso(end)) + ' · ' + plural(runWeeks(blocks, block), 'week') + ', ' + plural(sessions, 'session'),
-            lands: lands.length > 1 ? lands.map((l) => l.name + ' ' + monDay(l.from) + ' – ' + monDay(l.to)).join(' · ') : '',
-            // No shared days: it just says the other runs then too.
-            overlap: overlap.length && !shared.length ? names + (overlap.length > 1 ? ' run' : ' runs') + ' then too, on other days.' : '',
-            // Its week with theirs, once another runs then: each day's workouts, a shared day ringed.
-            week: overlap.length
-              ? Array.from({ length: 7 }, (_, d) => {
-                  const mine = blocks[block]?.workouts.filter((w) => w.days.includes(d)) ?? [];
-                  const theirs = others.flatMap((o) => o.days.get(d) ?? []);
-                  const all = [...theirs, ...mine];
-                  return {
-                    letter: DOW3[d].charAt(0),
-                    label: DOWFULL[d] + ': ' + (all.length ? all.map((w) => w.name).join(' and ') : 'rest'),
-                    icons: all.slice(0, 2).map((w) => iconSvg(w.icon || 'h', w.iconColor || undefined)),
-                    flag: mine.length > 0 && theirs.length > 0,
-                  };
-                })
-              : null,
-            weekNote: overlap.length ? 'Your week with ' + shortNames + (stillShared.length ? '. Ringed days have both.' : '.') : '',
-            // On the days it shares: move it, or do both.
-            clash: shared.length
+            summary: sheet.summary,
+            lands: sheet.lands,
+            overlap: sheet.overlap,
+            week: sheet.week ? sheet.week.map((d) => ({ ...d, icons: d.icons.map((w) => iconSvg(w.icon || 'h', w.iconColor || undefined)) })) : null,
+            weekNote: sheet.weekNote,
+            clash: sheet.clash
               ? {
-                  title: dayList(shared) + (shared.length > 1 ? ' are' : ' is') + ' taken by ' + shortNames,
-                  value: moving ? 'move' : 'both',
+                  ...sheet.clash,
                   set: (v: string) => setSt({ both: v === 'both' }),
-                  moveTitle: 'Use the free days',
-                  moveNote: ownProgram
-                    ? 'Moves “' + ownProgram.name + '” onto the days you pick, for this run and the next.'
-                    : 'Your copy goes on the days you pick.',
-                  bothTitle: 'Do both on those days',
-                  bothNote: 'Two workouts on ' + dayList(shared) + '.',
-                  days: chosen,
                   toggleDay: (d: number) => {
-                    const next = chosen.includes(d) ? chosen.filter((x) => x !== d) : [...chosen, d].sort((a, b) => a - b);
+                    const days = sheet.clash!.days;
+                    const next = days.includes(d) ? days.filter((x) => x !== d) : [...days, d].sort((a, b) => a - b);
                     if (next.length) setSt({ days: next });
                   },
-                  daysNote: !fits
-                    ? 'It needs ' + plural(needs, 'day') + ' a week: pick ' + (needs - chosen.length) + ' more.'
-                    : moving && stillShared.length
-                      ? 'Only ' + plural(free.length, 'day') + (free.length === 1 ? ' is' : ' are') + ' free, so ' + dayList(stillShared) + ' still ' + (stillShared.length > 1 ? 'have' : 'has') + ' both.'
-                      : '',
-                  daysNoteTone: (fits ? 'muted' : 'danger') as 'muted' | 'danger',
                 }
               : null,
-            canStart: sessions > 0 && (!moving || fits),
-            emptyNote: sessions ? '' : 'Add workouts to it first: it has nothing to put on the calendar.',
+            canStart: sheet.canStart,
+            emptyNote: sheet.emptyNote,
             // Which note says why it can't start yet: the button stays focusable and is described by it.
-            whyId: !sessions ? 'start-empty-note' : moving && !fits ? 'start-days-note' : '',
+            whyId: sheet.emptyNote ? 'start-empty-note' : sheet.whyNot ? 'start-days-note' : '',
             busy: logic.busy('startProgram'),
             cancel: () => logic.s({ programStart: null }),
             start: () =>
-              !sessions || (moving && !fits)
-                ? logic.s({ announce: !sessions ? 'Add workouts to it first: it has nothing to put on the calendar.' : 'It needs ' + plural(needs, 'day') + ' a week: pick ' + (needs - chosen.length) + ' more.' })
+              sheet.whyNot
+                ? logic.s({ announce: sheet.whyNot })
                 : startOffers.length
                   ? logic.s({ lastAsk: { from: 'program', name: st.programId || '', more: false } })
                   : begin([]),
