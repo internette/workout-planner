@@ -5,7 +5,8 @@ import { asPerson, PERSON_CONFIGURED } from '@/backend/mcp/asPerson';
 import { readEdit } from './editBody';
 
 // The phone's Edit (workout editor spec, rules 20, 30–33): how far a change reaches, for Save's question, saving it
-// with the choice picked, a new workout, and saving new exercises from a photo to the Spellbook. It runs the web editor's own saving code (data/planner/workoutTemplate.ts, planWeights.ts)
+// with the choice picked, a new workout, and saving new exercises from a photo to the Spellbook. Also the Spellbook's
+// exercise page (spellbook spec, rules 9–11): a new exercise, an update, a delete, and the upcoming count. It runs the web editor's own saving code (data/planner/workoutTemplate.ts, planWeights.ts)
 // signed in as the caller, so row-level security keeps it to their rows and the rows written are exactly the web's.
 // The web app calls its data layer directly and doesn't use this.
 
@@ -42,7 +43,7 @@ export async function POST(request: Request) {
             return { ok: true };
           }
           const t = await import('@/frontend/data/planner/workoutTemplate');
-          const r = await t.updateWorkoutTemplate(ask.edit, { mode: ask.mode, updateUpcoming: true, todayIso: ask.todayIso });
+          const r = await t.updateWorkoutTemplate(ask.edit, { mode: ask.mode, updateUpcoming: ask.upcoming !== false, todayIso: ask.todayIso });
           if (ask.plan && ask.plan.weights.length) {
             const p = await import('@/frontend/data/planner/planWeights');
             await p.spreadPlanWeights(ask.plan.runId, ask.edit.entryId, ask.todayIso, ask.plan.weights);
@@ -54,6 +55,21 @@ export async function POST(request: Request) {
         case 'create': {
           const w = await import('@/frontend/data/planner/workouts');
           return w.createWorkout(ask.workout);
+        }
+        case 'upcoming': {
+          const s = await import('@/frontend/data/planner/sessions');
+          return { count: await s.countUpcoming(ask.workoutId, ask.todayIso) };
+        }
+        case 'exercise': {
+          const x = await import('@/frontend/data/planner/exercises');
+          if (!ask.id) return x.createLibraryExercise(ask.exercise);
+          await x.updateLibraryExercise(ask.id, ask.exercise);
+          return { id: ask.id, name: ask.exercise.name };
+        }
+        case 'exerciseDelete': {
+          const x = await import('@/frontend/data/planner/exercises');
+          await x.deleteLibraryExercise(ask.id);
+          return { ok: true };
         }
         case 'spellbook': {
           const x = await import('@/frontend/data/planner/exercises');
