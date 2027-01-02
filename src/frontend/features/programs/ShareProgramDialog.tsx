@@ -11,20 +11,14 @@ import { Text } from '@moonshot/design-system/typography';
 import { Check, Copy, Download, Info } from '@moonshot/design-system/icons';
 import { savePdf } from '@/frontend/shared/programPdf';
 import { Callout } from '@moonshot/design-system/callout';
-import { MON3 } from '@moonshot/core/constants';
-import { plural } from '@moonshot/core/helpers';
+import { SHARE_EMPTY, SHARE_FAILED, SHARE_LINK_NOTE, SHARE_NAME_LABEL, SHARE_NOTES, SHARE_SHOW_NAME, SHARE_STOPPED, STOP_FAILED, shareButton, shareIntro, shareLink, shareReady, sharedLine, shareTitle } from '@moonshot/core/spellbook/share';
 import * as db from '@/frontend/data/plannerData';
-import { programWeeks } from '@moonshot/core/sharedProgram';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 
 type Share = NonNullable<PlannerVals['programShare']>;
 type Mode = 'loading' | 'form' | 'link';
 
-const linkOf = (id: string) => (typeof window === 'undefined' ? '' : window.location.origin) + '/p/' + id;
-const sharedOn = (iso: string) => {
-  const d = new Date(iso);
-  return MON3[d.getMonth()] + ' ' + d.getDate();
-};
+const linkOf = (id: string) => shareLink(typeof window === 'undefined' ? '' : window.location.origin, id);
 
 export function ShareProgramDialog({ s }: { s: Share }) {
   const [mode, setMode] = useState<Mode>('loading');
@@ -97,7 +91,7 @@ export function ShareProgramDialog({ s }: { s: Share }) {
       setJustMade(true);
       setMode('link');
     } catch {
-      setError('Couldn’t share it. Try again in a moment.');
+      setError(SHARE_FAILED);
     } finally {
       setBusy(false);
     }
@@ -112,7 +106,7 @@ export function ShareProgramDialog({ s }: { s: Share }) {
       setStopped(true);
       setMode('form');
     } catch {
-      setError('Couldn’t stop sharing. Try again in a moment.');
+      setError(STOP_FAILED);
     } finally {
       setBusy(false);
     }
@@ -140,7 +134,7 @@ export function ShareProgramDialog({ s }: { s: Share }) {
           {share ? 'Back' : 'Cancel'}
         </Button>
         <Button tone="primary" size="md" onClick={create} disabled={busy || !program.workouts.length}>
-          {share ? 'Update link' : 'Create link'}
+          {shareButton(!!share)}
         </Button>
       </>
     ) : mode === 'link' ? (
@@ -150,7 +144,7 @@ export function ShareProgramDialog({ s }: { s: Share }) {
     ) : null;
 
   return (
-    <Dialog open={s.open} onClose={s.close} title={'Share ' + s.name} variant="sheet" actions={actions}>
+    <Dialog open={s.open} onClose={s.close} title={shareTitle(s.name)} variant="sheet" actions={actions}>
       {mode === 'loading' ? (
         <Text variant="body" tone="muted" as="p" style={{ margin: 'var(--space-4) 0 0' }}>
           Loading…
@@ -160,29 +154,24 @@ export function ShareProgramDialog({ s }: { s: Share }) {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)', marginTop: 'var(--space-4)' }}>
           {stopped ? (
             <Callout tone="success" icon={<Check color="var(--color-accent-deep)" strokeWidth={2.4} size={16} />}>
-              Sharing stopped. That link doesn’t open anything now.
+              {SHARE_STOPPED}
             </Callout>
           ) : null}
           <Text variant="body" tone="muted" as="p" style={{ margin: 0 }}>
-            {share
-              ? 'The link will show the program as it is now.'
-              : 'Its ' +
-                (program.blocks.length > 1 ? program.blocks.length + ' blocks, ' : '') +
-                programWeeks(program) +
-                ' weeks and their workouts, ' + (s.asRan ? 'as you ran them' : 'as they are now') + '. Your history, diary and moods stay private.'}
+            {shareIntro(program, s.asRan, !!share)}
           </Text>
-          <TextField label="Name on the link" value={name} onChange={(e) => setName(e.target.value)} placeholder={fallbackName} maxLength={80} />
+          <TextField label={SHARE_NAME_LABEL} value={name} onChange={(e) => setName(e.target.value)} placeholder={fallbackName} maxLength={80} />
           {!program.workouts.length ? (
             <Text variant="body" tone="muted" as="p" style={{ margin: 0 }}>
-              It has no workouts yet. Add some first.
+              {SHARE_EMPTY}
             </Text>
           ) : null}
-          <Checkbox switch checked={notes} onChange={setNotes} description="Your notes on each workout, as you wrote them.">
-            Include workout notes
+          <Checkbox switch checked={notes} onChange={setNotes} description={SHARE_NOTES.note}>
+            {SHARE_NOTES.label}
           </Checkbox>
           {s.canShowName ? (
-            <Checkbox switch checked={showName} onChange={setShowName} description="Off, it says “Shared from Moonshot”.">
-              Show my name
+            <Checkbox switch checked={showName} onChange={setShowName} description={SHARE_SHOW_NAME.note}>
+              {SHARE_SHOW_NAME.label}
             </Checkbox>
           ) : null}
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--space-2) var(--space-3)', paddingTop: 'var(--space-3)', borderTop: '1px solid var(--color-line)' }}>
@@ -202,7 +191,7 @@ export function ShareProgramDialog({ s }: { s: Share }) {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)', marginTop: 'var(--space-4)' }}>
           {justMade ? (
             <Callout tone="success" icon={<Check color="var(--color-accent-deep)" strokeWidth={2.4} size={16} />}>
-              Link ready. Anyone with it can see “{share.name}”.
+              {shareReady(share.name)}
             </Callout>
           ) : null}
           <TextField label="Link" value={linkOf(share.id)} readOnly data-share-link onFocus={(e) => e.currentTarget.select()} />
@@ -221,11 +210,11 @@ export function ShareProgramDialog({ s }: { s: Share }) {
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
             <Info color="var(--color-muted)" size={16} />
             <Text variant="body" tone="muted" style={{ flex: 1 }}>
-              {'“' + share.name + '”, shared ' + sharedOn(share.updatedAt) + ' · opened ' + plural(share.opens, 'time')}
+              {sharedLine(share)}
             </Text>
           </div>
           <Text variant="body" tone="muted" as="p" style={{ margin: 0 }}>
-            It shows the program as it was when you shared it. Changing it doesn’t change the link until you update it.
+            {SHARE_LINK_NOTE}
           </Text>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
             <Button tone="neutral" variant="ghost" size="sm" onClick={() => setMode('form')} disabled={busy}>

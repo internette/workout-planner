@@ -1,13 +1,14 @@
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Linking, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { isoOf } from '@moonshot/core/helpers';
 import { programRunPage, runAddedText, RUN_GONE_INTRO, RUN_GONE_TITLE } from '@moonshot/core/profile/runs';
-import { WEB_URL } from '../../src/api';
+import { nameToShow } from '@moonshot/core/spellbook/share';
 import { usePlanContext } from '../../src/data/PlanContext';
 import { programEdit } from '../../src/data/programEdit';
 import { Chips, SpellbookPage } from '../../src/spellbook/Page';
 import { RunIcon } from '../../src/spellbook/RunIcon';
+import { ShareSheet } from '../../src/spellbook/ShareSheet';
 import { Button } from '../../src/ui/Button';
 import { useTheme } from '../../src/ui/theme';
 import { Body, Micro } from '../../src/ui/Type';
@@ -16,7 +17,7 @@ import { setAfterEdit } from '../../src/workout/afterEdit';
 /**
  * A program run's page, from Your programs, as the web app has it (programs spec, rule 29): the program as it was when
  * it ran, read-only, with how it went. Add to my programs copies it into your programs and opens the copy there. Share
- * still opens this page in the web app, where its link is made.
+ * opens its link sheet (rules 30–31), with the program as it ran.
  */
 export default function ProgramRun() {
   const t = useTheme();
@@ -27,6 +28,7 @@ export default function ProgramRun() {
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const [adding, setAdding] = useState(false);
   const [failed, setFailed] = useState('');
+  const [sharing, setSharing] = useState(false);
   if (!session.loading && !session.signedIn) return <Redirect href="/sign-in" />;
   if (!v) {
     return (
@@ -88,7 +90,7 @@ export default function ProgramRun() {
         <View style={{ flex: 1 }}>
           <Button label={adding ? 'Adding…' : 'Add to my programs'} onPress={add} busy={adding} disabled={adding} />
         </View>
-        <Button label="Share" variant="outline" onPress={() => Linking.openURL(WEB_URL + '/profile/programs/' + encodeURIComponent(v.runId))} />
+        <Button label="Share" variant="outline" onPress={() => setSharing(true)} />
       </View>
       {failed ? <Body style={{ color: t.colors.danger, marginTop: t.space[3] }}>{failed}</Body> : null}
       <Body tone="muted" style={{ marginTop: t.space[3] }}>
@@ -145,6 +147,15 @@ export default function ProgramRun() {
           </View>
         ))}
       </View>
+      <ShareSheet
+        open={sharing}
+        onClose={() => setSharing(false)}
+        target={{ runId: v.runId }}
+        name={v.name}
+        program={v.shown}
+        asRan
+        by={nameToShow(session.user as { name?: string; email?: string } | null, model?.profile?.name)}
+      />
     </SpellbookPage>
   );
 }

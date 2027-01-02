@@ -59,8 +59,8 @@ export const SHARE_LIMITS = { name: 80, workouts: 84, exercises: 60, text: 80, n
 
 // A link's id: 12 letters and digits, from the browser's random numbers.
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
-export function newShareId() {
-  const bytes = crypto.getRandomValues(new Uint8Array(12));
+/** The phone passes its own random bytes, as it has no browser crypto. */
+export function newShareId(bytes: Uint8Array = crypto.getRandomValues(new Uint8Array(12))) {
   return Array.from(bytes, (b) => ALPHABET[b % ALPHABET.length]).join('');
 }
 export const isShareId = (id: string) => /^[A-Za-z0-9]{10,32}$/.test(id);

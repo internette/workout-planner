@@ -1,3 +1,4 @@
+import { nameToShow } from '@moonshot/core/spellbook/share';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Image, Modal, Pressable, ScrollView, Text, View, FlatList } from 'react-native';
@@ -55,9 +56,7 @@ export default function Profile() {
 
   // What to call them: the name chosen in the app, else their sign-in's (not when it's only their email), else the
   // part of the email before the @.
-  const chosen = model?.profile?.name?.trim();
-  const signIn = user?.name && user.name !== user.email ? user.name.trim() : '';
-  const name = chosen || signIn || user?.email?.split('@')[0] || 'You';
+  const name = nameToShow(user, model?.profile?.name);
   const look = v ? rankLook(t, v.rank.color) : null;
   const crestLook = (k: number) => {
     const c = t.colors as unknown as Record<string, string>;
