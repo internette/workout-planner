@@ -19,6 +19,7 @@ import { lastAskVals } from '@moonshot/core/lastAsk';
 export { BUILTIN, liftsLine, metaOf, shownBuiltin } from '@moonshot/core/spellbook/program';
 import { endWords, movedText, moveSheet, pushSheet } from '@moonshot/core/spellbook/programRun';
 import { startSheet } from '@moonshot/core/spellbook/programStart';
+import { copiedText, deleteBlockWords, deleteProgramWords, dropWeekWords, sameWeekWords } from '@moonshot/core/spellbook/programEdit';
 import { BUILTIN, blockLabel, daysAWeek, equipmentOf, liftsLine, metaOf, shownBuiltin, shownOwn, type Shown } from '@moonshot/core/spellbook/program';
 
 /** "Mon", "Mon, Wed, Fri". */
@@ -190,7 +191,7 @@ export function programVals(ctx: Ctx) {
     logic.saveOnce('program', () => db.copyBuiltinProgram(builtinProgram, catalog), (id: string) => ({
       programId: id,
       ...then,
-      ...noticePatch('“' + builtinProgram.name + '” is in your programs now, to change as you like.', (then.screen as any) || 'program'),
+      ...noticePatch(copiedText(builtinProgram.name), (then.screen as any) || 'program'),
     }));
   const myRuns = ownProgram ? runsOf(ownProgram.id) : [];
   const program = shown
@@ -477,9 +478,7 @@ export function programVals(ctx: Ctx) {
                       logic.setState({
                         confirm: {
                           kind: 'dropWeek',
-                          title: 'Take off week ' + b.weeks + '?',
-                          body: 'Its workouts, with their weights and reps, leave the program.',
-                          label: 'Take it off',
+                          ...dropWeekWords(b),
                           then: () => logic.saveOnce(weeksKey(b), () => db.setBlockWeeks(ownProgram, b, b.weeks - 1, todayIso)),
                         },
                       })
@@ -502,9 +501,7 @@ export function programVals(ctx: Ctx) {
                   ? logic.setState({
                       confirm: {
                         kind: 'sameEveryWeek',
-                        title: 'Make every week the same?',
-                        body: 'Every week does week 1’s workouts. Weeks 2' + (b.weeks > 2 ? '–' + b.weeks : '') + ' lose their own weights and reps.',
-                        label: 'Same every week',
+                        ...sameWeekWords(b),
                         then: () => logic.saveOnce(weeksKey(b), () => db.setBlockByWeek(ownProgram, b, false, todayIso)),
                       },
                     })
@@ -554,9 +551,7 @@ export function programVals(ctx: Ctx) {
                     logic.setState({
                       confirm: {
                         kind: 'deleteBlock',
-                        title: 'Delete ' + blockLabel(b, i) + '?',
-                        body: 'Its workouts leave the program. Sessions already on your calendar stay.',
-                        label: 'Delete block',
+                        ...deleteBlockWords(b, i),
                         then: () => logic.save(() => db.deleteBlock(b)),
                       },
                     })
@@ -567,18 +562,16 @@ export function programVals(ctx: Ctx) {
             logic.setState({
               confirm: {
                 kind: 'deleteProgram',
-                title: 'Delete “' + ownProgram.name + '”?',
-                body:
-                  (myRuns.some(live) ? 'It ends where it’s running: its sessions still ahead come off your calendar. ' : '') +
-                  'Sessions you’ve done stay in your history. A link you shared stops working.',
-                label: 'Delete program',
+                title: deleteProgramWords(ownProgram.name, myRuns.some(live)).title,
+                body: deleteProgramWords(ownProgram.name, myRuns.some(live)).body,
+                label: deleteProgramWords(ownProgram.name, myRuns.some(live)).label,
                 then: () =>
                   logic.save(() => db.deleteProgram(ownProgram, myRuns.filter(live).map((r) => r.id), todayIso), {
                     screen: 'arsenal',
                     arsenalView: 'programs',
                     programId: null,
                     hist: [],
-                    ...noticePatch('“' + ownProgram.name + '” deleted.', 'arsenal'),
+                    ...noticePatch(deleteProgramWords(ownProgram.name, false).done, 'arsenal'),
                   }),
               },
             }),

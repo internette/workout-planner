@@ -8,6 +8,8 @@ import { movedText, endWords } from '@moonshot/core/spellbook/programRun';
 import { endRun, moveRun, pushRun, undoPush } from '../../src/data/program';
 import { EndRunSheet, MoveRunSheet, PushRunSheet } from '../../src/spellbook/ProgramRunSheets';
 import { ProgramStartSheet } from '../../src/spellbook/ProgramStartSheet';
+import { programEdit } from '../../src/data/programEdit';
+import { copiedText } from '@moonshot/core/spellbook/programEdit';
 import { setAfterEdit, takeAfterEdit } from '../../src/workout/afterEdit';
 import { usePlanContext } from '../../src/data/PlanContext';
 import { Button } from '../../src/ui/Button';
@@ -19,7 +21,7 @@ import { useTheme } from '../../src/ui/theme';
  * notes, how far through a running one you are, and its blocks with their week and workouts. A built-in program's
  * workouts open their own pages. Change start, Push it back (with Undo) and End program open their sheets (rules 10 and
  * 15–22), and Start program its Start sheet (rules 11–13), which then opens the Calendar's Week view on its first session.
- * Edit and Copy still open the web app.
+ * Edit opens the program editor; Copy to my programs copies a built-in one into your programs and opens the copy there.
  */
 export default function ProgramPage() {
   const t = useTheme();
@@ -39,6 +41,7 @@ export default function ProgramPage() {
   // Which run's sheet is open: Change start, Push it back or End program.
   const [sheet, setSheet] = useState<{ kind: 'move' | 'push' | 'end'; runId: string } | null>(null);
   const [starting, setStarting] = useState(false);
+  const [copying, setCopying] = useState(false);
   useFocusEffect(
     useCallback(() => {
       const text = id ? takeAfterEdit('program:' + id) : null;
@@ -56,6 +59,18 @@ export default function ProgramPage() {
     );
   }
   const page = web('/spellbook/programs/' + encodeURIComponent(v.id));
+  // Edit opens the editor; a built-in one is copied into your programs first, and the copy opens there.
+  const edit = async () => {
+    if (!v.builtin) return router.push({ pathname: '/program-edit', params: { id: v.id } });
+    if (copying) return;
+    setCopying(true);
+    const r = await programEdit(session.idToken, { do: 'copy', programId: v.id });
+    if (r?.id) await reload();
+    setCopying(false);
+    if (!r?.id) return setNotice(r ? 'This program changed. Have another look.' : 'This needs a connection. Try again when you have signal.');
+    setAfterEdit('programEdit:' + r.id, copiedText(v.name));
+    router.push({ pathname: '/program-edit', params: { id: r.id } });
+  };
   const todayIso = isoOf(new Date());
   const own = model?.programs?.find((p) => p.id === v.id) ?? null;
   const runOf = (runId: string) => model?.programRuns.find((r) => r.id === runId) ?? null;
@@ -68,7 +83,7 @@ export default function ProgramPage() {
   );
   const muted = { color: t.colors.muted, fontSize: t.text.base };
   return (
-    <SpellbookPage action={<Button variant="outline" size="sm" label={v.builtin ? '⧉ ' + v.editLabel : '✎ ' + v.editLabel} a11y={v.editLabel} onPress={page} />} eyebrow={v.eyebrow} title={v.name}>
+    <SpellbookPage action={<Button variant="outline" size="sm" label={v.builtin ? '⧉ ' + v.editLabel : '✎ ' + v.editLabel} a11y={v.editLabel} busy={copying} onPress={edit} />} eyebrow={v.eyebrow} title={v.name}>
       {notice ? (
         <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2], marginBottom: t.space[3], paddingLeft: t.space[3], borderRadius: t.radius.md, borderWidth: 1, borderColor: t.colors.accent, backgroundColor: t.colors.surface }}>
           <Text style={{ flex: 1, color: t.colors.ink, fontSize: t.text.base, lineHeight: t.lineHeight(t.text.base), paddingVertical: t.space[3] }}>{notice}</Text>
