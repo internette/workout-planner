@@ -56,6 +56,7 @@ import { keepEarned } from '../../src/data/earned';
 import { seenOnSealed } from '../../src/data/ceremonySeen';
 import { watchAfterFinish } from '../../src/health/watchSave';
 import { WatchCard } from '../../src/health/WatchCard';
+import { useWatchLink, type WatchLink } from '../../src/watch/useWatchLink';
 import { earnedBetween } from '@moonshot/core/earnedBetween';
 import type { Model } from '@moonshot/core/types';
 import { MoveDayLine, MoveSheet } from '../../src/workout/MoveSheet';
@@ -113,6 +114,17 @@ export default function Workout() {
   // A day gone by: the exercise opened to log its sets, and what I did it ticked off, for Cancel to put back.
   const [past, setPast] = useState<{ name: string; rows: { w: string; r: string }[] } | null>(null);
   const [didItBack, setDidItBack] = useState<LiveState | null>(null);
+  // The fenix 7 (watch-app spec): what this page shows goes to the watch, and its presses come back here. Filled in
+  // below on every draw. Finish workout from the watch opens the Finish sheet at the clock's time and saves it (rule 7).
+  const watchRef = useRef<WatchLink | null>(null);
+  const watchLink = useWatchLink(watchRef);
+  const [watchFinish, setWatchFinish] = useState(false);
+  const saveFinishRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    if (!watchFinish || !fin) return;
+    setWatchFinish(false);
+    saveFinishRef.current();
+  }, [watchFinish, fin]);
 
   const at = model ? model.entries.find((e) => idOf(e.av) === id) : null;
   const av = at ? at.av : null;
@@ -402,8 +414,27 @@ export default function Workout() {
     // Straight on to writing about it, or to Workout sealed if it's already written about (live-workout rule 37).
     const line = recap ? recap.line : '';
     const entry = model.DIARY[id];
+    // The watch says Workout sealed as the page goes (watch-app rule 7).
+    watchLink.seal(av.name, finMinutes);
     if (entry) router.replace({ pathname: '/sealed/[id]', params: { id, line, wrote: '1', mood: entry.mood || '', rpe: String(entry.rpe || '') } });
     else router.replace({ pathname: '/write/[id]', params: { id, line } });
+  };
+  saveFinishRef.current = () => void saveFinish();
+  // What the watch shows and what its buttons do: the same as this page's own (watch-app rules 0, 2–7).
+  watchRef.current = {
+    input: { id, name: av.name, ride: false, view: v, s, finishedMinutes: finished ? recorded : null },
+    act: {
+      done: () => void doneNow(),
+      start: () => v.setCard && apply(startHold(s, id, list, v.setCard.name, Date.now())),
+      plus30: () => apply(addTime(s, 30)),
+      skip: () => apply({ s: { ...s, rest: null }, announce: '' }),
+      pause: clockNow,
+      resume: clockNow,
+      finish: () => {
+        openFinish();
+        setWatchFinish(true);
+      },
+    },
   };
 
   // End series: the repeats still ahead come off the calendar (needs a connection), then the plan is read again.

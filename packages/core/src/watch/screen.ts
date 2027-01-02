@@ -106,3 +106,38 @@ export function watchChanged(a: WatchScreen | null, b: WatchScreen): boolean {
   const strip = (x: WatchScreen) => ("clock" in x ? { ...x, clock: { running: x.clock.since != null } } : x);
   return JSON.stringify(strip(a)) !== JSON.stringify(strip(b));
 }
+
+/** The watch app's id in Connect IQ, the same in its manifest (apps/garmin). Not a secret: it names the app. */
+export const WATCH_APP_ID = "3c1167c7-f9a9-4403-b4ff-b67d2d50a7bd";
+
+/** A value the watch can take in a message: Connect IQ sends strings, whole numbers, true/false and dictionaries. */
+export type WatchValue = string | number | boolean;
+
+/**
+ * A screen as the message sent to the watch: times are seconds from now, since the watch's clock and the phone's may
+ * differ and the watch can't hold the phone's milliseconds, and there are no empty values (rule 4).
+ */
+export function watchMessage(sc: WatchScreen, now: number): Record<string, WatchValue> {
+  const secs = (ms: number) => Math.max(0, Math.ceil(ms / 1000));
+  const clock = (c: WatchClock) => ({ sec: c.sec, run: c.since != null });
+  switch (sc.k) {
+    case "none":
+      return { k: "none", line: sc.line };
+    case "sealed":
+      return { k: "sealed", name: sc.name, min: sc.minutes, line: sc.line };
+    case "ride":
+      return { k: "ride", name: sc.name, ...clock(sc.clock) };
+    case "set":
+      return { k: "set", name: sc.name, label: sc.label, what: sc.what, button: sc.button || "", paused: sc.paused, ...clock(sc.clock) };
+    case "rest":
+      return { k: "rest", left: secs(sc.endsAt - (sc.pausedAt ?? now)), total: sc.total, paused: sc.pausedAt != null, next: sc.next, ...clock(sc.clock) };
+    case "hold":
+      return { k: "hold", name: sc.name, label: sc.label, lead: sc.startsAt != null ? secs(sc.startsAt - (sc.pausedAt ?? now)) : 0, left: secs(sc.endsAt - (sc.pausedAt ?? now)), total: sc.total, paused: sc.pausedAt != null, ...clock(sc.clock) };
+  }
+}
+
+/** A press the watch sent, if it's one the watch knows; anything else is ignored. */
+export function watchPressOf(message: unknown): WatchPress | null {
+  const p = message && typeof message === "object" ? (message as { press?: unknown }).press : message;
+  return p === "done" || p === "start" || p === "plus30" || p === "pause" || p === "resume" || p === "skip" || p === "finish" ? p : null;
+}
