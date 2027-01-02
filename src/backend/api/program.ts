@@ -7,6 +7,7 @@ import { readProgram, type ProgramAsk } from "./programBody";
 import { programChanges } from "@moonshot/core/lastNumbers";
 import { BUILTIN } from "@moonshot/core/spellbook/program";
 import { startSheet } from "@moonshot/core/spellbook/programStart";
+import { suggestProgram } from "@moonshot/core/setup/suggest";
 import type { Model } from "@moonshot/core/types";
 
 // A program's buttons from the phone (docs/specs/programs.md, rules 10–13 and 15–22): Start program, Change start, Push
@@ -71,6 +72,31 @@ async function start(model: Model, ask: StartAsk, read: () => Promise<Model>) {
   };
 }
 
+type SetupAsk = Extract<ProgramAsk, { do: "setup" }>;
+
+/**
+ * Customize your experience's Start this program, the way the web app's does it: the program is picked again here from
+ * the answers, on their days, copied into their programs, and started from the day chosen (today at the earliest).
+ */
+async function setup(model: Model, ask: SetupAsk, read: () => Promise<Model>) {
+  const [programs, { programSnapshot }] = await Promise.all([
+    import("@/frontend/data/planner/programs"),
+    import("@/frontend/data/planner/share"),
+  ]);
+  const catalog = model.builtinWorkouts || [];
+  const suggestion = suggestProgram(ask, model.builtinPrograms || [], catalog);
+  if (!suggestion) return { gone: true };
+  const id = await programs.copyBuiltinProgram(suggestion.program, catalog);
+  const own = ((await read()).programs || []).find((p) => p.id === id);
+  if (!own) return { gone: true };
+  const start = ask.start < ask.todayIso ? ask.todayIso : ask.start;
+  const r = await programs.startProgram(own, start, 0, ask.todayIso, {
+    name: own.name,
+    snapshot: programSnapshot(own, { notes: true, by: null }),
+  });
+  return { name: own.name, count: r.count, first: r.first };
+}
+
 export async function POST(request: Request) {
   const who = await caller();
   if (!who) return respond({ error: "signed_out" }, 401);
@@ -99,6 +125,7 @@ export async function POST(request: Request) {
         picture(await readPlanRows(supabase, who.sub), ask.todayIso).model;
       const model = await read();
       if (ask.do === "start") return await start(model, ask, read);
+      if (ask.do === "setup") return await setup(model, ask, read);
       const program = (model.programs || []).find(
         (p) => p.id === ask.programId,
       );

@@ -70,4 +70,22 @@ describe("readProgram", () => {
     expect(readProgram({ ...ok, block: -1 })).toBeNull();
     expect(readProgram({ ...ok, useLast: "yes" })).toBeNull();
   });
+  it("reads Customize your experience's answers, and turns away anything else", () => {
+    const ok = {
+      do: "setup",
+      trains: ["lift", "yoga"],
+      equipment: ["Dumbbells"],
+      days: [1, 3, 5],
+      minutes: 45,
+      start: "2027-01-10",
+      todayIso: "2027-01-06",
+    };
+    expect(readProgram(ok)).toEqual(ok);
+    expect(readProgram({ ...ok, equipment: null })).toMatchObject({ equipment: null });
+    expect(readProgram({ ...ok, trains: [] })).toBeNull();
+    expect(readProgram({ ...ok, trains: ["dance"] })).toBeNull();
+    expect(readProgram({ ...ok, days: [] })).toBeNull();
+    expect(readProgram({ ...ok, minutes: 0 })).toBeNull();
+    expect(readProgram({ ...ok, start: "soon" })).toBeNull();
+  });
 });

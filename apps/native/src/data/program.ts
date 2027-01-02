@@ -30,3 +30,9 @@ export const startProgram = (
   send: { programId: string; date: string; block: number; days: number[] | null; useLast: boolean; todayIso: string },
 ) =>
   post<{ id: string; first: string | null; count: number; text: string } | { gone: true } | { error: string; why?: string }>(idToken, { do: 'start', ...send });
+
+/** Customize your experience's Start this program: the server picks the program again from the answers and starts it. */
+export const setupStart = (
+  idToken: TokenSource,
+  send: { trains: string[]; equipment: string[] | null; days: number[]; minutes: number; start: string; todayIso: string },
+) => post<{ name: string; count: number; first: string | null } | { gone: true }>(idToken, { do: 'setup', ...send });
