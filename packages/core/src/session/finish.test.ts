@@ -1,5 +1,5 @@
 import type { Exercise } from '../types';
-import { finishMinutes, liftRecap, tookLine, untickedNote } from './finish';
+import { areasOf, canUnfinish, finishMinutes, liftRecap, timeChip, timeSavedText, tookLine, unfinishQuestion, untickedNote } from './finish';
 
 // docs/specs/live-workout.md, Finish (rules 36–38): the time it starts at, the recap and the note.
 
@@ -54,4 +54,25 @@ it('says exercises left unticked stay that way (rule 38)', () => {
 it('says the time as one line', () => {
   expect(tookLine(45)).toBe('Took 45 min');
   expect(tookLine(75, true)).toBe('Took 1 h 15 min (planned)');
+});
+
+describe('the time chip and correcting a recorded time (rule 39)', () => {
+  it('says how long it took once finished, else the plan', () => {
+    expect(timeChip('45 min', 0)).toBe('45 min');
+    expect(timeChip(undefined, 0)).toBe('~50 min');
+    expect(timeChip('45 min', 50)).toBe('Took 50 min');
+    expect(timeChip('45 min', 90)).toBe('Took 1 h 30 min');
+  });
+
+  it('offers Mark not done only with exercises left unticked, and says what changed', () => {
+    expect(canUnfinish(3, 5)).toBe(true);
+    expect(canUnfinish(5, 5)).toBe(false);
+    expect(unfinishQuestion.title).toBe('Mark this workout not done?');
+    expect(timeSavedText(50, true)).toBe('Time changed to 50 min.');
+    expect(timeSavedText(50, false)).toBe('50 min recorded.');
+  });
+
+  it('names the areas its exercises target, once each', () => {
+    expect(areasOf([{ areas: ['Back', 'Core'] }, { areas: ['Back'] }, { areas: null }])).toEqual(['Back', 'Core']);
+  });
 });

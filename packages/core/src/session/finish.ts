@@ -61,3 +61,25 @@ export const untickedNote = (total: number, done: number) =>
 
 /** The time as one line: "Took 45 min", or "(planned)" when it came from the plan. */
 export const tookLine = (minutes: number, planned = false) => (minutes > 0 ? 'Took ' + minText(minutes) + (planned ? ' (planned)' : '') : '');
+
+/** The workout page's time chip (live-workout spec, rule 39): how long it took once finished, which opens "Change your
+ * time", else the plan's length. */
+export const timeChip = (planned: string | undefined, recorded: number) => (recorded > 0 ? 'Took ' + minText(recorded) : planned || '~50 min');
+
+/** Correcting a time already recorded: a plain edit with Cancel and Save, never the Finish sheet's recap. */
+export const correctWords = { title: 'Change your time', note: 'Change what you recorded.', cancel: 'Cancel' };
+
+/** Mark not done, beside it, only for a lift finished with exercises left unticked (one with everything ticked is
+ * undone by unticking). */
+export const canUnfinish = (done: number, total: number) => done < total;
+export const unfinishQuestion = {
+  title: 'Mark this workout not done?',
+  body: 'The time you recorded is cleared. The exercises you ticked stay ticked.',
+  label: 'Mark not done',
+};
+
+/** What Save says after correcting, or after a plain finish that doesn't go on to writing about it. */
+export const timeSavedText = (minutes: number, correcting: boolean) => (correcting ? 'Time changed to ' + minText(minutes) + '.' : minText(minutes) + ' recorded.');
+
+/** A workout's target areas, for its chips: whatever its exercises target, combined. */
+export const areasOf = (list: { areas?: string[] | null }[]) => Array.from(new Set(list.flatMap((e) => e.areas || [])));

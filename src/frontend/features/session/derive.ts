@@ -6,6 +6,7 @@ import { oneSided, splitSide } from '@moonshot/core/sides';
 import { programOfWorkout } from '@moonshot/core/programs';
 import { typeIcon } from '@/frontend/shared/icons';
 import type { Entry, Exercise } from '@moonshot/core/types';
+import { areasOf } from '@moonshot/core/session/finish';
 
 // The selected workout: ride plan and actuals, exercise list, icons and completion state.
 export function workoutStage(ctx: StatsCtx) {
@@ -191,7 +192,7 @@ export function workoutStage(ctx: StatsCtx) {
     .sort((a, b) => orderRank(a.e) - orderRank(b.e) || a.ix - b.ix)
     .map(({ e }) => Object.assign({}, e, (st.fields || {})[listKey + '|' + e.name] || {}));
   // The workout's own target areas aren't picked directly any more — they're whatever its exercises target.
-  const picked = Array.from(new Set(selList.flatMap((e) => e.areas || [])));
+  const picked = areasOf(selList);
   const ridePast = mi * 100 + selDay < TK;
   // A saved workout's plan is always editable; a session's only until it's done or past.
   const ridePlanOpen = !!savedRide && isRidePlanOpen({ template: tplMode, done: rideDone, past: ridePast });

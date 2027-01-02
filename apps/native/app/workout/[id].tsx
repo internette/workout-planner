@@ -11,7 +11,10 @@ import { typeLabelOf } from '@moonshot/core/calendar/day';
 import { lastTimeLine } from '@moonshot/core/session/setLog';
 import { exerciseIdByName } from '@moonshot/core/spellbook/exerciseId';
 import { reopenSave } from '@moonshot/core/plan/sessionSaves';
-import { finishMinutes, liftRecap, untickedNote } from '@moonshot/core/session/finish';
+import { areasOf, canUnfinish, finishMinutes, liftRecap, timeChip, timeSavedText, unfinishQuestion, untickedNote } from '@moonshot/core/session/finish';
+import { needsLine } from '@moonshot/core/helpers';
+import { finishTrial } from '@moonshot/core/readiness/card';
+import { Sheet } from '../../src/ui/Sheet';
 import {
   addTime,
   cancelHold,
@@ -63,7 +66,7 @@ import { SyncPill } from '../../src/ui/SyncPill';
 import { takeAfterEdit } from '../../src/workout/afterEdit';
 import { finishReadiness } from '@moonshot/core/readiness/card';
 import { useChecks } from '../../src/data/ChecksContext';
-import { FinishReadiness } from '../../src/progress/MoveUp';
+import { FinishReadiness, FinishTrial } from '../../src/progress/MoveUp';
 
 // Today's lifting workout, as the web's workout page has it (live-workout spec; phone-app spec, rule 18): the date line,
 // the workout card (timer, progress, set card, rest), a notice with Undo, and the exercise list with ticks. Edit opens
@@ -91,6 +94,9 @@ export default function Workout() {
   const [fin, setFin] = useState<FinishDraft | null>(null);
   const [finBusy, setFinBusy] = useState(false);
   const [finError, setFinError] = useState('');
+  // Correcting a time already recorded (live-workout rule 39), and Mark not done's question beside it.
+  const [correcting, setCorrecting] = useState(false);
+  const [unmark, setUnmark] = useState(false);
   const [sheet, setSheet] = useState<SheetDraft | null>(null);
   const [fixOne, setFixOne] = useState<FixDraft | null>(null);
   const [swapping, setSwapping] = useState<{ name: string; q: string; pick: string | null; scan?: PhotoScan | null } | null>(null);
@@ -117,6 +123,11 @@ export default function Workout() {
         ? finishReadiness(checks, { ...model, done: { ...model.done, [id]: s.done }, setLog: { ...model.setLog, [id]: s.setLog } }, id, todayIso)
         : null,
     [!!fin, model, id, s, checks, todayIso], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  // A Trial's Finish sheet (progress spec, rule 28): its quick checks, and how it went with today's ticks and sets.
+  const finTrial = useMemo(
+    () => (fin && model && id && s && checks?.length ? finishTrial(checks, { ...model, done: { ...model.done, [id]: s.done }, setLog: { ...model.setLog, [id]: s.setLog } }, id) : null),
+    [!!fin, model, id, s, checks], // eslint-disable-line react-hooks/exhaustive-deps
   );
   // Today's session only: the boss being fought, counted with the ticks as they are on the page, so each tick hits it.
   const boss = useMemo(
@@ -313,9 +324,10 @@ export default function Workout() {
   // as it was; Save records the workout, and if it doesn't go through, the clock stays to finish from again.
   const recorded = av.actual ? toMinutes(av.actual.hrs, av.actual.mins) : 0;
   const openFinish = () => {
-    const { minutes } = finishMinutes(s.clock ? clockSeconds(s.clock, Date.now()) : null, recorded);
+    const { minutes, correcting: fixing } = finishMinutes(s.clock ? clockSeconds(s.clock, Date.now()) : null, recorded);
     const running = !!s.clock && !!s.clock.runningSince;
     if (running) setLive(id, toggleClock(s, Date.now()).s);
+    setCorrecting(fixing);
     setFinError('');
     setFin({ hrs: minutes >= 60 ? String(Math.floor(minutes / 60)) : '', mins: minutes ? String(minutes % 60) : '', editTime: false, wasRunning: running });
   };
@@ -328,10 +340,12 @@ export default function Workout() {
     apply(step, { text: step.notice });
     const planned = plannedMinutes(String(av.time || ''));
     setFinError('');
+    setCorrecting(false);
     setFin({ hrs: planned >= 60 ? String(Math.floor(planned / 60)) : '', mins: planned ? String(planned % 60) : '', editTime: false, wasRunning: false });
   };
   const keepGoing = () => {
     const was = fin && fin.wasRunning;
+    setCorrecting(false);
     // Cancel, after I did it, takes the sets back off.
     if (didItBack) {
       const back = didItBack;
@@ -356,6 +370,16 @@ export default function Workout() {
     const hrs = String(Math.floor(finMinutes / 60));
     const mins = String(finMinutes % 60);
     const finished = (m: Model): Model => ({ ...m, entries: m.entries.map((e) => (idOf(e.av) === id ? { ...e, av: { ...e.av, s: 'c' as const, actual: { ...(e.av.actual || { dist: '', elev: '' }), hrs, mins } } } : e)) });
+    // A time corrected stays on the page and says so; it never opens the writing page (live-workout rule 37).
+    if (correcting) {
+      patchModel(finished);
+      setFin(null);
+      setCorrecting(false);
+      const text = timeSavedText(finMinutes, true);
+      setNotice({ text });
+      AccessibilityInfo.announceForAccessibility(text);
+      return;
+    }
     // What it earned, for Workout sealed's What you earned (ranks-and-rewards rule 21c).
     keepEarned({ id, ...earnedBetween(model, finished(model), todayIso) });
     patchModel(finished);
@@ -367,6 +391,15 @@ export default function Workout() {
     const entry = model.DIARY[id];
     if (entry) router.replace({ pathname: '/sealed/[id]', params: { id, line, wrote: '1', mood: entry.mood || '', rpe: String(entry.rpe || '') } });
     else router.replace({ pathname: '/write/[id]', params: { id, line } });
+  };
+
+  // Mark not done (rule 39): back to planned (today's stays under way), the recorded time cleared, the ticks kept.
+  const unfinish = () => {
+    setUnmark(false);
+    patchModel((m) => ({ ...m, entries: m.entries.map((e) => (idOf(e.av) === id ? { ...e, av: { ...e.av, s: at!.iso === todayIso ? ('t' as const) : ('p' as const), actual: null } } : e)) }));
+    setNotice({ text: 'Marked not done.' });
+    AccessibilityInfo.announceForAccessibility('Marked not done.');
+    sendSave(db, reopenSave(id)).catch(() => setNotice({ text: SIGNAL }));
   };
 
   // The exercise's sheet, from the set card's pencil or an exercise's (rules 28–30).
@@ -510,6 +543,36 @@ export default function Workout() {
           {at!.iso === todayIso ? <Body tone="accent" bold>Today</Body> : null}
         </View>
         )}
+
+        {/* Its length (how long it took once finished, which opens Change your time), its areas, and what it needs. */}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[2], marginTop: t.space[4] }}>
+          {finished ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={timeChip(av.time, recorded) + '. Change what you recorded'}
+              onPress={openFinish}
+              style={({ pressed }) => ({ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: t.space[1], paddingHorizontal: t.space[3], borderRadius: t.radius.full, borderWidth: 1, borderColor: t.colors.outline, backgroundColor: pressed ? t.colors.mist : t.colors.surface })}
+            >
+              <Text style={{ color: t.colors.ink, fontSize: t.text.base, fontWeight: t.weight.semibold }}>{timeChip(av.time, recorded)}</Text>
+              <Text style={{ color: t.colors.muted, fontSize: t.text.sm }}>▾</Text>
+            </Pressable>
+          ) : (
+            <View style={{ minHeight: 32, justifyContent: 'center', paddingHorizontal: t.space[3], borderRadius: t.radius.full, backgroundColor: t.colors.mist }}>
+              <Text style={{ color: t.colors.slate, fontSize: t.text.base, fontWeight: t.weight.semibold }}>{timeChip(av.time, recorded)}</Text>
+            </View>
+          )}
+          {areasOf(list).map((a) => (
+            <View key={a} style={{ minHeight: 32, justifyContent: 'center', paddingHorizontal: t.space[3], borderRadius: t.radius.full, backgroundColor: t.colors.mist }}>
+              <Text style={{ color: t.colors.slate, fontSize: t.text.base, fontWeight: t.weight.semibold }}>{a}</Text>
+            </View>
+          ))}
+        </View>
+        {needsLine(list) ? (
+          <View style={{ marginTop: t.space[4] }}>
+            <Micro style={{ color: t.colors.slate }}>You’ll need</Micro>
+            <Body style={{ marginTop: t.space[1] }}>{needsLine(list)}</Body>
+          </View>
+        ) : null}
 
         {showCard ? card : null}
 
@@ -688,8 +751,20 @@ export default function Workout() {
         onKeepGoing={keepGoing}
         cancelLabel={didItBack ? 'Cancel' : 'Keep going'}
         onSave={saveFinish}
-        extra={fin ? <FinishReadiness news={finNews} /> : null}
+        extra={fin ? <><FinishTrial trial={finTrial} /><FinishReadiness news={finNews} /></> : null}
+        correcting={correcting}
+        onUnfinish={correcting && canUnfinish(list.filter((e) => s.done.includes(e.name)).length, list.length) ? () => { setFin(null); setCorrecting(false); setUnmark(true); } : undefined}
       />
+      {/* Mark not done, from Change your time (live-workout rule 39): the time is cleared, the ticks stay. */}
+      <Sheet open={unmark} onClose={() => setUnmark(false)} title={unfinishQuestion.title}>
+        <Body tone="muted">{unfinishQuestion.body}</Body>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2], marginTop: t.space[5] }}>
+          <Button variant="quiet" label="Cancel" onPress={() => setUnmark(false)} />
+          <View style={{ flex: 1 }}>
+            <Button tone="danger" label={unfinishQuestion.label} onPress={unfinish} />
+          </View>
+        </View>
+      </Sheet>
     </SafeAreaView>
   );
 }

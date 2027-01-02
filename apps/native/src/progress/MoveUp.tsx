@@ -1,7 +1,12 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { moveUpPlace, type FinishNews, type Offer } from '@moonshot/core/readiness/moveUp';
+import { isoOf } from '@moonshot/core/helpers';
+import { trialAnswersPatch, type finishTrial } from '@moonshot/core/readiness/card';
 import { useChecks } from '../data/ChecksContext';
+import { usePlanContext } from '../data/PlanContext';
+import { patchCheck } from '../data/readiness';
+import { StepperRow } from '../ui/Stepper';
 import { Button } from '../ui/Button';
 import { useTheme } from '../ui/theme';
 
@@ -125,6 +130,89 @@ export function FinishReadiness({ news }: { news: { ready: FinishNews | null; al
         </Box>
       ) : null}
       {news.also ? <Text style={{ color: t.colors.slate, fontSize: t.text.sm }}>{news.also}</Text> : null}
+    </View>
+  );
+}
+
+type Trial = NonNullable<ReturnType<typeof finishTrial>>;
+
+/** A Trial's Finish sheet (progress spec, rule 28), as the web's: its quick checks to answer, then each test as Passed
+ * or Not yet with what was needed, "Trial passed!" or "So close! 2 of 3", and the one to grow. */
+export function FinishTrial({ trial }: { trial: Trial | null }) {
+  const t = useTheme();
+  const { db } = usePlanContext();
+  const { checks, patchLocal } = useChecks();
+  const [values, setValues] = useState<Record<string, string>>({});
+  const [saved, setSaved] = useState<Record<string, number> | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState('');
+  if (!trial) return null;
+  const textOf = (id: string, now: number) => values[id] ?? String(now);
+  const asking = trial.quick.length > 0 && !saved;
+  const save = async () => {
+    const answers: Record<string, number> = {};
+    trial.quick.forEach((q) => {
+      const n = Number(textOf(q.id, q.now));
+      if (Number.isFinite(n)) answers[q.id] = n;
+    });
+    const c = checks?.find((x) => x.id === trial.checkId);
+    if (!c) return;
+    setBusy(true);
+    const today = isoOf(new Date());
+    const ok = await patchCheck(db, trial.checkId, (x) => trialAnswersPatch(x, answers, today)).catch(() => false);
+    setBusy(false);
+    if (ok) {
+      patchLocal(trial.checkId, trialAnswersPatch(c, answers, today));
+      setSaved(answers);
+    }
+    setProblem(ok ? '' : 'That didn’t save. Try again once you’re back online.');
+  };
+  const r = trial.results(saved ?? {});
+  return (
+    <View accessibilityLabel={trial.name} style={{ marginTop: t.space[4], backgroundColor: t.colors.accentTint, borderRadius: t.radius.md, padding: t.space[4] }}>
+      <Text style={{ color: t.colors.accentDeep, fontSize: t.text.sm, fontWeight: t.weight.bold, letterSpacing: 0.6 }}>{trial.name.toUpperCase()}</Text>
+      {asking ? (
+        <>
+          <Text style={{ color: t.colors.slate, fontSize: t.text.sm, marginTop: t.space[1] }}>{'One last part: how did ' + (trial.quick.length === 1 ? 'this' : 'these') + ' go today?'}</Text>
+          {trial.quick.map((q) => {
+            const text = textOf(q.id, q.now);
+            const n = Number(text);
+            const step = (d: number) => setValues({ ...values, [q.id]: String(Math.max(0, Math.round(((Number.isFinite(n) ? n : 0) + d) * 10) / 10)) });
+            const unit = q.unit ? ' ' + q.unit : '';
+            return (
+              <View key={q.id} style={{ marginTop: t.space[3] }}>
+                <Text style={{ color: t.colors.ink, fontSize: t.text.base, fontWeight: t.weight.semibold }}>{q.question}</Text>
+                <StepperRow label={q.unit ? q.unit.charAt(0).toUpperCase() + q.unit.slice(1) : 'Answer'} unit={q.unit || undefined} value={text} onChange={(x) => setValues({ ...values, [q.id]: x.replace(/[^\d.]/g, '') })} onLess={() => step(-1)} onMore={() => step(1)} lessAria={'1' + unit + ' less'} moreAria={'1' + unit + ' more'} decimal />
+              </View>
+            );
+          })}
+          {problem ? <Text accessibilityRole="alert" style={{ color: t.colors.danger, fontSize: t.text.base, marginTop: t.space[2] }}>{problem}</Text> : null}
+          <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginTop: t.space[3] }}>
+            <Button label="Save answers" variant="outline" size="sm" onPress={save} busy={busy} disabled={busy} />
+          </View>
+        </>
+      ) : (
+        <>
+          <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={{ color: t.colors.ink, fontSize: t.text.base, fontWeight: t.weight.bold, marginTop: t.space[1] }}>
+            {r.headline}
+          </Text>
+          <View accessibilityLabel={'How ' + trial.name + ' went'} style={{ gap: t.space[2], marginTop: t.space[2] }}>
+            {r.tests.map((x) => (
+              <View key={x.id} accessible accessibilityLabel={x.title + ', ' + (x.passed ? 'passed' : 'not yet') + ', ' + x.line} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: t.space[3] }}>
+                <View style={{ width: 20, height: 20, marginTop: 1, borderRadius: t.radius.full, alignItems: 'center', justifyContent: 'center', backgroundColor: x.passed ? t.colors.accent : 'transparent', borderWidth: x.passed ? 0 : 1.5, borderColor: t.colors.outline }}>
+                  {x.passed ? <Text style={{ color: t.colors.surface, fontSize: t.text.sm, fontWeight: t.weight.bold }}>✓</Text> : null}
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ color: t.colors.ink, fontSize: t.text.base }}>{x.title}</Text>
+                  <Text style={{ color: t.colors.slate, fontSize: t.text.sm }}>{x.line}</Text>
+                </View>
+                <Text style={{ color: x.passed ? t.colors.accentDeep : t.colors.slate, fontSize: t.text.sm, fontWeight: t.weight.semibold }}>{x.passed ? 'Passed' : 'Not yet'}</Text>
+              </View>
+            ))}
+          </View>
+          <Text style={{ color: t.colors.slate, fontSize: t.text.sm, marginTop: t.space[2] }}>{r.note}</Text>
+        </>
+      )}
     </View>
   );
 }

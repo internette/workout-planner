@@ -1,6 +1,6 @@
 import type { Sign } from '../skills';
 import type { Model } from '../types';
-import { answerPatch, checkRows, checksFull, dayOffers, finishReadiness, movedUpText, plannedNow, prepLook, quickCheck, readyPatch } from './card';
+import { answerPatch, checkRows, checksFull, dayOffers, finishReadiness, finishTrial, trialAnswersPatch, movedUpText, plannedNow, prepLook, quickCheck, readyPatch } from './card';
 import type { Check, DoneWorkout, ReadinessFacts } from './readiness';
 
 // docs/specs/progress.md, Readiness (rules 19–25): each check's row and opened view, the day it turned Ready, and the
@@ -148,5 +148,44 @@ describe('Move up on the phone’s Day view and Finish sheet (rules 23 and 24)',
   it('says what Move up did, for a step or a weight', () => {
     expect(movedUpText(check)).toBe('Moved up to slow lowers.');
     expect(movedUpText({ id: 'w', type: 'weight', name: 'Deadlift', target: 135, setOn: '2026-11-01' } as Check)).toBe('Deadlift is at 135 lb from now on.');
+  });
+});
+
+describe('a Trial’s Finish sheet on the phone (rule 28)', () => {
+  const entry = { iso: SAT, m: 11, d: 19, av: { id: 't', name: 'Trial of the Pull-up', exKey: 'trial', s: 'p' } };
+  const model = {
+    entries: [entry],
+    EXV: {
+      trial: [
+        { name: 'Scapular Pull-Up', sets: '1 × 8', weight: '', areas: ['Back'] },
+        { name: 'Hollow Body Hold', sets: '1 × 30 sec', weight: '', areas: ['Core'] },
+      ],
+    },
+    done: { t: ['Scapular Pull-Up'] },
+    setLog: {},
+    rideDone: {},
+    DIARY: {},
+  } as unknown as Model;
+  const check = pullup(1, { trial: { entryId: 't', iso: SAT } });
+
+  it('counts the Trial with this workout as it is on the page', () => {
+    const t = finishTrial([check], model, 't');
+    expect(t?.name).toBe('Trial of the Pull-up');
+    expect(t?.quick).toEqual([]);
+    const r = t!.results({});
+    expect(r.headline).toBe('So close! 1 of 2');
+    expect(r.tests.map((x) => x.passed)).toEqual([true, false]);
+  });
+
+  it('asks its quick checks, starting from the last answer, and keeps what is given', () => {
+    const c = own([wall], { trial: { entryId: 't', iso: SAT }, answers: { wall: [{ on: '2026-12-07', value: 50 }] } });
+    const t = finishTrial([c], model, 't');
+    expect(t?.quick).toEqual([{ id: 'wall', question: 'How long can you hold a wall sit?', unit: 'sec', now: 50 }]);
+    expect(t!.results({ wall: 95 }).tests[0]).toMatchObject({ passed: true, line: '95 sec · needed 90' });
+    expect(trialAnswersPatch(c, { wall: 95 }, SAT)).toEqual({ answers: { wall: [{ on: '2026-12-07', value: 50 }, { on: SAT, value: 95 }] } });
+  });
+
+  it('is nothing for a workout that isn’t a Trial', () => {
+    expect(finishTrial([check], model, 'other')).toBeNull();
   });
 });
