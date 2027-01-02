@@ -1,6 +1,7 @@
 import type { SharedProgram } from "../sharedProgram";
 import {
   nameToShow,
+  pdfButton,
   shareButton,
   shareIntro,
   shareLink,
@@ -83,6 +84,8 @@ test("the form says what a new link holds, or that updating shows it as it is no
 test("the buttons and notices", () => {
   expect(shareButton(false)).toBe("Create link");
   expect(shareButton(true)).toBe("Update link");
+  expect(pdfButton(false)).toBe("Save as PDF");
+  expect(pdfButton(true)).toBe("Making PDF…");
   expect(shareReady("Push Pull")).toBe(
     "Link ready. Anyone with it can see “Push Pull”.",
   );
