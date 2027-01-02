@@ -23,9 +23,11 @@ export interface PhoneSettings {
   healthRead: number | null;
   /** Watch workouts put aside with Not this one (rule 69). */
   watchSkipped: string[];
+  /** Watch workouts put on the plan with + Add (rule 70), so they aren't offered again before the plan shows them. */
+  watchAdded: string[];
 }
 
-const DEFAULTS: PhoneSettings = { theme: null, accent: 'pink', leave: 'ask', chime: true, awake: true, equipment: [], scanHidden: null, healthOn: false, healthRead: null, watchSkipped: [] };
+const DEFAULTS: PhoneSettings = { theme: null, accent: 'pink', leave: 'ask', chime: true, awake: true, equipment: [], scanHidden: null, healthOn: false, healthRead: null, watchSkipped: [], watchAdded: [] };
 const NAME = 'settings';
 let current: PhoneSettings = DEFAULTS;
 const listeners = new Set<() => void>();

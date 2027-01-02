@@ -1,5 +1,5 @@
-import { healthWords, heartStats, kindOfExercise, watchStatsFromTotals, spanText, takenIds, watchActual, watchCard, watchFrom, watchMatch, watchOffer, watchOthers, watchStatsOf, whenText, workoutWindow, type WatchWorkout } from "./watch";
-import type { Entry } from "../types";
+import { healthWords, heartStats, kindOfExercise, watchStatsFromTotals, spanText, takenIds, watchActual, watchCard, watchFrom, watchMatch, watchOffer, watchOthers, watchStatsOf, whenText, workoutWindow, watchWorkoutName, watchWorkoutFor, watchNewWorkout, watchSessionRow, watchAddedText, type WatchWorkout } from "./watch";
+import type { Entry, WorkoutSummary } from "../types";
 
 // Phone-app spec, rules 67–70: what a watch adds through Health Connect, read only.
 
@@ -96,5 +96,32 @@ describe("reading Health Connect", () => {
     expect(healthWords.connected(null, now)).toBe("Connected. Nothing read yet.");
     expect(healthWords.connected(now - 2 * 60000, now)).toBe("Connected. Last read 2 minutes ago.");
     expect(healthWords.connected(at(9, 5), now)).toBe("Connected. Last read 9:05 AM.");
+  });
+});
+
+describe("+ Add from the watch", () => {
+  const saved = (p: Partial<WorkoutSummary>): WorkoutSummary =>
+    ({ id: "s", name: "Walk", kind: "ride", time: "", minutes: 30, areas: [], icon: null, iconColor: null, exercises: [], notes: "", warmup: false, stretch: false, yoga: false, ride: { dist: "", elev: "", zone: "Endurance", run: true }, ...p }) as WorkoutSummary;
+
+  it("names the session by what the watch recorded", () => {
+    expect([watchWorkoutName("run"), watchWorkoutName("walk"), watchWorkoutName("ride")]).toEqual(["Run", "Walk", "Ride"]);
+  });
+
+  it("reuses a saved workout of the same name and kind", () => {
+    expect(watchWorkoutFor("walk", [saved({ id: "a", name: " walk " })])).toBe("a");
+    expect(watchWorkoutFor("walk", [saved({ id: "b", kind: "lift", ride: undefined })])).toBeNull();
+    expect(watchWorkoutFor("ride", [saved({ id: "c", name: "Ride" })])).toBeNull();
+    expect(watchWorkoutFor("ride", [saved({ id: "d", name: "Ride", ride: { dist: "", elev: "", zone: "Endurance" } })])).toBe("d");
+  });
+
+  it("makes a Run/Walk or Cycling workout with the watch's figures the first time", () => {
+    const w = ww({ kind: "walk", miles: 1.14, climbFt: null, start: at(12, 40), end: at(13, 4) });
+    expect(watchNewWorkout(w, "2027-01-01", true)).toMatchObject({ name: "Walk", isRide: true, durationMinutes: 24, ride: { dist: "1.1", elev: "", run: true }, exercises: [], dates: ["2027-01-01"], repeatDays: [] });
+    expect(watchNewWorkout(ww({ kind: "ride" }), "2027-01-01", false).ride).not.toHaveProperty("run");
+  });
+
+  it("saves the session done with its distance, time and climb", () => {
+    expect(watchSessionRow("s", "2027-01-01", ww({}))).toMatchObject({ workout_id: "s", scheduled_date: "2027-01-01", status: "completed", actual_minutes: 31, actual_distance_miles: 3.2, actual_elevation_ft: 42 });
+    expect(watchAddedText(ww({ kind: "walk" }))).toBe("Walk added to today, done.");
   });
 });

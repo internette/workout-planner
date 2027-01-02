@@ -4,7 +4,9 @@
 // here; these rules don't know where they came from.
 
 import { isoOf, minText } from "../helpers";
-import type { Entry } from "../types";
+import type { Entry, NewWorkout, WorkoutSummary } from "../types";
+import { completionCols, numOrNull } from "../plan/convert";
+import { DEFAULT_ZONE } from "../planDraft";
 
 export type WatchKind = "run" | "walk" | "ride" | "strength" | "other";
 
@@ -166,6 +168,53 @@ export function watchOthers(iso: string, workouts: WatchWorkout[], taken: string
       };
     });
 }
+
+/** The saved workout a watch run, walk or ride goes on the calendar as (rule 70): "Run", "Walk" or "Ride". */
+export const watchWorkoutName = (kind: WatchKind) => (kind === "ride" ? "Ride" : kind === "walk" ? "Walk" : "Run");
+
+/**
+ * + Add on Also on your watch today: the saved workout of that name and kind to use, so adding another watch walk
+ * doesn't fill the Spellbook with "Walk 2", "Walk 3". Null when there's none yet and one is to be made.
+ */
+export function watchWorkoutFor(kind: WatchKind, workouts: WorkoutSummary[]): string | null {
+  const name = watchWorkoutName(kind).toLowerCase();
+  const run = kind !== "ride";
+  const w = workouts.find((x) => x.kind === "ride" && x.name.trim().toLowerCase() === name && !!(x.ride && x.ride.run) === run);
+  return w ? w.id : null;
+}
+
+/** The saved workout to make the first time: a Run/Walk or Cycling workout with the watch workout's figures as its plan. */
+export function watchNewWorkout(w: WatchWorkout, iso: string, runReady: boolean): NewWorkout {
+  const a = watchActual(w);
+  return {
+    name: watchWorkoutName(w.kind),
+    isRide: true,
+    durationMinutes: a.minutes,
+    ride: { dist: a.dist, elev: a.elev, zone: DEFAULT_ZONE, ...(runReady ? { run: w.kind !== "ride" } : {}) },
+    icon: null,
+    iconColor: null,
+    exercises: [],
+    dates: [iso],
+    repeatDays: [],
+    notes: "",
+  };
+}
+
+/** The session's row: on `iso`, done, with the watch workout's distance, time and climb, as the Finish sheet saves them. */
+export function watchSessionRow(workoutId: string, iso: string, w: WatchWorkout) {
+  const a = watchActual(w);
+  return {
+    workout_id: workoutId,
+    scheduled_date: iso,
+    ...completionCols(true),
+    actual_minutes: a.minutes,
+    actual_distance_miles: numOrNull(a.dist),
+    actual_elevation_ft: numOrNull(a.elev),
+  };
+}
+
+/** What + Add says once the session is on the plan. */
+export const watchAddedText = (w: WatchWorkout) => watchWorkoutName(w.kind) + " added to today, done.";
 
 /**
  * The stretch of time a lifting workout took, for its heart rate: a strength or other workout the watch recorded
