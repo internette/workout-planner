@@ -52,4 +52,22 @@ describe("readProgram", () => {
     expect(readProgram({ do: "delete", runId: "r1" })).toBeNull();
     expect(readProgram(null)).toBeNull();
   });
+
+  it("takes Start program with its day, block, the days it moves to and the last-numbers answer", () => {
+    const ok = {
+      do: "start",
+      programId: "builtin:splits",
+      date: "2027-01-03",
+      block: 1,
+      days: [0, 2, 4],
+      useLast: true,
+      todayIso: "2027-01-02",
+    };
+    expect(readProgram(ok)).toEqual(ok);
+    expect(readProgram({ ...ok, days: null })).toEqual({ ...ok, days: null });
+    expect(readProgram({ ...ok, days: [7] })).toBeNull();
+    expect(readProgram({ ...ok, days: [] })).toBeNull();
+    expect(readProgram({ ...ok, block: -1 })).toBeNull();
+    expect(readProgram({ ...ok, useLast: "yes" })).toBeNull();
+  });
 });
