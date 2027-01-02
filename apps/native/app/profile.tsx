@@ -1,6 +1,6 @@
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Image, Linking, Modal, Pressable, ScrollView, Text, View, FlatList } from 'react-native';
+import { Image, Modal, Pressable, ScrollView, Text, View, FlatList } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { isoOf } from '@moonshot/core/helpers';
@@ -10,7 +10,6 @@ import { bossName } from '@moonshot/core/boss/bosses';
 import { bossColor } from '@moonshot/core/boss/trophies';
 import { BossGlyph } from '../src/boss/BossGlyph';
 import { useWornCrest } from '../src/boss/crest';
-import { WEB_URL } from '../src/api';
 import { usePlanContext } from '../src/data/PlanContext';
 import { SyncPill } from '../src/ui/SyncPill';
 import { TabBar } from '../src/ui/TabBar';
@@ -59,7 +58,6 @@ export default function Profile() {
   const chosen = model?.profile?.name?.trim();
   const signIn = user?.name && user.name !== user.email ? user.name.trim() : '';
   const name = chosen || signIn || user?.email?.split('@')[0] || 'You';
-  const web = (path: string) => () => Linking.openURL(WEB_URL + path);
   const look = v ? rankLook(t, v.rank.color) : null;
   const crestLook = (k: number) => {
     const c = t.colors as unknown as Record<string, string>;
@@ -103,7 +101,7 @@ export default function Profile() {
     ? [
         { title: 'Bosses', meta: v.bosses, onPress: () => router.push('/bosses') },
         { title: 'Achievements', meta: v.achievements, onPress: () => router.push('/achievements') },
-        ...(v.moonwalk || []).map((r) => ({ title: r.title, meta: r.meta, onPress: r.key === 'charms' ? web('/profile/charms') : () => router.push('/starbook') })),
+        ...(v.moonwalk || []).map((r) => ({ title: r.title, meta: r.meta, onPress: () => router.push(r.key === 'charms' ? '/charms' : '/starbook') })),
         ...(v.programs ? [{ title: 'All your programs', meta: v.programs, onPress: () => router.push('/programs') }] : []),
       ]
     : [];

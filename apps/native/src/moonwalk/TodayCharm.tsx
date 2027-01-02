@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Circle, Path, Text as SvgText } from 'react-native-svg';
 import { bossStage } from '@moonshot/core/boss/derive';
 import { replayFrom } from '@moonshot/core/profile/summary';
 import { isDone } from '@moonshot/core/streak/now';
@@ -20,16 +20,29 @@ import { moonwalkNow } from './tracks';
 
 const OFFLINE = 'This needs a connection. Try again when you have signal.';
 
-type Look = { tint: string; fill: string; deep: string };
-function lookOf(t: ReturnType<typeof useTheme>, c: Charm): Look {
+export type Look = { tint: string; fill: string; deep: string };
+export function lookOf(t: ReturnType<typeof useTheme>, c: Pick<Charm, 'color'>): Look {
   const k = t.colors as unknown as Record<string, string>;
   return { tint: k[c.color + 'Tint'], fill: k[c.color], deep: c.color === 'slate' ? t.colors.slate : k[c.color + 'Deep'] };
 }
 
-/** A charm's mark until the charms have art of their own: a crescent around a star, in the charm's color on its tint. */
-export function CharmGlyph({ look, size = 44 }: { look: Look; size?: number }) {
+/** A charm's mark until the charms have art of their own: a crescent around a star, in the charm's color on its tint. A
+ * recipe not known yet is a dashed ring with a question mark, as on the web's Charm Table. */
+export function CharmGlyph({ look, size = 44, known = true }: { look: Look; size?: number; known?: boolean }) {
+  const t = useTheme();
+  if (!known)
+    return (
+      <View importantForAccessibility="no-hide-descendants" style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: t.colors.mist, alignItems: 'center', justifyContent: 'center' }}>
+        <Svg width={size * 0.6} height={size * 0.6} viewBox="0 0 24 24">
+          <Circle cx="12" cy="12" r="9" fill="none" stroke={t.colors.outline} strokeWidth={1.6} strokeDasharray="3 3" />
+          <SvgText x="12" y="16.5" textAnchor="middle" fontSize="12" fontWeight="700" fill={t.colors.outline}>
+            ?
+          </SvgText>
+        </Svg>
+      </View>
+    );
   return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: look.tint, alignItems: 'center', justifyContent: 'center' }}>
+    <View importantForAccessibility="no-hide-descendants" style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: look.tint, alignItems: 'center', justifyContent: 'center' }}>
       <Svg width={size * 0.6} height={size * 0.6} viewBox="0 0 24 24">
         <Path d="M14 3a9 9 0 1 0 7 14.6A7.5 7.5 0 0 1 14 3z" fill={look.fill} stroke={look.deep} strokeWidth={1.5} strokeLinejoin="round" />
         <Path d="M16.5 7l.9 2.3 2.3.9-2.3.9-.9 2.3-.9-2.3-2.3-.9 2.3-.9z" fill={look.fill} stroke={look.deep} strokeWidth={1.5} strokeLinejoin="round" />
