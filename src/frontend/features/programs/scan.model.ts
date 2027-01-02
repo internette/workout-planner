@@ -1,26 +1,13 @@
 // Turning what's left of the calendar's weekly repeats into a program: the Programs tab's card, what the scan found
 // (its weeks, and ticking workouts in or out), then naming it and choosing what happens to the sessions already there.
-import { DOW3, DOWFULL } from '@moonshot/core/constants';
-import { isoOf, noticePatch, plural, fromIso, isoDay, nextSunday } from '@/frontend/shared/helpers';
-import { iconSvg, typeIcon } from '@/frontend/shared/icons';
-import { programOfWorkout } from '@moonshot/core/programs';
-import { dayNames } from '@moonshot/core/schedule';
-import { scanCalendar, scanKey, type Scan, type ScanSession } from '@moonshot/core/scan';
+// The words and what's saved are shared with the phone (spellbook/programScan.ts); this adds the icons and the saving.
+import { isoOf, noticePatch, nextSunday } from '@/frontend/shared/helpers';
+import { iconSvg } from '@/frontend/shared/icons';
+import { canMakeProgram, scanCard, scanDoneText, scanFound, scanNaming, scanNothing, scanOf, scanSave, type ScanIcon } from '@moonshot/core/spellbook/programScan';
 import * as db from '@/frontend/data/plannerData';
-import type { Entry } from '@moonshot/core/types';
 import type { Ctx } from '../planner/store/types';
 
 const DISMISSED_KEY = 'moonshot.scanDismissed';
-
-const weeksLabel = (from: number, weeks: number) => (weeks === 1 ? 'Week ' + from : 'Weeks ' + from + '–' + (from + weeks - 1));
-/** "Mondays", "Tuesdays and Thursdays". */
-const daysPlural = (days: number[]) => dayNames(days).replace(/day\b/g, 'days');
-
-/** The name a program made in this season gets to start with. */
-const seasonName = (iso: string) => ['Winter', 'Winter', 'Spring', 'Spring', 'Spring', 'Summer', 'Summer', 'Summer', 'Fall', 'Fall', 'Fall', 'Winter'][fromIso(iso).getMonth()] + ' routine';
-/** Blocks' first names: plain steps up for two or three, numbered past that. A block with nothing in it is a rest. */
-const blockNames = (s: Scan) =>
-  s.blocks.map((b, i) => (!b.workouts.length ? 'Rest' : s.blocks.length === 1 ? 'Block 1' : s.blocks.length <= 3 ? ['Base', 'Build', 'Peak'][i] : 'Block ' + (i + 1)));
 
 const readDismissed = () => {
   try {
@@ -35,205 +22,96 @@ export function scanVals(ctx: Ctx) {
   const model = logic.model;
   const today = new Date();
   const todayIso = isoOf(today);
-  const ready = !!model.programsReady;
-
-  const sessions: ScanSession[] = model.entries.map(({ iso, av }) => ({
-    id: av.id,
-    iso,
-    name: av.name,
-    series: !!av.series,
-    done: av.s === 'c',
-    inProgram: !!av.program || !!programOfWorkout(model, av.workoutId),
-  }));
-  const byId: Record<string, { iso: string; av: Entry }> = {};
-  model.entries.forEach((e) => (byId[e.av.id] = e));
-
-  const all = ready ? scanCalendar(sessions, todayIso) : null;
+  const all = scanOf(model, todayIso)?.all ?? null;
   const open = () => {
     logic.nav({
       screen: 'programScan',
       programScan: { step: all ? 'found' : 'none', id: null, off: [], name: null, blockNames: null, keep: true, endSeries: true, date: isoOf(nextSunday(today)) },
     });
   };
+  const svgOf = (i: ScanIcon | null) => (i ? iconSvg(i.icon, i.color || undefined) : undefined);
 
   // ---- The Programs tab's card, unless it was put aside.
-  const offer = all;
-  const hidden = offer && (st.scanHidden === scanKey(offer) || readDismissed() === scanKey(offer));
-  const scanCard =
-    offer && !hidden
-      ? {
-          title: 'Your calendar has a program in it',
-          body:
-            plural(offer.names.length, 'workout') +
-            (offer.names.length === 1 ? ' repeats' : ' repeat') +
-            ' every week through ' +
-            isoDay(offer.end) +
-            ', outside any program. Turn them into one to see where you are, share it, or run it again.',
-          go: open,
-          notNow: () => {
-            const key = scanKey(offer);
-            try {
-              window.localStorage.setItem(DISMISSED_KEY, key);
-            } catch {
-              // No storage: hidden until the page reloads.
-            }
-            logic.s({ scanHidden: key });
-          },
-        }
-      : null;
+  const card = scanCard(model, todayIso, [st.scanHidden, readDismissed()]);
+  const scanCardVals = card
+    ? {
+        title: card.title,
+        body: card.body,
+        go: open,
+        notNow: () => {
+          try {
+            window.localStorage.setItem(DISMISSED_KEY, card.key);
+          } catch {
+            // No storage: hidden until the page reloads.
+          }
+          logic.s({ scanHidden: card.key });
+        },
+      }
+    : null;
 
   // ---- The flow
   const f = st.programScan || null;
-  const off = new Set(f?.off || []);
-  const scan = f && all ? scanCalendar(sessions, todayIso, new Set(all.names.filter((n) => !off.has(n)))) : null;
+  const choices = f ? { off: f.off || [], name: f.name, blockNames: f.blockNames, keep: f.keep, date: f.date, endSeries: f.endSeries } : null;
   const set = (patch: Partial<NonNullable<typeof f>>) => f && logic.s({ programScan: { ...f, ...patch } });
+  const off = new Set(f?.off || []);
+  const toggle = (name: string) => () => set({ off: off.has(name) ? [...off].filter((n) => n !== name) : [...off, name] });
+  const rowVals = (r: { name: string; meta: string; icon: string; color: string | null; on: boolean }) => ({
+    key: r.name,
+    name: r.name,
+    meta: r.meta,
+    svg: svgOf(r),
+    on: r.on,
+    toggle: toggle(r.name),
+  });
 
-  // A workout as the scan shows it: from its latest session (the version the program copies).
-  const latest = (name: string) => {
-    const ids = (all?.series || []).filter((id) => byId[id]?.av.name === name);
-    const pickFrom = ids.map((id) => byId[id]).sort((a, b) => (a.iso < b.iso ? 1 : -1));
-    return pickFrom.find((e) => model.workouts.some((w) => w.id === e.av.workoutId)) || pickFrom[0] || null;
-  };
-  const row = (name: string, days: number[] | null) => {
-    const e = latest(name);
-    const av = e?.av;
-    const meta = av ? (av.ride ? [av.ride.dist ? av.ride.dist + ' mi' : '', av.time].filter(Boolean)[0] : plural((model.EXV[av.exKey] || []).length, 'exercise')) : '';
-    return {
-      key: name,
-      name,
-      meta: (days ? daysPlural(days) + ' · ' : '') + meta,
-      svg: iconSvg(av?.icon || typeIcon(av?.ride), av?.iconColor || undefined),
-      on: !off.has(name),
-      toggle: () => set({ off: off.has(name) ? [...off].filter((n) => n !== name) : [...off, name] }),
-    };
-  };
+  const sf = f && f.step === 'found' && choices ? scanFound(model, todayIso, choices) : null;
+  const found = sf
+    ? {
+        ...sf,
+        blocks: sf.blocks.map((b, i) => ({
+          key: String(i),
+          title: b.title,
+          strip: b.strip.map((d) => ({ letter: d.letter, label: d.label, icon: svgOf(d.icon) })),
+          change: b.change,
+          workouts: b.workouts.map(rowVals),
+        })),
+        leftOut: sf.leftOut.map(rowVals),
+        next: () => set({ step: 'name' }),
+      }
+    : null;
 
-  const names = scan && f ? f.blockNames && f.blockNames.length === scan.blocks.length ? f.blockNames : blockNames(scan) : [];
-
-  const found =
-    f && f.step === 'found' && scan && all
-      ? (() => {
-          const seen = new Set<string>();
-          let before = 0;
-          const blocks = scan.blocks.map((b, i) => {
-            const from = before + 1;
-            before += b.weeks;
-            const prev = i > 0 ? scan.blocks[i - 1] : null;
-            const fresh = b.workouts.filter((w) => !seen.has(w.name));
-            fresh.forEach((w) => seen.add(w.name));
-            // From the second block on: what changed from the one before.
-            let change = '';
-            if (prev) {
-              const gone = prev.workouts.filter((w) => !b.workouts.some((x) => x.name === w.name)).map((w) => w.name);
-              const moved = b.workouts
-                .filter((w) => {
-                  const p = prev.workouts.find((x) => x.name === w.name);
-                  return p && p.days.join() !== w.days.join();
-                })
-                .map((w) => w.name + ' on ' + daysPlural(w.days));
-              const added = b.workouts.filter((w) => !prev.workouts.some((x) => x.name === w.name));
-              const seenAdded = added.filter((w) => !fresh.includes(w)).map((w) => w.name + ' on ' + daysPlural(w.days));
-              const parts = [gone.length ? 'without ' + gone.join(', ') : '', ...moved, ...seenAdded.map((x) => 'plus ' + x)].filter(Boolean);
-              change = !b.workouts.length
-                ? 'Nothing repeats these weeks.'
-                : 'The same' + (parts.length ? ', ' + parts.join(', ') : '') + (fresh.length ? ', plus:' : '.');
-            }
-            return {
-              key: String(i),
-              title: weeksLabel(from, b.weeks),
-              strip: Array.from({ length: 7 }, (_, d) => {
-                const on = b.workouts.filter((w) => w.days.includes(d));
-                const e = on.length ? latest(on[0].name) : null;
-                return {
-                  letter: DOW3[d].charAt(0),
-                  label: DOWFULL[d] + ': ' + (on.length ? on.map((w) => w.name).join(', ') : 'Rest'),
-                  icon: e ? iconSvg(e.av.icon || typeIcon(e.av.ride), e.av.iconColor || undefined) : undefined,
-                };
-              }),
-              change,
-              workouts: fresh.map((w) => row(w.name, w.days)),
-            };
-          });
-          const oneOffs = scan.oneOffs.map((id) => byId[id]).filter(Boolean);
-          const listed = oneOffs.slice(0, 3).map((e) => e.av.name + ' ' + isoDay(e.iso));
-          return {
-            title: plural(scan.weeks, 'week') + (scan.blocks.length > 1 ? ', ' + plural(scan.blocks.length, 'block') : ''),
-            meta: scan.weeks
-              ? 'This week to ' + isoDay(scan.end) + ' · ' + plural(scan.sessions.length, 'session') + ' left'
-              : 'Nothing ticked',
-            bar: scan.blocks.map((b, i) => ({ name: weeksLabel(scan.blocks.slice(0, i).reduce((s, x) => s + x.weeks, 0) + 1, b.weeks), length: b.weeks })),
-            blocks,
-            leftOut: all.names.filter((n) => off.has(n)).map((n) => row(n, null)),
-            oneOffs: oneOffs.length
-              ? 'Left out: ' +
-                plural(oneOffs.length, 'one-off session') +
-                ' (' +
-                listed.join(', ') +
-                (oneOffs.length > listed.length ? ' and ' + (oneOffs.length - listed.length) + ' more' : '') +
-                ')'
-              : '',
-            canNext: scan.blocks.some((b) => b.workouts.length > 0),
-            next: () => set({ step: 'name' }),
-          };
-        })()
-      : null;
-
-  const seriesWorkouts = () => Array.from(new Set((scan?.sessions || []).map((id) => byId[id]?.av).filter((av) => av && av.repeat).map((av) => av!.workoutId)));
-  const name = f && scan ? (f.name ?? seasonName(scan.start)) : '';
+  const sn = f && f.step === 'name' && choices ? scanNaming(model, todayIso, choices) : null;
   const naming =
-    f && f.step === 'name' && scan
+    sn && f && choices
       ? {
-          name,
+          name: sn.name,
           setName: (e) => set({ name: e.target.value }),
-          blocks:
-            scan.blocks.length > 1
-              ? names.map((n, i) => ({
-                  key: String(i),
-                  label: 'Block ' + (i + 1),
-                  value: n,
-                  set: (e) => set({ blockNames: names.map((x, j) => (j === i ? e.target.value : x)) }),
-                }))
-              : [],
+          blocks: sn.blockNames.map((n, i) => ({
+            key: String(i),
+            label: 'Block ' + (i + 1),
+            value: n,
+            set: (e) => set({ blockNames: sn.blockNames.map((x, j) => (j === i ? e.target.value : x)) }),
+          })),
           keep: f.keep,
           setKeep: (v: string) => set({ keep: v === 'keep' }),
-          keepNote:
-            (scan.sessions.length === 1 ? 'The session left becomes' : 'The ' + scan.sessions.length + ' sessions left become') +
-            ' its run, through ' +
-            isoDay(scan.end) +
-            ': tagged, and any workout ending sooner is added to the weeks it misses. Past ones stay as they are.',
-          freshNote: 'The sessions left come off, and the program starts from a date you pick. Past ones stay.',
-          date: f.date < todayIso ? todayIso : f.date,
+          keepNote: sn.keepNote,
+          freshNote: sn.freshNote,
+          date: sn.date,
           min: todayIso,
           setDate: (e) => set({ date: e.target.value || todayIso }),
           endSeries: f.endSeries,
           setEndSeries: (on: boolean) => set({ endSeries: on }),
           back: () => set({ step: 'found' }),
           busy: logic.busy('scanProgram'),
-          canMake: !!name.trim(),
+          canMake: sn.canMake,
           make: () => {
-            const date = f.date < todayIso ? todayIso : f.date;
-            const programName = name.trim();
+            const save = scanSave(model, todayIso, choices);
+            if (!save) return;
             logic.saveOnce(
               'scanProgram',
               () => {
-                const blocks = scan.blocks.map((b, i) => ({
-                  name: (names[i] || '').trim(),
-                  weeks: b.weeks,
-                  workouts: b.workouts.map((w) => ({ days: w.days, workout: db.entryCopy(model, latest(w.name)!.av) })),
-                }));
-                return db.programFromCalendar({
-                  name: programName,
-                  blocks,
-                  snapshot: db.copiesSnapshot(blocks),
-                  start: scan.start,
-                  sessions: scan.sessions.map((id) => ({ id, iso: byId[id].iso, name: byId[id].av.name })),
-                  taken: model.entries.map((e) => e.av.name + '|' + e.iso),
-                  seriesWorkouts: seriesWorkouts(),
-                  keep: f.keep,
-                  freshStart: date,
-                  endSeries: f.endSeries,
-                  todayIso,
-                });
+                const blocks = save.blocks.map((b) => ({ name: b.name, weeks: b.weeks, workouts: b.workouts.map((w) => ({ days: w.days, workout: db.entryCopy(model, w.latest) })) }));
+                return db.programFromCalendar({ ...save, blocks, snapshot: db.copiesSnapshot(blocks) });
               },
               (r: { programId: string; count: number; first: string | null }) => ({
                 screen: 'program',
@@ -245,12 +123,7 @@ export function scanVals(ctx: Ctx) {
                 // Back from the program goes where the scan was opened from, unless that was a session starting afresh
                 // took off the calendar: then up to the Spellbook.
                 ...(f.keep ? {} : { hist: [] }),
-                ...noticePatch(
-                  f.keep
-                    ? 'Made “' + programName + '” from your calendar: ' + plural(r.count, 'session') + ' through ' + isoDay(scan.end) + (r.count === 1 ? ' is' : ' are') + ' part of it now.'
-                    : '“' + programName + '” begins: ' + plural(r.count, 'session') + ' on your calendar from ' + isoDay(r.first || date) + '.',
-                  'program',
-                ),
+                ...noticePatch(scanDoneText(save.name, f.keep, r.count, save.end, r.first, save.freshStart), 'program'),
               }),
             );
           },
@@ -260,25 +133,25 @@ export function scanVals(ctx: Ctx) {
   const nothing =
     f && (f.step === 'none' || !all)
       ? {
-          title: 'No pattern to make a program from',
-          body: 'Nothing left on your calendar outside a program repeats on the same day week to week.',
+          title: scanNothing.title,
+          body: scanNothing.body,
           saveWeek: () =>
             logic.s({
               screen: 'day',
               seg: 'Week',
               programScan: null,
               hist: [],
-              ...noticePatch('Pick a week, then use “Save as program” to make it one.', 'day'),
+              ...noticePatch(scanNothing.notice, 'day'),
             }),
         }
       : null;
 
   return {
-    scanCard,
+    scanCard: scanCardVals,
     // A session in a weekly series that no program put there can start the scan from its page.
     makeProgram: (() => {
-      const e = st.screen === 'detail' && st.entryId ? byId[st.entryId] : null;
-      return ready && e && e.av.series && !e.av.program && !programOfWorkout(model, e.av.workoutId) ? open : null;
+      const e = st.screen === 'detail' && st.entryId ? model.entries.find((x) => x.av.id === st.entryId) : null;
+      return canMakeProgram(model, e?.av) ? open : null;
     })(),
     isProgramScan: st.screen === 'programScan',
     scanFound: found,
@@ -286,4 +159,3 @@ export function scanVals(ctx: Ctx) {
     scanNothing: nothing,
   };
 }
-
