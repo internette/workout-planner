@@ -55,6 +55,16 @@ import { takeAfterEdit } from "../../src/workout/afterEdit";
 import { doItToday } from "../../src/workout/doToday";
 import { keepEarned } from "../../src/data/earned";
 import { seenOnSealed } from "../../src/data/ceremonySeen";
+import { saveWatch, watchAfterFinish } from "../../src/health/watchSave";
+import { WatchOffer } from "../../src/health/WatchOffer";
+import {
+  takenIds,
+  watchActual,
+  watchOffer,
+  type WatchStats,
+  type WatchWorkout,
+} from "@moonshot/core/health/watch";
+import { WatchCard } from "../../src/health/WatchCard";
 import { earnedBetween } from "@moonshot/core/earnedBetween";
 import type { Model } from "@moonshot/core/types";
 import { MoveDayLine, MoveSheet } from "../../src/workout/MoveSheet";
@@ -523,6 +533,9 @@ export default function Ride() {
     keepEarned({ id, ...earned });
     void seenOnSealed(session.user?.sub || "", earned.seen);
     patchModel(finished);
+    // The watch's heart rate and calories for today's ride or run, saved with it (phone-app rule 68).
+    if (at && at.iso === todayIso)
+      void watchAfterFinish(db, model, id, finMinutes, patchModel, false);
     setLive(id, { ...s, clock: null } as LiveState);
     setFin(null);
     // Straight on to writing about it, or to Workout sealed if it's already written about (live-workout rule 37). A
@@ -545,6 +558,43 @@ export default function Ride() {
     };
     if (mw.tracks[id] && (await openPouch(goOn))) return;
     goOn();
+  };
+  // Use it for this run: the watch's run or ride marks it done with its figures, as Finish saves them, and its heart
+  // rate and calories go with it (phone-app rule 69). It stays on this page and says so.
+  const useWatch = async (w: WatchWorkout, hr: WatchStats | null) => {
+    if (!av || !model) return;
+    const a = watchActual(w);
+    const out = await inTime(
+      queue(id, {
+        finish: { ride: true, minutes: a.minutes, dist: a.dist, elev: a.elev },
+      }),
+    );
+    if (out === "refused") return;
+    const actual = {
+      dist: a.dist,
+      elev: a.elev,
+      hrs: String(Math.floor(a.minutes / 60)),
+      mins: String(a.minutes % 60),
+    };
+    patchModel((mm) => ({
+      ...mm,
+      rideDone: { ...mm.rideDone, [id]: true },
+      entries: mm.entries.map((e) =>
+        idOf(e.av) === id
+          ? { ...e, av: { ...e.av, s: "c" as const, actual } }
+          : e,
+      ),
+    }));
+    void saveWatch(
+      db,
+      model,
+      id,
+      hr || { avgHr: null, maxHr: null, cal: null, from: w.id, start: w.start, end: w.end },
+      patchModel,
+    );
+    const text = watchOffer(av, w, null, todayIso).done;
+    setNotice(text);
+    AccessibilityInfo.announceForAccessibility(text);
   };
   // Unmarking asks first: what was recorded goes too, and it's back to its plan.
   const doUnmark = () => {
@@ -884,6 +934,16 @@ export default function Ride() {
             </Pressable>
           ) : null}
         </View>
+
+        {done ? <WatchCard watch={av.watch} /> : null}
+        {!done && !s.clock && at && at.iso === todayIso ? (
+          <WatchOffer
+            av={av}
+            todayIso={todayIso}
+            taken={takenIds(model!.entries)}
+            onUse={useWatch}
+          />
+        ) : null}
 
         {mwCard ? <MoonwalkCard v={mwCard} /> : null}
 

@@ -119,7 +119,7 @@ Moonshot as an Android app (Android first), next to the web app. It adds what th
 ## Not on the phone yet
 
 - Nothing: the phone app matches the web app.
-- Health Connect (rules 67–70) is being built in steps: the shared rules and the saved watch numbers are in, connecting from Settings next, then the screens.
+- Health Connect (rules 67–70) is being built in steps: connecting from Settings, the watch numbers on finished workouts (rule 68) and a run or ride from the watch (rule 69) are in; **Also on your watch today** (rule 70) is next.
 
 ## Not yet checked
 

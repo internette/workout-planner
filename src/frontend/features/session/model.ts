@@ -13,6 +13,7 @@ import type { Ctx } from '../planner/store/types';
 import { DEFAULT_ZONE } from '@moonshot/core/planDraft';
 import { rideDoneLabel, rideFigures, rideRecap, rideStats, rideWordOf, unmarkQuestion } from '@moonshot/core/session/ride';
 import { splitSide } from '@moonshot/core/sides';
+import { watchCard } from '@moonshot/core/health/watch';
 import type { Entry, Exercise, LoggedSet } from '@moonshot/core/types';
 import { weightStep } from '@moonshot/core/weightSteps';
 import { doneLine, lastTimeLine, offPlan, planSet, setLabel, typedSet } from '@moonshot/core/session/setLog';
@@ -838,6 +839,8 @@ export function workoutVals(ctx: Ctx) {
     rideDoneLabel: rideDoneLabel(rideDone, selRide),
     rideDoneType: rideDone ? ('secondary' as const) : ('neutral' as const),
     rideIsDone: rideDone,
+    // From your watch, on a finished session: what the phone brought in through Health Connect (live workout rule 41b).
+    watchCard: selAct && (selRide ? rideDone : doneSel || actualMinutes(selAct) > 0) ? watchCard(selAct.watch) : null,
     rideDoneStroke: rideDone ? 'var(--color-surface)' : 'var(--color-outline)',
     dayIcoSvg: iconSvg(
       (st.icons || {})[listKey] || (srcAct && srcAct.icon) || typeIcon(selRide),
