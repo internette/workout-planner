@@ -8,13 +8,16 @@ import { WEB_URL } from '../../src/api';
 import { usePlanContext } from '../../src/data/PlanContext';
 import { Button } from '../../src/ui/Button';
 import { useTheme } from '../../src/ui/theme';
-import { Body, Subheading } from '../../src/ui/Type';
+import { Body, Micro, Subheading } from '../../src/ui/Type';
 import { SyncPill } from '../../src/ui/SyncPill';
+import { earnedFor } from '../../src/data/earned';
+import { earnedRows } from '@moonshot/core/ceremonies';
 
 // Workout sealed, the workout's celebration after Finish (chronicle spec, rule 6): what was written and what was done,
 // Read this entry (or Write about it when skipped), Up next, See your progress and Back to calendar. Written about from a
 // workout instead (`chronicle`, rule 5): "Written into your Chronicle", with Read this entry and Read your Chronicle.
-// What you earned and Progress come to the phone later; until then they open the web app.
+// What you earned lists the new rank, a boss and new achievements (ranks-and-rewards rule 21c); the rank opens Ranks,
+// the boss and achievements their pages on the web. Progress comes to the phone later; until then it opens the web app.
 
 export default function Sealed() {
   const t = useTheme();
@@ -30,6 +33,8 @@ export default function Sealed() {
     return av.ride ? !!model.rideDone[idOf(av)] : (list.length > 0 && list.every((e) => done.includes(e.name))) || (!!av.actual && toMinutes(av.actual.hrs, av.actual.mins) > 0);
   };
   const next = upNext(model, id, todayIso, isDone);
+  const kept = chronicle ? null : earnedFor(id);
+  const earned = kept ? earnedRows(kept.earned, kept.names) : [];
   const onWeb = (path: string) => () => Linking.openURL(WEB_URL + path);
   const home = () => router.dismissTo('/home');
   const goNext = () => {
@@ -55,7 +60,20 @@ export default function Sealed() {
             ? feltLine(mood || null, Number(rpe) || null) + ' on ' + at.av.name + ', ' + monDay(new Date(at.iso + 'T12:00')) + '.'
             : sealedLine({ wrote: !!wrote, mood: mood || null, rpe: Number(rpe) || null, name: at.av.name, line: line || '' })}
         </Body>
-        <View style={{ marginTop: t.space[7], gap: t.space[2] }}>
+        {earned.length ? (
+          <View accessibilityLabel="What you earned" style={{ marginTop: t.space[7], gap: t.space[2] }}>
+            <Micro>What you earned</Micro>
+            {earned.map((r) => (
+              <Row
+                key={r.key}
+                title={r.title}
+                meta={r.meta}
+                onPress={r.key === 'rank' ? () => router.push({ pathname: '/profile', params: { ranks: '1' } }) : onWeb(r.key === 'boss' ? '/profile/bosses' : '/profile/achievements')}
+              />
+            ))}
+          </View>
+        ) : null}
+        <View style={{ marginTop: earned.length ? t.space[4] : t.space[7], gap: t.space[2] }}>
           {wrote ? (
             <Row title="Read this entry" meta="Change it any time" onPress={() => router.replace({ pathname: '/entry/[id]', params: { id } })} />
           ) : (

@@ -1,4 +1,4 @@
-import { Redirect, useRouter } from 'expo-router';
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Image, Linking, Modal, Pressable, ScrollView, Text, View, FlatList } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -38,7 +38,9 @@ export default function Profile() {
   const t = useTheme();
   const router = useRouter();
   const { model, session } = usePlanContext();
-  const [ranks, setRanks] = useState(false);
+  // Opened from What you earned's new rank, it starts with Ranks open.
+  const { ranks: openRanks } = useLocalSearchParams<{ ranks?: string }>();
+  const [ranks, setRanks] = useState(!!openRanks);
   const [xpInfo, setXpInfo] = useState(false);
   const todayIso = isoOf(new Date());
   const user = session.user as { name?: string; email?: string; picture?: string; created_at?: string } | null;
