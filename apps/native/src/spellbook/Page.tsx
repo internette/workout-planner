@@ -89,3 +89,14 @@ export function DeleteLink({ label, onPress }: { label: string; onPress: () => v
     </Pressable>
   );
 }
+
+/** A notice said once a change is saved: "“Face Pull” saved." It stays until the page is left. */
+export function Notice({ text }: { text: string }) {
+  const t = useTheme();
+  if (!text) return null;
+  return (
+    <View accessibilityLiveRegion="polite" style={{ marginTop: t.space[3], padding: t.space[3], borderRadius: t.radius.lg, borderWidth: 1, borderColor: t.colors.accent, backgroundColor: t.colors.surface }}>
+      <Text style={{ color: t.colors.ink, fontSize: t.text.base, lineHeight: t.lineHeight(t.text.base) }}>{'✓ ' + text}</Text>
+    </View>
+  );
+}

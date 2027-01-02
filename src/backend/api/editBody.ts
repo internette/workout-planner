@@ -94,7 +94,8 @@ function weightsOf(v: unknown): WeightChange[] | null {
 /** The edit: its exercises checked one by one, a new name or notes, its icon, a change of kind or warm-up, Repeat
  * weekly's dates and weekdays, and a ride's plan or what was ridden. */
 function editOf(e: any): WorkoutEdit | null {
-  if (!e || typeof e !== 'object' || Array.isArray(e) || !isId(e.entryId) || !isId(e.workoutId)) return null;
+  // No session (entryId '') for an edit made from the Spellbook's exercise page, to the saved workout itself.
+  if (!e || typeof e !== 'object' || Array.isArray(e) || !(isId(e.entryId) || e.entryId === '') || !isId(e.workoutId)) return null;
   if (e.moveTo !== undefined && !isIso(e.moveTo)) return null;
   if (e.name !== undefined && !named(e.name)) return null;
   if (e.notes !== undefined && !short(e.notes, 2000)) return null;
@@ -193,6 +194,7 @@ export function readEdit(b: any): EditAsk | null {
     case 'save': {
       const edit = editOf(b.edit);
       if (!edit || (b.mode !== 'plain' && b.mode !== 'session' && b.mode !== 'update')) return null;
+      if (!edit.entryId && (b.mode !== 'update' || b.plan != null || b.copy != null)) return null;
       let plan: { runId: string; weights: WeightChange[] } | null = null;
       if (b.plan != null) {
         const weights = weightsOf(b.plan.weights);

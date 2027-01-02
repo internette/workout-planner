@@ -109,6 +109,13 @@ describe("the phone's Edit", () => {
     expect(readEdit({ do: 'exerciseDelete', todayIso: today })).toBeNull();
   });
 
+  it('takes an edit to a saved workout with no session only as an update, from the exercise page', () => {
+    const bare = { ...edit, entryId: '' };
+    expect(readEdit({ do: 'save', edit: bare, mode: 'update', upcoming: false, todayIso: today })).toMatchObject({ do: 'save', edit: { entryId: '' }, upcoming: false });
+    expect(readEdit({ do: 'save', edit: bare, mode: 'session', todayIso: today })).toBeNull();
+    expect(readEdit({ do: 'save', edit: bare, mode: 'plain', todayIso: today })).toBeNull();
+  });
+
   it('keeps “Also update upcoming sessions” when it’s turned off', () => {
     expect(readEdit({ do: 'save', edit, mode: 'update', upcoming: false, todayIso: today })).toMatchObject({ do: 'save', upcoming: false });
     expect(readEdit({ do: 'save', edit, mode: 'update', todayIso: today })).not.toHaveProperty('upcoming');
