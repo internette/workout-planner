@@ -36,7 +36,7 @@ function Gem({ color, faded = false }: { color: string; faded?: boolean }) {
 /**
  * Profile, as the web app has it (profile spec, rules 1–4): the header card (picture, name, when they started, the rank
  * and XP to the next one), then This week and Collections, each a card of rows with a line and a chevron. The gear
- * opens Settings; Quests and Bosses open their pages, and the other rows' own pages still open in the web app. A
+ * opens Settings; Quests, Bosses and Achievements open their pages, and the other rows' own pages still open in the web app. A
  * crest worn from the Bosses page takes the badge's place on the picture.
  */
 export default function Profile() {
@@ -102,7 +102,7 @@ export default function Profile() {
   const collections = v
     ? [
         { title: 'Bosses', meta: v.bosses, onPress: () => router.push('/bosses') },
-        { title: 'Achievements', meta: v.achievements, onPress: web('/profile/achievements') },
+        { title: 'Achievements', meta: v.achievements, onPress: () => router.push('/achievements') },
         ...(v.moonwalk || []).map((r) => ({ title: r.title, meta: r.meta, onPress: web(r.key === 'charms' ? '/profile/charms' : '/profile/starbook') })),
         ...(v.programs ? [{ title: 'All your programs', meta: v.programs, onPress: web('/profile/programs') }] : []),
       ]
