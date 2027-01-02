@@ -20,6 +20,14 @@ const config: ExpoConfig = {
   android: {
     // Google Play never lets this change once the app is published. Auth0's callback URL is built from it.
     package: 'app.moonshot.planner',
+    // Health Connect (phone-app spec, rule 67): reading only, what a watch records. Android asks for each one.
+    permissions: [
+      'android.permission.health.READ_EXERCISE',
+      'android.permission.health.READ_HEART_RATE',
+      'android.permission.health.READ_TOTAL_CALORIES_BURNED',
+      'android.permission.health.READ_DISTANCE',
+      'android.permission.health.READ_ELEVATION_GAINED',
+    ],
   },
   plugins: [
     'expo-router',
@@ -28,6 +36,8 @@ const config: ExpoConfig = {
     ['react-native-auth0', { domain }],
     // Auth0's Android sign-in library needs Android 8 (API 26) or newer.
     ['expo-build-properties', { android: { minSdkVersion: 26 } }],
+    // Health Connect: the screens Android opens from its permission dialog (why Moonshot reads, and its use).
+    'react-native-health-connect',
     // The chimes only: no recording, and no playing in the background, which would put a media notification up (a
     // workout notification buzzed the watch and was taken out).
     ['expo-audio', { recordAudioAndroid: false, enableBackgroundPlayback: false, microphonePermission: false }],

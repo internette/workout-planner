@@ -18,9 +18,14 @@ export interface PhoneSettings {
   equipment: string[];
   /** The calendar scan's card put aside with Not now (programs spec, rule 27), by what it found. */
   scanHidden: string | null;
+  /** Health Connect is connected (phone-app spec, rule 67), and when it was last read. */
+  healthOn: boolean;
+  healthRead: number | null;
+  /** Watch workouts put aside with Not this one (rule 69). */
+  watchSkipped: string[];
 }
 
-const DEFAULTS: PhoneSettings = { theme: null, accent: 'pink', leave: 'ask', chime: true, awake: true, equipment: [], scanHidden: null };
+const DEFAULTS: PhoneSettings = { theme: null, accent: 'pink', leave: 'ask', chime: true, awake: true, equipment: [], scanHidden: null, healthOn: false, healthRead: null, watchSkipped: [] };
 const NAME = 'settings';
 let current: PhoneSettings = DEFAULTS;
 const listeners = new Set<() => void>();

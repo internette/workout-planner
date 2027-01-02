@@ -179,3 +179,41 @@ export function workoutWindow(finishedAt: number, minutes: number, workouts: Wat
 
 /** Watch workouts already used by a session, from the plan's saved watch entries. */
 export const takenIds = (entries: { av: Entry }[]) => entries.map((e) => (e.av.watch && e.av.watch.from) || "").filter(Boolean);
+
+/** Health Connect's exercise types (ExerciseSessionRecord.exerciseType) as the kinds Moonshot knows. */
+export function kindOfExercise(type: number): WatchKind {
+  if (type === 56 || type === 57) return "run"; // running, on a treadmill too
+  if (type === 79 || type === 37) return "walk"; // walking, hiking
+  if (type === 8 || type === 9) return "ride"; // biking, stationary too
+  if (type === 70 || type === 81 || type === 13 || type === 36) return "strength"; // strength, weightlifting, calisthenics, HIIT
+  return "other";
+}
+
+/** What to save from Health Connect's totals for a stretch of time (its average and highest heart rate, calories). */
+export function watchStatsFromTotals(t: { avg?: number | null; max?: number | null; cal?: number | null }, start: number, end: number, from?: string): WatchStats | null {
+  const ok = (n: number | null | undefined) => (n != null && isFinite(n) && n > 0 ? Math.round(n) : null);
+  const avgHr = ok(t.avg);
+  const maxHr = ok(t.max);
+  const cal = ok(t.cal);
+  if (avgHr == null && cal == null) return null;
+  return { avgHr, maxHr, cal, ...(from ? { from } : {}), start, end };
+}
+
+/** Settings' Watch and health card (rule 67). */
+export const healthWords = {
+  title: "Watch and health",
+  name: "Health Connect",
+  about: "Bring in what your watch records through Garmin Connect. Moonshot only reads it, and never changes anything there.",
+  connect: "Connect Health Connect",
+  connecting: "Connecting…",
+  disconnect: "Disconnect",
+  garmin: "In Garmin Connect, turn on Health Connect under Settings, Connected apps, so your watch shares with it.",
+  missing: "Health Connect isn’t on this phone. Install it from the Play Store, then come back.",
+  update: "Health Connect needs an update from the Play Store first.",
+  declined: "Moonshot wasn’t allowed to read anything. Try again, and allow workouts, heart rate, calories and distance.",
+  connected: (lastRead: number | null, now: number) => {
+    if (lastRead == null) return "Connected. Nothing read yet.";
+    const min = Math.round((now - lastRead) / 60000);
+    return "Connected. Last read " + (min < 1 ? "just now" : min === 1 ? "a minute ago" : min < 60 ? min + " minutes ago" : clockText(lastRead)) + ".";
+  },
+};
