@@ -1,10 +1,10 @@
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { AccessibilityInfo, Linking, Pressable, Text, View } from 'react-native';
+import { AccessibilityInfo, Pressable, ScrollView, Text, View } from 'react-native';
 import Svg, { Polyline } from 'react-native-svg';
 import { isoOf } from '@moonshot/core/helpers';
 import { exercisePage } from '@moonshot/core/spellbook/pages';
-import { WEB_URL } from '../../src/api';
+import { addChoices, addedToNew, addedToSaved, addItems, addToTitle, exerciseById } from '@moonshot/core/spellbook/addToWorkout';
 import { usePlanContext } from '../../src/data/PlanContext';
 import { Button } from '../../src/ui/Button';
 import { Card, Chips, DeleteLink, Notice, SpellbookPage, Stats } from '../../src/spellbook/Page';
@@ -12,14 +12,16 @@ import { deleteWords, savedText } from '@moonshot/core/spellbook/exerciseEdit';
 import { deleteExercise } from '../../src/data/edit';
 import { setAfterEdit, takeAfterEdit } from '../../src/workout/afterEdit';
 import { Sheet } from '../../src/ui/Sheet';
+import { ListRow } from '../../src/ui/ListRow';
+import { setAddTo } from '../../src/workout/addTo';
 import { Body } from '../../src/ui/Type';
 import { useTheme } from '../../src/ui/theme';
 
 /**
  * An exercise's page, as the web app has it (spellbook spec, rules 7–8 and 10–11): its History (a small line of the
  * heaviest set each session, then the latest five, Show all N), its numbers, target areas and equipment, and Used in.
- * Edit (Copy for a built-in one) opens the exercise editor, and Delete exercise asks first (rules 9–11). Add to
- * workout still opens the web app.
+ * Edit (Copy for a built-in one) opens the exercise editor, and Delete exercise asks first (rules 9–11). + Add asks
+ * which workout it goes in and opens that workout's editor with it added (rule 12; phone-app rule 58).
  */
 export default function ExercisePage() {
   const t = useTheme();
@@ -31,6 +33,7 @@ export default function ExercisePage() {
   const [deleting, setDeleting] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
+  const [adding, setAdding] = useState(false);
   // Back from the editor: "“Face Pull” saved.", said once.
   useFocusEffect(
     useCallback(() => {
@@ -43,7 +46,6 @@ export default function ExercisePage() {
   );
   const v = useMemo(() => (model && id ? exercisePage(model, id, isoOf(new Date()), all) : null), [model, id, all]);
   if (!session.loading && !session.signedIn) return <Redirect href="/sign-in" />;
-  const web = (path: string) => () => Linking.openURL(WEB_URL + path);
   if (!v) {
     return (
       <SpellbookPage eyebrow="" title={model ? 'This exercise isn’t in your Spellbook any more.' : 'Loading…'}>
@@ -51,11 +53,20 @@ export default function ExercisePage() {
       </SpellbookPage>
     );
   }
-  const page = '/spellbook/exercises/' + encodeURIComponent(v.id);
+  const ex = model ? exerciseById(model, v.id) : null;
+  const choices = ex && model ? addChoices(model.workouts, ex.name) : [];
+  // Into a saved workout: its Edit opens with the exercise added, to look over and save. Or into a new one.
+  const addInto = (to: { id: string; name: string } | null) => {
+    if (!ex) return;
+    setAdding(false);
+    setAddTo({ to: to ? to.id : 'new', items: addItems(ex), notice: to ? addedToSaved(ex, to.name) : addedToNew(ex) });
+    if (to) router.push({ pathname: '/template-edit', params: { id: to.id } });
+    else router.push({ pathname: '/new-workout', params: { from: 'spellbook', add: '1' } });
+  };
   const action = (
     <View style={{ flexDirection: 'row', gap: t.space[2] }}>
       <Button variant="outline" size="sm" label={v.builtin ? 'Copy' : '✎ Edit'} a11y={v.builtin ? 'Copy' : 'Edit'} onPress={() => router.push({ pathname: '/exercise-edit', params: { mode: v.builtin ? 'copy' : 'edit', id: v.id } })} />
-      <Button variant="outline" size="sm" label="+ Add" a11y="Add to workout" onPress={web(page)} />
+      <Button variant="outline" size="sm" label="+ Add" a11y="Add to workout" onPress={() => setAdding(true)} disabled={!ex} />
     </View>
   );
   const h = v.history;
@@ -106,6 +117,19 @@ export default function ExercisePage() {
           {v.usedInNote ? <Text style={{ color: t.colors.muted, fontSize: t.text.base, marginTop: t.space[2] }}>{v.usedInNote}</Text> : null}
         </>
       )}
+      <Sheet open={adding} onClose={() => setAdding(false)} title={addToTitle(v.name)}>
+        <ScrollView style={{ maxHeight: 360, marginTop: t.space[4] }} contentContainerStyle={{ gap: t.space[2] }}>
+          {choices.map((c) => (
+            <ListRow key={c.id} title={c.name} meta={c.meta} disabled={c.disabled} onPress={() => addInto(c)} />
+          ))}
+        </ScrollView>
+        <View style={{ marginTop: t.space[3] }}>
+          <Button variant="outline" label="+ New workout" a11y="New workout" onPress={() => addInto(null)} />
+        </View>
+        <View style={{ marginTop: t.space[2] }}>
+          <Button variant="quiet" label="Cancel" onPress={() => setAdding(false)} />
+        </View>
+      </Sheet>
       {v.canDelete ? <DeleteLink label="Delete exercise" onPress={() => setDeleting(true)} /> : null}
       <Sheet open={deleting} onClose={() => setDeleting(false)} title={deleteWords(v.name).title}>
         <Body tone="slate">{deleteWords(v.name).body}</Body>
