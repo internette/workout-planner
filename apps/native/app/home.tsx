@@ -90,11 +90,11 @@ export default function Home() {
   const unitName = unit === 'day' ? 'day' : unit === 'week' ? 'week' : 'month';
   // Until the phone has the screen a button leads to, it opens the web app there.
   const onWeb = () => Linking.openURL(WEB_URL + '/calendar');
-  // A lifting workout opens on the phone, on any day (Start workout starts today's clock, Keep going carries it on, as
-  // on the web). Write about it opens its writing page; Do it today instead moves it to today and opens it there. The
-  // rest still opens the web app.
+  // A workout opens on the phone, on any day: a lift on its workout page, a ride or run on its own (Start workout, Start
+  // ride or Start run starts today's clock, Keep going carries it on, as on the web). Write about it opens its writing
+  // page; Do it today instead moves it to today and opens it there. The rest still opens the web app.
+  const pageOf = (isRide: boolean) => (isRide ? ('/ride/[id]' as const) : ('/workout/[id]' as const));
   const onAction = (card: Card, action: string) => {
-    if (card.isRide) return onWeb();
     if (action === 'doToday' && model)
       return doItToday({
         db,
@@ -104,7 +104,7 @@ export default function Home() {
         moved: () => {
           reload();
           setDayIso(todayIso);
-          router.push({ pathname: '/workout/[id]', params: { id: card.id, moved: '1' } });
+          router.push({ pathname: pageOf(card.isRide), params: { id: card.id, moved: '1' } });
         },
         failed: () => Alert.alert('Not moved', 'Your signal dropped before this could save. Try again in a moment.'),
       });
@@ -112,17 +112,18 @@ export default function Home() {
     if (action === 'main' && card.button === 'Write about it') return router.push({ pathname: '/write/[id]', params: { id: card.id, mode: 'new' } });
     if (action === 'main' && card.button === 'View Chronicle entry') return router.push({ pathname: '/entry/[id]', params: { id: card.id } });
     const live = liveOf(card.id);
-    if (live && action === 'main' && (card.button === 'Start workout' ? !live.clock : card.button === 'Keep going' && (!live.clock || !live.clock.runningSince)))
+    const starts = card.button === 'Start workout' || card.button === 'Start ride' || card.button === 'Start run';
+    if (live && action === 'main' && (starts ? !live.clock : card.button === 'Keep going' && (!live.clock || !live.clock.runningSince)))
       setLive(card.id, toggleClock(live, Date.now()).s);
-    router.push({ pathname: '/workout/[id]', params: { id: card.id } });
+    router.push({ pathname: pageOf(card.isRide), params: { id: card.id } });
   };
   // Add workout: New workout on that day (workout editor spec, rules 1–6 and 21–22).
   const addOn = (iso: string) => router.push({ pathname: '/new-workout', params: { day: iso } });
   const title = datesTitle(cal, shown, today.getFullYear());
   // Away from today: the title comes back to it. On the Week and Month views, away means another week or month.
   const away = cal === 'Day' ? dayIso !== todayIso : title !== datesTitle(cal, today, today.getFullYear());
-  // A Week view row opens its workout: a lift on the phone, a ride still in the web app.
-  const openRow = (r: { id: string; isRide: boolean }) => (r.isRide ? onWeb() : router.push({ pathname: '/workout/[id]', params: { id: r.id } }));
+  // A Week view row opens its workout's page.
+  const openRow = (r: { id: string; isRide: boolean }) => router.push({ pathname: pageOf(r.isRide), params: { id: r.id } });
   const dayWords = (iso: string) => {
     const [yy, mm, dd] = iso.split('-').map(Number);
     const x = new Date(yy, mm - 1, dd);

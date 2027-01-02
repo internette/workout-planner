@@ -115,7 +115,7 @@ export default function Numbers() {
                         key={s.id}
                         accessibilityRole="button"
                         accessibilityLabel={s.day + ', ' + s.name + ', ' + s.status}
-                        onPress={() => (s.ride ? Linking.openURL(WEB_URL + '/calendar') : router.push({ pathname: '/workout/[id]', params: { id: s.id } }))}
+                        onPress={() => router.push({ pathname: s.ride ? '/ride/[id]' : '/workout/[id]', params: { id: s.id } })}
                         style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: t.space[3], minHeight: 48, paddingHorizontal: t.space[3], borderRadius: t.radius.md, backgroundColor: pressed ? t.colors.mist : t.colors.canvas })}
                       >
                         <Text style={{ width: 56, color: t.colors.muted, fontSize: t.text.sm, fontWeight: t.weight.semibold }}>{s.day}</Text>

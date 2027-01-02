@@ -34,7 +34,7 @@ export default function Sealed() {
   const home = () => router.dismissTo('/home');
   const goNext = () => {
     const n = next.id ? model.entries.find((e) => idOf(e.av) === next.id) : null;
-    if (n && n.iso === todayIso && !n.av.ride) return router.replace({ pathname: '/workout/[id]', params: { id: next.id! } });
+    if (n && n.iso === todayIso) return router.replace({ pathname: n.av.ride ? '/ride/[id]' : '/workout/[id]', params: { id: next.id! } });
     onWeb('/calendar')();
   };
 

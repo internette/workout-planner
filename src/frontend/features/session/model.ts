@@ -10,6 +10,7 @@ import { iconSvg, typeIcon } from '@/frontend/shared/icons';
 import * as db from '@/frontend/data/plannerData';
 import type { Ctx } from '../planner/store/types';
 import { DEFAULT_ZONE } from '@moonshot/core/planDraft';
+import { rideDoneLabel, rideFigures, rideRecap, rideStats, rideWordOf, unmarkQuestion } from '@moonshot/core/session/ride';
 import { splitSide } from '@moonshot/core/sides';
 import type { Entry, Exercise, LoggedSet } from '@moonshot/core/types';
 import { weightStep } from '@moonshot/core/weightSteps';
@@ -200,7 +201,6 @@ export function workoutVals(ctx: Ctx) {
   // complete here too; a lifting session is complete once every exercise is ticked, as before.
   const finished = !!selAct && actualMinutes(selAct) > 0;
   // What a ride is called in what the screen says: a run (or walk) or a ride.
-  const rideWordOf = (r: { run?: boolean } | null | undefined) => (r && r.run ? 'run' : 'ride');
   const selRideWord = rideWordOf(selRide);
   const plannedRideMin = selRide ? toMinutes(selRide.hrs, selRide.mins) : 0;
   const openFinish = () => {
@@ -234,13 +234,7 @@ export function workoutVals(ctx: Ctx) {
   const recap = (() => {
     if (!fin || fin.correcting || !selAct) return null;
     const id = idOf(selAct);
-    if (fin.ride) {
-      const stats = [{ value: minText(finMinutes) || '—', label: 'Time' }];
-      if (parseFloat(fin.dist) > 0) stats.push({ value: fin.dist + ' mi', label: 'Distance' });
-      if (parseFloat(fin.elev) > 0) stats.push({ value: fin.elev + ' ft', label: 'Climb' });
-      const line = [parseFloat(fin.dist) > 0 ? fin.dist + ' mi' : '', minText(finMinutes)].filter(Boolean).join(' in ');
-      return { stats, best: '', bests: [] as { name: string; value: string }[], line: line ? line.charAt(0).toUpperCase() + line.slice(1) + '.' : '' };
-    }
+    if (fin.ride) return { ...rideRecap(fin, finMinutes), best: '', bests: [] as { name: string; value: string }[] };
     return liftRecap({
       list: selList,
       done: (st.done || {})[id] || [],
@@ -286,39 +280,12 @@ export function workoutVals(ctx: Ctx) {
       },
     );
   };
-  // A stat next to its plan, once the ride is done and what was ridden differs from it.
-  const vsPlan = (actual, planned, unit) =>
-    actual && planned && actual !== planned ? 'Planned ' + planned + unit : '';
-  const rideStatsFor = (av: Entry, done: boolean) => {
-    const r = av.ride;
-    const a = done && av.actual ? av.actual : null;
-    const took = a ? actualMinutes(av) : 0;
-    return [
-      { label: 'Distance', value: distOf(av) ? distOf(av) + ' mi' : '—', note: a ? vsPlan(a.dist, r.dist, ' mi') : '' },
-      // Like the others, only when what it took differs from the plan.
-      {
-        label: 'Duration',
-        value: timeOf(av) || '—',
-        note: took && took !== toMinutes(r.hrs, r.mins) ? 'Planned ' + av.time : '',
-      },
-      {
-        label: 'Elevation',
-        value: (a && a.elev) || r.elev ? ((a && a.elev) || r.elev) + ' ft' : '—',
-        note: a ? vsPlan(a.elev, r.elev, ' ft') : '',
-      },
-      { label: 'Effort', value: r.zone || DEFAULT_ZONE, note: '' },
-    ];
-  };
   // A ride's plan in a line. Folded to a row, its figures: "14 mi · 1 h · 600 ft" (the effort shows once it's open, so
   // the row stays one line on a narrow phone). Open, the effort is under its name and the figures on a line of their
   // own: "14 mi · 1 h · 600 ft climb".
   const rideLine = (av: Entry) => {
     const r = av.ride;
     return [r.dist ? r.dist + ' mi' : '', av.time, r.elev ? r.elev + ' ft' : ''].filter(Boolean).join(' · ');
-  };
-  const rideFigures = (av: Entry) => {
-    const r = av.ride;
-    return [r.dist ? r.dist + ' mi' : '', av.time, r.elev ? r.elev + ' ft climb' : ''].filter(Boolean).join(' · ');
   };
   // Day view shows a card for every workout on the day. A card's buttons pick its session first, then do what
   // the same button does for the session on screen, so the detail, timer and diary all follow that session.
@@ -445,7 +412,7 @@ export function workoutVals(ctx: Ctx) {
       progPct: list.length ? Math.round((doneN / list.length) * 100) : 0,
       // A ride done is set against its plan, figure by figure. One still to do says its plan once: its effort under its
       // name (or the clock, while it's being timed) and its figures on the line below.
-      rideStats: ride && rideIsDone ? rideStatsFor(av, rideIsDone) : [],
+      rideStats: ride && rideIsDone ? rideStats(av, rideIsDone) : [],
       ridePlan: ride && !rideIsDone ? rideFigures(av) : '',
       // Folded to three only when that hides two or more: a "+ 1 more" takes the room of the row it hides.
       preview: expanded || rows.length <= 4 ? rows : rows.slice(0, 3),
@@ -867,17 +834,9 @@ export function workoutVals(ctx: Ctx) {
     // recorded for it goes too, so the ride is back to its plan everywhere.
     toggleRideDone: () => {
       if (!rideDone) return openFinish();
-      logic.s({
-        confirm: {
-          kind: 'unfinish',
-          id: idOf(selAct),
-          title: 'Mark this ' + selRideWord + ' not done?',
-          body: actualMinutes(selAct) > 0 ? 'The distance and time you recorded for it will be cleared.' : 'It goes back to planned.',
-          label: 'Mark not done',
-        },
-      });
+      logic.s({ confirm: { kind: 'unfinish', id: idOf(selAct), ...unmarkQuestion(selAct) } });
     },
-    rideDoneLabel: rideDone ? (selRide?.run ? 'Run completed' : 'Ride completed') : 'Mark ' + selRideWord + ' complete',
+    rideDoneLabel: rideDoneLabel(rideDone, selRide),
     rideDoneType: rideDone ? ('secondary' as const) : ('neutral' as const),
     rideIsDone: rideDone,
     rideDoneStroke: rideDone ? 'var(--color-surface)' : 'var(--color-outline)',
@@ -885,7 +844,7 @@ export function workoutVals(ctx: Ctx) {
       (st.icons || {})[listKey] || (srcAct && srcAct.icon) || typeIcon(selRide),
       (st.iconColors || {})[listKey] || (srcAct && srcAct.iconColor) || undefined,
     ),
-    rideStats: !selRide || !selAct ? [] : rideStatsFor(selAct, rideDone),
+    rideStats: !selRide || !selAct ? [] : rideStats(selAct, rideDone),
     ctaLabel: hasEntry ? 'View Chronicle entry' : 'Write about it',
     // Every exercise done with the clock still going: finishing is the next step, as the card's one big button.
     finishNow: !!selAct && !selRide && !!timerState && !finished && selList.length > 0 && doneCount === selList.length ? openFinish : null,
