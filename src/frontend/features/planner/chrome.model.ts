@@ -1,4 +1,5 @@
 import { EX_DRAFT_CLEARED, homeLabel } from '@/frontend/shared/constants';
+import { deletedWorkoutText } from '@moonshot/core/spellbook/workoutDelete';
 import { exerciseDraftDirty, idOf, isoOf, monDay, monthPatch, noticePatch, workoutDraftDirty } from '@/frontend/shared/helpers';
 import { NAV_IDS, type NavId } from './navIds';
 import { removedNotice } from '@moonshot/core/editor/deleteSession';
@@ -226,9 +227,7 @@ export function chromeVals(ctx: Ctx) {
         const keep = !!c.option && !c.option.on;
         toList('workouts');
         // Kept, its upcoming sessions stay on the calendar: the notice says so.
-        const text = keep
-          ? '“' + c.name + '” deleted. ' + (c.ahead === 1 ? 'Its upcoming session stays' : 'Its upcoming sessions stay') + ' on your calendar.'
-          : '“' + c.name + '” deleted.';
+        const text = deletedWorkoutText(c.name, c.ahead || 0, keep);
         logic.saveOnce('archive', () => db.archiveWorkout(c.id, isoOf(new Date()), !keep, c.keepExercises || []), noticePatch(text, 'arsenal'));
       }
       // Browser Back from the exercise editor with changes: confirmed, so go back without them.

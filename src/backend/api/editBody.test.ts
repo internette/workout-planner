@@ -186,4 +186,12 @@ describe("the phone's Edit", () => {
     expect(readEdit({ do: 'create', todayIso: today, workout: { ...ride, exercises: [{ name: 'Row', sets: '3 × 10' }] } })).toBeNull();
     expect(readEdit({ do: 'create', todayIso: today, workout: { ...ride, warmup: true } })).toBeNull();
   });
+
+  it("reads a saved workout's Delete workout and a built-in's Copy (spellbook spec, rules 17 and 18)", () => {
+    expect(readEdit({ do: 'workoutAhead', workoutId: 'w1', todayIso: today })).toEqual({ do: 'workoutAhead', workoutId: 'w1', todayIso: today });
+    expect(readEdit({ do: 'workoutDelete', workoutId: 'w1', removeUpcoming: false, todayIso: today })).toEqual({ do: 'workoutDelete', workoutId: 'w1', removeUpcoming: false, todayIso: today });
+    expect(readEdit({ do: 'workoutDelete', workoutId: 'w1', todayIso: today })).toBeNull();
+    expect(readEdit({ do: 'copyBuiltin', workoutId: 'bw1', todayIso: today })).toEqual({ do: 'copyBuiltin', workoutId: 'bw1', todayIso: today });
+    expect(readEdit({ do: 'copyBuiltin', workoutId: '', todayIso: today })).toBeNull();
+  });
 });
