@@ -54,6 +54,8 @@ import { ScanMachine } from '../../src/workout/ScanMachine';
 import { doItToday } from '../../src/workout/doToday';
 import { keepEarned } from '../../src/data/earned';
 import { seenOnSealed } from '../../src/data/ceremonySeen';
+import { watchAfterFinish } from '../../src/health/watchSave';
+import { WatchCard } from '../../src/health/WatchCard';
 import { earnedBetween } from '@moonshot/core/earnedBetween';
 import type { Model } from '@moonshot/core/types';
 import { MoveDayLine, MoveSheet } from '../../src/workout/MoveSheet';
@@ -392,6 +394,8 @@ export default function Workout() {
     keepEarned({ id, ...earned });
     void seenOnSealed(session.user?.sub || '', earned.seen);
     patchModel(finished);
+    // The watch's heart rate and calories for today's workout, saved with it (phone-app rule 68).
+    if (at && at.iso === todayIso) void watchAfterFinish(db, model, id, finMinutes, patchModel, true);
     setLive(id, { ...s, clock: null, rest: null, hold: null, justDone: null });
     setFin(null);
     setDidItBack(null);
@@ -606,6 +610,8 @@ export default function Workout() {
             <Body style={{ marginTop: t.space[1] }}>{needsLine(list)}</Body>
           </View>
         ) : null}
+
+        <WatchCard watch={av.watch} />
 
         {showCard ? card : null}
 

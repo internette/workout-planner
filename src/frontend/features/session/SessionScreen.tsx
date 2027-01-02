@@ -5,6 +5,7 @@ import { BackBar, PageHeader } from '@moonshot/design-system/page-header';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { t } from '@/frontend/features/planner/viewHelpers';
 import { Card } from '@moonshot/design-system/card';
+import { StatRow } from '@moonshot/design-system/stat';
 import { Row } from '@moonshot/design-system/layout';
 import { Text } from '@moonshot/design-system/typography';
 import { Chip, ChipGroup } from '@moonshot/design-system/chip';
@@ -238,6 +239,17 @@ export function SessionScreen({ v }: { v: PlannerVals }) {
         </Dialog>
       ) : null}
       {v.dayIsRide ? <RideSessionCard v={v} /> : null}
+      {v.watchCard ? (
+        <Card style={{ marginTop: 'var(--space-4)' }} aria-label={v.watchCard.title}>
+          <Text variant="title" as="h2" style={{ margin: 0 }}>
+            {v.watchCard.title}
+          </Text>
+          <StatRow stats={v.watchCard.stats.map((s) => ({ label: s.label, value: s.value + ' ' + s.unit }))} style={{ marginTop: 'var(--space-3)' }} />
+          <Text variant="small" tone="muted" as="p" style={{ margin: 'var(--space-3) 0 0' }}>
+            {v.watchCard.line}
+          </Text>
+        </Card>
+      ) : null}
       {v.dayIsRide && v.mwShow ? <MoonwalkCard v={v} /> : null}
       {/* A whole exercise just ticked off or unticked: what happened to its sets, with a way to put them back. */}
       {v.dayIsLift && v.tickUndoNote ? (
