@@ -1,4 +1,9 @@
 import {
+  glimmerRow,
+  pouchRows,
+  rememberInto,
+  takenOn,
+  withTaken,
   collecting,
   compassWay,
   glimmersFor,
@@ -139,5 +144,32 @@ describe("the Moonwalk card", () => {
       "Stars start at a mile, so a little longer opens your first.",
     );
     expect(startNote(true)).toContain("a star every mile");
+  });
+
+  it("keeps the squares walked and today's glimmers on the device", () => {
+    expect(rememberInto(["a", "b"], ["b", "c"])).toEqual(["a", "b", "c"]);
+    expect(
+      rememberInto(
+        Array.from({ length: 20000 }, (_, i) => "x" + i),
+        ["new"],
+      ).slice(-1),
+    ).toEqual(["new"]);
+    const kept = withTaken(null, 20270102, "k1");
+    expect(takenOn(kept, 20270102).has("k1")).toBe(true);
+    expect(takenOn(kept, 20270103).size).toBe(0);
+    expect(withTaken(kept, 20270102, "k2").keys).toEqual(["k1", "k2"]);
+  });
+
+  it("saves a pouch and a glimmer by their number, so saving twice keeps one", () => {
+    expect(pouchRows("e1", [5, 9])).toEqual([
+      { plan_entry_id: "e1", find_id: 5, source: "pouch", slot: 0 },
+      { plan_entry_id: "e1", find_id: 9, source: "pouch", slot: 1 },
+    ]);
+    expect(glimmerRow("e1", 7, 1234)).toEqual({
+      plan_entry_id: "e1",
+      find_id: 7,
+      source: "glimmer",
+      slot: 1234,
+    });
   });
 });

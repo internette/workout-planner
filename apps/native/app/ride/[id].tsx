@@ -54,13 +54,48 @@ import { doItToday } from "../../src/workout/doToday";
 import { FinishSheet, type FinishDraft } from "../../src/workout/FinishSheet";
 import { LeaveSheet } from "../../src/workout/LeaveSheet";
 import { WorkoutCard } from "../../src/workout/WorkoutCard";
+import { Linking, Vibration } from "react-native";
+import * as Location from "expo-location";
+import {
+  bossFightOn,
+  collecting,
+  glimmersInReach,
+  justFoundOf,
+  pouchOf,
+  pouchRows,
+  glimmerRow,
+  FINDS_CONFLICT,
+  pouchStars,
+  pouchWords,
+  startNote,
+  stopQuestion,
+  unopenedNote,
+} from "@moonshot/core/moonwalk/card";
+import { FINDS } from "@moonshot/core/moonwalk/catalog";
+import { todayEffect } from "@moonshot/core/moonwalk/effects";
+import { glimmerDay } from "@moonshot/core/moonwalk/glimmers";
+import { addFix, MAX_STARS, newTrack, starsOf, type Fix } from "@moonshot/core/moonwalk/track";
+import { WEB_URL } from "../../src/api";
+import { MoonwalkCard, PouchSheet } from "../../src/moonwalk/MoonwalkCard";
+import {
+  addPending,
+  clearPending,
+  dropTrack,
+  knownCells,
+  moonwalkNow,
+  setTrack,
+  takeGlimmer,
+  takenToday,
+  useMoonwalkState,
+  type Pending,
+} from "../../src/moonwalk/tracks";
 
 // A ride's or run's workout page, as the web's (live-workout spec, rule 41; phone-app spec, rule 19): the date line,
 // the workout timer (Start, Pause, Finish and Start over), its figures (Distance, Duration, Elevation, Effort: as
 // planned, then as ridden with the plan beside what differs) with Mark ride complete or Ride completed, and Write about
 // it once it's done. Marking it complete is finishing it: the Finish sheet, filled in from the clock or the plan, with
 // the distance and climb. A day gone by offers I did it; a day ahead, Do it today. Edit opens the phone's Edit for
-// its plan (rule 49). Moonwalk's finds are still on the web.
+// its plan (rule 49). Moonwalk (rule 50): the card that finds things as you go by GPS, and the pouch once it's finished.
 
 const SIGNAL =
   "Your signal dropped before this could save. Try again in a moment.";
@@ -79,6 +114,13 @@ export default function Ride() {
   const [finBusy, setFinBusy] = useState(false);
   const [unmark, setUnmark] = useState(false);
   const [leaveAsk, setLeaveAsk] = useState(false);
+  // Moonwalk: what's kept for this account, the glimmer just found, the pouch once opened, and Stop's question.
+  const sub = session.user?.sub || "";
+  const mw = useMoonwalkState(sub);
+  const [justFound, setJustFound] = useState<{ findId: number; isNew: boolean; at: number } | null>(null);
+  const [pouch, setPouch] = useState<{ title: string; note: string; finds: { key: string; name: string; rarity: (typeof FINDS)[number]["rarity"]; isNew: boolean }[]; firstSet: number; then: (() => void) | null } | null>(null);
+  const [stopAsk, setStopAsk] = useState<ReturnType<typeof stopQuestion>>(null);
+  const [pouchBusy, setPouchBusy] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -138,6 +180,97 @@ export default function Ride() {
     return () => sub.remove();
   }, [running]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Follows GPS for the session being collected while its clock runs and this page is open (moonwalk spec, rules 1
+  // and 6): each fix goes to its track, and a glimmer within reach is picked up and saved at once.
+  const collectingNow = !!id && !!mw.tracks[id] && running && !!model?.moonwalkReady;
+  useEffect(() => {
+    if (!collectingNow || !id) return;
+    let gone = false;
+    let watch: Location.LocationSubscription | null = null;
+    const fail = (error: string) => {
+      const t = moonwalkNow().tracks[id];
+      if (t && t.error !== error) setTrack(id, { ...t, error });
+    };
+    const onFix = (f: Fix) => {
+      const t = moonwalkNow().tracks[id];
+      if (!t) return;
+      const known = knownCells();
+      const next = addFix({ ...t, error: undefined }, f, (c) => known.has(c));
+      setTrack(id, next);
+      const fx = todayEffect(model);
+      const day = glimmerDay();
+      const picked: Pending[] = glimmersInReach(next, fx, takenToday(day)).map((g) => {
+        takeGlimmer(day, g.key);
+        Vibration.vibrate(80);
+        const isNew = !(model?.found || []).some((r) => r.findId === g.findId);
+        setJustFound({ findId: g.findId, isNew, at: Date.now() });
+        AccessibilityInfo.announceForAccessibility("You found " + FINDS[g.findId].name + ".");
+        return { findId: g.findId, slot: g.slot };
+      });
+      picked.forEach((p) => addPending(id, p));
+      void sendGlimmers();
+    };
+    (async () => {
+      const perm = await Location.requestForegroundPermissionsAsync();
+      if (gone) return;
+      if (perm.status !== "granted") return fail("Location is off for Moonshot. Turn it on in your phone’s settings to collect.");
+      try {
+        watch = await Location.watchPositionAsync({ accuracy: Location.Accuracy.BestForNavigation, timeInterval: 5000, distanceInterval: 5 }, (p) =>
+          onFix({ lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy ?? 999, t: p.timestamp || Date.now() }),
+        );
+        if (gone) watch.remove();
+      } catch {
+        fail("Can’t find where you are right now. Moonwalk keeps trying.");
+      }
+    })();
+    return () => {
+      gone = true;
+      watch?.remove();
+    };
+  }, [collectingNow, id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // "You found …" shows for six seconds, as on the web.
+  useEffect(() => {
+    if (!justFound) return;
+    const timer = setTimeout(() => setJustFound(null), 6000);
+    return () => clearTimeout(timer);
+  }, [justFound]);
+
+  // Glimmers picked up are saved at once; any that didn't get through wait and go again with the next fix.
+  const sendGlimmers = async () => {
+    if (!id) return;
+    const waiting = moonwalkNow().pending[id] || [];
+    if (!waiting.length) return;
+    const r = await db.from("moonwalk_finds").upsert(waiting.map((p) => glimmerRow(id, p.findId, p.slot)), { onConflict: FINDS_CONFLICT, ignoreDuplicates: true });
+    if (r.error) return;
+    clearPending(id, waiting);
+    const at = new Date().toISOString();
+    patchModel((mm) => ({ ...mm, found: mm.found.concat(waiting.map((p) => ({ id: "", slot: p.slot, findId: p.findId, source: "glimmer" as const, entryId: id, at, spent: false }))) }));
+  };
+
+  // Opens a tracked session's pouch: draws it, saves it, and shows it. The track goes once it's saved; if it doesn't
+  // save, the session is finished all the same and its card offers to open the pouch again (rule 5).
+  const openPouch = async (then: (() => void) | null) => {
+    const t = id ? moonwalkNow().tracks[id] : null;
+    if (!id || !t || !model || !model.moonwalkReady) return false;
+    setPouchBusy(true);
+    await sendGlimmers();
+    const fx = todayEffect(model);
+    const finds = pouchOf(id, t, model.found, bossFightOn(model, isoOf(new Date())), fx);
+    const r = finds.length ? await db.from("moonwalk_finds").upsert(pouchRows(id, finds.map((f) => f.id)), { onConflict: FINDS_CONFLICT, ignoreDuplicates: true }) : { error: null };
+    setPouchBusy(false);
+    if (r.error) return false;
+    dropTrack(id, true);
+    void reload();
+    const words = pouchWords({ finds, miles: t.miles, ride: t.ride });
+    setPouch({
+      ...words,
+      finds: finds.map((f, i) => ({ key: f.id + "-" + i, name: FINDS[f.id].name, rarity: FINDS[f.id].rarity, isNew: f.isNew })),
+      firstSet: finds[0] ? FINDS[finds[0].id].set : 0,
+      then,
+    });
+    return true;
+  };
+
   if (!session.loading && !session.signedIn)
     return <Redirect href="/sign-in" />;
   if (!model || !av || !av.ride || !s || !v || !id) {
@@ -167,6 +300,44 @@ export default function Ride() {
   const showCard = !isFuture && (!!s.clock || (!done && !isPast));
   const isMissed = isPast && !done && !s.clock;
   const secs = clockSeconds(s.clock, now);
+
+  // Moonwalk's card (moonwalk spec, rules 1–6): a Run/Walk or Cycling session today, not done yet, or one whose pouch
+  // didn't open when it was finished.
+  const track = mw.tracks[id] || null;
+  const mwRide = !av.ride.run;
+  const fx = todayEffect(model);
+  const canCollect = !!model.moonwalkReady && av.s === "t" && at!.iso === todayIso && !done;
+  const unopened = !!model.moonwalkReady && !!track && done && starsOf(track) > 0;
+  const mwCard = unopened
+    ? { kind: "unopened" as const, note: unopenedNote(pouchStars(track!, fx)), busy: pouchBusy, onOpen: () => void openPouch(null) }
+    : !canCollect
+      ? null
+      : !track
+        ? { kind: "start" as const, note: startNote(mwRide), onStart: () => setTrack(id, { ...newTrack(mwRide), boss: bossFightOn(model, todayIso) }) }
+        : (() => {
+            const c = collecting({ track, fx, gone: takenToday(glimmerDay()), clock: !s.clock ? "none" : !s.clock.runningSince ? "paused" : "running" });
+            const found = justFound && Date.now() - justFound.at < 6000 ? justFoundOf(justFound.findId, justFound.isNew) : null;
+            return {
+              kind: "collecting" as const,
+              miles: c.miles,
+              justFound: found ? { name: found.name, rarity: found.rarity, line: found.line } : null,
+              map: null,
+              nearby: c.nearby,
+              compass: c.compassLine,
+              charmNote: c.charmNote,
+              stars: c.stars,
+              maxStars: MAX_STARS,
+              next: c.next,
+              newMiles: c.newMiles,
+              status: c.status,
+              error: !!track.error,
+              onStop: () => {
+                const q = stopQuestion(track, c.stars);
+                if (!q) dropTrack(id, false);
+                else setStopAsk(q);
+              },
+            };
+          })();
 
   // Finish (or Mark complete, or I did it): the clock stops and the sheet opens, filled in from the clock or the plan.
   const openFinish = () => {
@@ -225,9 +396,11 @@ export default function Ride() {
     }));
     setLive(id, { ...s, clock: null } as LiveState);
     setFin(null);
-    // Straight on to writing about it, or to Workout sealed if it's already written about (live-workout rule 37).
+    // Straight on to writing about it, or to Workout sealed if it's already written about (live-workout rule 37). A
+    // session collected by Moonwalk opens its pouch first.
     const line = recap ? recap.line : "";
     const entry = model.DIARY[id];
+    const goOn = () => {
     if (entry)
       router.replace({
         pathname: "/sealed/[id]",
@@ -240,6 +413,9 @@ export default function Ride() {
         },
       });
     else router.replace({ pathname: "/write/[id]", params: { id, line } });
+    };
+    if (mw.tracks[id] && (await openPouch(goOn))) return;
+    goOn();
   };
   // Unmarking asks first: what was recorded goes too, and it's back to its plan.
   const doUnmark = () => {
@@ -564,6 +740,8 @@ export default function Ride() {
           ) : null}
         </View>
 
+        {mwCard ? <MoonwalkCard v={mwCard} /> : null}
+
         {/* Down here, only writing about it. */}
         {!isFuture && (done || isPast || entry) ? (
           <View style={{ marginTop: t.space[5] }}>
@@ -583,6 +761,43 @@ export default function Ride() {
         ) : null}
       </ScrollView>
 
+      <PouchSheet
+        pouch={pouch}
+        onDone={() => {
+          const then = pouch?.then;
+          setPouch(null);
+          then?.();
+        }}
+        onStarbook={() => {
+          const then = pouch?.then;
+          setPouch(null);
+          // The Starbook is still on the web (Profile's own pages).
+          void Linking.openURL(WEB_URL + "/profile/starbook");
+          then?.();
+        }}
+      />
+      <Sheet open={!!stopAsk} onClose={() => setStopAsk(null)} title={stopAsk ? stopAsk.title : ""}>
+        {stopAsk ? (
+          <View>
+            <Body tone="slate" style={{ marginTop: t.space[2] }}>
+              {stopAsk.body}
+            </Body>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: t.space[2], marginTop: t.space[5] }}>
+              <Button variant="quiet" label={stopAsk.cancelLabel} onPress={() => setStopAsk(null)} />
+              <View style={{ flex: 1 }}>
+                <Button
+                  tone="danger"
+                  label={stopAsk.label}
+                  onPress={() => {
+                    setStopAsk(null);
+                    dropTrack(id, false);
+                  }}
+                />
+              </View>
+            </View>
+          </View>
+        ) : null}
+      </Sheet>
       <Sheet
         open={unmark}
         onClose={() => setUnmark(false)}

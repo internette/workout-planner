@@ -8,7 +8,7 @@ A collecting game for walks, runs and rides: the phone's GPS turns up **Finds** 
 
 ## Where you find it
 
-- The **Moonwalk card** on a Run/Walk or Cycling session today (not on other workout types; no tab of its own).
+- The **Moonwalk card** on a Run/Walk or Cycling session today (not on other workout types; no tab of its own), in the web app and on the phone (phone-app spec, rule 50).
 - **Profile → Starbook** (`/profile/starbook`) and **My charms**, which opens the **Charm Table** (`/profile/charms`). Until the first Find or charm, the two are one **Moonwalk** row that opens the Starbook (see the Profile and settings spec).
 - **Today's charm** on the Calendar's Day view, for anyone holding a charm: a line inside the day's quest (or boss) card, or a card of its own for the Streak Ward question.
 
@@ -70,4 +70,5 @@ A collecting game for walks, runs and rides: the phone's GPS turns up **Finds** 
 ## For developers
 
 - `packages/core/src/moonwalk/` (the rules, shared with the phone app) and `src/frontend/features/moonwalk/` (screens): `track.ts` (distance, `starMiles`, `MAX_STARS`), `glimmers.ts` (`REACH_M`, `NET_REACH_M`, `COMPASS_M`), `pouch.ts` (`rarityOdds`), `catalog.ts`, `charms.ts`, `recipes.ts` (recipes worked out, only Legendary picks stored), `effects.ts` (what charms do for XP, bosses, streaks), `recommend.ts`, `card.ts` (the card's glimmers, pouch and words, shared by the web's card and the phone's), `model.ts`, `charmModel.ts`, `useMoonwalk.ts`; map `MoonwalkMap` (maplibre-gl with OpenFreeMap tiles, no key).
+- Phone app: `apps/native/src/moonwalk/` (`tracks.ts` keeps what's being collected on the phone, `MoonwalkCard.tsx` the card and pouch), wired into the ride page `apps/native/app/ride/[id].tsx` with expo-location (phone-app spec, rule 50).
 - Data: `moonwalk_finds` (one row per Find, `spent_at`), `moonwalk_charms` (charm or recipe, `used_day` unique). Glimmers collected today kept in localStorage.
