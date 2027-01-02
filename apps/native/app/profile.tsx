@@ -32,7 +32,7 @@ function Gem({ color, faded = false }: { color: string; faded?: boolean }) {
 /**
  * Profile, as the web app has it (profile spec, rules 1–4): the header card (picture, name, when they started, the rank
  * and XP to the next one), then This week and Collections, each a card of rows with a line and a chevron. The gear
- * opens Settings; the rows' own pages still open in the web app.
+ * opens Settings and Quests opens its page; the other rows' own pages still open in the web app.
  */
 export default function Profile() {
   const t = useTheme();
@@ -83,7 +83,7 @@ export default function Profile() {
     </Text>
   );
 
-  const thisWeek = v ? [{ title: 'Quests', meta: v.quests, onPress: web('/profile/quests') }] : [];
+  const thisWeek = v ? [{ title: 'Quests', meta: v.quests, onPress: () => router.push('/quests') }] : [];
   if (v?.program) {
     const p = v.program;
     thisWeek.push({ title: p.title, meta: p.meta, onPress: web(p.running && p.programId ? '/spellbook/programs/' + encodeURIComponent(p.programId) : '/profile/programs/' + encodeURIComponent(p.runId)) });
