@@ -1,9 +1,11 @@
-import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { isoOf } from '@moonshot/core/helpers';
 import { beforeMoveUp, endsUndo, movedUp as movedUpPatch, moveUpPlan } from '@moonshot/core/readiness/moveUp';
 import { movedUpText } from '@moonshot/core/readiness/card';
 import { stepsOf, type Check } from '@moonshot/core/readiness/readiness';
 import { skillById, type Dose } from '@moonshot/core/skills';
+import { closeTrial } from '@moonshot/core/readiness/trials';
+import { workoutsFrom } from '@moonshot/core/readiness/readinessData';
 import { api } from '../api';
 import { usePlanContext } from './PlanContext';
 import { listChecks, patchCheck } from './readiness';
@@ -47,7 +49,7 @@ interface Checks {
 const Ctx = createContext<Checks | null>(null);
 
 export function ChecksProvider({ children }: { children: ReactNode }) {
-  const { db, session, reload } = usePlanContext();
+  const { db, session, reload, model } = usePlanContext();
   const [checks, setChecksState] = useState<Check[] | null | undefined>(undefined);
   const [movedUp, setMovedUp] = useState<MovedUp | null>(null);
   const read = useRef(false);
@@ -64,6 +66,25 @@ export function ChecksProvider({ children }: { children: ReactNode }) {
   const ensure = useCallback(() => {
     if (!read.current) void refresh();
   }, [refresh]);
+
+  // A Trial whose session is done is closed as the web closes it on load (progress spec, rule 28): the tests it passed
+  // count from its day, and the next Trial comes two weeks on. One whose session isn't in the plan the phone has is left
+  // to the web, since the phone's kept plan may be older than the Trial.
+  const closing = useRef(new Set<string>());
+  useEffect(() => {
+    if (!checks || !model || !model.entries.length) return;
+    for (const c of checks) {
+      if (!c.trial || closing.current.has(c.id)) continue;
+      const e = model.entries.find((x) => String(x.av.id) === c.trial!.entryId);
+      if (!e || e.av.s !== 'c') continue;
+      const patch = closeTrial(c, workoutsFrom({ ...model, done: model.done || {}, setLog: model.setLog || {}, entries: [e] })[0] ?? null);
+      closing.current.add(c.id);
+      void patchCheck(db, c.id, () => patch)
+        .then((ok) => ok && patchLocal(c.id, patch))
+        .catch(() => false)
+        .finally(() => closing.current.delete(c.id));
+    }
+  }, [checks, model, db, patchLocal]);
 
   const send = async (body: object): Promise<any> => {
     const res = await api(session.idToken, '/api/readiness', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null);

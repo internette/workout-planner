@@ -3,16 +3,14 @@ import { goalFromCheck } from '@moonshot/core/coach/programGoals';
 import { shieldText, weekRow } from '@moonshot/core/progress/weekRow';
 import { stuckWith } from '@moonshot/core/progress/stuckWith';
 import { weightChoices } from '@moonshot/core/readiness/add';
-import { answerPatch, checkRows, checksFull, prepLook, quickCheck, readyPatch, movedUpText } from '@moonshot/core/readiness/card';
+import { answerPatch, checkRows, checksFull, finishTrial, prepLook, quickCheck, readyPatch, movedUpText, trialAnswersPatch } from '@moonshot/core/readiness/card';
 import { longestHolds } from '@moonshot/core/progress/holds';
 import {
   checkView,
-  lastAnswer,
   MAX_CHECKS,
   moveUpLine,
   quickChecksDue,
   readyIn,
-  signsOf,
   startingStep,
   stepMarks,
   stepsOf,
@@ -23,7 +21,7 @@ import {
 } from '@moonshot/core/readiness/readiness';
 import { plannedFrom, plannedWith, withSession, workoutsFrom } from '@moonshot/core/readiness/readinessData';
 import { beforeMoveUp, endsUndo, finishNews, movedUp, moveUpOffers, moveUpPlan } from '@moonshot/core/readiness/moveUp';
-import { closeTrial, trialDue, trialExercises, trialLine, trialMoved, trialName, trialResults, trialTakenOff } from '@moonshot/core/readiness/trials';
+import { closeTrial, trialDue, trialExercises, trialLine, trialMoved, trialName, trialTakenOff } from '@moonshot/core/readiness/trials';
 import { daysText as prepDaysText, prepDose, prepPlan, trainDays, type PrepItem } from '@moonshot/core/readiness/prep';
 import { SKILLS, skillById, type SkillId } from '@moonshot/core/skills';
 import { newBestsIn, weekReview, xpIn } from '@moonshot/core/progress/weekReview';
@@ -360,22 +358,12 @@ export function progressVals(ctx: Ctx) {
     finishTrial: (() => {
       const id = st.entryId;
       if (!st.finish || st.finish.correcting || !id) return null;
-      const c = checkList.find((x) => x.trial?.entryId === String(id));
-      if (!c) return null;
-      const data = withSession(liveData(), String(id), true);
-      const e = data.entries.find((x) => String(x.av.id) === String(id));
-      const workout = e ? (workoutsFrom({ ...data, entries: [e] })[0] ?? null) : null;
-      const quick = signsOf(c).flatMap((s) => (s.kind === 'check' ? [{ id: s.id, question: s.question, unit: s.unit ?? '', now: lastAnswer(c, s.id)?.value ?? 0 }] : []));
-      return { checkId: c.id, name: trialName(c), quick, results: (answers: Record<string, number | undefined>) => trialResults(c, workout, answers) };
+      return finishTrial(checkList, liveData(), String(id));
     })(),
     saveTrialAnswers: async (checkId: string, answers: Record<string, number>): Promise<boolean> => {
       const c = (logic.state.checks ?? []).find((x) => x.id === checkId);
       if (!c) return false;
-      const patch = (x: Check): Partial<Check> => {
-        const all = { ...(x.answers ?? {}) };
-        Object.entries(answers).forEach(([k, v]) => (all[k] = [...(all[k] ?? []), { on: todayIso, value: v }].slice(-52)));
-        return { answers: all };
-      };
+      const patch = (x: Check): Partial<Check> => trialAnswersPatch(x, answers, todayIso);
       const ok = await db.patchCheck(checkId, patch).catch(() => false);
       if (ok) patchLocal(checkId, patch(c));
       return ok;

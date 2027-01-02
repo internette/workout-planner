@@ -5,10 +5,10 @@
 import { isoDay, weekendOf } from '../helpers';
 import { streakNow } from '../streak/now';
 import type { Model } from '../types';
-import { checkView, moveUpLine, quickChecksDue, stepMarks, stepsOf, toGetThere, MAX_CHECKS, readyIn, type Check, type CheckView, type ReadinessFacts } from './readiness';
+import { checkView, lastAnswer, signsOf, moveUpLine, quickChecksDue, stepMarks, stepsOf, toGetThere, MAX_CHECKS, readyIn, type Check, type CheckView, type ReadinessFacts } from './readiness';
 import { plannedFrom, plannedWith, withSession, workoutsFrom } from './readinessData';
 import { daysText as prepDaysText, prepDose, prepPlan, trainDays, type PrepItem } from './prep';
-import { trialLine } from './trials';
+import { trialLine, trialName, trialResults } from './trials';
 import { finishNews, moveUpOffers, moveUpPlan, type Offer, type PlannedWorkout } from './moveUp';
 
 export interface CheckRow extends CheckView {
@@ -143,6 +143,26 @@ export function finishReadiness(checks: Check[], model: Model, entryId: string, 
   const f = (done: boolean): ReadinessFacts => ({ today: todayIso, workouts: workoutsFrom(withSession(data, entryId, done)), streak });
   const news = finishNews(checks, f(false), f(true), plannedNow(model, checks, todayIso).filter((p) => p.entryId !== entryId));
   return news.ready || news.also ? news : null;
+}
+
+/** A Trial's Finish sheet (rule 28): its name, the quick checks to answer at the end (with the last answer to start
+ * from), and how it went, counted with this workout as it is on the page. Null when this workout isn't a Trial. */
+export function finishTrial(checks: Check[], model: Model, entryId: string) {
+  const c = checks.find((x) => x.trial?.entryId === entryId);
+  if (!c) return null;
+  const data = withSession({ ...model, done: model.done || {}, setLog: model.setLog || {} }, entryId, true);
+  const e = data.entries.find((x) => String(x.av.id) === entryId);
+  const workout = e ? (workoutsFrom({ ...data, entries: [e] })[0] ?? null) : null;
+  const quick = signsOf(c).flatMap((s) => (s.kind === 'check' ? [{ id: s.id, question: s.question, unit: s.unit ?? '', now: lastAnswer(c, s.id)?.value ?? 0 }] : []));
+  return { checkId: c.id, name: trialName(c), quick, results: (answers: Record<string, number | undefined>) => trialResults(c, workout, answers) };
+}
+
+/** The Trial's quick-check answers saved on its check, as the weekend's are: today's answer added to each, the last 52
+ * kept. */
+export function trialAnswersPatch(c: Check, answers: Record<string, number>, todayIso: string): Partial<Check> {
+  const all = { ...(c.answers ?? {}) };
+  Object.entries(answers).forEach(([k, v]) => (all[k] = [...(all[k] ?? []), { on: todayIso, value: v }].slice(-52)));
+  return { answers: all };
 }
 
 /** What Move up says once done, with Undo: "Moved up to slow lowers.", or "Deadlift is at 135 lb from now on." */

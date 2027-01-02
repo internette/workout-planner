@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Modal, Pressable, Text, TextInput, View } from 'react-native';
 import { digitsOnly, numericOnly, rollMinutes, toMinutes } from '@moonshot/core/helpers';
-import { tookLine, type LiftRecap } from '@moonshot/core/session/finish';
+import { correctWords, tookLine, type LiftRecap } from '@moonshot/core/session/finish';
 import { Button } from '../ui/Button';
 import { useTheme } from '../ui/theme';
 import { Body, Micro, Subheading } from '../ui/Type';
@@ -30,6 +30,8 @@ export function FinishSheet({
   onSave,
   cancelLabel = 'Keep going',
   extra,
+  correcting,
+  onUnfinish,
 }: {
   open: boolean;
   draft: FinishDraft;
@@ -44,20 +46,25 @@ export function FinishSheet({
   cancelLabel?: string;
   /** Under what was done: Readiness's news, with Move up (progress spec, rule 23). */
   extra?: ReactNode;
+  /** Correcting a time already recorded (live-workout rule 39): "Change your time", its hours and minutes open, Cancel
+   * and Save, and no recap. */
+  correcting?: boolean;
+  /** Mark not done, beside Cancel when correcting a lift finished with exercises left unticked. */
+  onUnfinish?: () => void;
 }) {
   const t = useTheme();
   const minutes = toMinutes(draft.hrs, draft.mins);
   const ride = draft.ride;
-  const editing = !!ride || draft.editTime || minutes <= 0;
+  const editing = !!ride || draft.editTime || minutes <= 0 || !!correcting;
   return (
     <Modal visible={open} transparent animationType="slide" onRequestClose={onKeepGoing}>
       <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: t.colors.scrim }}>
         <View style={{ backgroundColor: t.colors.surface, borderTopLeftRadius: t.radius.xl, borderTopRightRadius: t.radius.xl, padding: t.space[6], paddingBottom: t.space[7], boxShadow: t.elevation.overlay }}>
           <Text accessibilityRole="header" style={{ color: t.colors.ink, fontSize: t.text.xl, fontWeight: t.weight.bold }}>
-            Workout done
+            {correcting ? correctWords.title : 'Workout done'}
           </Text>
-          {note ? <Body tone="muted" style={{ marginTop: t.space[2] }}>{note}</Body> : null}
-          {recap && recap.stats.length ? (
+          {correcting ? <Body tone="muted" style={{ marginTop: t.space[2] }}>{correctWords.note}</Body> : note ? <Body tone="muted" style={{ marginTop: t.space[2] }}>{note}</Body> : null}
+          {!correcting && recap && recap.stats.length ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[6], marginTop: t.space[4] }}>
               {recap.stats.map((s) => (
                 <View key={s.label}>
@@ -67,7 +74,7 @@ export function FinishSheet({
               ))}
             </View>
           ) : null}
-          {recap && recap.best ? (
+          {!correcting && recap && recap.best ? (
             <View style={{ marginTop: t.space[4], backgroundColor: t.colors.accentTint, borderColor: t.colors.accent, borderWidth: 1, borderRadius: t.radius.md, padding: t.space[3] }}>
               <Subheading style={{ color: t.colors.accentDeep }}>✦ {recap.best}</Subheading>
               {recap.bests.map((b) => (
@@ -78,7 +85,7 @@ export function FinishSheet({
               ))}
             </View>
           ) : null}
-          {extra}
+          {correcting ? null : extra}
           {ride ? (
             <View style={{ marginTop: t.space[4] }}>
               <Field label="Distance" note="(miles)" decimal value={ride.dist} onChange={(dist) => setDraft({ ...draft, ride: { ...ride, dist: numericOnly(dist) } })} />
@@ -112,7 +119,8 @@ export function FinishSheet({
           ) : null}
           {error ? <Body tone="accent" style={{ marginTop: t.space[3] }}>{error}</Body> : null}
           <View style={{ flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: t.space[2], marginTop: t.space[5] }}>
-            <Button variant="quiet" label={cancelLabel} onPress={onKeepGoing} />
+            {correcting && onUnfinish ? <Button variant="quiet" label="Mark not done" onPress={onUnfinish} /> : null}
+            <Button variant="quiet" label={correcting ? correctWords.cancel : cancelLabel} onPress={onKeepGoing} />
             <View style={{ flex: 1 }}>
               <Button label="Save" onPress={onSave} busy={busy} disabled={minutes <= 0 || busy} />
             </View>

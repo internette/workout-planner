@@ -19,7 +19,7 @@ import { doneLine, lastTimeLine, offPlan, planSet, setLabel, typedSet } from '@m
 import { setsIn, setsRestLine, sheetNumbers, stillToDo, timeIn, todayFields } from '@moonshot/core/session/sets';
 import { setsFor } from './sets';
 import { bestIn } from '@moonshot/core/session/bests';
-import { finishMinutes, liftRecap, tookLine, untickedNote } from '@moonshot/core/session/finish';
+import { canUnfinish, correctWords, finishMinutes, liftRecap, timeSavedText, tookLine, unfinishQuestion, untickedNote } from '@moonshot/core/session/finish';
 import { swapFor } from './swap';
 import { leaveRunningWorkout, pausedClock } from './leave';
 import { clockPatch } from '@moonshot/core/session/clock';
@@ -275,7 +275,7 @@ export function workoutVals(ctx: Ctx) {
         if (next) logic.nav(next);
         // A ride comes back from the reload marked done, so it isn't set here.
         return { finish: null, workoutTimer: timers, ...(fin.didIt ? { tickUndo: null } : {}), ...(pouch ? { pouch, moonwalk: dropTrack(logic, id) } : {}), ...(now.rest && now.rest.id === id ? { rest: null } : {}), ...(now.hold && now.hold.id === id ? { hold: null } : {}), ...(celebrate ? {} : noticePatch(
-          fin.correcting ? 'Time changed to ' + minText(finMinutes) + '.' : minText(finMinutes) + ' recorded.',
+          timeSavedText(finMinutes, !!fin.correcting),
           'detail',
         )) };
       },
@@ -696,7 +696,7 @@ export function workoutVals(ctx: Ctx) {
     canFinish: !!timerState && !!selAct,
     openFinish,
     finishOpen: !!fin,
-    finishTitle: fin && fin.correcting ? 'Change your time' : 'Workout done',
+    finishTitle: fin && fin.correcting ? correctWords.title : 'Workout done',
     // Correcting a recorded time is a plain edit: Cancel and Save. Finishing is "Keep going" and Save.
     finishCancelLabel: fin && (fin.correcting || fin.didIt) ? 'Cancel' : 'Keep going',
     finishSaveLabel: 'Save',
@@ -713,16 +713,14 @@ export function workoutVals(ctx: Ctx) {
     finishIsRide: !!(fin && fin.ride),
     // A lift finished with exercises left unticked is done only because of Finish, so Finish can be undone here (a
     // ride has its own "Ride completed" switch; a lift with everything ticked is undone by unticking).
-    canUnfinish: !!(fin && fin.correcting && !fin.ride) && doneCount < selList.length,
+    canUnfinish: !!(fin && fin.correcting && !fin.ride) && canUnfinish(doneCount, selList.length),
     unfinish: () => {
       logic.s({
         finish: null,
         confirm: {
           kind: 'unfinish',
           id: idOf(selAct),
-          title: 'Mark this workout not done?',
-          body: 'The time you recorded is cleared. The exercises you ticked stay ticked.',
-          label: 'Mark not done',
+          ...unfinishQuestion,
         },
       });
     },
@@ -731,7 +729,7 @@ export function workoutVals(ctx: Ctx) {
     finishNote: !fin
       ? ''
       : fin.correcting
-        ? 'Change what you recorded.'
+        ? correctWords.note
         : ((fin.ride && !fin.fromTimer ? 'Filled in from your plan. Change anything that went differently.' : '') +
           (!fin.ride ? ' ' + untickedNote(selList.length, doneCount) : '')).trim(),
     finishHrs: fin ? fin.hrs : '',
