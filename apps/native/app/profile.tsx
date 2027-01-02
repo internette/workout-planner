@@ -97,14 +97,14 @@ export default function Profile() {
   const thisWeek = v ? [{ title: 'Quests', meta: v.quests, onPress: () => router.push('/quests') }] : [];
   if (v?.program) {
     const p = v.program;
-    thisWeek.push({ title: p.title, meta: p.meta, onPress: web(p.running && p.programId ? '/spellbook/programs/' + encodeURIComponent(p.programId) : '/profile/programs/' + encodeURIComponent(p.runId)) });
+    thisWeek.push({ title: p.title, meta: p.meta, onPress: () => (p.running && p.programId ? router.push({ pathname: '/program/[id]', params: { id: p.programId } }) : router.push({ pathname: '/program-run/[id]', params: { id: p.runId } })) });
   }
   const collections = v
     ? [
         { title: 'Bosses', meta: v.bosses, onPress: () => router.push('/bosses') },
         { title: 'Achievements', meta: v.achievements, onPress: () => router.push('/achievements') },
         ...(v.moonwalk || []).map((r) => ({ title: r.title, meta: r.meta, onPress: web(r.key === 'charms' ? '/profile/charms' : '/profile/starbook') })),
-        ...(v.programs ? [{ title: 'All your programs', meta: v.programs, onPress: web('/profile/programs') }] : []),
+        ...(v.programs ? [{ title: 'All your programs', meta: v.programs, onPress: () => router.push('/programs') }] : []),
       ]
     : [];
 

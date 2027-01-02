@@ -1,5 +1,5 @@
 // What the phone sends for the program editor (docs/specs/programs.md, rules 1–2 and 5, and Editing a program): + New
-// program, Copy to my programs, its name and notes, each block's name, weeks and Same every week / Week by week, adding
+// program, Copy to my programs (and Add to my programs on a run's page), its name and notes, each block's name, weeks and Same every week / Week by week, adding
 // and deleting blocks, putting a workout on a day or taking it off, and Delete program. Anything else is turned away
 // before it reaches the database.
 
@@ -15,6 +15,7 @@ const isDay = (v: unknown): v is number =>
 export type ProgramEditAsk =
   | { do: "new" }
   | { do: "copy"; programId: string }
+  | { do: "copyRun"; runId: string }
   | { do: "rename"; programId: string; name: string }
   | { do: "notes"; programId: string; notes: string }
   | { do: "blockName"; programId: string; blockId: string; name: string }
@@ -53,6 +54,9 @@ export type ProgramEditAsk =
 export function readProgramEdit(b: any): ProgramEditAsk | null {
   if (!b || typeof b.do !== "string") return null;
   if (b.do === "new") return { do: "new" };
+  // Add to my programs, on a run's page: a copy of the program as it ran.
+  if (b.do === "copyRun")
+    return isId(b.runId) ? { do: "copyRun", runId: b.runId } : null;
   if (!isId(b.programId)) return null;
   const programId: string = b.programId;
   switch (b.do) {

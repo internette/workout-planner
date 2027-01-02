@@ -9,6 +9,7 @@ type TokenSource = () => Promise<string | null>;
 export type ProgramEditSend =
   | { do: 'new' }
   | { do: 'copy'; programId: string }
+  | { do: 'copyRun'; runId: string }
   | { do: 'rename'; programId: string; name: string }
   | { do: 'notes'; programId: string; notes: string }
   | { do: 'blockName'; programId: string; blockId: string; name: string }
