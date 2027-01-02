@@ -1,0 +1,8 @@
+# Built watch apps
+bin/
+*.prg
+*.iq
+# The developer key that signs the watch app stays on your computer: never commit it.
+*.der
+*.pem
+developer_key*

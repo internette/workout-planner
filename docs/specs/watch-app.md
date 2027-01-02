@@ -1,6 +1,6 @@
 # Watch app (Garmin fenix 7)
 
-_Last checked against the code: 2027-01-02. Being built in steps: this spec comes first._
+_Last checked against the code: 2027-01-02._
 
 ## What it's for
 
@@ -41,14 +41,21 @@ finish, without picking up the phone. You see your rest run out and feel one buz
    workout with the clock's time, as the phone's Finish sheet starts out, and the phone goes on to writing about it,
    where the time can still be changed (Change your time, live-workout spec). When the workout is finished, from either
    one, the watch shows "Workout sealed", the workout's name, its
-   minutes, and the average heart rate and calories the watch measured, with "Write about it on your phone". Its
+   minutes, and the average heart rate and calories the watch measured, with "Write about it on your phone". To
+   measure them, the watch records a lifting workout as a Strength activity from its first set, the way its own
+   activities are recorded, and saves it when the workout is finished. That activity reaches Garmin Connect, and its
    numbers reach the workout through Health Connect, as any watch workout's do (phone-app spec, rule 68).
 8. **Rides and runs.** A Run/Walk or Cycling session shows its name, clock and heart rate, and the menu has Pause,
    Resume and Finish workout. Finish opens the phone's Finish sheet, where the distance goes in. The watch's own run
    and ride activities are still how to record a route, and they come in through Health Connect (phone-app spec,
-   rule 69).
+   rule 69), so the Moonshot app records no activity for a ride or run.
 9. **Out of reach.** If the phone is out of reach, the watch keeps showing the last screen it had, counts a rest down,
-   and says "Reconnecting to your phone" in small type. A button press while out of reach does nothing and says so.
+   and says "Reconnecting to your phone" in small type. A button press while out of reach does nothing and says so
+   ("Not connected to your phone").
+10. **Closing it.** BACK (bottom right) closes the watch app, as in any Garmin app; the workout carries on on the
+    phone. If the watch was recording the workout, what it recorded so far is saved, so nothing is lost. Opening the
+    app again picks up the workout where the phone has it. Tapping the screen does nothing, so a brush of the wrist
+    can't log a set: only the buttons do.
 
 ## Words on screen
 
@@ -80,7 +87,9 @@ finish, without picking up the phone. You see your rest run out and feel one buz
 
 ## Not yet checked
 
-- Nothing is built yet.
+- Not tried on a watch yet: the watch app is built on a computer signed in to Garmin's SDK Manager, then put on the
+  watch (see `apps/garmin/README.md`).
+- The phone's side hasn't been tried with a watch either.
 
 ## For developers
 
@@ -92,3 +101,6 @@ finish, without picking up the phone. You see your rest run out and feel one buz
   `WATCH_APP_ID`. When the watch app opens it sends "hello", and the phone sends the screen again.
 - The watch app itself is Monkey C in `apps/garmin`. Building it needs Garmin's device files, which Garmin's SDK
   Manager downloads with a Garmin account, so it's built on a computer signed in to it, not in a cloud session.
+  `apps/garmin/README.md` has the steps. The developer key that signs it stays on that computer and is never
+  committed. The watch's colors are the design system's dark-theme tokens (Monkey C can't read them, so
+  `source/Colors.mc` copies them), and its type is the watch's own fonts, as Garmin's guidelines ask.

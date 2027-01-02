@@ -1,6 +1,8 @@
+import { readFileSync } from "fs";
+import { join } from "path";
 import type { Exercise } from "../types";
 import { doneSetLive, endRest, liveView, sessionFrom, toggleClock, type LiveState } from "../session/live";
-import { restNextText, watchChanged, watchMenu, watchMessage, watchPressOf, watchPressFits, watchScreen, watchWords, type WatchScreen } from "./screen";
+import { WATCH_APP_ID, restNextText, watchChanged, watchMenu, watchMessage, watchPressOf, watchPressFits, watchScreen, watchWords, type WatchScreen } from "./screen";
 
 // docs/specs/watch-app.md: what the fenix 7 shows while a workout runs on the phone.
 
@@ -109,5 +111,13 @@ describe("the message to the watch", () => {
     expect(watchPressOf("skip")).toBe("skip");
     expect(watchPressOf({ press: "delete" })).toBeNull();
     expect(watchPressOf(null)).toBeNull();
+  });
+});
+
+describe("the watch app's id", () => {
+  it("is the id in the watch app's manifest, so the phone finds the app", () => {
+    const manifest = readFileSync(join(__dirname, "../../../../apps/garmin/manifest.xml"), "utf8");
+    expect(manifest).toContain(`<iq:application id="${WATCH_APP_ID}"`);
+    expect(WATCH_APP_ID).toMatch(/^[0-9a-f]{32}$/);
   });
 });
