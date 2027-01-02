@@ -9,6 +9,7 @@ import { didItAll, pastRows, plannedMinutes, savePast, stepPast } from '@moonsho
 import { planSet } from '@moonshot/core/session/setLog';
 import { typeLabelOf } from '@moonshot/core/calendar/day';
 import { lastTimeLine } from '@moonshot/core/session/setLog';
+import { exerciseIdByName } from '@moonshot/core/spellbook/exerciseId';
 import { reopenSave } from '@moonshot/core/plan/sessionSaves';
 import { finishMinutes, liftRecap, untickedNote } from '@moonshot/core/session/finish';
 import {
@@ -458,6 +459,11 @@ export default function Workout() {
         edit: () => v.setCard && openEdit(v.setCard.name),
         change: openChange,
         swap: v.setCard && canSwap(v.setCard.name) ? () => setSwapping({ name: v.setCard!.name, q: '', pick: null }) : null,
+        // "Last time" opens the exercise's History; Back comes back to the workout, still going.
+        history: (() => {
+          const xid = v.setCard ? exerciseIdByName(model, model.EX, v.setCard.name) : null;
+          return xid ? () => router.push({ pathname: '/exercise/[id]', params: { id: xid } }) : null;
+        })(),
         undo: () => {
           setFixOne(null);
           const u = undoSet(s, id, list, finished, setLogReady);
