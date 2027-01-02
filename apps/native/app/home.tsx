@@ -20,6 +20,7 @@ import { WeekPushSheet } from '../src/calendar/WeekPushSheet';
 import { ListRow } from '../src/ui/ListRow';
 import { BossCard } from '../src/boss/BossCard';
 import { bossCardOf } from '@moonshot/core/boss/card';
+import { CharmPickerSheet, StreakWardCard, TodayCharmRow, useTodayCharm } from '../src/moonwalk/TodayCharm';
 import { calendarRowOf } from '@moonshot/core/progress/yourWeek';
 import { usePlanContext } from '../src/data/PlanContext';
 import { toggleClock } from '@moonshot/core/session/live';
@@ -84,6 +85,13 @@ export default function Home() {
   const offers = useMemo(() => (model && checks ? dayOffers(checks, model, todayIso) : []), [model, checks, todayIso]);
   const moveUpDay = 'day:' + (view ? view.groups.flatMap((g) => g.cards.map((c) => c.id)).join('|') : '');
   useMoveUpPlace(moveUpDay);
+
+  // Today only: the streak row, or Your week in review on Saturday and Sunday (progress spec, rules 8–12). It opens Progress.
+  const weekRow = useMemo(() => (model && cal === 'Day' && dayIso === todayIso ? calendarRowOf(model, todayIso) : null), [model, cal, dayIso, todayIso]);
+  // Today only: the boss being fought takes the quest card's place (calendar spec, rule 1).
+  const boss = useMemo(() => (model && cal === 'Day' && dayIso === todayIso ? bossCardOf(model, todayIso) : null), [model, cal, dayIso, todayIso]);
+  // Today's charm: a row at the foot of the day's card, the Streak Ward question's card, and the picker.
+  const charm = useTodayCharm(todayIso, cal === 'Day' && dayIso === todayIso, (text) => say(text));
 
   if (!session.loading && !session.signedIn) return <Redirect href="/sign-in" />;
 
@@ -175,15 +183,17 @@ export default function Home() {
   const title = datesTitle(cal, shown, today.getFullYear());
   // Away from today: the title comes back to it. On the Week and Month views, away means another week or month.
   const away = cal === 'Day' ? dayIso !== todayIso : title !== datesTitle(cal, today, today.getFullYear());
-  // Today only: the streak row, or Your week in review on Saturday and Sunday (progress spec, rules 8–12). It opens Progress.
-  const weekRow = useMemo(() => (model && cal === 'Day' && dayIso === todayIso ? calendarRowOf(model, todayIso) : null), [model, cal, dayIso, todayIso]);
-  // Today only: the boss being fought takes the quest card's place (calendar spec, rule 1).
-  const boss = useMemo(() => (model && cal === 'Day' && dayIso === todayIso ? bossCardOf(model, todayIso) : null), [model, cal, dayIso, todayIso]);
-  const dayFoot = weekRow ? (
-    <View style={{ marginTop: t.space[2], borderTopWidth: 1, borderTopColor: t.colors.line }}>
-      <ListRow variant="plain" eyebrow={weekRow.eyebrow} title={weekRow.title} meta={weekRow.meta} onPress={() => router.push('/progress')} />
-    </View>
-  ) : null;
+  // The foot of the day's card: today's charm, then the streak row, each under a line.
+  const dayFoot = (
+    <>
+      <TodayCharmRow c={charm} inline />
+      {weekRow ? (
+        <View style={{ marginTop: t.space[2], borderTopWidth: 1, borderTopColor: t.colors.line }}>
+          <ListRow variant="plain" eyebrow={weekRow.eyebrow} title={weekRow.title} meta={weekRow.meta} onPress={() => router.push('/progress')} />
+        </View>
+      ) : null}
+    </>
+  );
   // A Week view row opens its workout's page.
   const openRow = (r: { id: string; isRide: boolean }) => router.push({ pathname: pageOf(r.isRide), params: { id: r.id } });
   const dayWords = (iso: string) => {
@@ -326,11 +336,19 @@ export default function Home() {
             <Text style={{ color: t.colors.slate, fontSize: t.text.base, lineHeight: t.lineHeight(t.text.base) }}>{view.quest.note}</Text>
             {dayFoot}
           </View>
-        ) : weekRow ? (
-          <View style={{ marginTop: t.space[4] }}>
-            <ListRow eyebrow={weekRow.eyebrow} title={weekRow.title} meta={weekRow.meta} onPress={() => router.push('/progress')} />
-          </View>
-        ) : null}
+        ) : (
+          <>
+            {/* With neither card, the streak row and the charm stand on their own, in that order. */}
+            {weekRow ? (
+              <View style={{ marginTop: t.space[4] }}>
+                <ListRow eyebrow={weekRow.eyebrow} title={weekRow.title} meta={weekRow.meta} onPress={() => router.push('/progress')} />
+              </View>
+            ) : null}
+            <TodayCharmRow c={charm} />
+          </>
+        )}
+        {/* The Streak Ward question keeps a card of its own under the day's card. */}
+        <StreakWardCard c={charm} />
 
         {view && !view.rest ? (
           <View style={{ marginTop: t.space[4], gap: t.space[5] }}>
@@ -433,6 +451,7 @@ export default function Home() {
         ) : null}
 
       </ScrollView>
+      <CharmPickerSheet c={charm} />
       {model && pushing ? <WeekPushSheet open={pushing} model={model} startIso={weekStartIso} onClose={() => setPushing(false)} onSave={pushWeek} /> : null}
       <TabBar current="calendar" />
     </SafeAreaView>
