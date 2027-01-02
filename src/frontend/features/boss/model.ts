@@ -1,11 +1,9 @@
 import { RANKS } from '@/frontend/shared/constants';
 import { bossTrophies } from '@moonshot/core/boss/trophies';
-import { plural } from '@moonshot/core/helpers';
 import type { Ctx } from '../planner/store/types';
 import { ACCENTS } from '@moonshot/design-system/colors';
-import { FINDS, PER_SET, SETS } from '@moonshot/core/moonwalk/catalog';
-import { BOSS_COUNT, BOSS_DAYS, BOSS_XP, bossName, bossRank } from '@moonshot/core/boss/bosses';
-import { THEME_LOOT } from './loot';
+import { bossName, bossRank } from '@moonshot/core/boss/bosses';
+import { bossAppearWords, bossWonWords } from '@moonshot/core/boss/ceremony';
 import { bossCardWords } from '@moonshot/core/boss/card';
 
 // Boss battles on screen: the fight's card (Day view and the session), the ceremonies when one appears and when it
@@ -21,7 +19,6 @@ export function bossVals(ctx: Ctx) {
     bossRank(k) === RANKS.length - 1
       ? { tint: 'var(--color-gold-tint)', deep: 'var(--color-gold-deep)' }
       : { tint: RANKS[bossRank(k)].pill.background, deep: RANKS[bossRank(k)].pill.color };
-  const unlocks = (k: number) => RANKS[bossRank(k) + 1]?.name ?? '';
   const onToday = mi === TODAY_M && selDay === TODAY_D;
   // The words are shared with the phone; drawn as the trophies are, its rank's deep shade on that rank's tint (the
   // bright gem is ~2:1 on a white card).
@@ -30,59 +27,16 @@ export function bossVals(ctx: Ctx) {
   const lastWin = bossWins.length ? bossWins[bossWins.length - 1] : null;
   // The Bosses page's words, shared with the phone.
   const page = bossTrophies(f, bossWins.map((w) => w.k), derivedRank);
-  // Boss loot, listed on the Victory screen: the crest, a color theme for some, and the Lunar Find.
-  const lootOf = (k: number) => {
-    const theme = THEME_LOOT.find((x) => x.k === k);
-    const themeLabel = theme ? ACCENTS.find((a) => a.name === theme.accent)?.label : undefined;
-    const lunar = FINDS[(k % SETS.length) * PER_SET + PER_SET - 1];
-    return [
-      { kind: 'crest' as const, title: bossName(k).replace(/^The /, '') + ' crest', note: 'Wear it on your profile picture, from the Bosses card.' },
-      ...(theme && themeLabel ? [{ kind: 'theme' as const, accent: theme.accent, title: themeLabel + ' color theme', note: 'In Settings, under Color.' }] : []),
-      ...(lunarReady && lunar ? [{ kind: 'lunar' as const, title: lunar.name, note: 'A Lunar Find, stamped in your Starbook.' }] : []),
-    ];
-  };
-  const nextK = bossWins.length;
+  const themeLabel = (accent: string) => ACCENTS.find((a) => a.name === accent)?.label;
   return {
     bossCard: card,
     bossOnDay: !!card && (st.screen === 'day' || st.screen === 'rest') && onToday,
     bossOnSession: !!card && st.screen === 'detail' && onToday,
     // For the ceremonies (BossBattle, in Planner.tsx), each played once.
     bossAppearKey: f ? f.k : null,
-    bossAppear: f
-      ? {
-          k: f.k,
-          name: bossName(f.k),
-          gem: gemOf(f.k),
-          eyebrow: 'Boss battle · Rank ' + (bossRank(f.k) + 1),
-          line: unlocks(f.k)
-            ? 'stands between you and ' + unlocks(f.k) + '. Every set you tick strikes it.'
-            : 'guards the top of the ladder. Every set you tick strikes it.',
-          hp: f.hp,
-          days: plural(BOSS_DAYS, 'day'),
-          reward: unlocks(f.k) ? 'Rank ' + (bossRank(f.k) + 2) : '+' + BOSS_XP + ' XP',
-          rewardLabel: unlocks(f.k) ? 'Unlocks' : 'Reward',
-        }
-      : null,
+    bossAppear: f ? { ...bossAppearWords(f), gem: gemOf(f.k) } : null,
     bossWinKey: lastWin ? lastWin.k : null,
-    bossWon: lastWin
-      ? {
-          k: lastWin.k,
-          name: bossName(lastWin.k),
-          line:
-            'Beaten in ' +
-            plural(lastWin.days, 'day') +
-            (lastWin.escapes ? ', after it got away ' + (lastWin.escapes === 1 ? 'once' : lastWin.escapes + ' times') : '') +
-            '.',
-          bonus: '+' + BOSS_XP + ' XP',
-          loot: lootOf(lastWin.k),
-          ...trophyLookOf(lastWin.k),
-          count: bossWins.length + ' of ' + BOSS_COUNT,
-          next:
-            nextK < BOSS_COUNT
-              ? 'You’re now ' + RANKS[derivedRank].name + '. The next boss waits at Rank ' + (bossRank(nextK) + 1) + '.'
-              : 'Every boss is beaten.',
-        }
-      : null,
+    bossWon: lastWin ? { ...bossWonWords(lastWin, { wins: bossWins.length, rank: derivedRank, lunarReady, themeLabel }), ...trophyLookOf(lastWin.k) } : null,
     bossWonKs: bossWins.map((w) => w.k),
     // Every beaten boss's crest, drawn as its trophy is, for the profile picture's badge.
     bossCrests: bossWins.map((w) => ({ k: w.k, name: bossName(w.k), ...trophyLookOf(w.k) })),

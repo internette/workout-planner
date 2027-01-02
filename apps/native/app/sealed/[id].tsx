@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { idOf, isoOf, monDay, plural, toMinutes } from '@moonshot/core/helpers';
@@ -13,14 +13,19 @@ import { SyncPill } from '../../src/ui/SyncPill';
 import { earnedFor, markRankPlayed } from '../../src/data/earned';
 import { rankUpWords } from '@moonshot/core/earnedBetween';
 import { Celebration } from '../../src/ui/Celebration';
+import { ACCENTS } from '@moonshot/design-system/native';
+import { bossCeremoniesOf } from '@moonshot/core/boss/ceremony';
+import { unlockedCard } from '@moonshot/core/achievements/page';
+import { BossBattle } from '../../src/boss/BossBattle';
+import { AchievementUnlock } from '../../src/achievements/AchievementUnlock';
 import { earnedRows } from '@moonshot/core/ceremonies';
 
 // Workout sealed, the workout's celebration after Finish (chronicle spec, rule 6): what was written and what was done,
 // Read this entry (or Write about it when skipped), Up next, See your progress and Back to calendar. Written about from a
 // workout instead (`chronicle`, rule 5): "Written into your Chronicle", with Read this entry and Read your Chronicle.
 // What you earned lists the new rank, a boss and new achievements (ranks-and-rewards rule 21c). A new rank plays its
-// transformation first, once; its row opens Ranks, and the boss and achievements rows open the Bosses and Achievements
-// pages. See your progress opens Progress.
+// transformation first, once; its row opens Ranks, the boss row the boss's ceremony (appearing, or beaten with its loot)
+// and the achievements row what was unlocked. See your progress opens Progress.
 
 export default function Sealed() {
   const t = useTheme();
@@ -34,6 +39,12 @@ export default function Sealed() {
   const [playing, setPlaying] = useState(() => !!rankUp && !kept?.rankPlayed);
   const t2 = t.colors as unknown as Record<string, string>;
   const gem = rankUp ? (rankUp.color === 'gem' ? t.colors.accent : (t2[rankUp.color] ?? t.colors.accent)) : t.colors.accent;
+  const [show, setShow] = useState<'boss' | 'achievements' | null>(null);
+  const boss = useMemo(
+    () => (model && kept?.earned.boss ? bossCeremoniesOf(model, isoOf(new Date()), (a) => ACCENTS.find((x) => x.name === a)?.label) : null),
+    [model, kept?.earned.boss],
+  );
+  const achIxs = (kept?.earned.achievements ?? []).map((a) => a.ix).filter((ix): ix is number => ix != null);
   if (!model || !at || !id) return null;
   const todayIso = isoOf(new Date());
   const isDone = (av: Entry) => {
@@ -75,7 +86,7 @@ export default function Sealed() {
                 key={r.key}
                 title={r.title}
                 meta={r.meta}
-                onPress={r.key === 'rank' ? () => router.push({ pathname: '/profile', params: { ranks: '1' } }) : () => router.push(r.key === 'boss' ? '/bosses' : '/achievements')}
+                onPress={r.key === 'rank' ? () => router.push({ pathname: '/profile', params: { ranks: '1' } }) : r.key === 'boss' ? () => ((kept?.earned.boss === 'won' ? boss?.won : boss?.appear) ? setShow('boss') : router.push('/bosses')) : achIxs.length ? () => setShow('achievements') : () => router.push('/achievements')}
               />
             ))}
           </View>
@@ -107,6 +118,19 @@ export default function Sealed() {
           }}
         />
       ) : null}
+      <BossBattle
+        appear={show === 'boss' && kept?.earned.boss === 'appear' ? (boss?.appear ?? null) : null}
+        won={show === 'boss' && kept?.earned.boss === 'won' ? (boss?.won ?? null) : null}
+        onClose={() => setShow(null)}
+      />
+      <AchievementUnlock
+        card={show === 'achievements' ? unlockedCard(achIxs) : null}
+        onClose={() => setShow(null)}
+        onSeeAll={() => {
+          setShow(null);
+          router.push('/achievements');
+        }}
+      />
     </SafeAreaView>
   );
 }

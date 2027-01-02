@@ -28,7 +28,8 @@ export const ceremonyPlays = (kind: Ceremony, onSealed: boolean) => kind === 'ra
 export interface Earned {
   rank?: boolean;
   boss?: 'won' | 'appear';
-  achievements?: { name: string }[];
+  /** Each by name, and where it is in ACHIEVEMENTS when known (for its ceremony). */
+  achievements?: { name: string; ix?: number }[];
 }
 
 /** A row of What you earned: what it says, and which ceremony or view it opens. */

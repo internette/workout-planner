@@ -44,7 +44,7 @@ export function earnedBetween(
   const had = new Set(a.unlocks.map((u) => u.ix));
   const fresh = b.unlocks
     .filter((u) => !had.has(u.ix))
-    .map((u) => ({ name: ACHIEVEMENTS[u.ix].name }));
+    .map((u) => ({ name: ACHIEVEMENTS[u.ix].name, ix: u.ix }));
   if (fresh.length) earned.achievements = fresh;
   return {
     earned,

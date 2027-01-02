@@ -53,7 +53,7 @@ function BossPanel({ v, show, onClose }: { v: PlannerVals; show: 'appear' | 'won
           <div className={styles.stats}>
             <div className={styles.stat}>
               <span className={styles.statLabel}>HP</span>
-              <span className={styles.statValue}>{a.hp.toLocaleString('en-US')}</span>
+              <span className={styles.statValue}>{a.hp}</span>
             </div>
             <div className={styles.stat}>
               <span className={styles.statLabel}>Time to win</span>
