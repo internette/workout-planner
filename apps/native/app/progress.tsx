@@ -10,7 +10,8 @@ import { COACH_OFFLINE } from '@moonshot/core/readiness/add';
 import { answerPatch, checkRows, checksFull, plannedNow, prepLook, quickCheck, readinessFacts, readyPatch } from '@moonshot/core/readiness/card';
 import { api } from '../src/api';
 import { usePlanContext } from '../src/data/PlanContext';
-import { addCheck, patchCheck, removeCheck } from '../src/data/readiness';
+import { addCheck, moveTrialSession, patchCheck, removeCheck, removeTrialSession } from '../src/data/readiness';
+import { trialMoved, trialTakenOff } from '@moonshot/core/readiness/trials';
 import { useChecks } from '../src/data/ChecksContext';
 import { AddCheckSheet, readAsk } from '../src/progress/AddCheck';
 import { CheckInCard } from '../src/progress/CheckIn';
@@ -64,6 +65,29 @@ export default function Progress() {
     const ok = await removeCheck(db, id).catch(() => false);
     if (ok) setChecks((list) => (list ? list.filter((c) => c.id !== id) : list));
     return ok;
+  };
+  // A waiting Trial moved to another day or taken off (rule 27), as the web's: the session first, then the check.
+  const trials = {
+    move: async (id: string, iso: string) => {
+      const c = checks?.find((x) => x.id === id);
+      if (!c?.trial) return false;
+      const patch = trialMoved(c, iso);
+      if (!(await moveTrialSession(db, c.trial.entryId, iso).catch(() => false))) return false;
+      if (!(await patchCheck(db, id, () => patch).catch(() => false))) return false;
+      patchLocal(id, patch);
+      await reload();
+      return true;
+    },
+    takeOff: async (id: string) => {
+      const c = checks?.find((x) => x.id === id);
+      if (!c?.trial) return false;
+      const patch = trialTakenOff(todayIso);
+      if (!(await removeTrialSession(db, c.trial.entryId).catch(() => false))) return false;
+      if (!(await patchCheck(db, id, () => patch).catch(() => false))) return false;
+      patchLocal(id, patch);
+      await reload();
+      return true;
+    },
   };
   const add = async (check: Parameters<typeof addCheck>[1]) => {
     const saved = await addCheck(db, check, todayIso).catch(() => null);
@@ -171,7 +195,7 @@ export default function Progress() {
               {/* The weekly check-in: hidden when the coach is off or not turned on for this person. */}
               {model ? <CheckInCard model={model} idToken={session.idToken} db={db} todayIso={todayIso} reload={reload} /> : null}
               {/* Readiness: hidden until it's read, and when the checks can't be read. */}
-              {checks ? <ReadinessCard rows={rows} full={checksFull(checks)} onRemove={remove} onAdd={() => setAdding(true)} prep={prep} /> : null}
+              {checks ? <ReadinessCard rows={rows} full={checksFull(checks)} onRemove={remove} onAdd={() => setAdding(true)} prep={prep} trials={trials} /> : null}
               {adding && addCtx ? <AddCheckSheet open ctx={addCtx} onClose={() => setAdding(false)} onSave={add} askCoach={askSigns} /> : null}
             </Part>
 

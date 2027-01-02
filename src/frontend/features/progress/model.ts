@@ -23,7 +23,7 @@ import {
 } from '@moonshot/core/readiness/readiness';
 import { plannedFrom, plannedWith, withSession, workoutsFrom } from '@moonshot/core/readiness/readinessData';
 import { beforeMoveUp, endsUndo, finishNews, movedUp, moveUpOffers, moveUpPlan } from '@moonshot/core/readiness/moveUp';
-import { closeTrial, trialDue, trialExercises, trialLine, trialName, trialResults } from '@moonshot/core/readiness/trials';
+import { closeTrial, trialDue, trialExercises, trialLine, trialMoved, trialName, trialResults, trialTakenOff } from '@moonshot/core/readiness/trials';
 import { daysText as prepDaysText, prepDose, prepPlan, trainDays, type PrepItem } from '@moonshot/core/readiness/prep';
 import { SKILLS, skillById, type SkillId } from '@moonshot/core/skills';
 import { newBestsIn, weekReview, xpIn } from '@moonshot/core/progress/weekReview';
@@ -337,18 +337,18 @@ export function progressVals(ctx: Ctx) {
     moveTrial: async (checkId: string, iso: string): Promise<boolean> => {
       const c = (logic.state.checks ?? []).find((x) => x.id === checkId);
       if (!c?.trial || !iso) return false;
-      const trial = { entryId: c.trial.entryId, iso };
+      const patch = trialMoved(c, iso);
       const ok = await logic.save(async () => {
         await db.moveSession(c.trial!.entryId, iso);
-        if (!(await db.patchCheck(checkId, () => ({ trial })))) throw new Error('That didn’t save. Try again once you’re back online.');
+        if (!(await db.patchCheck(checkId, () => patch))) throw new Error('That didn’t save. Try again once you’re back online.');
       });
-      if (ok) patchLocal(checkId, { trial });
+      if (ok) patchLocal(checkId, patch);
       return ok;
     },
     removeTrial: async (checkId: string): Promise<boolean> => {
       const c = (logic.state.checks ?? []).find((x) => x.id === checkId);
       if (!c?.trial) return false;
-      const patch: Partial<Check> = { trial: undefined, lastTrial: todayIso };
+      const patch = trialTakenOff(todayIso);
       const ok = await logic.save(async () => {
         await db.deletePlanEntries([c.trial!.entryId]);
         if (!(await db.patchCheck(checkId, () => patch))) throw new Error('That didn’t save. Try again once you’re back online.');
