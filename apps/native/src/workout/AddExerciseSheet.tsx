@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { AccessibilityInfo, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { addable, addRow, addTo, areasOf, pickList } from '@moonshot/core/editor/add';
-import { addNew, AREAS, draftProblem, inWorkout, newDraft, sidedOf, toggleArea, type NewDraft } from '@moonshot/core/editor/create';
+import { addNew, AREAS, draftNeeds, draftProblem, equipmentKnown, inWorkout, newDraft, pickBand, sidedOf, toggleArea, type NewDraft } from '@moonshot/core/editor/create';
+import { BAND_LEVELS, bandLevelOf } from '@moonshot/core/bands';
 import type { Exercise, Model } from '@moonshot/core/types';
 import { musclesKnown, muscleChoice } from '@moonshot/core/muscles';
 import { AreaChoice } from '../ui/AreaChoice';
 import { IconGrid } from '../ui/WorkoutIcon';
+import { EquipmentChoice } from '../ui/EquipmentChoice';
 import { Button } from '../ui/Button';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { SwitchRow } from '../ui/Sheet';
@@ -64,6 +66,10 @@ export function AddExerciseSheet({
   const [note, setNote] = useState('');
   const [mode, setMode] = useState<'lib' | 'new' | 'photo'>('lib');
   const [d, setD] = useState<NewDraft>(newDraft());
+  const [equipOpen, setEquipOpen] = useState(false);
+  // Its equipment decides what it asks for (a weight, a band level, both or neither), once the database keeps it.
+  const kitReady = equipmentKnown(model);
+  const needs = draftNeeds(d, kitReady);
   const clash = inWorkout(d, list);
   const problem = clash ? '' : draftProblem(d);
   const put = (patch: Partial<NewDraft>) => setD({ ...d, ...patch });
@@ -184,6 +190,7 @@ export function AddExerciseSheet({
                   style={{ color: t.colors.ink, fontSize: t.text.base, minHeight: 48, backgroundColor: t.colors.surface, borderColor: clash ? t.colors.danger : t.colors.line, borderWidth: 1, borderRadius: t.radius.md, paddingHorizontal: t.space[3] }}
                 />
                 {clash ? <Text style={{ color: t.colors.danger, fontSize: t.text.sm, marginTop: t.space[1] }}>{clash}</Text> : null}
+                {kitReady ? <EquipmentChoice open={equipOpen} onToggle={() => setEquipOpen(!equipOpen)} picked={d.equipment || []} onChange={(equipment) => put({ equipment })} /> : null}
                 {timeReady ? (
                   <View style={{ marginTop: t.space[3] }}>
                     <SegmentedControl label="Counted by" options={['Reps', 'Time']} value={d.time !== undefined ? 'Time' : 'Reps'} onChange={(v) => put({ time: v === 'Time' ? d.time || '30' : undefined })} />
@@ -195,10 +202,38 @@ export function AddExerciseSheet({
                 ) : (
                   <StepperRow label="Reps" value={d.reps} onChange={(x) => put({ reps: x.replace(/[^0-9]/g, '') })} onLess={() => put({ reps: num(d.reps, -1, 1) })} onMore={() => put({ reps: num(d.reps, 1, 1) })} lessAria="One rep fewer" moreAria="One rep more" />
                 )}
-                {d.time === undefined ? (
+                {d.time === undefined && needs.weighted ? (
                   <StepperRow label="Weight" unit="lb" decimal value={d.weight} onChange={(x) => put({ weight: x.replace(/[^0-9.]/g, '') })} onLess={() => put({ weight: num(d.weight, -5, 0).replace(/^0$/, '') })} onMore={() => put({ weight: num(d.weight, 5, 0) })} lessAria="5 lb lighter" moreAria="5 lb heavier" />
                 ) : null}
                 <StepperRow label="Rest" unit="sec" value={d.rest} onChange={(x) => put({ rest: x.replace(/[^0-9]/g, '') })} onLess={() => put({ rest: num(d.rest, -15, 0) })} onMore={() => put({ rest: num(d.rest, 15, 0) })} lessAria="15 seconds less rest" moreAria="15 seconds more rest" />
+                {needs.band ? (
+                  <View style={{ marginTop: t.space[4] }}>
+                    <Body tone="slate" bold>
+                      Band
+                    </Body>
+                    <View accessibilityRole="radiogroup" accessibilityLabel="Band" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[2], marginTop: t.space[2] }}>
+                      {BAND_LEVELS.map((l) => {
+                        const on = bandLevelOf(d.band) === l;
+                        return (
+                          <Pressable
+                            key={l}
+                            accessibilityRole="radio"
+                            accessibilityState={{ checked: on }}
+                            onPress={() => setD(pickBand(d, l))}
+                            style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: t.space[3], borderRadius: t.radius.full, borderWidth: 1.5, borderColor: on ? t.colors.accent : t.colors.line, backgroundColor: t.colors.surface }}
+                          >
+                            <Body bold={on}>{l}</Body>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  </View>
+                ) : null}
+                {!needs.weighted && !needs.band ? (
+                  <Body tone="muted" style={{ marginTop: t.space[2] }}>
+                    Bodyweight, so there’s no weight to set.
+                  </Body>
+                ) : null}
                 <AreaChoice
                   areas={AREAS.map((a) => ({ name: a, on: d.areas.includes(a), toggle: () => setD(toggleArea(d, a)) }))}
                   muscles={musclesKnown(model) ? muscleChoice(d.name, d.areas, d.muscles, (muscles) => put({ muscles })) : null}
@@ -223,7 +258,7 @@ export function AddExerciseSheet({
                     label="Add to workout"
                     disabled={!!problem || !!clash}
                     onPress={() => {
-                      const r = addNew(list, d, musclesKnown(model));
+                      const r = addNew(list, d, musclesKnown(model), kitReady);
                       if (!r) return;
                       onAdd(r.list);
                       setNote(r.text);

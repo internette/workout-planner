@@ -1,5 +1,5 @@
 import type { Exercise } from '../types';
-import { addNew, draftProblem, inWorkout, newDraft, sidedOf, toggleArea } from './create';
+import { addNew, draftNeeds, draftProblem, equipmentGroups, equipmentKnown, equipmentSummary, inWorkout, newDraft, pickBand, sidedOf, toggleArea, toggleEquipment } from './create';
 
 // docs/specs/workout-editor.md, rule 19: Add exercise's Create new.
 
@@ -36,6 +36,36 @@ describe('Create new', () => {
     const d = toggleArea(newDraft('Curl'), 'Arms');
     expect(addNew([], d)!.list[0].i).toBe('h');
     expect(addNew([], { ...d, icon: 'd' })!.list[0].i).toBe('d');
+  });
+
+  it('asks for what its equipment needs: a weight, a band level, both or neither', () => {
+    const d = newDraft('Row');
+    expect(draftNeeds(d, false)).toEqual({ weighted: true, band: false });
+    expect(draftNeeds(d, true)).toEqual({ weighted: false, band: false });
+    expect(draftNeeds({ ...d, equipment: ['Resistance band'] }, true)).toEqual({ weighted: false, band: true });
+    expect(draftNeeds({ ...d, equipment: ['Dumbbells', 'Resistance band'] }, true)).toEqual({ weighted: true, band: true });
+  });
+
+  it('lists the equipment in its groups, says what’s picked, and keeps the list’s order', () => {
+    expect(equipmentSummary([])).toBe('Bodyweight');
+    expect(equipmentSummary(['Barbell', 'Bench'])).toBe('Barbell, Bench');
+    const groups = equipmentGroups(['Bench']);
+    expect(groups.flatMap((g) => g.items).find((i) => i.name === 'Bench')?.on).toBe(true);
+    expect(toggleEquipment(['Bench'], 'Barbell')).toEqual(toggleEquipment(toggleEquipment([], 'Barbell'), 'Bench'));
+    expect(toggleEquipment(['Bench'], 'Bench')).toEqual([]);
+    expect(equipmentKnown({ builtins: [{}] })).toBe(false);
+    expect(equipmentKnown({ builtins: [{ equipment: [] }] })).toBe(true);
+  });
+
+  it('saves the equipment once the database can, with a band’s level and no weight for bodyweight or a band alone', () => {
+    const d = { ...toggleArea(newDraft('Pull Apart'), 'Back'), weight: '20' };
+    const band = pickBand({ ...d, equipment: ['Resistance band'] }, 'Medium');
+    expect(addNew([], band, false, true)!.list[0]).toMatchObject({ equipment: ['Resistance band'], band: 'Medium band', weight: '—' });
+    expect(addNew([], { ...d, equipment: [] }, false, true)!.list[0]).toMatchObject({ equipment: [], weight: '—' });
+    expect(addNew([], { ...d, equipment: ['Dumbbells'] }, false, true)!.list[0]).toMatchObject({ weight: '20 lb' });
+    expect(addNew([], d)!.list[0]).toMatchObject({ weight: '20 lb' });
+    expect(addNew([], d)!.list[0].equipment).toBeUndefined();
+    expect(pickBand(band, 'Medium').band).toBe('');
   });
 
   it('keeps the muscles picked once the database can, and none picked as none', () => {
