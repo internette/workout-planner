@@ -17,6 +17,7 @@ import { areaToggles, draftBand, plainExercise, DRAFT_CLEARED, draftClash, draft
 import { bandLevelOf, bandWeight, takesWeight, usesBand, type BandLevel } from '@moonshot/core/bands';
 import type { BuiltinWorkout, Exercise, WorkoutSummary } from '@moonshot/core/types';
 import { copiedWorkoutText, deleteWorkoutAsk } from '@moonshot/core/spellbook/workoutDelete';
+import { WORKOUT_SAVE_TITLE, workoutCopyNameError, workoutSaveBody, workoutSaveOptions, workoutUpcomingLabel } from '@moonshot/core/spellbook/workoutSave';
 
 // Spellbook (the 'arsenal' screen): the exercise library, its search and the add-exercise form.
 // The equipment ticked in the Spellbook's filter, kept in this browser so it's there next time. Storage can be off
@@ -68,14 +69,7 @@ export function arsenalVals(ctx: Ctx) {
     );
   const confirm = st.tplConfirm;
   const copyNameTrim = confirm && confirm.copyName != null && confirm.choice === 'new' ? confirm.copyName.trim() : null;
-  const copyNameError =
-    copyNameTrim == null
-      ? ''
-      : !copyNameTrim
-        ? 'Give the new workout a name.'
-        : logic.model.workouts.some((w) => w.name.trim().toLowerCase() === copyNameTrim.toLowerCase())
-          ? 'You already have a workout called “' + copyNameTrim + '”.'
-          : '';
+  const copyNameError = copyNameTrim == null ? '' : workoutCopyNameError(copyNameTrim, logic.model.workouts);
 
   // ---- saved workouts
   // Programs only once the database has them.
@@ -808,10 +802,10 @@ export function arsenalVals(ctx: Ctx) {
 
   return {
     tplConfirmOpen: !!confirm,
-    tplConfirmTitle: 'How should this change be saved?',
+    tplConfirmTitle: WORKOUT_SAVE_TITLE,
     // For a workout, its name once (the options carry the rest). An exercise names itself in its own options.
     // A caller can bring its own text and options (the calendar does, for an edit to one session).
-    tplConfirmBody: confirm?.body ?? (confirm && !confirm.exercise ? 'Editing “' + confirm.name + '”.' : ''),
+    tplConfirmBody: confirm?.body ?? (confirm && !confirm.exercise ? workoutSaveBody(confirm.name) : ''),
     tplConfirmChoice: confirm?.choice === 'new' ? 'new' : 'update',
     tplConfirmSetChoice: (value) => confirm && logic.s({ tplConfirm: { ...confirm, choice: value } }),
     tplConfirmOptions: confirm?.options
@@ -828,15 +822,7 @@ export function arsenalVals(ctx: Ctx) {
                     ? 'Changes this exercise. Workouts that use it keep their own copy.'
                     : 'Changes the exercise itself.',
               }
-            : {
-                value: 'update',
-                title: 'Update this workout',
-                // Nothing on the calendar yet: there's no old version to keep.
-                description:
-                  confirm.sessions === 0
-                    ? 'Changes “' + confirm.name + '” in your Spellbook.'
-                    : 'Past and completed sessions keep the old version.',
-              },
+            : workoutSaveOptions(confirm.name, confirm.sessions)[0],
           confirm.exercise
             ? {
                 value: 'new',
@@ -845,11 +831,7 @@ export function arsenalVals(ctx: Ctx) {
                   ? '“' + confirm.exercise + '” in “' + confirm.name + '” stays exactly as it is.'
                   : 'Keeps the original as it is.',
               }
-            : {
-                value: 'new',
-                title: 'Save as a new workout',
-                description: 'The original and its sessions stay as they are.',
-              },
+            : workoutSaveOptions(confirm.name, confirm.sessions)[1],
         ]
       : [],
     // Inside the Update option only, and only when the exercise's workout has upcoming sessions.
@@ -863,7 +845,7 @@ export function arsenalVals(ctx: Ctx) {
           ' of “' +
           confirm.name +
           '”.'
-        : 'Also update ' + plural(confirm.count, 'upcoming session')
+        : workoutUpcomingLabel(confirm.count)
       : '',
     // A saved workout's "Save as a new workout" takes a name for the copy, which has to be new.
     tplConfirmShowName: !!confirm && confirm.copyName != null && confirm.choice === 'new',

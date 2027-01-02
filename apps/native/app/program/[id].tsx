@@ -1,9 +1,8 @@
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Fragment, useCallback, useMemo, useState } from 'react';
-import { AccessibilityInfo, Linking, Pressable, Text, View } from 'react-native';
+import { AccessibilityInfo, Pressable, Text, View } from 'react-native';
 import { isoOf } from '@moonshot/core/helpers';
 import { programPage } from '@moonshot/core/spellbook/program';
-import { WEB_URL } from '../../src/api';
 import { movedText, endWords } from '@moonshot/core/spellbook/programRun';
 import { endRun, moveRun, pushRun, undoPush } from '../../src/data/program';
 import { EndRunSheet, MoveRunSheet, PushRunSheet } from '../../src/spellbook/ProgramRunSheets';
@@ -19,7 +18,7 @@ import { useTheme } from '../../src/ui/theme';
 /**
  * A program's page, as the web app has it (programs spec, rules 5 and 7–9): its weeks and days a week, equipment and
  * notes, how far through a running one you are, and its blocks with their week and workouts. A built-in program's
- * workouts open their own pages. Change start, Push it back (with Undo) and End program open their sheets (rules 10 and
+ * workouts open their own pages, and your own program's open in the workout editor. Change start, Push it back (with Undo) and End program open their sheets (rules 10 and
  * 15–22), and Start program its Start sheet (rules 11–13), which then opens the Calendar's Week view on its first session.
  * Edit opens the program editor; Copy to my programs copies a built-in one into your programs and opens the copy there.
  */
@@ -50,7 +49,6 @@ export default function ProgramPage() {
     }, [id]),
   );
   if (!session.loading && !session.signedIn) return <Redirect href="/sign-in" />;
-  const web = (path: string) => () => Linking.openURL(WEB_URL + path);
   if (!v) {
     return (
       <SpellbookPage eyebrow="" title={model ? 'This program isn’t in your Spellbook any more.' : 'Loading…'}>
@@ -58,7 +56,6 @@ export default function ProgramPage() {
       </SpellbookPage>
     );
   }
-  const page = web('/spellbook/programs/' + encodeURIComponent(v.id));
   // Edit opens the editor; a built-in one is copied into your programs first, and the copy opens there.
   const edit = async () => {
     if (!v.builtin) return router.push({ pathname: '/program-edit', params: { id: v.id } });
@@ -173,7 +170,7 @@ export default function ProgramPage() {
                               key={w.id}
                               accessibilityRole="button"
                               accessibilityLabel={w.name + ', ' + w.meta}
-                              onPress={w.builtin ? () => router.push({ pathname: '/template/[id]', params: { id: w.id } }) : page}
+                              onPress={() => (w.builtin ? router.push({ pathname: '/template/[id]', params: { id: w.id } }) : router.push({ pathname: '/template-edit', params: { id: w.id, from: 'program' } }))}
                               style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: t.space[3], minHeight: 56, paddingVertical: t.space[2], backgroundColor: pressed ? t.colors.mist : 'transparent' })}
                             >
                               <View style={{ flex: 1, minWidth: 0 }}>
