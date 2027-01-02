@@ -29,7 +29,8 @@ import { useTheme } from '../../src/ui/theme';
 export default function ProgramPage() {
   const t = useTheme();
   const router = useRouter();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // start=1: kept from the coach's look-over with Start program, so the Start sheet opens (coach spec, rule 32).
+  const { id, start } = useLocalSearchParams<{ id: string; start?: string }>();
   const { model, session, reload } = usePlanContext();
   const v = useMemo(() => (model && id ? programPage(model, id, isoOf(new Date())) : null), [model, id]);
   const [open, setOpen] = useState<Record<string, boolean>>({});
@@ -43,7 +44,7 @@ export default function ProgramPage() {
   };
   // Which run's sheet is open: Change start, Push it back or End program.
   const [sheet, setSheet] = useState<{ kind: 'move' | 'push' | 'end'; runId: string } | null>(null);
-  const [starting, setStarting] = useState(false);
+  const [starting, setStarting] = useState(start === '1');
   const [copying, setCopying] = useState(false);
   const [sharing, setSharing] = useState(false);
   useFocusEffect(

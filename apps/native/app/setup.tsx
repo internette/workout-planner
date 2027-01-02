@@ -1,6 +1,6 @@
 import { Redirect, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, BackHandler, Linking, Pressable, ScrollView, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
+import { AccessibilityInfo, BackHandler, Pressable, ScrollView, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { ACCENTS, paletteFor, type Accent } from '@moonshot/design-system/native';
@@ -29,7 +29,6 @@ import {
   trainChoices,
   type SetupDraft,
 } from '@moonshot/core/setup/steps';
-import { WEB_URL } from '../src/api';
 import { usePlanContext } from '../src/data/PlanContext';
 import { setupStart } from '../src/data/program';
 import { setSetting, useSettings } from '../src/data/settings';
@@ -122,8 +121,7 @@ export default function Setup() {
     }
     if (how === 'coach') {
       setBusy(false);
-      router.back();
-      return void Linking.openURL(WEB_URL + '/spellbook');
+      return router.replace('/program-build');
     }
     let started: SetupDraft['started'] = null;
     if (how === 'start' && suggestion) {

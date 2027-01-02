@@ -1,7 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Linking, Text, View } from 'react-native';
-import { WEB_URL } from '../api';
+import { Text, View } from 'react-native';
 import { usePlanContext } from '../data/PlanContext';
 import { programEdit } from '../data/programEdit';
 import { Button } from '../ui/Button';
@@ -11,7 +10,7 @@ import { useTheme } from '../ui/theme';
 
 /**
  * New program (coach spec, Where you find it): "How do you want to build it?". Build it yourself makes an empty program
- * and opens it in the editor; the coach's wizard is still the web app's. From the Spellbook's + New and Your programs'
+ * and opens it in the editor; Build with the coach opens the coach's wizard (phone-app spec, rule 57). From the Spellbook's + New and Your programs'
  * Add a program picker.
  */
 export function NewProgramSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -34,7 +33,7 @@ export function NewProgramSheet({ open, onClose }: { open: boolean; onClose: () 
   return (
     <Sheet open={open} onClose={onClose} title="How do you want to build it?">
       <View style={{ gap: t.space[2] }}>
-        <ListRow variant="plain" title="Build with the coach" meta="Answer a few questions. The coach writes it, you look it over." onPress={() => { onClose(); void Linking.openURL(WEB_URL + '/spellbook'); }} />
+        <ListRow variant="plain" title="Build with the coach" meta="Answer a few questions. The coach writes it, you look it over." onPress={() => { onClose(); router.push('/program-build'); }} />
         <ListRow variant="plain" title="Build it yourself" meta="Start empty and pick the workouts for each day." onPress={() => void buildYourself()} />
       </View>
       {problem ? <Text accessibilityRole="alert" style={{ color: t.colors.danger, fontSize: t.text.base, marginTop: t.space[3] }}>{problem}</Text> : null}
