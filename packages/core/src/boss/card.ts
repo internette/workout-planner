@@ -75,3 +75,15 @@ export function bossCardOf(
   const s = bossStage(replayFrom(model, todayIso));
   return bossCardWords(s.bossFight, s.bossBlocks, s.bossTodayPlan);
 }
+
+/** On the session page, a tick that takes HP off shows that hit for a moment (rule 11): how much it took, or null
+ * when nothing was taken (the first look, a tick undone, or no boss). */
+export const bossHit = (
+  before: number | null,
+  now: number | null,
+): number | null =>
+  before == null || now == null || now >= before ? null : before - now;
+
+/** What a screen reader hears for that hit: "40 damage. 440 / 600 HP" */
+export const bossHitText = (hit: number, hpLabel: string) =>
+  hit + " damage. " + hpLabel;

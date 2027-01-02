@@ -1,6 +1,6 @@
 import { RANK_LADDER } from "../constants";
 import { bossRank } from "./bosses";
-import { bossCardWords } from "./card";
+import { bossCardWords, bossHit, bossHitText } from "./card";
 import type { BossFight } from "./derive";
 
 // docs/specs/ranks-and-rewards.md, rules 7–12: the fight's card on the Day view and the session page.
@@ -72,5 +72,19 @@ describe("the boss card", () => {
     const c = bossCardWords(fight({ k: last }), false, 0)!;
     expect(c.color).toBe("gold");
     expect(c.blocked).toBe("The last boss.");
+  });
+});
+
+// docs/specs/ranks-and-rewards.md, rule 11: on the session page, each tick hits the boss.
+describe("a tick's hit on the session page", () => {
+  it("shows how much HP a tick took", () => {
+    expect(bossHit(480, 440)).toBe(40);
+    expect(bossHitText(40, "440 / 600 HP")).toBe("40 damage. 440 / 600 HP");
+  });
+  it("shows nothing on the first look, when a tick is undone, or with no boss", () => {
+    expect(bossHit(null, 480)).toBeNull();
+    expect(bossHit(440, 480)).toBeNull();
+    expect(bossHit(480, 480)).toBeNull();
+    expect(bossHit(480, null)).toBeNull();
   });
 });
