@@ -2,7 +2,7 @@ import { planFromRows } from "./plan/build";
 import type { PlanRows } from "./plan/reads";
 import { RANK_LADDER } from "./constants";
 import { earnedRows } from "./ceremonies";
-import { earnedBetween } from "./earnedBetween";
+import { earnedBetween, rankUpWords } from "./earnedBetween";
 
 // Ranks-and-rewards spec, rule 21c: Workout sealed lists what the workout earned, worked out on the phone from the plan
 // just before and just after Finish.
@@ -87,6 +87,7 @@ it("lists a new rank once the workout that reaches it is finished, naming the ne
     found = true;
     const ix = RANK_LADDER.findIndex((x) => x.name === r.names.rank);
     expect(ix).toBeGreaterThan(0);
+    expect(r.rankIx).toBe(ix);
     expect(earnedRows(r.earned, r.names)[0]).toEqual({
       key: "rank",
       title: "New rank: " + r.names.rank,
@@ -118,4 +119,37 @@ it("only counts achievements reached by this workout, not ones already held", ()
       (a) => a.name,
     ) ?? [];
   now.forEach((n) => expect(once).not.toContain(n));
+});
+
+// Ranks-and-rewards spec, rule 5: the new rank's transformation, in the web's words.
+describe("the rank-up transformation's words", () => {
+  it("names the rank, where it sits on the ladder and the next one", () => {
+    expect(rankUpWords(1)).toEqual({
+      eyebrow: "New rank",
+      title: RANK_LADDER[1].name,
+      detail:
+        "Rank 2 of " +
+        RANK_LADDER.length +
+        " · On to " +
+        RANK_LADDER[2].name +
+        ".",
+      color: RANK_LADDER[1].color,
+    });
+  });
+  it("at the top, names what comes next the ladder's own way", () => {
+    const top = RANK_LADDER.length - 1;
+    expect(rankUpWords(top)?.detail).toBe(
+      "Rank " +
+        RANK_LADDER.length +
+        " of " +
+        RANK_LADDER.length +
+        " · On to " +
+        RANK_LADDER[top].next +
+        ".",
+    );
+  });
+  it("has nothing for a rank that isn't on the ladder", () => {
+    expect(rankUpWords(-1)).toBeNull();
+    expect(rankUpWords(RANK_LADDER.length)).toBeNull();
+  });
 });

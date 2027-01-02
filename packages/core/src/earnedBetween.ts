@@ -1,4 +1,4 @@
-import { RANK_LADDER } from "./constants";
+import { RANK_LADDER, type RankColor } from "./constants";
 import { bossStage } from "./boss/derive";
 import { bossName } from "./boss/bosses";
 import { achievementStage } from "./achievements/derive";
@@ -28,7 +28,12 @@ export function earnedBetween(
   before: Model,
   after: Model,
   todayIso: string,
-): { earned: Earned; names: { rank: string; nextRank: string; boss: string } } {
+): {
+  earned: Earned;
+  names: { rank: string; nextRank: string; boss: string };
+  /** The rank after, for the transformation's words (rankUpWords). */
+  rankIx: number;
+} {
   const a = stage(before, todayIso);
   const b = stage(after, todayIso);
   const earned: Earned = {};
@@ -52,5 +57,32 @@ export function earnedBetween(
           ? bossName(b.fight)
           : "",
     },
+    rankIx: b.rank,
+  };
+}
+
+/** The new rank's transformation (rule 5), in words, as the web's: "New rank", its name, "Rank 2 of 200 · On to
+ * Moonlit apprentice.", and the rank's color for its gem. */
+export function rankUpWords(rankIx: number): {
+  eyebrow: string;
+  title: string;
+  detail: string;
+  color: RankColor;
+} | null {
+  const r = RANK_LADDER[rankIx];
+  if (!r) return null;
+  const next = RANK_LADDER[rankIx + 1] ? RANK_LADDER[rankIx + 1].name : r.next;
+  return {
+    eyebrow: "New rank",
+    title: r.name,
+    detail:
+      "Rank " +
+      (rankIx + 1) +
+      " of " +
+      RANK_LADDER.length +
+      " · On to " +
+      next +
+      ".",
+    color: r.color,
   };
 }

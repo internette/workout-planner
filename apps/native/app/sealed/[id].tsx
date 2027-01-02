@@ -1,23 +1,26 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { idOf, isoOf, monDay, plural, toMinutes } from '@moonshot/core/helpers';
 import { feltLine, sealedLine, upNext } from '@moonshot/core/chronicle/afterFinish';
 import type { Entry } from '@moonshot/core/types';
-import { WEB_URL } from '../../src/api';
 import { usePlanContext } from '../../src/data/PlanContext';
 import { Button } from '../../src/ui/Button';
 import { useTheme } from '../../src/ui/theme';
 import { Body, Micro, Subheading } from '../../src/ui/Type';
 import { SyncPill } from '../../src/ui/SyncPill';
-import { earnedFor } from '../../src/data/earned';
+import { earnedFor, markRankPlayed } from '../../src/data/earned';
+import { rankUpWords } from '@moonshot/core/earnedBetween';
+import { Celebration } from '../../src/ui/Celebration';
 import { earnedRows } from '@moonshot/core/ceremonies';
 
 // Workout sealed, the workout's celebration after Finish (chronicle spec, rule 6): what was written and what was done,
 // Read this entry (or Write about it when skipped), Up next, See your progress and Back to calendar. Written about from a
 // workout instead (`chronicle`, rule 5): "Written into your Chronicle", with Read this entry and Read your Chronicle.
-// What you earned lists the new rank, a boss and new achievements (ranks-and-rewards rule 21c); the rank opens Ranks,
-// the boss and achievements their pages on the web. Progress comes to the phone later; until then it opens the web app.
+// What you earned lists the new rank, a boss and new achievements (ranks-and-rewards rule 21c). A new rank plays its
+// transformation first, once; its row opens Ranks, and the boss and achievements rows open the Bosses and Achievements
+// pages. See your progress opens Progress.
 
 export default function Sealed() {
   const t = useTheme();
@@ -25,6 +28,12 @@ export default function Sealed() {
   const { id, line, wrote, mood, rpe, chronicle, marked } = useLocalSearchParams<{ id: string; line?: string; wrote?: string; mood?: string; rpe?: string; chronicle?: string; marked?: string }>();
   const { model } = usePlanContext();
   const at = model && id ? model.entries.find((e) => idOf(e.av) === id) : null;
+  const kept = chronicle || !id ? null : earnedFor(id);
+  // A new rank plays its transformation as Workout sealed opens, the first time only (rule 21c).
+  const rankUp = kept?.earned.rank && kept.rankIx != null ? rankUpWords(kept.rankIx) : null;
+  const [playing, setPlaying] = useState(() => !!rankUp && !kept?.rankPlayed);
+  const t2 = t.colors as unknown as Record<string, string>;
+  const gem = rankUp ? (rankUp.color === 'gem' ? t.colors.accent : (t2[rankUp.color] ?? t.colors.accent)) : t.colors.accent;
   if (!model || !at || !id) return null;
   const todayIso = isoOf(new Date());
   const isDone = (av: Entry) => {
@@ -33,14 +42,12 @@ export default function Sealed() {
     return av.ride ? !!model.rideDone[idOf(av)] : (list.length > 0 && list.every((e) => done.includes(e.name))) || (!!av.actual && toMinutes(av.actual.hrs, av.actual.mins) > 0);
   };
   const next = upNext(model, id, todayIso, isDone);
-  const kept = chronicle ? null : earnedFor(id);
   const earned = kept ? earnedRows(kept.earned, kept.names) : [];
-  const onWeb = (path: string) => () => Linking.openURL(WEB_URL + path);
   const home = () => router.dismissTo('/home');
   const goNext = () => {
     const n = next.id ? model.entries.find((e) => idOf(e.av) === next.id) : null;
     if (n && n.iso === todayIso) return router.replace({ pathname: n.av.ride ? '/ride/[id]' : '/workout/[id]', params: { id: next.id! } });
-    onWeb('/calendar')();
+    home();
   };
 
   return (
@@ -68,7 +75,7 @@ export default function Sealed() {
                 key={r.key}
                 title={r.title}
                 meta={r.meta}
-                onPress={r.key === 'rank' ? () => router.push({ pathname: '/profile', params: { ranks: '1' } }) : onWeb(r.key === 'boss' ? '/profile/bosses' : '/profile/achievements')}
+                onPress={r.key === 'rank' ? () => router.push({ pathname: '/profile', params: { ranks: '1' } }) : () => router.push(r.key === 'boss' ? '/bosses' : '/achievements')}
               />
             ))}
           </View>
@@ -81,12 +88,25 @@ export default function Sealed() {
           )}
           {chronicle ? <Row title="Read your Chronicle" meta={plural(Object.keys(model.DIARY).length, 'entry', 'entries') + ' so far'} onPress={() => router.replace('/chronicle')} /> : null}
           <Row title={next.title} meta={next.meta} onPress={goNext} />
-          <Row title="See your progress" meta="Streak, week and month totals" onPress={onWeb('/progress')} />
+          <Row title="See your progress" meta="Streak, week and month totals" onPress={() => router.push('/progress')} />
         </View>
         <View style={{ marginTop: t.space[5] }}>
           <Button variant="quiet" label="Back to calendar" onPress={home} />
         </View>
       </ScrollView>
+      {rankUp ? (
+        <Celebration
+          open={playing}
+          eyebrow={rankUp.eyebrow}
+          title={rankUp.title}
+          detail={rankUp.detail}
+          gem={gem}
+          onClose={() => {
+            markRankPlayed(id);
+            setPlaying(false);
+          }}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }
