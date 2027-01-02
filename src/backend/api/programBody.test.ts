@@ -88,4 +88,22 @@ describe("readProgram", () => {
     expect(readProgram({ ...ok, minutes: 0 })).toBeNull();
     expect(readProgram({ ...ok, start: "soon" })).toBeNull();
   });
+  it("reads Make it a program's choices, and turns away anything else", () => {
+    const ok = {
+      do: "fromCalendar",
+      off: ["Pull day"],
+      name: "Winter routine",
+      blockNames: null,
+      keep: true,
+      date: "2027-01-10",
+      endSeries: true,
+      todayIso: "2027-01-06",
+    };
+    expect(readProgram(ok)).toEqual(ok);
+    expect(readProgram({ ...ok, name: null, blockNames: ["Base", "Build"] })).toMatchObject({ name: null, blockNames: ["Base", "Build"] });
+    expect(readProgram({ ...ok, off: "Pull day" })).toBeNull();
+    expect(readProgram({ ...ok, keep: "yes" })).toBeNull();
+    expect(readProgram({ ...ok, date: "soon" })).toBeNull();
+    expect(readProgram({ ...ok, name: "x".repeat(200) })).toBeNull();
+  });
 });

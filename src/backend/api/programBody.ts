@@ -39,9 +39,25 @@ export type ProgramAsk =
       minutes: number;
       start: string;
       todayIso: string;
+    }
+  | {
+      // Make it a program (rule 27): the choices made on the scan; the scan itself is worked out again from the plan.
+      do: "fromCalendar";
+      off: string[];
+      name: string | null;
+      blockNames: string[] | null;
+      keep: boolean;
+      date: string;
+      endSeries: boolean;
+      todayIso: string;
     };
 
 const TRAINS = ["lift", "ride", "run", "stretch", "yoga"];
+
+const textOk = (v: unknown, max: number): v is string =>
+  typeof v === "string" && v.length <= max;
+const textsOk = (v: unknown, count: number, max: number): v is string[] =>
+  Array.isArray(v) && v.length <= count && v.every((x) => textOk(x, max));
 
 const daysOk = (v: unknown): v is number[] =>
   Array.isArray(v) &&
@@ -122,6 +138,25 @@ export function readProgram(b: any): ProgramAsk | null {
             days: [...b.days],
             minutes: b.minutes,
             start: b.start,
+            todayIso: b.todayIso,
+          }
+        : null;
+    case "fromCalendar":
+      return textsOk(b.off, 60, 200) &&
+        (b.name === null || textOk(b.name, 120)) &&
+        (b.blockNames === null || textsOk(b.blockNames, 60, 120)) &&
+        typeof b.keep === "boolean" &&
+        isIso(b.date) &&
+        typeof b.endSeries === "boolean" &&
+        isIso(b.todayIso)
+        ? {
+            do: "fromCalendar",
+            off: [...b.off],
+            name: b.name,
+            blockNames: b.blockNames === null ? null : [...b.blockNames],
+            keep: b.keep,
+            date: b.date,
+            endSeries: b.endSeries,
             todayIso: b.todayIso,
           }
         : null;

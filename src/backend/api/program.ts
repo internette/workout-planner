@@ -8,10 +8,11 @@ import { programChanges } from "@moonshot/core/lastNumbers";
 import { BUILTIN } from "@moonshot/core/spellbook/program";
 import { startSheet } from "@moonshot/core/spellbook/programStart";
 import { suggestProgram } from "@moonshot/core/setup/suggest";
+import { scanDoneText, scanSave } from "@moonshot/core/spellbook/programScan";
 import type { Model } from "@moonshot/core/types";
 
-// A program's buttons from the phone (docs/specs/programs.md, rules 10–13 and 15–22): Start program, Change start, Push
-// it back (and its Undo) and End program. It runs the web app's own saving code (data/planner/programs.ts) signed in as the
+// A program's buttons from the phone (docs/specs/programs.md, rules 10–13, 15–22 and 27): Start program, Change start, Push
+// it back (and its Undo), End program and Make it a program. It runs the web app's own saving code (data/planner/programs.ts) signed in as the
 // caller, so row-level security keeps it to their rows and the rows written are exactly the web's. The phone works out
 // the sheets and their words itself; the web app calls its data layer directly and doesn't use this.
 
@@ -97,6 +98,40 @@ async function setup(model: Model, ask: SetupAsk, read: () => Promise<Model>) {
   return { name: own.name, count: r.count, first: r.first };
 }
 
+type CalendarAsk = Extract<ProgramAsk, { do: "fromCalendar" }>;
+
+/**
+ * Make it a program (rule 27), the way the web app's does it: the scan is worked out again here from the plan and the
+ * choices made, each workout copied from its latest session, then the web's own programFromCalendar saves it.
+ */
+async function fromCalendar(model: Model, ask: CalendarAsk) {
+  const [programs, share] = await Promise.all([
+    import("@/frontend/data/planner/programs"),
+    import("@/frontend/data/planner/share"),
+  ]);
+  const save = scanSave(model, ask.todayIso, ask);
+  if (!save) return { gone: true };
+  const blocks = save.blocks.map((b) => ({
+    name: b.name,
+    weeks: b.weeks,
+    workouts: b.workouts.map((w) => ({
+      days: w.days,
+      workout: share.entryCopy(model, w.latest),
+    })),
+  }));
+  const r = await programs.programFromCalendar({
+    ...save,
+    blocks,
+    snapshot: share.copiesSnapshot(blocks),
+  });
+  return {
+    programId: r.programId,
+    count: r.count,
+    first: r.first,
+    text: scanDoneText(save.name, save.keep, r.count, save.end, r.first, save.freshStart),
+  };
+}
+
 export async function POST(request: Request) {
   const who = await caller();
   if (!who) return respond({ error: "signed_out" }, 401);
@@ -126,6 +161,7 @@ export async function POST(request: Request) {
       const model = await read();
       if (ask.do === "start") return await start(model, ask, read);
       if (ask.do === "setup") return await setup(model, ask, read);
+      if (ask.do === "fromCalendar") return await fromCalendar(model, ask);
       const program = (model.programs || []).find(
         (p) => p.id === ask.programId,
       );
