@@ -1,3 +1,4 @@
+import { seriesWords } from '@moonshot/core/plan/series';
 import { EX_DRAFT_CLEARED, homeLabel } from '@/frontend/shared/constants';
 import { deletedWorkoutText } from '@moonshot/core/spellbook/workoutDelete';
 import { exerciseDraftDirty, idOf, isoOf, monDay, monthPatch, noticePatch, workoutDraftDirty } from '@/frontend/shared/helpers';
@@ -213,7 +214,7 @@ export function chromeVals(ctx: Ctx) {
       }
       if (c.kind === 'series')
         logic.save(() => db.endSeries(c.sid, isoOf(new Date(Y, mi, selDay)), ctx.isoToday, c.days || []), {
-          ...noticePatch('Weekly series ended. Its repeats still ahead are off the calendar.', 'detail'),
+          ...noticePatch(seriesWords.ended, 'detail'),
         });
       // Deleting from the Spellbook goes back to the list it was opened from, which then no longer shows it. The
       // notice waits for the delete to land: if it fails, the reload puts the item back with the error.

@@ -1,10 +1,11 @@
 // Sessions on the calendar: ticking off, finishing, scheduling and counting them, and their Chronicle entries.
 
 import { supabase } from '../supabase';
-import { isoWeekday, seriesWeekdays } from '@moonshot/core/helpers';
+import { seriesWeekdays } from '@moonshot/core/helpers';
 import { completionCols, exerciseRow, toExercise } from './convert';
 import type { SetLog } from '@moonshot/core/types';
 import { diarySave, finishSave, reopenSave, rideDoneSave, ticksSave, type SessionSave } from '@moonshot/core/plan/sessionSaves';
+import { seriesRowsToEnd } from '@moonshot/core/plan/series';
 import { ok, workoutById, isAhead, untouchedIds, SESSION_COLS, savedWorkoutOf } from './db';
 
 /** Sends one of a session's saves (the shared rules in @moonshot/core/plan/sessionSaves). */
@@ -43,11 +44,8 @@ export async function endSeries(workoutId: string, afterIso: string, todayIso: s
   const later: any[] = await ok(
     supabase.from('plan_entries').select(SESSION_COLS).eq('workout_id', workoutId).gt('scheduled_date', afterIso),
   );
-  // Only the series' own weekdays: a session of the same workout put on another day stays.
-  const on = days.length ? days : [isoWeekday(afterIso)];
-  await deletePlanEntries(
-    await untouchedIds(later.filter((r) => isAhead(r, todayIso) && on.includes(isoWeekday(r.scheduled_date)))),
-  );
+  // Only the series' own weekdays, still ahead and untouched (see seriesRowsToEnd); any written about stay too.
+  await deletePlanEntries(await untouchedIds(seriesRowsToEnd(later, afterIso, todayIso, days)));
   await ok(supabase.from('workouts').update({ repeat_enabled: false }).eq('id', workoutId));
 }
 

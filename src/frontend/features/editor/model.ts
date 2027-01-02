@@ -2,6 +2,7 @@ import { programPlace } from '@moonshot/core/programs';
 import { workoutCopyName, workoutEditEyebrow, workoutSavedText } from '@moonshot/core/spellbook/workoutSave';
 import { stepRestText, stepSetsText } from '@moonshot/core/editor/steps';
 import { DOW1, DOWFULL, EDIT_OVERLAYS, ICON_COLOR_NAMES, ICON_COLORS, LIFT_MINUTES, MONTHS, NEW_WORKOUT_CLEARED, RIDE_MINUTES } from '@/frontend/shared/constants';
+import { seriesRepeats, seriesWords } from '@moonshot/core/plan/series';
 import { digitsOnly, exLine, holdInName, idOf, isTimed, isoOf, joinSetsReps, joinSetsTime, longDay, minText, mod12, monDay, monthPatch, needsLine, noticePatch, numericOnly, plural, rollMinutes, setsRepsOk, shortDay, splitSetsReps, toMinutes, withLb, withSec, workoutDraftDirty } from '@/frontend/shared/helpers';
 import { iconOptions, iconSvg, typeIcon } from '@/frontend/shared/icons';
 import { DEFAULT_WEEKS, dayNames, pickedDays, planDays, toggleDay } from '@moonshot/core/schedule';
@@ -373,8 +374,6 @@ export function editVals(ctx: Ctx) {
     creating &&
     st.schedule !== false &&
     (!!st.repeat || createPlan.dates.length !== 1 || createPlan.dates[0].getTime() !== startDate.getTime());
-  // The series' own days, not this session's date (which may have just been moved in this editor).
-  const seriesDayNames = dayNames(selAct && selAct.seriesDays && selAct.seriesDays.length ? selAct.seriesDays : [selDate.getDay()]);
   // "Copy to other days", on a session being edited: a week strip from the session's own week on, to pick days from.
   // Copies go on any day but the session's own, days gone by too, and are saved with the edit (so they have it).
   const copyable = !creating && !tplMode && !!selAct && !!st.editing;
@@ -815,7 +814,7 @@ export function editVals(ctx: Ctx) {
     seriesOpen: !!st.seriesOpen,
     toggleSeries: () => logic.s({ seriesOpen: !st.seriesOpen }),
     closeSeries: () => logic.s({ seriesOpen: false }),
-    seriesRepeats: 'Repeats every ' + seriesDayNames + '.',
+    seriesRepeats: seriesRepeats(selAct && selAct.seriesDays, isoOf(selDate)),
     endSeries: () => {
       const sid = selAct && selAct.series;
       if (!sid) return;
@@ -825,10 +824,9 @@ export function editVals(ctx: Ctx) {
           kind: 'series',
           sid,
           days: (selAct && selAct.seriesDays) || [],
-          title: 'End this weekly series?',
-          body:
-            'Its repeats still ahead come off the calendar. This one, past ones, and any you’ve started or written about stay.',
-          label: 'End series',
+          title: seriesWords.title,
+          body: seriesWords.body,
+          label: seriesWords.end,
         },
       });
     },

@@ -15,6 +15,8 @@ import { areasOf, canUnfinish, finishMinutes, liftRecap, timeChip, timeSavedText
 import { needsLine } from '@moonshot/core/helpers';
 import { finishTrial } from '@moonshot/core/readiness/card';
 import { Sheet } from '../../src/ui/Sheet';
+import { seriesRepeats, seriesWords } from '@moonshot/core/plan/series';
+import { endSeries } from '../../src/data/series';
 import {
   addTime,
   cancelHold,
@@ -97,6 +99,9 @@ export default function Workout() {
   // Correcting a time already recorded (live-workout rule 39), and Mark not done's question beside it.
   const [correcting, setCorrecting] = useState(false);
   const [unmark, setUnmark] = useState(false);
+  // The Weekly series chip's panel, and End series' question (calendar spec, Weekly series).
+  const [series, setSeries] = useState<'open' | 'ask' | null>(null);
+  const [seriesBusy, setSeriesBusy] = useState(false);
   const [sheet, setSheet] = useState<SheetDraft | null>(null);
   const [fixOne, setFixOne] = useState<FixDraft | null>(null);
   const [swapping, setSwapping] = useState<{ name: string; q: string; pick: string | null; scan?: PhotoScan | null } | null>(null);
@@ -393,6 +398,19 @@ export default function Workout() {
     else router.replace({ pathname: '/write/[id]', params: { id, line } });
   };
 
+  // End series: the repeats still ahead come off the calendar (needs a connection), then the plan is read again.
+  const stopSeries = async () => {
+    if (!av.series) return;
+    setSeriesBusy(true);
+    const ok = await endSeries(db, String(av.series), at!.iso, todayIso, av.seriesDays || []).catch(() => false);
+    setSeriesBusy(false);
+    setSeries(null);
+    const text = ok ? seriesWords.ended : SIGNAL;
+    setNotice({ text });
+    AccessibilityInfo.announceForAccessibility(text);
+    if (ok) reload();
+  };
+
   // Mark not done (rule 39): back to planned (today's stays under way), the recorded time cleared, the ticks kept.
   const unfinish = () => {
     setUnmark(false);
@@ -561,6 +579,17 @@ export default function Workout() {
               <Text style={{ color: t.colors.slate, fontSize: t.text.base, fontWeight: t.weight.semibold }}>{timeChip(av.time, recorded)}</Text>
             </View>
           )}
+          {av.series ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={seriesWords.chip + '. ' + seriesRepeats(av.seriesDays, at!.iso)}
+              onPress={() => setSeries('open')}
+              style={({ pressed }) => ({ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: t.space[1], paddingHorizontal: t.space[3], borderRadius: t.radius.full, backgroundColor: pressed ? t.colors.accentHover : t.colors.accent })}
+            >
+              <Text style={{ color: t.colors.surface, fontSize: t.text.base, fontWeight: t.weight.semibold }}>{'↻ ' + seriesWords.chip}</Text>
+              <Text style={{ color: t.colors.surface, fontSize: t.text.sm }}>▾</Text>
+            </Pressable>
+          ) : null}
           {areasOf(list).map((a) => (
             <View key={a} style={{ minHeight: 32, justifyContent: 'center', paddingHorizontal: t.space[3], borderRadius: t.radius.full, backgroundColor: t.colors.mist }}>
               <Text style={{ color: t.colors.slate, fontSize: t.text.base, fontWeight: t.weight.semibold }}>{a}</Text>
@@ -755,6 +784,26 @@ export default function Workout() {
         correcting={correcting}
         onUnfinish={correcting && canUnfinish(list.filter((e) => s.done.includes(e.name)).length, list.length) ? () => { setFin(null); setCorrecting(false); setUnmark(true); } : undefined}
       />
+      {/* The Weekly series chip: when it repeats, with End series, which asks first. */}
+      <Sheet open={series === 'open'} onClose={() => setSeries(null)} title={seriesWords.chip}>
+        <Body>{av.series ? seriesRepeats(av.seriesDays, at!.iso) : ''}</Body>
+        <Body tone="muted" style={{ marginTop: t.space[1] }}>{seriesWords.aside}</Body>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: t.space[4] }}>
+          <Pressable accessibilityRole="button" onPress={() => setSeries('ask')} style={{ minHeight: 44, justifyContent: 'center', paddingRight: t.space[3] }}>
+            <Text style={{ color: t.colors.danger, fontSize: t.text.base, fontWeight: t.weight.semibold }}>{seriesWords.end}</Text>
+          </Pressable>
+          <Button variant="quiet" label="Close" onPress={() => setSeries(null)} />
+        </View>
+      </Sheet>
+      <Sheet open={series === 'ask'} onClose={() => setSeries(null)} title={seriesWords.title}>
+        <Body tone="muted">{seriesWords.body}</Body>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2], marginTop: t.space[5] }}>
+          <Button variant="quiet" label="Cancel" onPress={() => setSeries(null)} />
+          <View style={{ flex: 1 }}>
+            <Button tone="danger" label={seriesWords.end} onPress={stopSeries} busy={seriesBusy} disabled={seriesBusy} />
+          </View>
+        </View>
+      </Sheet>
       {/* Mark not done, from Change your time (live-workout rule 39): the time is cleared, the ticks stay. */}
       <Sheet open={unmark} onClose={() => setUnmark(false)} title={unfinishQuestion.title}>
         <Body tone="muted">{unfinishQuestion.body}</Body>
