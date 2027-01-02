@@ -57,9 +57,11 @@ import { keepEarned } from "../../src/data/earned";
 import { seenOnSealed } from "../../src/data/ceremonySeen";
 import { saveWatch, watchAfterFinish } from "../../src/health/watchSave";
 import { WatchOffer } from "../../src/health/WatchOffer";
+import { addFromWatch } from "../../src/health/watchAdd";
 import {
   takenIds,
   watchActual,
+  watchAddedText,
   watchOffer,
   type WatchStats,
   type WatchWorkout,
@@ -596,6 +598,15 @@ export default function Ride() {
     setNotice(text);
     AccessibilityInfo.announceForAccessibility(text);
   };
+  // + Add on Also on your watch today: a session of its own on today, already done (phone-app rule 70).
+  const addWatch = async (w: WatchWorkout) => {
+    if (!model) return;
+    const ok = await addFromWatch(db, session.idToken, model, w, todayIso);
+    const text = ok ? watchAddedText(w) : SIGNAL;
+    if (ok) await reload();
+    setNotice(text);
+    AccessibilityInfo.announceForAccessibility(text);
+  };
   // Unmarking asks first: what was recorded goes too, and it's back to its plan.
   const doUnmark = () => {
     setUnmark(false);
@@ -936,12 +947,13 @@ export default function Ride() {
         </View>
 
         {done ? <WatchCard watch={av.watch} /> : null}
-        {!done && !s.clock && at && at.iso === todayIso ? (
+        {!s.clock && at && at.iso === todayIso ? (
           <WatchOffer
             av={av}
             todayIso={todayIso}
             taken={takenIds(model!.entries)}
             onUse={useWatch}
+            onAdd={addWatch}
           />
         ) : null}
 
