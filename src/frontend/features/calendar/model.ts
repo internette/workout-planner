@@ -1,9 +1,9 @@
 import type { DayStatus } from '@moonshot/design-system/status-dot';
 import { STATUS_NAMES } from '@/frontend/components/statusNames';
 import { DOW1, DOW3, DOWFULL, MON3, MONTHS } from '@moonshot/core/constants';
-import { fromIso, isoMonthDay, isoOf, mod12, monDay, monthPatch, noticePatch, plural, shortDay, longDay } from '@/frontend/shared/helpers';
+import { isoMonthDay, isoOf, mod12, monDay, monthPatch, noticePatch, shortDay, longDay } from '@/frontend/shared/helpers';
 import { PUSH_WEEKS } from '@moonshot/core/programs';
-import { weekPushPlan } from '@moonshot/core/weekPush';
+import { weekPushNotice, weekPushPlan, weekPushSheet } from '@moonshot/core/weekPush';
 import * as db from '@/frontend/data/plannerData';
 import { shortDate, type PlanDraft } from '@moonshot/core/planDraft';
 import { addedNotice } from '@moonshot/core/assistant/planCard';
@@ -201,12 +201,6 @@ export function calendarVals(ctx: Ctx) {
   };
 }
 
-/** "Thu, Dec 24": a day as the push sheet and its notice say it. */
-const dayText = (iso: string) => {
-  const d = fromIso(iso);
-  return DOW3[d.getDay()].charAt(0) + DOW3[d.getDay()].slice(1).toLowerCase() + ', ' + monDay(d);
-};
-
 /**
  * Push this week back (docs/specs/calendar.md, rules 16a–16e): the link beside Save as program, on this week or one
  * ahead with a workout still to do, and its sheet.
@@ -223,16 +217,15 @@ function weekPushVals(ctx: Ctx) {
   const can = endIso >= todayIso && entries.some((e) => !e.done);
   const pushSt = st.weekPush || null;
   const weeks = Math.min(PUSH_WEEKS.max, Math.max(PUSH_WEEKS.min, pushSt?.weeks || 1));
-  const weeksText = weeks === 1 ? 'a week' : plural(weeks, 'week');
   const plan = weekPushPlan(entries, startIso, weeks);
   const runs = plan.runs.map((r) => logic.model.programRuns.find((x) => x.id === r.runId)).filter(Boolean) as { id: string; name: string; end: string }[];
   const setWeeks = (n: number) => logic.s({ weekPush: { weeks: Math.min(PUSH_WEEKS.max, Math.max(PUSH_WEEKS.min, n)) } });
   const count = plan.moves.length;
+  const sheet = weekPushSheet(plan, weeks, runs);
   const save = () =>
     logic.saveOnce('weekPush', () => db.pushWeek(plan, weeks), (r: db.WeekPushed) => {
-      if (!r.count && !r.skipped.length) return { weekPush: null, ...noticePatch('Nothing this week is left to push, so nothing moved.', 'day') };
-      const next = r.first ? plan.moves.find((m) => m.to === r.first) : null;
-      const text = 'This week is ' + weeksText + ' later now.' + (next ? ' Next up: ' + next.name + ' on ' + dayText(next.to) + '.' : '');
+      const text = weekPushNotice(plan, weeks, r);
+      if (!r.count && !r.skipped.length) return { weekPush: null, ...noticePatch(text, 'day') };
       return {
         weekPush: null,
         ...noticePatch(text, 'day'),
@@ -250,18 +243,7 @@ function weekPushVals(ctx: Ctx) {
           setWeeksText: (t: string) => (/^[1-4]$/.test(t) ? setWeeks(Number(t)) : undefined),
           fewerWeeks: () => setWeeks(weeks - 1),
           moreWeeks: () => setWeeks(weeks + 1),
-          saveLabel: 'Push back ' + weeksText,
-          moves: plan.moves.map((m) => ({ key: m.id, name: m.name, from: dayText(m.from), to: dayText(m.to) })),
-          summary: count ? plural(count, 'workout') + (count === 1 ? ' moves ' : ' move ') + weeksText + ' later.' : 'Nothing to move this week.',
-          programs: runs.map((r) => {
-            const e = fromIso(r.end);
-            const end = isoOf(new Date(e.getFullYear(), e.getMonth(), e.getDate() + weeks * 7));
-            return '“' + r.name + '” moves its later weeks too, so it ends ' + dayText(end) + ' instead of ' + monDay(e) + '.';
-          }),
-          skips: plan.skips.length
-            ? plan.skips.map((x) => x.name + ' on ' + dayText(x.iso)).join(' and ') + (plan.skips.length === 1 ? ' repeats every week, so this week’s is skipped.' : ' repeat every week, so this week’s are skipped.')
-            : '',
-          canSave: count > 0 || plan.skips.length > 0,
+          ...sheet,
           busy: logic.busy('weekPush'),
           cancel: () => logic.s({ weekPush: null }),
           save: () => (count || plan.skips.length ? save() : logic.s({ announce: 'Nothing to move this week.' })),

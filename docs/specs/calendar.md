@@ -109,4 +109,5 @@ Seeing and arranging what's planned: today's workouts and quest, the week ahead,
 - Quests: `QUESTS` in `packages/core/src/constants.ts`, picked by `questSeed(day, month)` in `packages/core/src/helpers.ts`.
 - Shields: `packages/core/src/streak/shields.ts` (`shieldsFromPlan`), worked out from the plan, nothing stored.
 - Save as program: `db.createProgramFrom` with `db.weekBlock`, only once `programsReady`.
+- Push this week back's sheet and notice words: `weekPushSheet` and `weekPushNotice` in `packages/core/src/weekPush.ts`, shared by the web's sheet and the phone's. The phone saves both through the server route `/api/week` (`src/backend/api/week.ts`, body checked by `weekBody.ts`), which runs the web's `pushWeek`, `undoWeekPush` and `createProgramFrom` signed in as the caller.
 - Every year's workouts load; months are counted from January of this year and run into the next or back into the last.

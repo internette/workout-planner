@@ -1,4 +1,4 @@
-import { weekPushPlan, type WeekPushEntry } from './weekPush';
+import { weekPushNotice, weekPushPlan, weekPushSheet, type WeekPushEntry } from './weekPush';
 
 // docs/specs/calendar.md, Week view, Push this week back (rules 16a–16e). The week is Sunday Dec 20 – Saturday Dec 26, 2026.
 const week = '2026-12-20';
@@ -46,5 +46,38 @@ describe('pushing a week back from the Week view', () => {
 
   it('moves as many weeks as picked (rule 16a)', () => {
     expect(weekPushPlan([e('walk', '2026-12-26')], week, 3).moves[0].to).toBe('2027-01-16');
+  });
+});
+
+describe('the sheet and its notice (rule 16e)', () => {
+  const plan = weekPushPlan(
+    [e('Pull day', '2026-12-24', { runId: 'r1' }), e('Walk', '2026-12-22'), e('Yoga', '2026-12-23', { repeat: true }), e('Done one', '2026-12-21', { done: true })],
+    week,
+    1,
+  );
+
+  it('says what moves where, how many, when each program ends, and which repeats are skipped', () => {
+    const w = weekPushSheet(plan, 1, [{ name: 'Build', end: '2027-01-30' }]);
+    expect(w.saveLabel).toBe('Push back a week');
+    expect(w.moves).toEqual([
+      { key: 'Walk', name: 'Walk', from: 'Tue, Dec 22', to: 'Tue, Dec 29' },
+      { key: 'Pull day', name: 'Pull day', from: 'Thu, Dec 24', to: 'Thu, Dec 31' },
+    ]);
+    expect(w.summary).toBe('2 workouts move a week later.');
+    expect(w.programs).toEqual(['“Build” moves its later weeks too, so it ends Sat, Feb 6 instead of Jan 30.']);
+    expect(w.skips).toBe('Yoga on Wed, Dec 23 repeats every week, so this week’s is skipped.');
+    expect(w.canSave).toBe(true);
+    expect(weekPushSheet(plan, 2, []).saveLabel).toBe('Push back 2 weeks');
+  });
+
+  it('says nothing moves when nothing is left', () => {
+    const w = weekPushSheet(weekPushPlan([e('Done one', '2026-12-21', { done: true })], week, 1), 1, []);
+    expect(w.summary).toBe('Nothing to move this week.');
+    expect(w.canSave).toBe(false);
+  });
+
+  it('names the next workout once it is pushed', () => {
+    expect(weekPushNotice(plan, 1, { count: 2, skipped: [], first: '2026-12-29' })).toBe('This week is a week later now. Next up: Walk on Tue, Dec 29.');
+    expect(weekPushNotice(plan, 1, { count: 0, skipped: [], first: null })).toBe('Nothing this week is left to push, so nothing moved.');
   });
 });
