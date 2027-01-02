@@ -77,6 +77,7 @@ import { glimmerDay } from "@moonshot/core/moonwalk/glimmers";
 import { addFix, MAX_STARS, newTrack, starsOf, type Fix } from "@moonshot/core/moonwalk/track";
 import { WEB_URL } from "../../src/api";
 import { MoonwalkCard, PouchSheet } from "../../src/moonwalk/MoonwalkCard";
+import { MoonwalkMap } from "../../src/moonwalk/MoonwalkMap";
 import {
   addPending,
   clearPending,
@@ -321,7 +322,7 @@ export default function Ride() {
               kind: "collecting" as const,
               miles: c.miles,
               justFound: found ? { name: found.name, rarity: found.rarity, line: found.line } : null,
-              map: null,
+              map: c.map ? <MoonwalkMap lat={c.map.lat} lon={c.map.lon} glimmers={c.map.glimmers} /> : null,
               nearby: c.nearby,
               compass: c.compassLine,
               charmNote: c.charmNote,
