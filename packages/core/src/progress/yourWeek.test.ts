@@ -1,6 +1,6 @@
 import { planFromRows } from '../plan/build';
 import type { PlanRows } from '../plan/reads';
-import { yourWeek } from './yourWeek';
+import { calendarRowOf, yourWeek } from './yourWeek';
 
 // docs/specs/progress.md: the streak (rules 1–3), its shield (rules 4–5), the week in review (13–16), a week with
 // nothing planned (17) and This week's line (35), worked out from the plan alone for the phone's Progress.
@@ -163,5 +163,32 @@ describe('Look back', () => {
     const v = yourWeek(model([done('a', '2027-01-04')], WED), WED);
     expect(v.chronicle).toBe('0 entries');
     expect(v.dateLine).toBe('Wed, Jan 6');
+  });
+});
+
+describe('the Calendar row (rules 8–12)', () => {
+  it('shows the streak and a ready shield on other days', () => {
+    expect(calendarRowOf(model([done('a', '2027-01-04'), done('b', '2027-01-05')], WED), WED)).toEqual({ title: '2 day streak', meta: 'Shield ready this week' });
+  });
+
+  it('names the day this week’s shield covered', () => {
+    const r = calendarRowOf(model([done('a', '2027-01-04'), session('m', '2027-01-05'), done('b', '2027-01-06')], WED), WED);
+    expect(r).toEqual({ title: '2 day streak', meta: 'Shield used on Tuesday' });
+  });
+
+  it('has no row with no streak', () => {
+    expect(calendarRowOf(model([session('a', '2027-01-08')], WED), WED)).toBeNull();
+  });
+
+  it('sums up this week on Saturday and last week on Sunday', () => {
+    const plan = [done('a', '2027-01-04'), session('m', '2027-01-05'), done('b', '2027-01-06'), done('c', '2027-01-09')];
+    expect(calendarRowOf(model(plan, '2027-01-09'), '2027-01-09')).toEqual({ eyebrow: 'Your week in review', title: '3 of 4 sessions done', meta: '3 day streak' });
+    const sun = calendarRowOf(model(plan, '2027-01-10'), '2027-01-10');
+    expect(sun).toEqual({ eyebrow: 'Your week in review', title: 'Last week: 3 of 4 sessions done', meta: '3 day streak' });
+  });
+
+  it('asks to start a streak on a weekend without one', () => {
+    const r = calendarRowOf(model([session('m', '2027-01-05')], '2027-01-09'), '2027-01-09');
+    expect(r).toEqual({ eyebrow: 'Your week in review', title: '0 of 1 session done', meta: 'Finish everything planned for a day to start a streak.' });
   });
 });

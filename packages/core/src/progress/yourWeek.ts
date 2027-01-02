@@ -15,7 +15,7 @@ import { replayFrom, rankStanding } from '../profile/summary';
 import type { DayStatus } from '../calendar/header';
 import type { Model } from '../types';
 import { readyIn, type Check } from '../readiness/readiness';
-import { shieldText } from './weekRow';
+import { shieldText, weekRow, type WeekRow } from './weekRow';
 import { streakTitle, weekCards, weekLine } from './progressParts';
 import { newBestsIn, weekReview, xpIn, type LiftDay, type WeekReview } from './weekReview';
 
@@ -200,4 +200,30 @@ export function yourWeek(model: Model, todayIso: string, checks: Check[] = []): 
       : null,
     chronicle: entries + ' ' + (entries === 1 ? 'entry' : 'entries'),
   };
+}
+
+/** The row at the foot of today's Calendar card: the streak, or "Your week in review" on Saturday and Sunday
+ * (progress spec, On the Calendar). Worked out from the plan alone, as the web's Progress numbers are. */
+export function calendarRowOf(model: Model, todayIso: string): WeekRow | null {
+  const today = dateOf(todayIso);
+  const todayN = dayNum(today);
+  const weekday = today.getDay();
+  const done = (av: Model['entries'][number]['av']) => isDone(model, av);
+  const streak = streakNow(model, todayIso);
+  const usedOn = [...shieldsFromPlan(model, today.getFullYear(), todayN, done)].find((n) => n >= todayN - weekday && n < todayN) ?? null;
+  const count = (back: number) => {
+    const start = todayN - weekday - back * 7;
+    const list = model.entries.filter((x) => {
+      const n = dayNum(dateOf(x.iso));
+      return n >= start && n < start + 7;
+    });
+    return { done: list.filter((x) => done(x.av)).length, planned: list.length };
+  };
+  return weekRow({
+    weekday,
+    streak,
+    shieldUsedOn: streak > 0 && usedOn != null ? new Date(usedOn * 864e5).getUTCDay() : null,
+    thisWeek: count(0),
+    lastWeek: count(1),
+  });
 }
