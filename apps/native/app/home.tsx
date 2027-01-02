@@ -18,6 +18,8 @@ import { SegmentedControl } from '../src/ui/SegmentedControl';
 import { api, WEB_URL } from '../src/api';
 import { WeekPushSheet } from '../src/calendar/WeekPushSheet';
 import { ListRow } from '../src/ui/ListRow';
+import { BossCard } from '../src/boss/BossCard';
+import { bossCardOf } from '@moonshot/core/boss/card';
 import { calendarRowOf } from '@moonshot/core/progress/yourWeek';
 import { usePlanContext } from '../src/data/PlanContext';
 import { toggleClock } from '@moonshot/core/session/live';
@@ -175,6 +177,13 @@ export default function Home() {
   const away = cal === 'Day' ? dayIso !== todayIso : title !== datesTitle(cal, today, today.getFullYear());
   // Today only: the streak row, or Your week in review on Saturday and Sunday (progress spec, rules 8–12). It opens Progress.
   const weekRow = useMemo(() => (model && cal === 'Day' && dayIso === todayIso ? calendarRowOf(model, todayIso) : null), [model, cal, dayIso, todayIso]);
+  // Today only: the boss being fought takes the quest card's place (calendar spec, rule 1).
+  const boss = useMemo(() => (model && cal === 'Day' && dayIso === todayIso ? bossCardOf(model, todayIso) : null), [model, cal, dayIso, todayIso]);
+  const dayFoot = weekRow ? (
+    <View style={{ marginTop: t.space[2], borderTopWidth: 1, borderTopColor: t.colors.line }}>
+      <ListRow variant="plain" eyebrow={weekRow.eyebrow} title={weekRow.title} meta={weekRow.meta} onPress={() => router.push('/progress')} />
+    </View>
+  ) : null;
   // A Week view row opens its workout's page.
   const openRow = (r: { id: string; isRide: boolean }) => router.push({ pathname: pageOf(r.isRide), params: { id: r.id } });
   const dayWords = (iso: string) => {
@@ -299,7 +308,9 @@ export default function Home() {
           </View>
         ) : null}
 
-        {view?.quest ? (
+        {boss ? (
+          <BossCard b={boss}>{dayFoot}</BossCard>
+        ) : view?.quest ? (
           <View accessibilityLabel="Today’s quest" style={{ marginTop: t.space[4], padding: t.space[4], borderRadius: t.radius.lg, backgroundColor: t.colors.accentTint, gap: t.space[1] }}>
             <Text style={{ color: t.colors.accentDeep, fontSize: t.text.sm, fontWeight: t.weight.semibold, textTransform: 'uppercase', letterSpacing: 0.6 }}>{view.quest.eyebrow}</Text>
             <Text
@@ -313,11 +324,7 @@ export default function Home() {
               {view.quest.title}
             </Text>
             <Text style={{ color: t.colors.slate, fontSize: t.text.base, lineHeight: t.lineHeight(t.text.base) }}>{view.quest.note}</Text>
-            {weekRow ? (
-              <View style={{ marginTop: t.space[2], borderTopWidth: 1, borderTopColor: t.colors.line }}>
-                <ListRow variant="plain" eyebrow={weekRow.eyebrow} title={weekRow.title} meta={weekRow.meta} onPress={() => router.push('/progress')} />
-              </View>
-            ) : null}
+            {dayFoot}
           </View>
         ) : weekRow ? (
           <View style={{ marginTop: t.space[4] }}>
