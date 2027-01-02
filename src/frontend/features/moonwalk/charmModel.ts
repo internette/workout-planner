@@ -2,16 +2,14 @@
 // the picker that changes it, the Charm Table under Profile where charms are crafted, and the My charms card.
 import type { Ctx } from '../planner/store/types';
 import { idOf } from '@moonshot/core/helpers';
-import { setsIn } from '@moonshot/core/session/sets';
-import { bossName } from '@moonshot/core/boss/bosses';
 import * as db from '@/frontend/data/plannerData';
 import type { FoundRow } from '@moonshot/core/types';
-import { FINDS, PER_SET, RARITIES, SETS, rarityOf, type Rarity } from '@moonshot/core/moonwalk/catalog';
+import { FINDS, PER_SET, RARITIES, SETS, type Rarity } from '@moonshot/core/moonwalk/catalog';
 import { CHARMS, GROUPS, MAX_WARDS, PAGES, TIERS, charmByKey, type Charm, type Cost } from '@moonshot/core/moonwalk/charms';
-import { coveredDays, isoOfDayNum, usesByDay } from '@moonshot/core/moonwalk/effects';
+import { isoOfDayNum, usesByDay } from '@moonshot/core/moonwalk/effects';
 import { recipeState } from '@moonshot/core/moonwalk/recipes';
-import { cantUse, recommendations, type Day, type Kind } from '@moonshot/core/moonwalk/recommend';
 import { rng } from '@moonshot/core/moonwalk/pouch';
+import { charmDay } from '@moonshot/core/moonwalk/today';
 
 const colorOf = (c: Charm) => ({
   tint: `var(--color-${c.color}-tint)`,
@@ -80,147 +78,61 @@ export function charmVals(ctx: Ctx) {
   // What can turn up recipes: the Finds picked up, the bosses beaten and the sets finished.
   const recipes = recipeState(found, rows, bossWins, model ? model.entries : []);
 
-  // Missed days, for the Streak Ward and Moon Shift: planned, not finished, and not already covered by a charm or by
-  // the week's free streak shield (which goes first, so a ward is only offered for a second miss in a week).
+  // Today's charm and its picker: the rules are shared with the phone (core moonwalk/today.ts).
   const keyNum = (k: string) => {
     const [m, d] = k.split('|').map(Number);
     return dayNum(m, d);
   };
-  const finishedOn = new Set(Object.keys(plannedByDay).filter((k) => dayComplete[k]).map(keyNum));
-  const covered = coveredDays(uses, (n) => finishedOn.has(n));
-  shieldedDays.forEach((n) => covered.add(n));
-  const missedDays = Object.keys(plannedByDay)
-    .filter((k) => !dayComplete[k] && keyNum(k) < today && !covered.has(keyNum(k)))
-    .map(keyNum);
-  const yesterdayMissed = missedDays.includes(today - 1);
-  // The streak a ward would keep: finished (or covered) planned days running back from the day before yesterday.
-  const planned = Object.keys(plannedByDay)
-    .map((k) => ({ n: keyNum(k), done: !!dayComplete[k] }))
-    .filter((x) => x.n < today - 1)
-    .sort((a, b) => b.n - a.n);
-  let streakBefore = 0;
-  for (const x of planned) {
-    if (x.done) streakBefore++;
-    else if (!covered.has(x.n)) break;
-  }
-  const weekStart = today - new Date(Y, TODAY_M, TODAY_D).getDay();
-  const missedWeek = missedDays.filter((n) => n >= weekStart).sort((a, b) => b - a);
-
-  // Today's plan, for the recommendation.
   const todays = model ? model.entries.filter((x) => x.m === TODAY_M && x.d === TODAY_D).map((x) => x.av) : [];
-  const kindOf = (av: (typeof todays)[number]): Kind => (av.ride ? (av.ride.run ? 'run' : 'ride') : av.stretch ? 'stretch' : av.yoga ? 'yoga' : 'lift');
-  const sessions = todays
-    .filter((av) => !av.warmup)
-    .map((av) => ({ kind: kindOf(av), sets: av.ride ? 0 : instList(av.exKey, idOf(av)).reduce((n, e) => n + setsIn(e), 0) }));
-  const day: Day = {
-    sessions,
-    fight: bossFight
-      ? { name: bossName(bossFight.k), hpLeft: bossFight.hp - bossFight.dealt, hp: bossFight.hp, daysLeft: bossFight.daysLeft, glassed: bossFight.glassed, bannered: bossFight.banner }
-      : null,
-    planDamage: bossTodayPlan,
-    yesterdayMissed,
-    streakBefore,
-    missedThisWeek: missedWeek.length,
-    hour: new Date().getHours(),
-  };
-  const monthIso = todayIso.slice(0, 7);
-  const windThisMonth = rows.some((r) => r.charm === 'second-wind' && r.usedDay && r.usedDay.slice(0, 7) === monthIso);
-  const brightOrRare = satchel.some((r) => FINDS[r.findId].rarity === 'bright' || FINDS[r.findId].rarity === 'rare');
-  const tierCount = (k: Rarity) => satchel.filter((r) => FINDS[r.findId].rarity === k).length;
-  const ringable = tierCount('common') >= 3 || tierCount('bright') >= 3;
-  const stamped = new Set(found.map((r) => r.findId));
-  const missingIn = (k: number) => FINDS.slice(k * PER_SET, (k + 1) * PER_SET).filter((f) => f.rarity !== 'lunar' && !stamped.has(f.id));
-  const wishSets = SETS.map((_, k) => k).filter((k) => missingIn(k).length);
-  const why = (c: Charm) => cantUse(c.effect, day, { brightOrRare, ringable, windThisMonth, wishable: wishSets.length > 0 });
-
-  // The recommendation: the first charm held that's worth using today and can be.
-  const recs = recommendations(day).filter((p) => heldCount(p.key) && !why(charmByKey(p.key)!));
-  const declinedWard = st.charmSkip === todayIso;
-  const rec = recs.find((p) => !(declinedWard && (p.key === 'streak-ward' || p.key === 'second-wind'))) || null;
-  const heldKeys = CHARMS.filter((c) => heldCount(c.key)).map((c) => c.key);
-
-  // A charm starts working once today's first set is ticked, a session's clock or walk starts, or one is finished.
-  // Until then it can be changed. One that acts right away can't.
-  const started = todays.some(
-    (av) => isDoneEntry(av) || ((st.done || {})[idOf(av)] || []).length > 0 || !!(st.workoutTimer || {})[idOf(av)] || !!(st.moonwalk || {})[av.id],
-  );
-  const canChange = !!todayCharm && !todayCharm.now && !started;
-
-  // The picker.
   const pick = st.charmPick || null;
-  const pickKey = pick ? pick.key || rec?.key || heldKeys.find((k) => !why(charmByKey(k)!)) || null : null;
-  const pickCharm = pickKey ? charmByKey(pickKey)! : null;
-  const target = pick ? pick.target ?? null : null;
-  const wishSet = pick && pick.set != null && wishSets.includes(pick.set) ? pick.set : wishSets[0] ?? 0;
+  const cd = model
+    ? charmDay({
+        model,
+        todayIso,
+        hour: new Date().getHours(),
+        fight: bossFight,
+        todayPlan: bossTodayPlan,
+        days: Object.keys(plannedByDay).map((k) => ({ n: keyNum(k), complete: !!dayComplete[k] })),
+        shielded: shieldedDays,
+        // A charm starts working once today's first set is ticked, a session's clock or walk starts, or one is finished.
+        started: todays.some(
+          (av) => isDoneEntry(av) || ((st.done || {})[idOf(av)] || []).length > 0 || !!(st.workoutTimer || {})[idOf(av)] || !!(st.moonwalk || {})[av.id],
+        ),
+        declinedWard: st.charmSkip === todayIso,
+        pick,
+        exercisesOf: (av) => instList(av.exKey, idOf(av)),
+      })
+    : null;
+  const rec = cd?.rec ?? null;
+  const heldKeys = CHARMS.filter((c) => heldCount(c.key)).map((c) => c.key);
+  const canChange = !!cd?.canChange;
+  const pickCharm = cd?.picker.key ? charmByKey(cd.picker.key)! : null;
   const setPick = (patch: Partial<NonNullable<typeof pick>>) => logic.s({ charmPick: { ...(pick || { key: null }), ...patch } });
-  // What a charm that makes a Find spends and makes, from the target chosen.
-  const made = (c: Charm, rowId: string): { spend: string[]; findId: number; source: 'craft' | 'wish' } | null => {
-    if (c.effect === 'mirror') {
-      const fid = target != null ? Number(target) : NaN;
-      return Number.isFinite(fid) && satchel.some((r) => r.findId === fid) ? { spend: [], findId: fid, source: 'craft' } : null;
-    }
-    if (c.effect === 'ring') {
-      const from: Rarity | null = target === 'common' || target === 'bright' ? target : null;
-      if (!from || tierCount(from) < 3) return null;
-      const to: Rarity = from === 'common' ? 'bright' : 'rare';
-      const pool = FINDS.filter((f) => f.rarity === to);
-      const spend = satchel.filter((r) => FINDS[r.findId].rarity === from).slice(0, 3).map((r) => r.id);
-      return { spend, findId: pool[Math.floor(rng(rowId + ':ring')() * pool.length)].id, source: 'craft' };
-    }
-    if (c.effect === 'wish') {
-      const fid = target != null ? Number(target) : NaN;
-      return Number.isFinite(fid) && FINDS[fid] && FINDS[fid].rarity !== 'lunar' && !stamped.has(fid) ? { spend: [], findId: fid, source: 'wish' } : null;
-    }
-    return null;
-  };
-  const needsTarget = (c: Charm) => c.effect === 'mirror' || c.effect === 'ring' || c.effect === 'wish';
-  // Uses a held charm as today's. A Streak Ward and a Second Wind cover yesterday, a Moon Shift the latest day
-  // missed this week.
+  // Uses a held charm as today's.
   const spendCharm = (key: string) => {
-    const c = charmByKey(key);
-    const row = held.find((r) => r.charm === key);
-    if (!c || !row || why(c)) return;
-    const usedFor = c.effect === 'ward' || c.effect === 'wind' ? isoOfDayNum(today - 1) : c.effect === 'shift' && missedWeek.length ? isoOfDayNum(missedWeek[0]) : null;
-    const m = needsTarget(c) ? made(c, row.id) : null;
-    if (needsTarget(c) && !m) return;
-    const done = c.effect === 'mirror' || c.effect === 'ring' || c.effect === 'wish' ? ' and it’s in your satchel' : '';
-    const text = c.name + ' is today’s charm' + (m ? ': ' + FINDS[m.findId].name + ' made' + done : '') + '.';
+    const sp = cd?.spend(key);
+    if (!sp) return;
     void logic.saveOnce(
       'charm',
-      () => (m ? db.applyMakingCharm(row.id, todayIso, m.spend, m.findId, m.source) : db.applyCharm(row.id, todayIso, usedFor)),
-      { charmPick: null, notice: { text, screen: st.screen }, announce: text },
+      () => (sp.made ? db.applyMakingCharm(sp.rowId, todayIso, sp.made.spend, sp.made.findId, sp.made.source) : db.applyCharm(sp.rowId, todayIso, sp.usedFor)),
+      { charmPick: null, notice: { text: sp.text, screen: st.screen }, announce: sp.text },
     );
   };
-
-  const pickerList = heldKeys.map((k) => {
-    const c = charmByKey(k)!;
-    const r = recs.find((p) => p.key === k);
-    const no = why(c);
-    return {
-      key: k,
-      name: c.name,
-      count: heldCount(k),
-      what: c.what,
-      note: no || (r ? r.reason : c.note),
-      disabled: !!no,
-      recommended: rec?.key === k,
-      selected: pickKey === k,
-      choose: () => setPick({ key: k, target: null }),
-      ...colorOf(c),
-    };
-  });
-  const targets =
-    pickCharm && pickCharm.effect === 'mirror'
-      ? Array.from(new Set(satchel.filter((r) => FINDS[r.findId].rarity === 'bright' || FINDS[r.findId].rarity === 'rare').map((r) => r.findId)))
-          .sort((a, b) => a - b)
-          .map((fid) => ({ key: String(fid), label: FINDS[fid].name + ' · ' + rarityOf(FINDS[fid].rarity).label, on: target === String(fid), choose: () => setPick({ target: String(fid) }) }))
-      : pickCharm && pickCharm.effect === 'ring'
-        ? (['common', 'bright'] as Rarity[])
-            .filter((k) => tierCount(k) >= 3)
-            .map((k) => ({ key: k, label: '3 ' + rarityOf(k).label + ' → 1 ' + (k === 'common' ? 'Bright' : 'Rare'), on: target === k, choose: () => setPick({ target: k }) }))
-        : pickCharm && pickCharm.effect === 'wish'
-          ? missingIn(wishSet).map((f) => ({ key: String(f.id), label: f.name + ' · ' + rarityOf(f.rarity).label, on: target === String(f.id), choose: () => setPick({ target: String(f.id) }) }))
-          : [];
+  const pickerList = (cd?.picker.list ?? []).map((x) => ({
+    key: x.key,
+    name: x.charm.name,
+    count: x.count,
+    what: x.charm.what,
+    note: x.note,
+    disabled: x.disabled,
+    recommended: x.recommended,
+    selected: x.selected,
+    choose: () => setPick({ key: x.key, target: null }),
+    ...colorOf(x.charm),
+  }));
+  const targets = (cd?.picker.targets ?? []).map((x) => ({ ...x, choose: () => setPick({ target: x.key }) }));
+  const tierCount = (k: Rarity) => satchel.filter((r) => FINDS[r.findId].rarity === k).length;
+  const stamped = new Set(found.map((r) => r.findId));
 
   // The Charm Table.
   const satchelCounts = RARITIES.map((r) => ({ key: r.key, label: r.label, n: tierCount(r.key), fill: `var(--color-${r.color})`, deep: r.color === 'slate' ? 'var(--color-slate)' : `var(--color-${r.color}-deep)` }));
@@ -274,12 +186,7 @@ export function charmVals(ctx: Ctx) {
 
   const onToday = mi === TODAY_M && selDay === TODAY_D;
   const tierOf = (c: Charm) => TIERS.find((t) => t.key === c.tier)!.label;
-  const cpWhy = !pickCharm
-    ? 'Pick a charm to use.'
-    : why(pickCharm) ||
-      (needsTarget(pickCharm) && !made(pickCharm, held.find((r) => r.charm === pickCharm.key)?.id || '')
-        ? 'Pick a ' + (pickCharm.effect === 'mirror' ? 'Find to copy' : pickCharm.effect === 'ring' ? 'trade' : 'Find to fill') + ' first.'
-        : '');
+  const cpWhy = cd ? cd.picker.why : 'Pick a charm to use.';
   return {
     charmsReady: ready,
     // Today's charm on the day view.
@@ -292,12 +199,16 @@ export function charmVals(ctx: Ctx) {
       todayUse && canChange
         ? logic.saveOnce('charm', () => db.unapplyCharm(todayUse.row.id), { charmPick: { key: todayUse.row.charm, target: null } })
         : undefined,
-    tcRec: rec ? { ...rec, name: charmByKey(rec.key)!.name, what: charmByKey(rec.key)!.what, count: heldCount(rec.key), ...colorOf(charmByKey(rec.key)!) } : null,
-    tcRest: !rec && !sessions.length ? 'Rest day, save your charm.' : !rec ? 'Nothing you hold fits today. You can still pick one.' : '',
+    tcRec: rec ? { key: rec.key, reason: rec.reason, name: rec.charm.name, what: rec.charm.what, count: rec.count, ...colorOf(rec.charm) } : null,
+    tcRest: cd?.rest ?? '',
     // Yesterday missed with a streak worth saving: the card asks first.
-    tcWard: !todayCharm && !!rec && (rec.key === 'streak-ward' || rec.key === 'second-wind') ? { streak: streakBefore, held: heldCount(rec.key) } : null,
+    tcWard: cd?.ward ?? null,
     tcWardNo: () => logic.s({ charmSkip: todayIso }),
-    tcUse: () => (rec ? (needsTarget(charmByKey(rec.key)!) ? setPick({ key: rec.key }) : spendCharm(rec.key)) : undefined),
+    tcUse: () => {
+      const r = cd?.useRec();
+      if (r && 'open' in r) setPick(r.open);
+      else if (r && rec) spendCharm(rec.key);
+    },
     tcOpen: () => logic.s({ charmPick: { key: null, target: null } }),
     tcBusy: logic.busy('charm'),
 
@@ -305,17 +216,17 @@ export function charmVals(ctx: Ctx) {
     cpOpen: !!pick && ready,
     cpClose: () => logic.s({ charmPick: null }),
     cpList: pickerList,
-    cpKey: pickKey,
+    cpKey: cd?.picker.key ?? null,
     cpName: pickCharm ? pickCharm.name : '',
-    cpTargetLabel: pickCharm ? (pickCharm.effect === 'mirror' ? 'Find to copy' : pickCharm.effect === 'ring' ? 'Trade' : pickCharm.effect === 'wish' ? 'Find to fill' : '') : '',
+    cpTargetLabel: cd?.picker.targetLabel ?? '',
     cpTargets: targets,
-    cpWishSets: pickCharm && pickCharm.effect === 'wish' ? wishSets.map((k) => ({ key: SETS[k].key, label: SETS[k].name, on: k === wishSet, choose: () => setPick({ set: k, target: null }) })) : [],
+    cpWishSets: (cd?.picker.wishSets ?? []).map((x) => ({ key: x.key, label: x.label, on: x.on, choose: () => setPick({ set: x.set, target: null }) })),
     cpCanUse: !cpWhy,
     // Why "Use" can't be pressed yet, said beside it (the button stays focusable, so it can be read).
     cpWhy,
     cpUse: () => {
       if (cpWhy) return logic.s({ announce: cpWhy });
-      if (pickKey) spendCharm(pickKey);
+      if (cd?.picker.key) spendCharm(cd.picker.key);
     },
     cpNow: !!pickCharm && !!pickCharm.now,
 
