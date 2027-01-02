@@ -11,6 +11,15 @@ describe("readProgramEdit", () => {
     expect(readProgramEdit({ do: "copyRun", runId: "" })).toBeNull();
   });
 
+  it("takes keeping the coach's waiting draft, by its id (coach spec, rule 32)", () => {
+    expect(readProgramEdit({ do: "keepDraft", draftId: "42" })).toEqual({
+      do: "keepDraft",
+      draftId: "42",
+    });
+    expect(readProgramEdit({ do: "keepDraft" })).toBeNull();
+    expect(readProgramEdit({ do: "keepDraft", draftId: 42 })).toBeNull();
+  });
+
   it("takes + New program and Copy to my programs", () => {
     expect(readProgramEdit({ do: "new" })).toEqual({ do: "new" });
     expect(

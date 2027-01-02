@@ -1,5 +1,5 @@
 import { weekLine } from '@moonshot/core/progress/progressParts';
-import { goalFromCheck } from '@/frontend/features/programs/programGoals';
+import { goalFromCheck } from '@moonshot/core/coach/programGoals';
 import { shieldText, weekRow } from '@moonshot/core/progress/weekRow';
 import { stuckWith } from '@moonshot/core/progress/stuckWith';
 import { weightChoices } from '@moonshot/core/readiness/add';

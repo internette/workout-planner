@@ -1,5 +1,5 @@
 // What the phone sends for the program editor (docs/specs/programs.md, rules 1–2 and 5, and Editing a program): + New
-// program, Copy to my programs (and Add to my programs on a run's page), its name and notes, each block's name, weeks and Same every week / Week by week, adding
+// program, Copy to my programs (and Add to my programs on a run's page), keeping the coach's draft, its name and notes, each block's name, weeks and Same every week / Week by week, adding
 // and deleting blocks, putting a workout on a day or taking it off, and Delete program. Anything else is turned away
 // before it reaches the database.
 
@@ -16,6 +16,7 @@ export type ProgramEditAsk =
   | { do: "new" }
   | { do: "copy"; programId: string }
   | { do: "copyRun"; runId: string }
+  | { do: "keepDraft"; draftId: string }
   | { do: "rename"; programId: string; name: string }
   | { do: "notes"; programId: string; notes: string }
   | { do: "blockName"; programId: string; blockId: string; name: string }
@@ -57,6 +58,9 @@ export function readProgramEdit(b: any): ProgramEditAsk | null {
   // Add to my programs, on a run's page: a copy of the program as it ran.
   if (b.do === "copyRun")
     return isId(b.runId) ? { do: "copyRun", runId: b.runId } : null;
+  // Start program or Save for later on the coach's look-over: the waiting draft, kept as a program.
+  if (b.do === "keepDraft")
+    return isId(b.draftId) ? { do: "keepDraft", draftId: b.draftId } : null;
   if (!isId(b.programId)) return null;
   const programId: string = b.programId;
   switch (b.do) {
