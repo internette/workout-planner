@@ -7,6 +7,7 @@ import { BUILTIN } from "@moonshot/core/spellbook/program";
 import { isoOf } from "@moonshot/core/helpers";
 import { keptRuns } from "@moonshot/core/profile/runs";
 import { readProgramEdit } from "./programEditBody";
+import type { ProgramDraft } from "@moonshot/core/programDraft";
 
 // The program editor from the phone (docs/specs/programs.md, rules 1–2 and 5, and Editing a program): + New program,
 // Copy to my programs, and every change the web's editor makes. It runs the web app's own saving code
@@ -27,6 +28,29 @@ export async function POST(request: Request) {
       const programs = await import("@/frontend/data/planner/programs");
       if (ask.do === "new")
         return { id: await programs.createProgram("My program") };
+      if (ask.do === "keepDraft") {
+        // The coach's look-over (coach spec, rule 32): the draft still waiting, saved as an ordinary program with its
+        // new exercises, then closed so it isn't offered again.
+        const { supabase } = await import("@/frontend/data/supabase");
+        const { data } = await supabase
+          .from("coach_checkins")
+          .select("id, result")
+          .eq("id", ask.draftId)
+          .eq("result->>kind", "program")
+          .eq("result->>status", "draft")
+          .maybeSingle();
+        const row = data as {
+          id: string;
+          result: { draft: ProgramDraft } & Record<string, unknown>;
+        } | null;
+        if (!row) return { gone: true };
+        const id = await programs.createProgramFromDraft(row.result.draft);
+        await supabase
+          .from("coach_checkins")
+          .update({ result: { ...row.result, status: "saved" } })
+          .eq("id", row.id);
+        return { id, name: row.result.draft.name };
+      }
       const [{ supabase }, { picture }] = await Promise.all([
         import("@/frontend/data/supabase"),
         import("@/backend/mcp/picture"),

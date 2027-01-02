@@ -46,65 +46,43 @@ import {
 import { draftExercises, draftShape } from '@/frontend/shared/programFromDraft';
 import { isoOf } from '@moonshot/core/helpers';
 import { usePhotoScan } from '@/frontend/shared/usePhotoScan';
-import { answersFromStory, fromYourTraining, storyLines, type TrainingStory } from '@moonshot/core/trainingStory';
+import { answersFromStory, storyLines, type TrainingStory } from '@moonshot/core/trainingStory';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
-import { goalChoices, goalPlaces } from '@/frontend/features/programs/programGoals';
+import { goalChoices, goalPlaces } from '@moonshot/core/coach/programGoals';
+import {
+  CAPPED,
+  CHANGE_LEAD,
+  CROSS_TEXT,
+  EXPERIENCE_OPTIONS,
+  GOALS_STEP,
+  GOAL_TEXT,
+  STRETCH_TEXT,
+  WIZARD_DAY,
+  WIZARD_LETTER,
+  WIZARD_PROBLEMS,
+  WIZARD_TRY_AGAIN,
+  blockLines,
+  canNext as stepCanNext,
+  coachLeft,
+  draftDayIcon,
+  freshLine,
+  fromTrainingLine,
+  fromTrainingRows,
+  startingAnswers,
+  summaryRows,
+  wizardFlow,
+  workoutMeta,
+} from '@moonshot/core/coach/wizard';
 
 type B = PlannerVals['programBuild'];
 export type Waiting = { id: string; answers: ProgramAnswers; draft: ProgramDraft; createdAt: string };
 type Reply = { state: string; left?: number; waiting?: Waiting | null; lastAnswers?: ProgramAnswers | null };
 
-/** The goals step's id (rule 45), between step 1 and step 2 when there are goals on Progress. */
-const GOALS_STEP = 10;
-const DAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-const LETTER = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
-const MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-const GOAL_TEXT: Record<Goal, [string, string]> = {
-  strength: ['Get stronger', 'Heavier weights, fewer reps'],
-  muscle: ['Build muscle', 'More sets, moderate weight'],
-  mobility: ['Splits and mobility', 'Flexibility work most days'],
-  fitness: ['Feel fitter overall', 'A bit of everything'],
-};
-const EXPERIENCE_OPTIONS: { value: Experience; label: string }[] = [
-  { value: 'new', label: 'New to it' },
-  { value: 'months', label: 'A few months' },
-  { value: 'years', label: 'Over a year' },
-];
-const CROSS_TEXT: Record<CrossKind, string> = { climbing: 'Climbing', running: 'Running', cycling: 'Cycling', swimming: 'Swimming', yoga: 'Yoga', sport: 'A sport' };
-const STRETCH_TEXT: Record<Stretching, [string, string]> = {
-  none: ['None', ''],
-  after: ['A cool-down after each workout', 'About 10 minutes, on the muscles you just worked'],
-  own_days: ['Days of their own', 'Longer sessions, like a splits workout'],
-};
-// Free weights the heaviest dumbbell applies to.
-const CAPPED = ['Dumbbells', 'Kettlebell'];
-
-const PROBLEMS: Record<string, string> = {
-  limit: 'No coach requests left today. Try again tomorrow, or build it yourself.',
-  off: 'The coach is off for your account, so it can’t write programs. You can build one yourself.',
-  not_configured: 'The coach isn’t set up, so it can’t write programs. You can build one yourself.',
-  not_ready: 'The coach isn’t set up yet, so it can’t write programs. You can build one yourself.',
-  refused: 'The coach couldn’t help with this one. Try changing an answer.',
-  busy: 'The coach is busy right now. Try again in a minute.',
-  signed_out: 'You’ve been signed out. Sign in again to build a program.',
-};
-const TRY_AGAIN = 'That didn’t go through. Try again in a moment.';
-
-const left1 = (n: number | null) =>
-  n == null ? '' : n === 0 ? 'No coach requests left today' : 'Uses 1 coach request · ' + n + ' left today';
-
-/** Where the wizard starts: the last answers given, else what Customize your experience knows. */
-function startingAnswers(last: ProgramAnswers | null | undefined, profile: B['profile']): ProgramAnswers {
-  if (last) return cleanAnswers(last);
-  return cleanAnswers({
-    days: profile?.days,
-    minutes: profile?.minutes,
-    equipment: profile?.equipment ?? EQUIPMENT,
-    goals: profile?.trains?.includes('stretch') ? ['strength', 'mobility'] : ['strength'],
-    warmup: true,
-    stretching: 'after',
-  });
-}
+const DAY = WIZARD_DAY;
+const LETTER = WIZARD_LETTER;
+const PROBLEMS = WIZARD_PROBLEMS;
+const TRY_AGAIN = WIZARD_TRY_AGAIN;
+const left1 = coachLeft;
 
 export function ProgramBuild({ v }: { v: PlannerVals }) {
   const b = v.programBuild;
@@ -316,9 +294,9 @@ function Wizard({ b, v }: { b: B; v: PlannerVals }) {
             checked={fromTraining}
             onChange={() => setFromTraining(true)}
             title="From my training"
-            description={b.training ? 'The coach looks at all ' + b.training.done + ' workouts you’ve done' + (b.training.since ? ' since ' + MONTH[+b.training.since.slice(5, 7) - 1] : '') + ' and recommends a program.' : undefined}
+            description={b.training ? fromTrainingLine(b.training) : undefined}
           />
-          <ChoiceCard name="start" value="fresh" surface="page" checked={!fromTraining} onChange={() => setFromTraining(false)} title="Start fresh" description={hasGoals ? 'Answer seven questions.' : 'Answer six questions.'} />
+          <ChoiceCard name="start" value="fresh" surface="page" checked={!fromTraining} onChange={() => setFromTraining(false)} title="Start fresh" description={freshLine(hasGoals)} />
         </ChoiceGroup>
         {problem ? (
           <Callout tone="warning" role="alert" style={{ marginTop: 'var(--space-5)' }}>
@@ -388,7 +366,7 @@ function Wizard({ b, v }: { b: B; v: PlannerVals }) {
         }
       >
         <Text variant="body" tone="muted" as="p" style={{ margin: 'var(--space-2) 0 0' }}>
-          The coach changes only what you ask and keeps the rest. Small changes, like a weight or one exercise, you can make in Edit after saving.
+          {CHANGE_LEAD}
         </Text>
         <ChipGroup label="Quick picks" style={{ marginTop: 'var(--space-4)' }}>
           {CHANGE_PICKS.map((c) => (
@@ -423,11 +401,11 @@ function Wizard({ b, v }: { b: B; v: PlannerVals }) {
 
   // ---- The six steps, with the goals step after step 1 when there are goals (rule 45). From my training asks only the
   // goals, equipment and the summary; a step opened from the summary that isn't in that flow goes back to the summary.
-  const flow = training ? [...(hasGoals ? [GOALS_STEP] : []), 3, 6] : [1, ...(hasGoals ? [GOALS_STEP] : []), 2, 3, 4, 5, 6];
+  const flow = wizardFlow(training, hasGoals);
   const at = flow.indexOf(step);
   const goNext = () => setStep(at < 0 ? 6 : flow[at + 1] ?? 6);
   const goBack = () => (at > 0 ? setStep(flow[at - 1]) : at < 0 ? setStep(6) : training ? setPhase('story') : setPhase('start'));
-  const canNext = step === 1 ? a.goals.length > 0 : step === 2 ? a.days.length > 0 : step === 4 ? a.cross.every((c) => c.days.length > 0) : true;
+  const canNext = stepCanNext(step, a);
   const gem = at < 0 ? flow.length : at + 1;
   const head = (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 }}>
@@ -723,34 +701,11 @@ function Wizard({ b, v }: { b: B; v: PlannerVals }) {
   );
 }
 
-/** Step 6's rows: what each step said, and the step to go back to. */
-function summaryRows(a: ProgramAnswers, hasGoals: boolean): [string, string, number][] {
-  const days = a.days.map((d) => DAY[d].slice(0, 3)).join(', ');
-  const kit = !a.equipment.length
-    ? 'Just me (bodyweight only)'
-    : a.equipment.length === EQUIPMENT.length
-      ? 'A full gym'
-      : a.equipment.join(', ') + (a.heaviestLb != null ? ' · dumbbells to ' + a.heaviestLb + ' lb' : '');
-  const exp = EXPERIENCE_OPTIONS.find((o) => o.value === a.experience)?.label ?? '';
-  return [
-    ['For', a.goals.map((g) => GOAL_TEXT[g][0]).join(', ') + ' · ' + exp.toLowerCase(), 1],
-    ...(hasGoals ? [['Goals', a.progressGoals.map((g) => g.name).join(', ') || 'None', GOALS_STEP] as [string, string, number]] : []),
-    ['When', days + ' · ' + a.minutes + ' min · ' + a.weeks + ' weeks', 2],
-    ['Equipment', kit, 3],
-    ['Also training', a.cross.length ? a.cross.map((c) => crossName(c) + ' ' + c.days.map((d) => DAY[d].slice(0, 3)).join(', ') + (c.hard ? ', hard' : '')).join('; ') : 'Nothing else', 4],
-    ['Extras', (a.warmup ? 'Warm-up first' : 'No warm-up') + ' · ' + STRETCH_TEXT[a.stretching][0].toLowerCase() + (a.easyOn.length ? ' · go easy on ' + a.easyOn.join(', ').toLowerCase() : ''), 5],
-  ];
-}
-
 /** The icon for a day on the week strip: what kind of day it is. */
+const DAY_ICONS: Record<string, (p: { size: number; color: string }) => ReactNode> = { run: Runner, bike: Bike, flower: LotusFlower, lunge: Lunge, h: Dumbbell };
 function dayIcon(ws: DraftWorkout[]) {
-  const main = ws.filter((w) => !w.warmup);
-  if (!main.length) return undefined;
-  if (main.some((w) => w.kind === 'run')) return <Runner size={16} color="var(--color-accent-deep)" />;
-  if (main.some((w) => w.kind === 'ride')) return <Bike size={16} color="var(--color-accent-deep)" />;
-  if (main.some((w) => w.yoga)) return <LotusFlower size={16} color="var(--color-accent-deep)" />;
-  if (main.every((w) => w.stretch)) return <Lunge size={16} color="var(--color-accent-deep)" />;
-  return <Dumbbell size={16} color="var(--color-accent-deep)" />;
+  const Icon = DAY_ICONS[draftDayIcon(ws)];
+  return Icon ? <Icon size={16} color="var(--color-accent-deep)" /> : undefined;
 }
 
 /** The look-over (rule 31): the draft, by block, each workout opening to its exercises. */
@@ -808,23 +763,22 @@ export function LookOver({ w, training, onBack, from, closeButton }: {
       {training ? <FromYourTraining d={d} story={training} /> : null}
       {w.answers.progressGoals?.length ? <YourGoals d={d} w={w} /> : null}
       {d.blocks.map((blk, bi) => {
-        const startWeek = d.blocks.slice(0, bi).reduce((s, x) => s + x.weeks, 1);
-        const endWeek = startWeek + blk.weeks - 1;
+        const lines = blockLines(d, bi);
         const onDay = (day: number) => (blk.days.find((x) => x.day === day)?.workouts ?? []).map((n) => byName.get(n)).filter((x): x is DraftWorkout => !!x);
         const names = Array.from(new Set(blk.days.flatMap((x) => x.workouts)));
         return (
           <section key={bi} style={{ marginTop: 'var(--space-6)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 'var(--space-2)' }}>
               <Text variant="subheading" as="h2" style={{ margin: 0 }}>
-                {blk.name} · {startWeek === endWeek ? 'week ' + startWeek : 'weeks ' + startWeek + '–' + endWeek}
+                {lines.title}
               </Text>
               <Text variant="body" tone="muted" as="span">
-                {blk.by_week ? 'Week by week' : 'Same every week'}
+                {lines.kind}
               </Text>
             </div>
-            {blk.by_week && blk.climb_lb ? (
+            {lines.climb ? (
               <Text variant="body" tone="muted" as="p" style={{ margin: 'var(--space-1) 0 0' }}>
-                Weights go up {blk.climb_lb} lb {blk.climb_every > 1 ? 'every ' + blk.climb_every + ' weeks' : 'every week'}.
+                {lines.climb}
               </Text>
             ) : null}
             <WeekStrip
@@ -840,7 +794,6 @@ export function LookOver({ w, training, onBack, from, closeButton }: {
                 if (!wk) return null;
                 const key = bi + ':' + n;
                 const id = 'build-w-' + bi + '-' + n.replace(/\W+/g, '-');
-                const days = blk.days.filter((x) => x.workouts.includes(n)).map((x) => DAY[x.day].slice(0, 3)).join(', ');
                 const isOpen = open === key;
                 return (
                   <div key={key}>
@@ -850,7 +803,7 @@ export function LookOver({ w, training, onBack, from, closeButton }: {
                           {wk.name}
                         </Text>
                         <Text variant="body" tone="muted" as="span">
-                          {' · ' + days + ' · ' + wk.minutes + ' min' + (wk.warmup ? ' · warm-up' : wk.stretch ? ' · stretch' : '')}
+                          {workoutMeta(d, bi, wk)}
                         </Text>
                       </span>
                     </DisclosureRow>
@@ -897,13 +850,7 @@ export function LookOver({ w, training, onBack, from, closeButton }: {
 
 /** The look-over's "From your training" (rule 40). */
 function FromYourTraining({ d, story }: { d: ProgramDraft; story: TrainingStory }) {
-  const f = fromYourTraining(d, story);
-  const rows = [
-    f.heavier.length ? 'Starts where you are: ' + f.heavier.map((x) => x.name + ' ' + x.to + ' lb').join(', ') : '',
-    f.newOnes.length ? 'New to you: ' + f.newOnes.join(', ') : '',
-    f.leftOut.length ? 'Left out for now, since it rarely fit your weeks: ' + f.leftOut.join(', ') : '',
-    f.kept ? 'Kept ' + f.kept + (f.kept === 1 ? ' exercise you do often' : ' exercises you do often') : '',
-  ].filter(Boolean);
+  const rows = fromTrainingRows(d, story);
   if (!rows.length) return null;
   return (
     <Card pad="sm" style={{ marginTop: 'var(--space-3)' }}>
