@@ -22,8 +22,7 @@ import { startSheet } from '@moonshot/core/spellbook/programStart';
 import { copiedText, deleteBlockWords, deleteProgramWords, dropWeekWords, sameWeekWords } from '@moonshot/core/spellbook/programEdit';
 import { BUILTIN, blockLabel, daysAWeek, equipmentOf, liftsLine, metaOf, shownBuiltin, shownOwn, type Shown } from '@moonshot/core/spellbook/program';
 
-/** "Mon", "Mon, Wed, Fri". */
-const dayList = (days: number[]) => days.map((d) => dayAbbr(d)).join(', ');
+import { addPicker, dayList } from '@moonshot/core/spellbook/programAdd';
 
 export function programVals(ctx: Ctx) {
   const { logic, st } = ctx;
@@ -43,17 +42,6 @@ export function programVals(ctx: Ctx) {
     const at = runPlace(p.blocks, r.start, r.startBlock, todayIso, r.pushes);
     if (!at) return '';
     return (p.blocks.length > 1 ? blockLabel(p.blocks[at.block], at.block) + ' · ' : '') + 'week ' + at.week + ' of ' + at.weeks;
-  };
-
-  // A running program's weekdays on and after `iso` (or its start, if later): each day's workouts, in the block it's at
-  // then; every block's, when it has ended by then.
-  const daysThen = (p: Program, r: ProgramRun, iso: string) => {
-    const at = runPlace(p.blocks, r.start, r.startBlock, iso > r.start ? iso : r.start, r.pushes);
-    const map = new Map<number, Program['blocks'][number]['workouts']>();
-    for (const b of at ? [p.blocks[at.block]] : p.blocks)
-      for (const w of b.workouts.filter((x) => x.week == null || x.week === (at?.week ?? 1)))
-        for (const d of w.days) if (!(map.get(d) || []).some((x) => x.name === w.name)) map.set(d, [...(map.get(d) || []), w]);
-    return map;
   };
 
   const open = (id: string) => () => logic.nav({ screen: 'program', programId: id, programOpenBlocks: {}, programStart: null, programShareOpen: false });
@@ -132,45 +120,26 @@ export function programVals(ctx: Ctx) {
 
   // ---- Adding a program, from Your programs: every one not running, with its days and how they sit with what's running.
   const addSt = st.programAdd || null;
-  const runningNow = (model.programs || []).flatMap((p) => runsOf(p.id).filter(live).map((r) => ({ p, r })));
-  const busyNow = new Set(runningNow.flatMap(({ p, r }) => [...daysThen(p, r, todayIso).keys()]));
-  const aq = (addSt?.q || '').trim().toLowerCase();
-  const addRow = (p: Shown) => {
-    const days = [...new Set(p.blocks[0]?.workouts.flatMap((w) => w.days) ?? [])].sort((a, b) => a - b);
-    const shared = days.filter((d) => busyNow.has(d));
-    return {
-      key: p.id,
-      name: p.name,
-      meta: metaOf(p),
-      days: days.length ? dayList(days) : '',
-      svg: iconSvg(p.blocks[0]?.workouts[0]?.icon || 'h', p.blocks[0]?.workouts[0]?.iconColor || undefined),
-      // Next to what's running: the days it shares, or that it fits around it.
-      tag: !runningNow.length || !days.length
-        ? null
-        : shared.length
-          ? { label: 'Shares ' + dayList(shared), tone: 'neutral' as const }
-          : { label: runningNow.length === 1 ? 'Fits around ' + runningNow[0].p.name : 'Fits around what’s running', tone: 'soft' as const },
-      pick: () => logic.s({ programAdd: null, programId: p.id, programStart: { date: isoOf(nextSunday(today)), block: 0 } }),
-    };
-  };
-  const addHit = (p: Shown) => !aq || p.name.toLowerCase().includes(aq);
+  const picked = addPicker(model, todayIso, addSt?.q || '');
   const programAdd = {
-    label: runningNow.length ? 'Add a program' : 'Start a program',
+    label: picked.label,
     openPicker: () => logic.s({ programAdd: { q: '' } }),
     picker: addSt
       ? {
           open: true,
-          title: runningNow.length ? 'Add a program' : 'Start a program',
+          title: picked.title,
           q: addSt.q,
           setQ: (e: { target: { value: string } }) => logic.s({ programAdd: { q: e.target.value } }),
           clearQ: () => logic.s({ programAdd: { q: '' } }),
-          groups: [
-            { label: 'Yours', items: own.filter((p) => !isRunning(p.id)) },
-            { label: 'Built-in', items: builtins },
-          ]
-            .map((g) => ({ label: g.label, items: g.items.filter(addHit).map(addRow) }))
-            .filter((g) => g.items.length),
-          noMatch: aq ? 'No programs match “' + addSt.q.trim() + '”.' : 'Every program you have is running.',
+          groups: picked.groups.map((g) => ({
+            label: g.label,
+            items: g.items.map((r) => ({
+              ...r,
+              svg: iconSvg(r.icon, r.iconColor || undefined),
+              pick: () => logic.s({ programAdd: null, programId: r.key, programStart: { date: isoOf(nextSunday(today)), block: 0 } }),
+            })),
+          })),
+          noMatch: picked.noMatch,
           // Making a new one: its editor, then back to Your programs.
           newProgram: askHow('programRuns'),
           busy: logic.busy('program'),
