@@ -31,6 +31,7 @@
     "expo-sharing": "~58.0.25",
     "expo-status-bar": "~58.0.6",
     "expo-widgets": "~58.0.35",
+    "pdf-lib": "1.17.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.2",

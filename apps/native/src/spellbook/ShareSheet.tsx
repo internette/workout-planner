@@ -3,8 +3,11 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Share, Text, TextInput, View } from 'react-native';
 import type { SharedProgram } from '@moonshot/core/sharedProgram';
 import {
+  PDF_FAILED,
+  pdfButton,
   SHARE_EMPTY,
   SHARE_FAILED,
+  SHARE_PDF_NOTE,
   SHARE_LINK_NOTE,
   SHARE_NAME_LABEL,
   SHARE_NOTES,
@@ -21,6 +24,7 @@ import {
   type MyShare,
 } from '@moonshot/core/spellbook/share';
 import { WEB_URL } from '../api';
+import { savePdf } from '../data/pdf';
 import { usePlanContext } from '../data/PlanContext';
 import { myShare, shareProgram, stopSharing, type ShareTarget } from '../data/share';
 import { Button } from '../ui/Button';
@@ -34,7 +38,7 @@ type Mode = 'loading' | 'form' | 'link';
  * Share, as the web's sheet (programs spec, rules 30–31): one link per program or run. Opened, it shows the link already
  * made, else the form (the name on the link, workout notes, and the person's name) with Create link. The link can be
  * shared through Android's share sheet or copied, updated to show the program as it is now, or turned off. It saves
- * through the phone's own database client, as the web does.
+ * through the phone's own database client, as the web does. Save as PDF makes the web's PDF and opens the share sheet.
  */
 export function ShareSheet({
   open,
@@ -66,6 +70,7 @@ export function ShareSheet({
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState('');
   const [stopped, setStopped] = useState(false);
+  const [pdfBusy, setPdfBusy] = useState(false);
 
   // Each time it opens: the link already made, if any, else the form for a new one.
   useEffect(() => {
@@ -128,6 +133,18 @@ export function ShareSheet({
       setBusy(false);
     }
   };
+  const makePdf = async () => {
+    setPdfBusy(true);
+    setError('');
+    try {
+      await savePdf(name.trim() || programName, shown);
+    } catch {
+      setError(PDF_FAILED);
+    } finally {
+      setPdfBusy(false);
+    }
+  };
+  const pdf = <Button variant="outline" label={pdfButton(pdfBusy)} onPress={makePdf} busy={pdfBusy} disabled={pdfBusy || !shown.workouts.length} />;
   const copy = async () => {
     await Clipboard.setStringAsync(link);
     setCopied(true);
@@ -170,6 +187,10 @@ export function ShareSheet({
           ) : null}
           <SwitchRow label={SHARE_NOTES.label} note={SHARE_NOTES.note} value={notes} onChange={setNotes} />
           <SwitchRow label={SHARE_SHOW_NAME.label} note={SHARE_SHOW_NAME.note} value={showName} onChange={setShowName} />
+          <View style={{ marginTop: t.space[4], paddingTop: t.space[3], borderTopWidth: 1, borderTopColor: t.colors.line, gap: t.space[2] }}>
+            <Body tone="muted">{SHARE_PDF_NOTE}</Body>
+            {pdf}
+          </View>
           {failed}
           <View style={{ flexDirection: 'row', gap: t.space[2], marginTop: t.space[5] }}>
             <Button variant="quiet" label={share ? 'Back' : 'Cancel'} onPress={share ? () => setMode('link') : onClose} />
@@ -194,6 +215,7 @@ export function ShareSheet({
               <Button variant="outline" label={copied ? '✓ Copied' : 'Copy link'} a11y={copied ? 'Copied' : 'Copy link'} onPress={copy} />
             </View>
           </View>
+          <View style={{ marginTop: t.space[2] }}>{pdf}</View>
           <Body tone="muted" style={{ marginTop: t.space[3] }}>
             {sharedLine(share)}
           </Body>

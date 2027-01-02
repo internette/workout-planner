@@ -11,7 +11,7 @@ import { Text } from '@moonshot/design-system/typography';
 import { Check, Copy, Download, Info } from '@moonshot/design-system/icons';
 import { savePdf } from '@/frontend/shared/programPdf';
 import { Callout } from '@moonshot/design-system/callout';
-import { SHARE_EMPTY, SHARE_FAILED, SHARE_LINK_NOTE, SHARE_NAME_LABEL, SHARE_NOTES, SHARE_SHOW_NAME, SHARE_STOPPED, STOP_FAILED, shareButton, shareIntro, shareLink, shareReady, sharedLine, shareTitle } from '@moonshot/core/spellbook/share';
+import { PDF_FAILED, SHARE_EMPTY, SHARE_FAILED, SHARE_PDF_NOTE, pdfButton as pdfLabel, SHARE_LINK_NOTE, SHARE_NAME_LABEL, SHARE_NOTES, SHARE_SHOW_NAME, SHARE_STOPPED, STOP_FAILED, shareButton, shareIntro, shareLink, shareReady, sharedLine, shareTitle } from '@moonshot/core/spellbook/share';
 import * as db from '@/frontend/data/plannerData';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 
@@ -70,7 +70,7 @@ export function ShareProgramDialog({ s }: { s: Share }) {
     try {
       await savePdf(name.trim() || fallbackName, program);
     } catch {
-      setError('Couldn’t make the PDF. Try again in a moment.');
+      setError(PDF_FAILED);
     } finally {
       setPdfBusy(false);
     }
@@ -78,7 +78,7 @@ export function ShareProgramDialog({ s }: { s: Share }) {
   const pdfButton = (
     <Button tone="secondary" size="md" onClick={makePdf} disabled={pdfBusy || !program.workouts.length} style={{ flex: '1 1 140px', whiteSpace: 'nowrap' }}>
       <Download color="var(--color-accent-deep)" size={16} />
-      {pdfBusy ? 'Making PDF…' : 'Save as PDF'}
+      {pdfLabel(pdfBusy)}
     </Button>
   );
   const create = async () => {
@@ -176,7 +176,7 @@ export function ShareProgramDialog({ s }: { s: Share }) {
           ) : null}
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--space-2) var(--space-3)', paddingTop: 'var(--space-3)', borderTop: '1px solid var(--color-line)' }}>
             <Text variant="body" tone="muted" as="p" style={{ margin: 0, flex: '1 1 100%' }}>
-              Or as a file, to print or send: every block and workout, with the name and notes above.
+              {SHARE_PDF_NOTE}
             </Text>
             {pdfButton}
           </div>

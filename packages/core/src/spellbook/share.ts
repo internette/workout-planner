@@ -75,6 +75,11 @@ export const SHARE_STOPPED =
   "Sharing stopped. That link doesn’t open anything now.";
 export const SHARE_LINK_NOTE =
   "It shows the program as it was when you shared it. Changing it doesn’t change the link until you update it.";
+export const SHARE_PDF_NOTE =
+  "Or as a file, to print or send: every block and workout, with the name and notes above.";
+export const PDF_FAILED = "Couldn’t make the PDF. Try again in a moment.";
+export const pdfButton = (busy: boolean) =>
+  busy ? "Making PDF…" : "Save as PDF";
 export const SHARE_FAILED = "Couldn’t share it. Try again in a moment.";
 export const STOP_FAILED = "Couldn’t stop sharing. Try again in a moment.";
 export const shareButton = (shared: boolean) =>
