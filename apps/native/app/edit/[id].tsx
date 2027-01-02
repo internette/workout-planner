@@ -2,7 +2,7 @@ import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, BackHandler, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { idOf, isoOf, toMinutes } from '@moonshot/core/helpers';
+import { idOf, isoOf, minText, toMinutes } from '@moonshot/core/helpers';
 import { canTick, ticksToSave, toggleTick } from '@moonshot/core/editor/ticks';
 import { canRepeat, repeatSaved, seriesNote, sessionRepeat } from '@moonshot/core/editor/repeat';
 import { DOW3 } from '@moonshot/core/constants';
@@ -23,7 +23,11 @@ import { editWaiting, PHONE_SAVED, UNSYNCED } from '@moonshot/core/editor/onPhon
 import { Button } from '../../src/ui/Button';
 import { DateField } from '../../src/ui/DateField';
 import { Sheet, SwitchRow } from '../../src/ui/Sheet';
-import { kindOf, liftTypeChoices, typeChip, WARMUP_NOTE } from '@moonshot/core/editor/kind';
+import { kindOf, liftTypeChoices, rideTypeChip, rideTypeChoices, typeChip, WARMUP_NOTE } from '@moonshot/core/editor/kind';
+import { rideEdit, rideLockNote, ridePlanOpen } from '@moonshot/core/editor/ride';
+import { DEFAULT_ZONE } from '@moonshot/core/planDraft';
+import type { RideDraft } from '@moonshot/core/editor/keepDraft';
+import { RideActualCard, RidePlanCard, RidePlanFixed } from '../../src/workout/RideFields';
 import { COPY_NOTE, copiedText, copyDays, copySaveLabel, copyWeek, toggleDay } from '@moonshot/core/editor/copy';
 import { copyAskVals } from '@moonshot/core/lastAsk';
 import { sessionOffers } from '@moonshot/core/lastNumbers';
@@ -43,8 +47,10 @@ import { iconEdit, shownIcon } from '@moonshot/core/editor/icon';
 // then sent (rules 35–38), as the web does; copying to other days saves through the server and needs a connection.
 // Ticks are part of the edit until Save (rule 41). Delete this session asks first, then needs a connection (rule 34).
 // Repeat weekly saves through the server, so it needs a connection (rule 39). The workout's icon and color are picked
-// on the tile beside its name. A ride's plan is still on the web for now.
+// on the tile beside its name. A ride or run/walk has its plan (while open) or what was ridden instead of exercises
+// (rules 42–45; phone-app spec, rule 49).
 
+const NO_RIDE: RideDraft = { dist: null, elev: null, hrs: null, mins: null, zone: null, run: null, aDist: null, aElev: null, aHrs: null, aMins: null };
 const WEEKS = [...REPEAT_WEEKS].reverse().map(String);
 const SIGNAL = 'Your signal dropped before this could save. Try again in a moment.';
 
@@ -107,6 +113,8 @@ export default function Edit() {
   const [icon, setIcon] = useState<string | null>(null);
   const [iconColor, setIconColor] = useState<string | null>(null);
   const [iconsOpen, setIconsOpen] = useState(false);
+  // A ride's plan and what was ridden (rules 42–44): each field null while as saved.
+  const [ride, setRide] = useState<RideDraft>(NO_RIDE);
   // Opened again on a draft kept from before the app was closed: says so until dismissed.
   const [draftBack, setDraftBack] = useState(false);
 
@@ -126,6 +134,7 @@ export default function Edit() {
         setTicked(d.ticked ?? null);
         setIcon(d.icon ?? null);
         setIconColor(d.iconColor ?? null);
+        if (d.ride) setRide(d.ride);
         setDraftBack(true);
         AccessibilityInfo.announceForAccessibility(DRAFT_BACK);
       }
@@ -155,12 +164,40 @@ export default function Edit() {
         : null,
     [av, at, list, saved, minutes, date, name, notes, kind, warmup, model],
   );
+  // A ride's plan, as changed here over what's saved, and what was ridden.
+  const savedRide = av?.ride || null;
+  const actualSaved = av?.actual || null;
+  const rideRun = ride.run ?? !!savedRide?.run;
+  const planNow = {
+    dist: ride.dist ?? savedRide?.dist ?? '',
+    elev: ride.elev ?? savedRide?.elev ?? '',
+    hrs: ride.hrs ?? savedRide?.hrs ?? '',
+    mins: ride.mins ?? savedRide?.mins ?? '',
+    zone: ride.zone ?? savedRide?.zone ?? DEFAULT_ZONE,
+  };
+  const actualNow = {
+    dist: ride.aDist ?? actualSaved?.dist ?? '',
+    elev: ride.aElev ?? actualSaved?.elev ?? '',
+    hrs: ride.aHrs ?? actualSaved?.hrs ?? '',
+    mins: ride.aMins ?? actualSaved?.mins ?? '',
+  };
+  const rides = savedRide
+    ? rideEdit({
+        saved: { dist: '', elev: '', hrs: '', mins: '', zone: savedRide.zone || '' },
+        plan: { ...planNow, zone: ride.zone ?? '' },
+        run: rideRun,
+        planEdited: [ride.dist, ride.elev, ride.hrs, ride.mins, ride.zone, ride.run].some((x) => x !== null),
+        actual: actualNow,
+        actualEdited: [ride.aDist, ride.aElev, ride.aHrs, ride.aMins].some((x) => x !== null),
+        runReady: !!model?.runReady,
+      })
+    : { ride: null, actual: null };
   // Repeat weekly goes with the edit as its dates and weekdays, as the web's does.
-  const withIcon = base ? { ...base, ...iconEdit({ picked: icon, pickedColor: iconColor, saved: av?.icon ?? null, savedColor: av?.iconColor ?? null }) } : null;
+  const withIcon = base ? { ...base, ...iconEdit({ picked: icon, pickedColor: iconColor, saved: av?.icon ?? null, savedColor: av?.iconColor ?? null }), ...rides } : null;
   const edit = withIcon && repeat && repeats && repeats.dates.length ? { ...withIcon, repeatDates: repeats.dates, repeatDays: repeats.days } : withIcon;
   const doneNow = id ? (s ? s.done : (model?.done[id] ?? [])) : [];
   const ticksChanged = ticked !== null && (ticked.length !== doneNow.length || ticked.some((n) => !doneNow.includes(n)));
-  const dirty = !!edit && (changesWorkout(edit) || !!edit.moveTo || ticksChanged || edit.repeatDates.length > 0);
+  const dirty = !!edit && (changesWorkout(edit) || !!edit.moveTo || !!edit.actual || ticksChanged || edit.repeatDates.length > 0);
 
   // The draft is kept on the phone as it's made (rule 40), and forgotten once saved, discarded or left.
   const sub = session.user?.sub || '';
@@ -171,10 +208,10 @@ export default function Edit() {
       forgetDraft(sub);
       return;
     }
-    const d = { entryId: id, at: Date.now(), list, name, notes, date, kind, warmup, copyOn, copyPicked, ticked, icon, iconColor };
+    const d = { entryId: id, at: Date.now(), list, name, notes, date, kind, warmup, copyOn, copyPicked, ticked, icon, iconColor, ride };
     const timer = setTimeout(() => !left.current && keepDraft(sub, d), 300);
     return () => clearTimeout(timer);
-  }, [sub, id, dirty, list, name, notes, date, kind, warmup, copyOn, copyPicked, ticked, icon, iconColor]);
+  }, [sub, id, dirty, list, name, notes, date, kind, warmup, copyOn, copyPicked, ticked, icon, iconColor, ride]);
   useEffect(
     () => () => {
       left.current = true;
@@ -203,6 +240,14 @@ export default function Edit() {
   }
 
   const say = (text: string) => text && AccessibilityInfo.announceForAccessibility(text);
+  // A ride's plan can change until it's done or its day has gone by (rule 43); then what was ridden fills in.
+  const rideWord = rideRun ? 'run' : 'ride';
+  const finishedRide = !!av.actual && toMinutes(av.actual.hrs, av.actual.mins) > 0;
+  const rideDone = av.s === 'c' || finishedRide;
+  const past = at.iso < todayIso;
+  const planOpen = ridePlanOpen({ done: rideDone, past });
+  const planMin = toMinutes(planNow.hrs, planNow.mins);
+  const chip = savedRide ? rideTypeChip(rideRun) : typeChip(kind ?? kindOf(av));
   // Deleting the session, once asked: its Chronicle entry goes with it, as on the web. Then the Day view it was on,
   // past the workout page, which is gone now, with "“Pull Day” removed from Jan 5.".
   const atDate = new Date(Number(at.iso.slice(0, 4)), Number(at.iso.slice(5, 7)) - 1, Number(at.iso.slice(8, 10)));
@@ -267,7 +312,7 @@ export default function Edit() {
   const copyTo = copyOn ? copyDays(copyPicked, at.iso) : [];
   const copyOffers = copyTo.length ? sessionOffers(list, (s && s.setLog) || model.setLog[id]) : [];
   const save = async (copyUse: boolean | null = null) => {
-    const problem = nameError || (!(name || '').trim() ? 'Name this workout to save it.' : '') || (!list.length ? 'Add at least one exercise to save it.' : '') || countProblem(list);
+    const problem = nameError || (!(name || '').trim() ? 'Name this workout to save it.' : '') || (!list.length && !savedRide ? 'Add at least one exercise to save it.' : '') || countProblem(list);
     if (problem) {
       setHint(problem);
       say(problem);
@@ -278,7 +323,7 @@ export default function Edit() {
     if (copyOffers.length && copyUse === null) return setCopyAsk({ more: false });
     copyNow.current = copyTo.length ? { dates: copyTo, changes: copyUse ? copyOffers.map((o) => ({ name: o.name, sets: o.sets, weight: o.weight })) : [] } : null;
     const onPhone = !copyTo.length && !edit.repeatDates.length;
-    if (!changesWorkout(edit)) return copyTo.length || edit.repeatDates.length ? send('plain') : edit.moveTo ? keep(false) : ticksChanged ? done('Changes saved.', false) : router.back();
+    if (!changesWorkout(edit)) return copyTo.length || edit.repeatDates.length ? send('plain') : edit.moveTo || edit.actual ? keep(false) : ticksChanged ? done('Changes saved.', false) : router.back();
     const workoutName = av.name;
     const plan = av.program;
     if (plan && plan.runId) {
@@ -358,15 +403,19 @@ export default function Edit() {
             Date
           </Body>
           <DateField label="Date" value={date || at.iso} onChange={setDate} />
-          {edit.durationMinutes || av.time ? <Body tone="muted">{'~' + (edit.durationMinutes || minutes) + ' min'}</Body> : null}
-          {model.stretchReady || model.yogaReady ? (
+          {savedRide ? (
+            planMin ? <Body tone="muted">{minText(planMin)}</Body> : null
+          ) : edit.durationMinutes || av.time ? (
+            <Body tone="muted">{'~' + (edit.durationMinutes || minutes) + ' min'}</Body>
+          ) : null}
+          {(savedRide ? model.runReady : model.stretchReady || model.yogaReady) ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={'Type: ' + typeChip(kind ?? kindOf(av)).label + '. Change it'}
+              accessibilityLabel={'Type: ' + chip.label + '. Change it'}
               onPress={() => setRetype(true)}
               style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: t.space[3], marginLeft: 'auto', borderRadius: t.radius.full, borderWidth: 1, borderColor: t.colors.line }}
             >
-              <Body tone="slate">{typeChip(kind ?? kindOf(av)).label}</Body>
+              <Body tone="slate">{chip.label}</Body>
             </Pressable>
           ) : null}
         </View>
@@ -468,13 +517,35 @@ export default function Edit() {
         </View>
 
         {/* Whether it's a warm-up, whatever its kind: a workout, a stretch or yoga can each be one. */}
-        {model.warmupReady ? (
+        {model.warmupReady && !savedRide ? (
           <View style={{ backgroundColor: t.colors.surface, borderRadius: t.radius.lg, boxShadow: t.elevation.hairline, paddingHorizontal: t.space[4], paddingBottom: t.space[3], marginTop: t.space[4] }}>
             <SwitchRow label="Warm-up" note={WARMUP_NOTE} value={warmup ?? !!av.warmup} onChange={setWarmup} />
           </View>
         ) : null}
 
-        <ExerciseEditor
+        {savedRide ? (
+          planOpen ? (
+            <RidePlanCard
+              word={rideWord}
+              v={planNow}
+              zone={planNow.zone}
+              onChange={(f) => setRide({ ...ride, dist: f.dist, elev: f.elev, hrs: f.hrs, mins: f.mins })}
+              onZone={(z) => setRide({ ...ride, zone: z })}
+            />
+          ) : (
+            <>
+              <RidePlanFixed word={rideWord} lockNote={rideLockNote(rideDone, past, rideWord)} plan={{ dist: planNow.dist, elev: planNow.elev, minutes: planMin, zone: planNow.zone }} />
+              <RideActualCard
+                word={rideWord}
+                done={rideDone}
+                plan={{ dist: planNow.dist, elev: planNow.elev, minutes: planMin }}
+                v={actualNow}
+                onChange={(f) => setRide({ ...ride, aDist: f.dist, aElev: f.elev, aHrs: f.hrs, aMins: f.mins })}
+              />
+            </>
+          )
+        ) : null}
+        {savedRide ? null : <ExerciseEditor
           startPick={pick || null}
           model={model}
           list={list}
@@ -497,7 +568,7 @@ export default function Edit() {
                 }
               : undefined
           }
-        />
+        />}
 
         <Micro style={{ marginTop: t.space[6] }}>Workout notes</Micro>
         <TextInput
@@ -569,8 +640,8 @@ export default function Edit() {
         );
       })() : null}
       <Sheet open={retype} onClose={() => setRetype(false)} title="What kind of workout?">
-        {liftTypeChoices({ stretch: !!model.stretchReady, yoga: !!model.yogaReady, run: !!model.runReady }).map((c) => {
-          const on = c.kind !== null && c.kind === (kind ?? kindOf(av));
+        {(savedRide ? rideTypeChoices : liftTypeChoices)({ stretch: !!model.stretchReady, yoga: !!model.yogaReady, run: !!model.runReady }).map((c) => {
+          const on = savedRide ? c.value === (rideRun ? 'run' : 'cycle') : c.kind !== null && c.kind === (kind ?? kindOf(av));
           return (
             <Pressable
               key={c.value}
@@ -578,7 +649,8 @@ export default function Edit() {
               accessibilityState={{ checked: on, disabled: !c.can }}
               disabled={!c.can}
               onPress={() => {
-                if (c.kind) setKind(c.kind);
+                if (savedRide) setRide({ ...ride, run: c.value === 'run' ? true : false });
+                else if (c.kind) setKind(c.kind);
                 setRetype(false);
               }}
               style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[3], minHeight: 44, padding: t.space[3], marginTop: t.space[2], borderRadius: t.radius.md, borderWidth: on ? 2 : 1, borderColor: on ? t.colors.accent : t.colors.line, opacity: c.can ? 1 : 0.55 }}

@@ -38,7 +38,27 @@ export type PhoneDraft = {
   /** The workout's icon and its color as picked in Edit, or null while as saved. */
   icon?: string | null;
   iconColor?: string | null;
+  /** A ride's plan and what was ridden as changed in Edit, each null while as saved. */
+  ride?: RideDraft | null;
 };
+
+export type RideDraft = {
+  dist: string | null;
+  elev: string | null;
+  hrs: string | null;
+  mins: string | null;
+  zone: string | null;
+  run: boolean | null;
+  aDist: string | null;
+  aElev: string | null;
+  aHrs: string | null;
+  aMins: string | null;
+};
+
+const RIDE_TEXT = ['dist', 'elev', 'hrs', 'mins', 'zone', 'aDist', 'aElev', 'aHrs', 'aMins'] as const;
+/** A kept ride draft read back, or null when it doesn't look like one. */
+const rideDraftOf = (r: any): RideDraft | null =>
+  r && typeof r === 'object' && RIDE_TEXT.every((k) => strOrNull(r[k])) && (r.run === null || typeof r.run === 'boolean') ? (r as RideDraft) : null;
 
 const strOrNull = (v: unknown) => v === null || typeof v === 'string';
 const looksLikeExercise = (e: any) => !!e && typeof e === 'object' && typeof e.name === 'string' && typeof e.sets === 'string';
@@ -65,5 +85,6 @@ export function phoneDraftBack(kept: unknown, now: number, onPlan: (entryId: str
     ticked: Array.isArray(k.ticked) ? k.ticked.filter((n: unknown) => typeof n === 'string') : null,
     icon: typeof k.icon === 'string' ? k.icon : null,
     iconColor: typeof k.iconColor === 'string' ? k.iconColor : null,
+    ride: rideDraftOf(k.ride),
   };
 }

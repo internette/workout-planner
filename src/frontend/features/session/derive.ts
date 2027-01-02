@@ -1,4 +1,5 @@
 import { idOf, longDay, monthPatch, splitMinutes, toMinutes } from '@moonshot/core/helpers';
+import { ridePct as ridePctOf, ridePlanOpen as isRidePlanOpen } from '@moonshot/core/editor/ride';
 import type { StatsCtx } from '../planner/store/types';
 import { colors } from '@moonshot/design-system/colors';
 import { oneSided, splitSide } from '@moonshot/core/sides';
@@ -121,14 +122,12 @@ export function workoutStage(ctx: StatsCtx) {
   const rHrs = st.rHrs != null ? st.rHrs : savedRide ? savedRide.hrs || '' : '';
   const rMins = st.rMins != null ? st.rMins : savedRide ? savedRide.mins || '' : '';
   const plannedMin = toMinutes(rHrs, rMins);
-  const planDist = Number(rDist || 0);
   const actual: Partial<Entry['actual']> = (srcAct && srcAct.actual) || {};
   const aDist = st.aDist != null ? st.aDist : actual.dist || '';
   const aElev = st.aElev != null ? st.aElev : actual.elev || '';
   const aHrs = st.aHrs != null ? st.aHrs : actual.hrs || '';
   const aMins = st.aMins != null ? st.aMins : actual.mins || '';
-  const rodeDist = Number(aDist || 0);
-  const ridePct = !rodeDist ? null : planDist ? Math.round((rodeDist / planDist) * 100) : 100;
+  const ridePct = ridePctOf(rDist, aDist);
   const selAct = creating ? null : srcAct;
   // A stopwatch for the session on screen, keyed by its plan entry so a different day's workout never shares it.
   const timerKey = idOf(selAct);
@@ -195,7 +194,7 @@ export function workoutStage(ctx: StatsCtx) {
   const picked = Array.from(new Set(selList.flatMap((e) => e.areas || [])));
   const ridePast = mi * 100 + selDay < TK;
   // A saved workout's plan is always editable; a session's only until it's done or past.
-  const ridePlanOpen = !!savedRide && (tplMode || (!rideDone && !ridePast));
+  const ridePlanOpen = !!savedRide && isRidePlanOpen({ template: tplMode, done: rideDone, past: ridePast });
   const entryKey = idOf(actFor(selDay));
   const hasEntry = !!DIARY[entryKey];
   // Finished with Finish counts as done, the same as everywhere else (entries' isDoneEntry).

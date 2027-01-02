@@ -1,5 +1,5 @@
 import { editOf, kindChange, type KindInput } from './save';
-import { kindOf, liftTypeChoices, typeChip } from './kind';
+import { kindOf, liftTypeChoices, rideTypeChip, rideTypeChoices, typeChip } from './kind';
 import type { Exercise } from '../types';
 
 // docs/specs/workout-editor.md, rules 1–3 and 15: a workout's type and the Warm-up switch in Edit.
@@ -46,5 +46,12 @@ describe("a workout's type and warm-up in Edit", () => {
     const stretched = editOf({ ...base, kind: k({ kind: 'stretch' }) });
     expect(stretched.stretch).toBe(true);
     expect(stretched.durationMinutes).toBeLessThan(45);
+  });
+
+  it('lets a ride become a run or walk and back, and nothing else (rule 2)', () => {
+    const c = rideTypeChoices({ stretch: true, yoga: true, run: true });
+    expect(c.filter((x) => x.can).map((x) => x.value)).toEqual(['cycle', 'run']);
+    expect(rideTypeChip(true).label).toBe('Run/Walk');
+    expect(rideTypeChip(false).label).toBe('Cycling');
   });
 });

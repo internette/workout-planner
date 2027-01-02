@@ -11,6 +11,15 @@ const short = (v: unknown, n: number): v is string => typeof v === 'string' && v
 const named = (v: unknown): v is string => short(v, 120) && (v as string).trim().length > 0;
 const words = (v: unknown, n: number, each = 60) => Array.isArray(v) && v.length <= n && v.every((x) => short(x, each));
 const plain = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+const figure = (v: unknown, n = 12) => typeof v === 'string' && v.length <= n && /^[0-9.]*$/.test(v);
+const mins = (v: unknown) => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 6000;
+/** A ride's or run's plan (its distance, climb, effort and length), or null when it doesn't look like one. */
+const ridePlanOf = (r: any) =>
+  plain(r) && figure(r.dist) && figure(r.elev) && named(r.zone) && mins(r.minutes) && (r.run === undefined || typeof r.run === 'boolean')
+    ? { dist: r.dist as string, elev: r.elev as string, zone: (r.zone as string).trim(), minutes: r.minutes as number, ...(r.run !== undefined ? { run: r.run as boolean } : {}) }
+    : null;
+/** What was ridden or run on the session, or null. */
+const actualOf = (a: any) => (plain(a) && figure(a.dist) && figure(a.elev) && mins(a.minutes) ? { dist: a.dist as string, elev: a.elev as string, minutes: a.minutes as number } : null);
 
 export type EditAsk =
   | { do: 'scope'; workoutId: string; entryId: string; todayIso: string }
@@ -97,6 +106,13 @@ function editOf(e: any): WorkoutEdit | null {
   if (!Array.isArray(dates) || dates.length > 100 || !dates.every(isIso)) return null;
   if (!Array.isArray(days) || days.length > 7 || !days.every((d: unknown) => Number.isInteger(d) && (d as number) >= 0 && (d as number) <= 6)) return null;
   if (days.length && !dates.length) return null;
+  // The workout's icon and its color (rule 1), a ride's plan, and what was ridden (rule 30).
+  if (e.icon !== undefined && !(e.icon === null || short(e.icon, 40))) return null;
+  if (e.iconColor !== undefined && !(e.iconColor === null || short(e.iconColor, 40))) return null;
+  const ride = e.ride == null ? null : ridePlanOf(e.ride);
+  if (e.ride != null && !ride) return null;
+  const actual = e.actual == null ? null : actualOf(e.actual);
+  if (e.actual != null && !actual) return null;
   return {
     entryId: e.entryId,
     workoutId: e.workoutId,
@@ -110,6 +126,10 @@ function editOf(e: any): WorkoutEdit | null {
     repeatDates: [...new Set<string>(dates)].sort(),
     ...(days.length ? { repeatDays: [...new Set<number>(days)].sort((a, b) => a - b) } : {}),
     ...(minutes !== undefined ? { durationMinutes: minutes } : {}),
+    ...(e.icon !== undefined ? { icon: e.icon } : {}),
+    ...(e.iconColor !== undefined ? { iconColor: e.iconColor } : {}),
+    ...(ride ? { ride } : {}),
+    ...(actual ? { actual } : {}),
   };
 }
 
