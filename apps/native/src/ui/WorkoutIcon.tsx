@@ -254,41 +254,12 @@ function IconChoices({
       }}
     >
       <Micro>Icon</Micro>
-      <View
-        accessibilityRole="radiogroup"
-        accessibilityLabel={color !== undefined ? "Workout icon" : "Icon"}
-        style={{
-          flexDirection: "row",
-          flexWrap: "wrap",
-          gap: t.space[2],
-          marginTop: t.space[2],
-        }}
-      >
-        {ICON_CHOICES.map((k) => {
-          const on = k === icon;
-          return (
-            <Pressable
-              key={k}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: on }}
-              accessibilityLabel={ICON_NAMES[k] + " icon"}
-              onPress={() => onPick(k)}
-              style={{
-                width: 48,
-                height: 48,
-                borderRadius: t.radius.md,
-                alignItems: "center",
-                justifyContent: "center",
-                backgroundColor: on ? t.colors.accentTint : t.colors.canvas,
-                borderWidth: on ? 2 : 0,
-                borderColor: t.colors.accent,
-              }}
-            >
-              <WorkoutIcon name={k} size={20} color={draw} />
-            </Pressable>
-          );
-        })}
-      </View>
+      <IconGrid
+        icon={icon}
+        draw={draw}
+        onPick={onPick}
+        label={color !== undefined ? "Workout icon" : "Icon"}
+      />
       {onColor ? (
         <>
           <Micro style={{ marginTop: t.space[3] }}>Color</Micro>
@@ -347,6 +318,60 @@ function IconChoices({
           </View>
         </>
       ) : null}
+    </View>
+  );
+}
+
+/** The icons to pick from, in a grid of tiles; the picked one on the accent tint with an accent ring (the design
+ * system's IconChoiceGroup). */
+export function IconGrid({
+  icon,
+  draw,
+  onPick,
+  label = "Icon",
+}: {
+  icon: string;
+  draw?: string;
+  onPick: (icon: string) => void;
+  label?: string;
+}) {
+  const t = useTheme();
+  const ink = draw ?? t.colors.accent;
+  return (
+    <View
+      accessibilityRole="radiogroup"
+      accessibilityLabel={label}
+      style={{
+        flexDirection: "row",
+        flexWrap: "wrap",
+        gap: t.space[2],
+        marginTop: t.space[2],
+      }}
+    >
+      {ICON_CHOICES.map((k) => {
+        const on = k === icon;
+        return (
+          <Pressable
+            key={k}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: on }}
+            accessibilityLabel={ICON_NAMES[k] + " icon"}
+            onPress={() => onPick(k)}
+            style={{
+              width: 48,
+              height: 48,
+              borderRadius: t.radius.md,
+              alignItems: "center",
+              justifyContent: "center",
+              backgroundColor: on ? t.colors.accentTint : t.colors.canvas,
+              borderWidth: on ? 2 : 0,
+              borderColor: t.colors.accent,
+            }}
+          >
+            <WorkoutIcon name={k} size={20} color={ink} />
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
