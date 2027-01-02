@@ -5,6 +5,7 @@ import { ACCENTS } from '@moonshot/design-system/colors';
 import { FINDS, PER_SET, SETS } from '@moonshot/core/moonwalk/catalog';
 import { BOSS_COUNT, BOSS_DAYS, BOSS_XP, bossName, bossRank } from '@moonshot/core/boss/bosses';
 import { THEME_LOOT } from './loot';
+import { bossCardWords } from '@moonshot/core/boss/card';
 
 // Boss battles on screen: the fight's card (Day view and the session), the ceremonies when one appears and when it
 // falls, and the trophies on Profile.
@@ -21,29 +22,10 @@ export function bossVals(ctx: Ctx) {
       : { tint: RANKS[bossRank(k)].pill.background, deep: RANKS[bossRank(k)].pill.color };
   const unlocks = (k: number) => RANKS[bossRank(k) + 1]?.name ?? '';
   const onToday = mi === TODAY_M && selDay === TODAY_D;
-  const card = f
-    ? {
-        k: f.k,
-        name: bossName(f.k),
-        // Drawn as the trophies are, its rank's deep shade on that rank's tint: the bright gem is ~2:1 on a white card.
-        ...trophyLookOf(f.k),
-        eyebrow: f.escapes && f.dealt === 0 ? 'Rematch' : 'Boss battle',
-        hpLeft: f.hp - f.dealt,
-        hp: f.hp,
-        hpLabel: (f.hp - f.dealt).toLocaleString('en-US') + ' / ' + f.hp.toLocaleString('en-US') + ' HP',
-        pct: Math.round(((f.hp - f.dealt) / f.hp) * 100),
-        daysLabel: f.daysLeft === 1 ? 'Last day' : f.daysLeft + ' days left',
-        // A boss that got away says so until the rematch has been hit.
-        note:
-          f.escapes && f.dealt === 0
-            ? 'It slipped away at ' + f.lastLeft + ' HP. The rematch is on, and every set you tick still hits it.'
-            : bossTodayPlan > 0
-              ? 'Today’s plan deals about ' + bossTodayPlan + '.'
-              : 'Every set you tick hits it for 10.',
-        // Held back: the XP for the next rank is already there.
-        blocked: bossBlocks ? 'Beat it to reach ' + unlocks(f.k) + '.' : unlocks(f.k) ? 'Beat it to unlock ' + unlocks(f.k) + '.' : 'The last boss.',
-      }
-    : null;
+  // The words are shared with the phone; drawn as the trophies are, its rank's deep shade on that rank's tint (the
+  // bright gem is ~2:1 on a white card).
+  const words = bossCardWords(f, bossBlocks, bossTodayPlan);
+  const card = words && f ? { ...words, ...trophyLookOf(f.k) } : null;
   const lastWin = bossWins.length ? bossWins[bossWins.length - 1] : null;
   // Boss loot, listed on the Victory screen: the crest, a color theme for some, and the Lunar Find.
   const lootOf = (k: number) => {

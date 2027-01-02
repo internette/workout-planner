@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { COMET_HOUND_BODY, COMET_HOUND_EYES, COMET_HOUND_VIEWBOX } from './cometHound';
+import { COMET_HOUND_BODY, COMET_HOUND_EYES, COMET_HOUND_VIEWBOX } from '@moonshot/core/boss/art/cometHound';
 import {
   ECLIPSE_MAW_ARCS,
   ECLIPSE_MAW_BACK,
@@ -10,10 +10,10 @@ import {
   ECLIPSE_MAW_RING_TILT,
   ECLIPSE_MAW_TEETH,
   ECLIPSE_MAW_VIEWBOX,
-} from './eclipseMaw';
-import { CRESCENT_TYRANT_PATH, CRESCENT_TYRANT_VIEWBOX } from './crescentTyrant';
-import { STORM_WYRM_BOLT, STORM_WYRM_FACE, STORM_WYRM_HEAD, STORM_WYRM_MIRROR, STORM_WYRM_SIDE, STORM_WYRM_WHISKER } from './stormWyrm';
-import { RADIANT_GOLEM_BODY, RADIANT_GOLEM_CUTS } from './radiantGolem';
+} from '@moonshot/core/boss/art/eclipseMaw';
+import { CRESCENT_TYRANT_PATH, CRESCENT_TYRANT_VIEWBOX } from '@moonshot/core/boss/art/crescentTyrant';
+import { STORM_WYRM_BOLT, STORM_WYRM_FACE, STORM_WYRM_HEAD, STORM_WYRM_MIRROR, STORM_WYRM_SIDE, STORM_WYRM_WHISKER } from '@moonshot/core/boss/art/stormWyrm';
+import { RADIANT_GOLEM_BODY, RADIANT_GOLEM_CUTS } from '@moonshot/core/boss/art/radiantGolem';
 
 /** Indexes in BOSS_NAMES of the bosses with their own drawing. */
 const STORM_WYRM = 1;
