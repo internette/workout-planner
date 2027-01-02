@@ -6,6 +6,10 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { isoOf } from '@moonshot/core/helpers';
 import { RANK_LADDER, RANK_XP, type RankColor } from '@moonshot/core/constants';
 import { profileSummary } from '@moonshot/core/profile/summary';
+import { bossName } from '@moonshot/core/boss/bosses';
+import { bossColor } from '@moonshot/core/boss/trophies';
+import { BossGlyph } from '../src/boss/BossGlyph';
+import { useWornCrest } from '../src/boss/crest';
 import { WEB_URL } from '../src/api';
 import { usePlanContext } from '../src/data/PlanContext';
 import { SyncPill } from '../src/ui/SyncPill';
@@ -32,7 +36,8 @@ function Gem({ color, faded = false }: { color: string; faded?: boolean }) {
 /**
  * Profile, as the web app has it (profile spec, rules 1–4): the header card (picture, name, when they started, the rank
  * and XP to the next one), then This week and Collections, each a card of rows with a line and a chevron. The gear
- * opens Settings and Quests opens its page; the other rows' own pages still open in the web app.
+ * opens Settings; Quests and Bosses open their pages, and the other rows' own pages still open in the web app. A
+ * crest worn from the Bosses page takes the badge's place on the picture.
  */
 export default function Profile() {
   const t = useTheme();
@@ -46,6 +51,7 @@ export default function Profile() {
   const user = session.user as { name?: string; email?: string; picture?: string; created_at?: string } | null;
   const v = useMemo(() => (model ? profileSummary(model, todayIso, user?.created_at ?? null) : null), [model, todayIso, user?.created_at]);
   const [photoFailed, setPhotoFailed] = useState(false);
+  const crest = useWornCrest(v?.bossesWon);
   if (!session.loading && !session.signedIn) return <Redirect href="/sign-in" />;
 
   // What to call them: the name chosen in the app, else their sign-in's (not when it's only their email), else the
@@ -55,6 +61,11 @@ export default function Profile() {
   const name = chosen || signIn || user?.email?.split('@')[0] || 'You';
   const web = (path: string) => () => Linking.openURL(WEB_URL + path);
   const look = v ? rankLook(t, v.rank.color) : null;
+  const crestLook = (k: number) => {
+    const c = t.colors as unknown as Record<string, string>;
+    const color = bossColor(k);
+    return { tint: c[color + 'Tint'] ?? t.colors.accentTint, deep: color === 'slate' ? t.colors.slate : (c[color + 'Deep'] ?? t.colors.accentDeep) };
+  };
 
   const rows = (list: { title: string; meta: string; onPress: () => void }[]) => (
     <View style={{ backgroundColor: t.colors.surface, borderRadius: t.radius.lg, boxShadow: t.elevation.hairline, overflow: 'hidden', marginTop: t.space[3] }}>
@@ -90,7 +101,7 @@ export default function Profile() {
   }
   const collections = v
     ? [
-        { title: 'Bosses', meta: v.bosses, onPress: web('/profile/bosses') },
+        { title: 'Bosses', meta: v.bosses, onPress: () => router.push('/bosses') },
         { title: 'Achievements', meta: v.achievements, onPress: web('/profile/achievements') },
         ...(v.moonwalk || []).map((r) => ({ title: r.title, meta: r.meta, onPress: web(r.key === 'charms' ? '/profile/charms' : '/profile/starbook') })),
         ...(v.programs ? [{ title: 'All your programs', meta: v.programs, onPress: web('/profile/programs') }] : []),
@@ -123,9 +134,20 @@ export default function Profile() {
                 <Text style={{ color: t.colors.surface, fontSize: t.text['3xl'], fontWeight: t.weight.bold }}>{name.charAt(0).toUpperCase()}</Text>
                 {user?.picture && !photoFailed ? <Image source={{ uri: user.picture }} onError={() => setPhotoFailed(true)} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} accessibilityIgnoresInvertColors /> : null}
               </View>
-              <View style={{ position: 'absolute', right: -2, bottom: -2, width: 28, height: 28, borderRadius: t.radius.full, backgroundColor: t.colors.surface, boxShadow: t.elevation.raised, alignItems: 'center', justifyContent: 'center' }}>
-                <Gem color={v.rank.color === 'gem' ? t.colors.accent : look.gem} />
-              </View>
+              {/* Boss loot: a beaten boss's crest, when one is worn, takes the badge's place. */}
+              {crest != null ? (
+                <View
+                  accessibilityRole="image"
+                  accessibilityLabel={'Wearing ' + bossName(crest).replace(/^The /, 'the ') + '’s crest'}
+                  style={{ position: 'absolute', right: -6, bottom: -6, width: 34, height: 34, borderRadius: t.radius.full, backgroundColor: crestLook(crest).tint, borderWidth: 2, borderColor: t.colors.surface, boxShadow: t.elevation.raised, alignItems: 'center', justifyContent: 'center' }}
+                >
+                  <BossGlyph k={crest} fill={crestLook(crest).deep} size={22} solid />
+                </View>
+              ) : (
+                <View style={{ position: 'absolute', right: -2, bottom: -2, width: 28, height: 28, borderRadius: t.radius.full, backgroundColor: t.colors.surface, boxShadow: t.elevation.raised, alignItems: 'center', justifyContent: 'center' }}>
+                  <Gem color={v.rank.color === 'gem' ? t.colors.accent : look.gem} />
+                </View>
+              )}
             </View>
             <View style={{ flex: 1, minWidth: 200 }}>
               <Text accessibilityRole="header" style={{ color: t.colors.ink, fontSize: t.text.xl, fontWeight: t.weight.bold }}>

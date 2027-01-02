@@ -8,7 +8,7 @@ import { useTheme } from '../ui/theme';
 // What the Spellbook's own pages share: Back to the Spellbook with the page's action beside it, the eyebrow and title,
 // small chips, a stat row, a card, and a red Delete at the foot.
 
-export function SpellbookPage({ action, eyebrow, title, children }: { action?: ReactNode; eyebrow: string; title: string; children: ReactNode }) {
+export function SpellbookPage({ action, eyebrow, title, count, children }: { action?: ReactNode; eyebrow: string; title: string; count?: string; children: ReactNode }) {
   const t = useTheme();
   const router = useRouter();
   return (
@@ -22,9 +22,13 @@ export function SpellbookPage({ action, eyebrow, title, children }: { action?: R
           {action}
         </View>
         <Text style={{ color: t.colors.muted, fontSize: t.text.sm, fontWeight: t.weight.semibold, marginTop: t.space[4] }}>{eyebrow}</Text>
-        <Text accessibilityRole="header" style={{ color: t.colors.ink, fontSize: t.text['2xl'], fontWeight: t.weight.bold }}>
-          {title}
-        </Text>
+        {/* One page top: the title, with a count beside it when the page has one ("2 of 40 beaten"). */}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: t.space[2] }}>
+          <Text accessibilityRole="header" style={{ color: t.colors.ink, fontSize: t.text['2xl'], fontWeight: t.weight.bold }}>
+            {title}
+          </Text>
+          {count ? <Text style={{ color: t.colors.muted, fontSize: t.text.base, fontWeight: t.weight.semibold }}>{count}</Text> : null}
+        </View>
         {children}
       </ScrollView>
     </SafeAreaView>

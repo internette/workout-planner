@@ -73,6 +73,8 @@ export interface ProfileSummary {
   /** All your programs: null before any program has run. */
   programs: string | null;
   bosses: string;
+  /** The bosses beaten (indexes into BOSS_NAMES), for the crest worn on the picture. */
+  bossesWon: number[];
   achievements: string;
   /** Moonwalk's rows, once Moonwalk is set up. */
   moonwalk: MoonwalkRow[] | null;
@@ -182,6 +184,7 @@ export function profileSummary(model: Model, todayIso: string, createdAt: string
     since,
     quests,
     ...programRows(model, todayIso),
+    bossesWon: bossWins.map((w) => w.k),
     bosses: bossesMeta(bossWins.length + ' of ' + BOSS_COUNT + ' beaten', f ? bossName(f.k) : null),
     achievements,
     moonwalk,

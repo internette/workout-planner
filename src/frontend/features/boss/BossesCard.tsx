@@ -4,12 +4,12 @@ import { Text } from '@moonshot/design-system/typography';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { BossGlyph } from './BossGlyph';
 import { useWornCrest, wearCrest } from './loot';
+import { crestLine } from '@moonshot/core/boss/trophies';
 
 /** The Bosses page: the bosses beaten, the one being fought, and the next few still ahead. A beaten boss can be tapped to wear
  * its crest on the profile picture (boss loot), and tapped again to take it off. */
 export function BossesCard({ v }: { v: PlannerVals }) {
   const worn = useWornCrest(v.bossWonKs);
-  const wornName = worn == null ? null : (v.bossCrests ?? []).find((c) => c.k === worn)?.name;
   return (
     <Card style={{ marginTop: 'var(--space-4)' }}>
       {/* The page's title says how many are beaten, so the card has no heading of its own. */}
@@ -50,9 +50,7 @@ export function BossesCard({ v }: { v: PlannerVals }) {
       </ul>
       {v.bossCrests?.length ? (
         <Text variant="body" tone="muted" as="p" style={{ margin: 'var(--space-3) 0 0' }}>
-          {wornName
-            ? 'Wearing the ' + wornName.replace(/^The /, '') + ' crest on your profile picture. Tap it again to take it off.'
-            : 'Tap a boss you’ve beaten to wear its crest on your profile picture.'}
+          {crestLine(worn)}
         </Text>
       ) : null}
       {v.bossNext ? (
