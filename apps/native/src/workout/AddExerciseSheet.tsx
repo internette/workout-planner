@@ -3,6 +3,8 @@ import { AccessibilityInfo, Modal, Pressable, ScrollView, Text, TextInput, View 
 import { addable, addRow, addTo, areasOf, pickList } from '@moonshot/core/editor/add';
 import { addNew, AREAS, draftProblem, inWorkout, newDraft, sidedOf, toggleArea, type NewDraft } from '@moonshot/core/editor/create';
 import type { Exercise, Model } from '@moonshot/core/types';
+import { musclesKnown, muscleChoice } from '@moonshot/core/muscles';
+import { AreaChoice } from '../ui/AreaChoice';
 import { Button } from '../ui/Button';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { SwitchRow } from '../ui/Sheet';
@@ -196,19 +198,10 @@ export function AddExerciseSheet({
                   <StepperRow label="Weight" unit="lb" decimal value={d.weight} onChange={(x) => put({ weight: x.replace(/[^0-9.]/g, '') })} onLess={() => put({ weight: num(d.weight, -5, 0).replace(/^0$/, '') })} onMore={() => put({ weight: num(d.weight, 5, 0) })} lessAria="5 lb lighter" moreAria="5 lb heavier" />
                 ) : null}
                 <StepperRow label="Rest" unit="sec" value={d.rest} onChange={(x) => put({ rest: x.replace(/[^0-9]/g, '') })} onLess={() => put({ rest: num(d.rest, -15, 0) })} onMore={() => put({ rest: num(d.rest, 15, 0) })} lessAria="15 seconds less rest" moreAria="15 seconds more rest" />
-                <Body tone="slate" bold style={{ marginTop: t.space[4] }}>
-                  Target areas
-                </Body>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[2], marginTop: t.space[2] }}>
-                  {AREAS.map((a) => {
-                    const on = d.areas.includes(a);
-                    return (
-                      <Pressable key={a} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => setD(toggleArea(d, a))} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: t.space[3], borderRadius: t.radius.full, borderWidth: 1.5, borderColor: on ? t.colors.accent : t.colors.line, backgroundColor: t.colors.surface }}>
-                        <Body bold={on}>{a}</Body>
-                      </Pressable>
-                    );
-                  })}
-                </View>
+                <AreaChoice
+                  areas={AREAS.map((a) => ({ name: a, on: d.areas.includes(a), toggle: () => setD(toggleArea(d, a)) }))}
+                  muscles={musclesKnown(model) ? muscleChoice(d.name, d.areas, d.muscles, (muscles) => put({ muscles })) : null}
+                />
                 {/* Done one side at a time: it goes in twice, as Left and Right. Guessed from the name until switched. */}
                 <SwitchRow label="Each side" note={sidedOf(d) ? 'Goes in twice, once for the left side and once for the right.' : 'Goes in once.'} value={sidedOf(d)} onChange={(on) => put({ sided: on })} />
                 {problem ? <Body tone="muted" style={{ marginTop: t.space[4] }}>{problem}</Body> : null}
@@ -222,7 +215,7 @@ export function AddExerciseSheet({
                     label="Add to workout"
                     disabled={!!problem || !!clash}
                     onPress={() => {
-                      const r = addNew(list, d);
+                      const r = addNew(list, d, musclesKnown(model));
                       if (!r) return;
                       onAdd(r.list);
                       setNote(r.text);

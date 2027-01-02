@@ -30,7 +30,7 @@ Building a new workout, or changing one: its type, name, exercises and their set
 9. **Weight − / +** in the sheet: 5 lb on free weights, 10 lb on machines and cables. Not on bodyweight, bands or timed sets. The number is the only sign of a change: no "Up 5 lb" tags. Reps and sets go a step of 1 (never under 1), rest 15 seconds (never below nothing), and a time 5 seconds (never under 5).
 10. The sheet shows the sets logged for it last time, to raise the plan from.
 11. **Timed sets:** reps or a time per set ("3 × 45 sec").
-12. **Each side:** an exercise done on each side is two rows, Left and Right. They keep the same sets, weight and rest while **Same for both sides** is on; switching it back on copies this side to the other. Each side is guessed from the name until switched by hand.
+12. **Each side:** an exercise done on each side is two rows, Left and Right. They keep the same sets, weight, rest, target areas and muscles while **Same for both sides** is on; switching it back on copies this side to the other. Each side is guessed from the name until switched by hand.
 13. Exercises can be dragged into a new order by the handle, or moved with the arrow keys.
 14. A workout's target areas are whatever its exercises target, combined (not picked by hand).
 15. A lift's length follows its exercises: about ten minutes each, at least twenty; more or fewer sets move it too (about 40 seconds of work per set plus rest). A length set by hand keeps its difference. Warm-ups, stretches and yoga get a fresh estimate.

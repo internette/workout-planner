@@ -3,6 +3,9 @@ import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { BAND_LEVELS } from '@moonshot/core/bands';
 import { countBy, partnerOf, putChanged, removeWords, sheetNumbers, sidesSame, stepNumber, typeNumber, withBand, type NumberKey } from '@moonshot/core/editor/list';
 import type { Exercise } from '@moonshot/core/types';
+import { AREAS } from '@moonshot/core/editor/create';
+import { muscleChoice } from '@moonshot/core/muscles';
+import { AreaChoice } from '../ui/AreaChoice';
 import { Button } from '../ui/Button';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { SwitchRow } from '../ui/Sheet';
@@ -11,8 +14,8 @@ import { useTheme } from '../ui/theme';
 import { Body } from '../ui/Type';
 
 // An exercise's sheet in Edit, as the web's (workout editor spec, rule 7): Counted by Reps or Time, Weight (or the band
-// level), Reps or Time, Sets and Rest, each with − and + and a box to type in; Last time; Same for both sides; and
-// Remove. Save keeps the changes in the edit (saved with Save at the bottom of Edit); Cancel puts it back as it was.
+// level), Reps or Time, Sets and Rest, each with − and + and a box to type in; Last time; Same for both sides; the
+// target areas and their muscles (once the database keeps muscles); and Remove. Save keeps the changes in the edit (saved with Save at the bottom of Edit); Cancel puts it back as it was.
 
 export function EditExerciseSheet({
   list,
@@ -104,6 +107,13 @@ export function EditExerciseSheet({
                 onChange={(on) => setSplit(!on)}
               />
             ) : null}
+            <AreaChoice
+              areas={AREAS.map((a) => {
+                const on = (e.areas || []).includes(a);
+                return { name: a, on, toggle: () => setE({ ...e, areas: on ? (e.areas || []).filter((x) => x !== a) : (e.areas || []).concat(a) }) };
+              })}
+              muscles={e.muscles === undefined ? null : muscleChoice(e.name, e.areas || [], e.muscles, (muscles) => setE({ ...e, muscles }))}
+            />
             {/* Removing closes the sheet; Undo is under the list. */}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: t.space[2], marginTop: t.space[4], paddingTop: t.space[3], borderTopWidth: 1, borderTopColor: t.colors.line }}>
               {words.sideLabel ? <Button variant="quiet" size="sm" label={words.sideLabel} onPress={() => onRemove([name], words.sideNotice)} /> : null}

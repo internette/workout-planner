@@ -92,8 +92,9 @@ export function putChanged(list: Exercise[], name: string, now: Exercise, same: 
   return list.map((x) => {
     if (x.name === name) return now;
     if (o && x.name === o.name) {
-      const copy: Exercise = { ...x, sets: now.sets, weight: now.weight, rest: now.rest };
+      const copy: Exercise = { ...x, sets: now.sets, weight: now.weight, rest: now.rest, areas: now.areas };
       if (now.band !== undefined) copy.band = now.band;
+      if (now.muscles !== undefined) copy.muscles = now.muscles;
       return copy;
     }
     return x;
