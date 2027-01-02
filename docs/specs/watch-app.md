@@ -16,6 +16,9 @@ finish, without picking up the phone. You see your rest run out and feel one buz
 
 ## How it works
 
+0. **Either one.** Once a workout is started on the phone, everything in it can be done from the phone or the watch,
+   and each shows what the other did within a moment: a set done on the watch is done on the phone, and a rest skipped
+   on the phone is gone from the watch. The phone keeps the workout; the watch shows it and sends its button presses.
 1. **Nothing going.** With no workout running on the phone, the watch says "Start a workout on your phone".
 2. **The set screen.** While a lifting workout runs on the phone, the watch shows the set card's exercise, "Set 2 of 3"
    (or "One set"), and what it'll be logged as ("40 lb × 8"), the same words as the phone's set card. Under it: your
