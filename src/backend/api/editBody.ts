@@ -73,8 +73,8 @@ function weightsOf(v: unknown): WeightChange[] | null {
   return out.every(Boolean) ? (out as WeightChange[]) : null;
 }
 
-/** The edit: its exercises checked one by one, a new name or notes, and a change of kind or warm-up. Repeating weekly and a ride's plan aren't sent
- * from the phone yet, so they're left out. */
+/** The edit: its exercises checked one by one, a new name or notes, a change of kind or warm-up, and Repeat weekly's
+ * dates and weekdays. A ride's plan isn't sent from the phone yet, so it's left out. */
 function editOf(e: any): WorkoutEdit | null {
   if (!e || typeof e !== 'object' || Array.isArray(e) || !isId(e.entryId) || !isId(e.workoutId)) return null;
   if (e.moveTo !== undefined && !isIso(e.moveTo)) return null;
@@ -92,6 +92,11 @@ function editOf(e: any): WorkoutEdit | null {
   if (x.order !== undefined && (!Array.isArray(x.order) || x.order.length > 80 || !x.order.every(named))) return null;
   const minutes: any = e.durationMinutes;
   if (minutes !== undefined && (!Number.isInteger(minutes) || minutes < 1 || minutes > 600)) return null;
+  const dates = e.repeatDates ?? [];
+  const days = e.repeatDays ?? [];
+  if (!Array.isArray(dates) || dates.length > 100 || !dates.every(isIso)) return null;
+  if (!Array.isArray(days) || days.length > 7 || !days.every((d: unknown) => Number.isInteger(d) && (d as number) >= 0 && (d as number) <= 6)) return null;
+  if (days.length && !dates.length) return null;
   return {
     entryId: e.entryId,
     workoutId: e.workoutId,
@@ -102,7 +107,8 @@ function editOf(e: any): WorkoutEdit | null {
     ...(e.stretch !== undefined ? { stretch: e.stretch } : {}),
     ...(e.yoga !== undefined ? { yoga: e.yoga } : {}),
     exercises: { update, removeIds: [...x.removeIds], add: add as Exercise[], ...(x.order ? { order: [...x.order] } : {}) },
-    repeatDates: [],
+    repeatDates: [...new Set<string>(dates)].sort(),
+    ...(days.length ? { repeatDays: [...new Set<number>(days)].sort((a, b) => a - b) } : {}),
     ...(minutes !== undefined ? { durationMinutes: minutes } : {}),
   };
 }

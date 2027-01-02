@@ -4,6 +4,10 @@ import { AccessibilityInfo, BackHandler, Pressable, ScrollView, Text, TextInput,
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { idOf, isoOf, toMinutes } from '@moonshot/core/helpers';
 import { canTick, ticksToSave, toggleTick } from '@moonshot/core/editor/ticks';
+import { canRepeat, repeatSaved, seriesNote, sessionRepeat } from '@moonshot/core/editor/repeat';
+import { DOW3 } from '@moonshot/core/constants';
+import { REPEAT_WEEKS, toggleDay as toggleWeekday } from '@moonshot/core/schedule';
+import { SegmentedControl } from '../../src/ui/SegmentedControl';
 import { countProblem } from '@moonshot/core/editor/list';
 import { changesWorkout, editOf, nameTaken, otherThanWeight, planQuestion, sessionQuestion, weightChanges, type SaveQuestion } from '@moonshot/core/editor/save';
 import { withLive } from '@moonshot/core/session/sheet';
@@ -36,9 +40,10 @@ import { ExerciseEditor } from '../../src/workout/ExerciseEditor';
 // the saved workout, or This workout and later ones in a program. Each is kept on the phone first and shown at once,
 // then sent (rules 35–38), as the web does; copying to other days saves through the server and needs a connection.
 // Ticks are part of the edit until Save (rule 41). Delete this session asks first, then needs a connection (rule 34).
-// Repeating weekly, a ride's plan, areas, muscles
-// and the icon are still on the web for now.
+// Repeat weekly saves through the server, so it needs a connection (rule 39). A ride's plan, areas, muscles and the icon
+// are still on the web for now.
 
+const WEEKS = [...REPEAT_WEEKS].reverse().map(String);
 const SIGNAL = 'Your signal dropped before this could save. Try again in a moment.';
 
 export default function Edit() {
@@ -62,6 +67,25 @@ export default function Edit() {
   const [leaving, setLeaving] = useState(false);
   // Exercises ticked off here (rule 41): part of the edit until Save; null until a tick is touched.
   const [ticked, setTicked] = useState<string[] | null>(null);
+  // Repeat weekly (rules 21, 23 and 30): the switch, the weekdays and the weeks. Needs a connection (rule 39).
+  const [repeat, setRepeat] = useState(false);
+  const [repeatPicked, setRepeatPicked] = useState<number[] | null>(null);
+  const [repeatWeeks, setRepeatWeeks] = useState<number | undefined>(undefined);
+  const repeats = useMemo(
+    () =>
+      model && av && at && canRepeat(av)
+        ? sessionRepeat({
+            start: new Date(Number(at.iso.slice(0, 4)), Number(at.iso.slice(5, 7)) - 1, Number(at.iso.slice(8, 10))),
+            picked: repeatPicked,
+            weeks: repeatWeeks,
+            name: av.name,
+            today: new Date(),
+            repeatDaysReady: !!model.repeatDaysReady,
+            has: (d, n) => model.entries.some((x) => x.iso === isoOf(d) && x.av.name === n),
+          })
+        : null,
+    [model, av, at, repeatPicked, repeatWeeks],
+  );
   // Delete this session (rule 34): asks first, then needs a connection.
   const [deleting, setDeleting] = useState(false);
   const [deleteHint, setDeleteHint] = useState('');
@@ -101,7 +125,7 @@ export default function Edit() {
   }, [av]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const minutes = av ? parseInt(String(av.time || ''), 10) || 40 : 40;
-  const edit = useMemo(
+  const base = useMemo(
     () =>
       av && list && at
         ? editOf({
@@ -123,9 +147,11 @@ export default function Edit() {
         : null,
     [av, at, list, saved, minutes, date, name, notes, kind, warmup, model],
   );
+  // Repeat weekly goes with the edit as its dates and weekdays, as the web's does.
+  const edit = base && repeat && repeats && repeats.dates.length ? { ...base, repeatDates: repeats.dates, repeatDays: repeats.days } : base;
   const doneNow = id ? (s ? s.done : (model?.done[id] ?? [])) : [];
   const ticksChanged = ticked !== null && (ticked.length !== doneNow.length || ticked.some((n) => !doneNow.includes(n)));
-  const dirty = !!edit && (changesWorkout(edit) || !!edit.moveTo || ticksChanged);
+  const dirty = !!edit && (changesWorkout(edit) || !!edit.moveTo || ticksChanged || edit.repeatDates.length > 0);
 
   // The draft is kept on the phone as it's made (rule 40), and forgotten once saved, discarded or left.
   const sub = session.user?.sub || '';
@@ -208,7 +234,7 @@ export default function Edit() {
       return;
     }
     setAsk(null);
-    await done('Changes saved.' + copiedText(copyNow.current?.dates || [], !!copyNow.current?.changes.length));
+    await done('Changes saved.' + repeatSaved(edit.repeatDays || [], edit.repeatDates.length) + copiedText(copyNow.current?.dates || [], !!copyNow.current?.changes.length));
   };
   // Everything else is kept on the phone first and shown at once, then sent (rules 35–38): `withList` for Only this
   // workout, `toWorkout` for the saved workout or the program's later ones, neither for the session's own date.
@@ -242,8 +268,8 @@ export default function Edit() {
     // Copying with logged sets that differ from the plan asks first whether the copies use them.
     if (copyOffers.length && copyUse === null) return setCopyAsk({ more: false });
     copyNow.current = copyTo.length ? { dates: copyTo, changes: copyUse ? copyOffers.map((o) => ({ name: o.name, sets: o.sets, weight: o.weight })) : [] } : null;
-    const onPhone = !copyTo.length;
-    if (!changesWorkout(edit)) return copyTo.length ? send('plain') : edit.moveTo ? keep(false) : ticksChanged ? done('Changes saved.', false) : router.back();
+    const onPhone = !copyTo.length && !edit.repeatDates.length;
+    if (!changesWorkout(edit)) return copyTo.length || edit.repeatDates.length ? send('plain') : edit.moveTo ? keep(false) : ticksChanged ? done('Changes saved.', false) : router.back();
     const workoutName = av.name;
     const plan = av.program;
     if (plan && plan.runId) {
@@ -318,6 +344,53 @@ export default function Edit() {
             </Pressable>
           ) : null}
         </View>
+
+        {/* A session in a weekly series says when it repeats; any other (not in a program) can be set repeating. */}
+        {av.series ? (
+          <View style={{ backgroundColor: t.colors.surface, borderRadius: t.radius.lg, boxShadow: t.elevation.hairline, padding: t.space[4], marginTop: t.space[4] }}>
+            <Body tone="muted">{seriesNote(av.seriesDays && av.seriesDays.length ? av.seriesDays : [new Date(at.iso + 'T12:00').getDay()])}</Body>
+          </View>
+        ) : null}
+        {repeats ? (
+          <View style={{ backgroundColor: t.colors.surface, borderRadius: t.radius.lg, boxShadow: t.elevation.hairline, paddingHorizontal: t.space[4], paddingBottom: t.space[3], marginTop: t.space[4] }}>
+            <SwitchRow label="Repeat weekly" note={repeat ? repeats.note : ''} value={repeat} onChange={setRepeat} />
+            {repeat ? (
+              <>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2], marginTop: t.space[3] }}>
+                  <Body tone="muted">For</Body>
+                  <View style={{ flex: 1 }}>
+                    <SegmentedControl label="Weeks to repeat for" options={WEEKS} value={String(repeats.weeks)} onChange={(w) => setRepeatWeeks(Number(w))} />
+                  </View>
+                  <Body tone="muted">weeks</Body>
+                </View>
+                {repeats.showDays ? (
+                  <>
+                    <Text importantForAccessibility="no" style={{ color: t.colors.slate, fontSize: t.text.sm, fontWeight: t.weight.semibold, marginTop: t.space[4] }}>
+                      ON
+                    </Text>
+                    <View accessibilityLabel="Days it goes on" style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: t.space[2] }}>
+                      {DOW3.map((d, i) => {
+                        const on = repeats.days.includes(i);
+                        return (
+                          <Pressable
+                            key={d}
+                            accessibilityRole="checkbox"
+                            accessibilityState={{ checked: on }}
+                            accessibilityLabel={d}
+                            onPress={() => setRepeatPicked(toggleWeekday(repeats.days, i))}
+                            style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? t.colors.accent : t.colors.surface, borderWidth: 1.5, borderColor: on ? t.colors.accent : t.colors.outline }}
+                          >
+                            <Text style={{ color: on ? t.colors.surface : t.colors.ink, fontSize: t.text.sm, fontWeight: t.weight.semibold }}>{d.charAt(0)}</Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  </>
+                ) : null}
+              </>
+            ) : null}
+          </View>
+        ) : null}
 
         {/* Copy to other days: a week strip from this session's week on. Picks in other weeks are kept. */}
         <View style={{ backgroundColor: t.colors.surface, borderRadius: t.radius.lg, boxShadow: t.elevation.hairline, paddingHorizontal: t.space[4], paddingBottom: t.space[3], marginTop: t.space[4] }}>
