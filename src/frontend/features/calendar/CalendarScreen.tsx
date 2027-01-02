@@ -1,5 +1,6 @@
 // The calendar: the Day, Week and Month views and the month picker.
 // Moved out of PlannerView as it was; it reads the `v` object built in Planner.tsx.
+import { FIRST_RUN } from '@moonshot/core/tour/stops';
 import type { CSSProperties } from 'react';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
 import { Card } from '@moonshot/design-system/card';
@@ -223,16 +224,16 @@ export function CalendarScreen({ v }: { v: PlannerVals }) {
           style={{ marginTop: 'calc(2 * var(--space-6))' }}
           medallion="gem"
           icon={<Gem size={40} />}
-          title="The call is coming"
-          description="Put your first lift or ride on the calendar, or start a ready-made program. That day gets a quest, and every exercise you finish starts your climb from First spark."
+          title={FIRST_RUN.title}
+          description={FIRST_RUN.body}
           actions={
             <>
               <Button tone="primary" size="lg" glow onClick={v.goNewWorkout}>
                 <Plus color="var(--color-surface)" size={16} />
-                Plan your first workout
+                {FIRST_RUN.plan}
               </Button>
               <Button tone="secondary" size="md" onClick={v.goPrograms}>
-                Start a program
+                {FIRST_RUN.programs}
               </Button>
             </>
           }

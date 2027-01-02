@@ -32,6 +32,7 @@ import { CharmPicker } from '../moonwalk/CharmPicker';
 import { setMoonwalkAccount, tracksKey } from '../moonwalk/storage';
 import { Tour } from '../tour/Tour';
 import { markTourSeen, tourSeen } from '../tour/seen';
+import { isFirstRun } from '@moonshot/core/tour/stops';
 import { Setup } from '../setup/Setup';
 import { signInName } from '@/shared/auth';
 
@@ -588,7 +589,7 @@ export default function Planner({ account = null }: { account?: Account | null }
 
   // A new account (nothing planned, nothing saved) is welcomed once, the first time it opens on the calendar: customize,
   // take the tour, or neither.
-  const firstRun = !!view && logic.model.workouts.length === 0 && logic.model.entries.length === 0;
+  const firstRun = !!view && isFirstRun(logic.model);
   useEffect(() => {
     if (firstRun && logic.state.screen === 'day' && logic.state.tour == null && !logic.state.setup && !tourSeen()) logic.s({ tour: 0 });
   }, [firstRun, logic]);

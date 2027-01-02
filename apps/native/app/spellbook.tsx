@@ -44,9 +44,9 @@ export default function Spellbook() {
   const { equipment } = useSettings();
   // Opened from Edit's "Browse the full Spellbook": picking an exercise for that workout, on the Exercises view and
   // narrowed to its target areas, as the web's.
-  const { pick: picking } = useLocalSearchParams<{ pick?: string }>();
+  const { pick: picking, view: openView } = useLocalSearchParams<{ pick?: string; view?: string }>();
   const [pick] = useState(() => (picking ? getPick() : null));
-  const [view, setView] = useState<SpellbookView>(pick ? 'exercises' : 'workouts');
+  const [view, setView] = useState<SpellbookView>(pick ? 'exercises' : openView === 'programs' ? 'programs' : 'workouts');
   const [typed, setTyped] = useState('');
   const [areas, setAreas] = useState<string[]>(pick ? pick.areas : []);
   const [kind, setKind] = useState('all');
