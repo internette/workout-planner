@@ -98,6 +98,7 @@ Doing a workout on its own page, set by set: the clock runs, each set is logged 
 39. A finished lift that still has unticked exercises can be marked not done from "Took 45 min" (**Mark this workout not done?**): the time is cleared, the ticks stay.
 40. Finishing works offline: it waits on the phone and saves when the connection is back. If the save fails, the clock stays so you can finish again.
 41. A Run/Walk or Cycling workout tracked by Moonwalk opens its pouch after Finish. Rides and runs fill in distance, time and climb from the clock or plan.
+41b. **From your watch.** A finished workout whose phone app brought in a watch's numbers (phone-app spec, rule 68) shows a **From your watch** card on its page, on the web too: average and highest heart rate and calories, whichever the watch had, and when ("6:02 to 6:50 PM, through Health Connect"). Nothing shows without them.
 
 ### Workouts on other days
 

@@ -1,6 +1,7 @@
 // The shapes the planner's screens work with, as the data layer hands them over.
 
 import type { SharedProgram } from './sharedProgram';
+import type { WatchStats } from './health/watch';
 
 /** How a Chronicle entry felt. */
 export type Mood = 'Happy' | 'Neutral' | 'Sad' | 'Mad';
@@ -67,6 +68,8 @@ export interface Entry {
   seriesDays?: number[]; // the weekdays (0 = Sunday) its workout's weekly series repeats on
   repeat: boolean;
   actual: { dist: string; elev: string; hrs: string; mins: string } | null;
+  // What a watch measured during it, brought in by the phone app through Health Connect (phone-app spec, rule 68).
+  watch?: WatchStats | null;
   notes: string;
   warmup: boolean; // a warm-up: listed before the day's other workouts, and tagged WARM-UP
   stretch: boolean; // a stretch: listed after the day's other workouts (a cool-down), and tagged STRETCH
@@ -172,6 +175,8 @@ export interface Model {
   setLog: Record<string, SetLog>; // plan entry id -> what each set actually was
   // Whether each set's weight and reps can be saved yet (the set log migration has added the column).
   setLogReady: boolean;
+  // Whether a watch's heart rate and calories can be saved with a session yet (the watch migration has added the column).
+  watchReady?: boolean;
   year: number;
   // Whether workouts can be marked as warm-ups yet (the warm-ups migration has added the column).
   warmupReady: boolean;
