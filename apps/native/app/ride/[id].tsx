@@ -6,7 +6,7 @@ import {
   useLocalSearchParams,
   useRouter,
 } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AccessibilityInfo,
   Alert,
@@ -67,6 +67,7 @@ import {
   type WatchWorkout,
 } from "@moonshot/core/health/watch";
 import { WatchCard } from "../../src/health/WatchCard";
+import { useWatchLink, type WatchLink } from "../../src/watch/useWatchLink";
 import { earnedBetween } from "@moonshot/core/earnedBetween";
 import type { Model } from "@moonshot/core/types";
 import { MoveDayLine, MoveSheet } from "../../src/workout/MoveSheet";
@@ -163,6 +164,9 @@ export default function Ride() {
   } | null>(null);
   const [stopAsk, setStopAsk] = useState<ReturnType<typeof stopQuestion>>(null);
   const [pouchBusy, setPouchBusy] = useState(false);
+  // The fenix 7 (watch-app spec, rule 8): the clock and pause, resume and finish, filled in below on every draw.
+  const watchRef = useRef<WatchLink | null>(null);
+  const watchLink = useWatchLink(watchRef);
 
   useFocusEffect(
     useCallback(() => {
@@ -490,6 +494,15 @@ export default function Ride() {
       start,
     });
   };
+  // What the watch shows and what its menu does (watch-app rule 8): Finish opens the Finish sheet here, for the distance.
+  watchRef.current = {
+    input: { id, name: av.name, ride: true, view: v, s, finishedMinutes: done ? toMinutes(av.actual?.hrs || "0", av.actual?.mins || "0") || null : null },
+    act: {
+      pause: () => setLive(id, toggleClock(s, Date.now()).s),
+      resume: () => setLive(id, toggleClock(s, Date.now()).s),
+      finish: openFinish,
+    },
+  };
   const keepGoing = () => {
     const was = fin && fin.wasRunning;
     setFin(null);
@@ -540,6 +553,8 @@ export default function Ride() {
       void watchAfterFinish(db, model, id, finMinutes, patchModel, false);
     setLive(id, { ...s, clock: null } as LiveState);
     setFin(null);
+    // The watch says Workout sealed as the page goes (watch-app rule 7).
+    watchLink.seal(av!.name, finMinutes);
     // Straight on to writing about it, or to Workout sealed if it's already written about (live-workout rule 37). A
     // session collected by Moonwalk opens its pouch first.
     const line = recap ? recap.line : "";

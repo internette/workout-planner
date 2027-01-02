@@ -18,7 +18,9 @@ finish, without picking up the phone. You see your rest run out and feel one buz
 
 0. **Either one.** Once a workout is started on the phone, everything in it can be done from the phone or the watch,
    and each shows what the other did within a moment: a set done on the watch is done on the phone, and a rest skipped
-   on the phone is gone from the watch. The phone keeps the workout; the watch shows it and sends its button presses.
+   on the phone is gone from the watch. The phone keeps the workout; the watch shows it and sends its button presses. The phone does this while the
+   workout's page is open, which is where a workout runs (the phone keeps its screen on there, profile spec). The phone
+   needs Garmin Connect installed and paired with the watch.
 1. **Nothing going.** With no workout running on the phone, the watch says "Start a workout on your phone".
 2. **The set screen.** While a lifting workout runs on the phone, the watch shows the set card's exercise, "Set 2 of 3"
    (or "One set"), and what it'll be logged as ("40 lb × 8"), the same words as the phone's set card. Under it: your
@@ -41,8 +43,10 @@ finish, without picking up the phone. You see your rest run out and feel one buz
    one, the watch shows "Workout sealed", the workout's name, its
    minutes, and the average heart rate and calories the watch measured, with "Write about it on your phone". Its
    numbers reach the workout through Health Connect, as any watch workout's do (phone-app spec, rule 68).
-8. **Rides and runs.** A Run/Walk or Cycling session shows its clock and heart rate only; the watch's own run and ride
-   activities are still how to record those, and they come in through Health Connect (phone-app spec, rule 69).
+8. **Rides and runs.** A Run/Walk or Cycling session shows its name, clock and heart rate, and the menu has Pause,
+   Resume and Finish workout. Finish opens the phone's Finish sheet, where the distance goes in. The watch's own run
+   and ride activities are still how to record a route, and they come in through Health Connect (phone-app spec,
+   rule 69).
 9. **Out of reach.** If the phone is out of reach, the watch keeps showing the last screen it had, counts a rest down,
    and says "Reconnecting to your phone" in small type. A button press while out of reach does nothing and says so.
 
@@ -82,5 +86,9 @@ finish, without picking up the phone. You see your rest run out and feel one buz
 
 - What the phone sends the watch, and what the watch sends back, are built in `packages/core/src/watch/screen.ts`
   from the phone's live workout view (`session/live.ts`), so both stay in step with the phone's set card.
+- The phone's side is the local Expo module `apps/native/modules/garmin-watch` (Garmin's Connect IQ companion SDK
+  for Android, `com.garmin.connectiq:ciq-companion-app-sdk`), used by `apps/native/src/watch/useWatchLink.ts` on the
+  workout and ride pages. Messages carry times as seconds from now (`watchMessage`), and the watch app's id is
+  `WATCH_APP_ID`. When the watch app opens it sends "hello", and the phone sends the screen again.
 - The watch app itself is Monkey C in `apps/garmin`. Building it needs Garmin's device files, which Garmin's SDK
   Manager downloads with a Garmin account, so it's built on a computer signed in to it, not in a cloud session.

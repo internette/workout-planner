@@ -1,6 +1,6 @@
 import type { Exercise } from "../types";
 import { doneSetLive, endRest, liveView, sessionFrom, toggleClock, type LiveState } from "../session/live";
-import { restNextText, watchChanged, watchMenu, watchPressFits, watchScreen, watchWords, type WatchScreen } from "./screen";
+import { restNextText, watchChanged, watchMenu, watchMessage, watchPressOf, watchPressFits, watchScreen, watchWords, type WatchScreen } from "./screen";
 
 // docs/specs/watch-app.md: what the fenix 7 shows while a workout runs on the phone.
 
@@ -88,5 +88,26 @@ describe("sending screens", () => {
     const rest = doneSetLive(s, "p1", list, "Goblet Squat", T, false, true)!.s;
     expect(watchChanged(screen(s), screen(rest))).toBe(true);
     expect(watchChanged(screen(rest), screen(endRest(rest, list).s))).toBe(true);
+  });
+});
+
+describe("the message to the watch", () => {
+  it("sends times as seconds from now, with nothing empty (rule 4)", () => {
+    const s = doneSetLive(started(), "p1", list, "Goblet Squat", T + 10_000, false, true)!.s;
+    expect(watchMessage(screen(s, T + 12_000), T + 12_000)).toEqual({ k: "rest", left: 58, total: 60, paused: false, next: "Up next: Set 2 of 3", sec: 12, run: true });
+    expect(watchMessage(screen(started(), T + 5000), T + 5000)).toEqual({ k: "set", name: "Goblet Squat", label: "Set 1 of 3", what: "40 lb × 8", button: "done", paused: false, sec: 5, run: true });
+    expect(watchMessage(watchScreen({ session: null, now: T }), T)).toEqual({ k: "none", line: "Start a workout on your phone" });
+  });
+
+  it("keeps a paused rest's time where it stopped (rule 6)", () => {
+    const s = toggleClock(doneSetLive(started(), "p1", list, "Goblet Squat", T, false, true)!.s, T + 20_000).s;
+    expect(watchMessage(screen(s, T + 50_000), T + 50_000)).toMatchObject({ k: "rest", left: 40, paused: true, run: false });
+  });
+
+  it("takes only the presses the watch knows", () => {
+    expect(watchPressOf({ press: "done" })).toBe("done");
+    expect(watchPressOf("skip")).toBe("skip");
+    expect(watchPressOf({ press: "delete" })).toBeNull();
+    expect(watchPressOf(null)).toBeNull();
   });
 });
