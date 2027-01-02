@@ -10,6 +10,7 @@ import { pushesByRun, runEnd, runPlace } from '../programs';
 import { readProgram } from '../sharedProgram';
 import { areasOf, estimateMinutes, numStr, setHoldColumn, toCharm, toExercise, toFound, toProfile, workoutView } from './convert';
 import type { PlanRows } from './reads';
+import { watchFrom } from '../health/watch';
 
 type Mood = NonNullable<Model['DIARY'][string]['mood']>;
 
@@ -192,6 +193,7 @@ export function planFromRows(rows: PlanRows, today: Date, accent: string): { mod
             mins: p.actual_minutes ? String(p.actual_minutes % 60) : '',
           }
         : null,
+      watch: watchFrom(p.watch),
     };
     const month = (SEED[m] = SEED[m] || {});
     (month[dd] = month[dd] || []).push(av);
@@ -298,6 +300,7 @@ export function planFromRows(rows: PlanRows, today: Date, accent: string): { mod
     rideDone,
     setLog,
     setLogReady: plan.some((p: any) => 'set_log' in p),
+    watchReady: plan.some((p: any) => 'watch' in p),
     year: today.getFullYear(),
     warmupReady: [...workouts, ...builtinWorkoutRows].some((r: any) => 'is_warmup' in r),
     stretchReady: [...workouts, ...builtinWorkoutRows].some((r: any) => 'is_stretch' in r),
