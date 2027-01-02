@@ -7,9 +7,7 @@ import { isoOf } from '@moonshot/core/helpers';
 import { spellbookLists, type SpellbookView } from '@moonshot/core/spellbook/lists';
 import { WEB_URL } from '../src/api';
 import { Notice } from '../src/spellbook/Page';
-import { programEdit } from '../src/data/programEdit';
-import { ListRow } from '../src/ui/ListRow';
-import { Sheet } from '../src/ui/Sheet';
+import { NewProgramSheet } from '../src/spellbook/NewProgramSheet';
 import { takeAfterEdit } from '../src/workout/afterEdit';
 import { usePlanContext } from '../src/data/PlanContext';
 import { setSetting, useSettings } from '../src/data/settings';
@@ -53,21 +51,8 @@ export default function Spellbook() {
   const [areas, setAreas] = useState<string[]>(pick ? pick.areas : []);
   const [kind, setKind] = useState('all');
   const [filterOpen, setFilterOpen] = useState(false);
-  // + New on Programs: "How do you want to build it?", and Build it yourself making an empty program to edit.
+  // + New on Programs: "How do you want to build it?".
   const [building, setBuilding] = useState(false);
-  const [buildProblem, setBuildProblem] = useState('');
-  const [buildBusy, setBuildBusy] = useState(false);
-  const buildYourself = async () => {
-    if (buildBusy) return;
-    setBuildBusy(true);
-    setBuildProblem('');
-    const r = await programEdit(session.idToken, { do: 'new' });
-    if (r?.id) await reload();
-    setBuildBusy(false);
-    if (!r?.id) return setBuildProblem('This needs a connection. Try again when you have signal.');
-    setBuilding(false);
-    router.push({ pathname: '/program-edit', params: { id: r.id } });
-  };
   const [groupsOpen, setGroupsOpen] = useState<Record<string, boolean>>({});
   const todayIso = isoOf(new Date());
   const filter = { q: typed.trim().toLowerCase(), areas, equipment, kind };
@@ -335,17 +320,7 @@ export default function Spellbook() {
           </View>
         </View>
       </Modal>
-      {/* New program (coach spec, Where you find it): how to build it. The coach's wizard is still the web app's. */}
-      <Sheet open={building} onClose={() => setBuilding(false)} title="How do you want to build it?">
-        <View style={{ gap: t.space[2] }}>
-          <ListRow variant="plain" title="Build with the coach" meta="Answer a few questions. The coach writes it, you look it over." onPress={() => { setBuilding(false); void Linking.openURL(WEB_URL + '/spellbook'); }} />
-          <ListRow variant="plain" title="Build it yourself" meta="Start empty and pick the workouts for each day." onPress={() => void buildYourself()} />
-        </View>
-        {buildProblem ? <Text accessibilityRole="alert" style={{ color: t.colors.danger, fontSize: t.text.base, marginTop: t.space[3] }}>{buildProblem}</Text> : null}
-        <View style={{ marginTop: t.space[4] }}>
-          <Button variant="quiet" label="Cancel" onPress={() => setBuilding(false)} />
-        </View>
-      </Sheet>
+      <NewProgramSheet open={building} onClose={() => setBuilding(false)} />
     </SafeAreaView>
   );
 }
