@@ -1,5 +1,5 @@
 import { ACHIEVEMENTS, FAMILIES, GROUPS } from "./catalog";
-import { achievementsOf, earnedWhen } from "./page";
+import { achievementsOf, earnedWhen, unlockedCard } from "./page";
 
 // docs/specs/profile-and-settings.md, rule 4: the Achievements page.
 const TODAY = Math.round(Date.UTC(2027, 0, 6) / 864e5);
@@ -59,5 +59,28 @@ describe("the Achievements page (rule 4)", () => {
     expect(earnedWhen(TODAY - 3, TODAY)).toBe("Jan 3");
     expect(earnedWhen(TODAY - 30, TODAY)).toBe("Dec 7, 2026");
     expect(earnedWhen(null, TODAY)).toBe("From the start");
+  });
+});
+
+// Ranks-and-rewards spec, rule 21c: the card a session's new achievements open from Workout sealed.
+describe("the achievements unlocked card", () => {
+  it("names one achievement on its own", () => {
+    const c = unlockedCard([0]);
+    expect(c.title).toBe("Achievement unlocked");
+    expect(c.top).toMatchObject({
+      name: ACHIEVEMENTS[0].name,
+      how: ACHIEVEMENTS[0].how,
+    });
+    expect(c.rest).toEqual([]);
+    expect(c.more).toBe("");
+  });
+  it("puts the newest up top, lists four more and counts the rest", () => {
+    const c = unlockedCard([0, 1, 2, 3, 4, 5, 6]);
+    expect(c.title).toBe("7 achievements unlocked");
+    expect(c.top?.name).toBe(ACHIEVEMENTS[6].name);
+    expect(c.rest.map((r) => r.name)).toEqual(
+      [5, 4, 3, 2].map((i) => ACHIEVEMENTS[i].name),
+    );
+    expect(c.more).toBe("And 2 more.");
   });
 });

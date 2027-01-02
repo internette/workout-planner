@@ -1,3 +1,4 @@
+import { ACHIEVEMENTS } from "./achievements/catalog";
 import { planFromRows } from "./plan/build";
 import type { PlanRows } from "./plan/reads";
 import { RANK_LADDER } from "./constants";
@@ -66,6 +67,10 @@ it("lists a first finished workout's first achievement", () => {
   );
   expect(earned.rank).toBeUndefined();
   expect(earned.achievements?.length).toBeGreaterThan(0);
+  // Each keeps its place in the catalog, for its ceremony.
+  earned.achievements?.forEach((a) =>
+    expect(ACHIEVEMENTS[a.ix!].name).toBe(a.name),
+  );
   expect(earnedRows(earned, { rank: "", nextRank: "", boss: "" })[0].key).toBe(
     "achievements",
   );

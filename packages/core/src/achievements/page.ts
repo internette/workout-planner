@@ -156,3 +156,35 @@ export function achievementsPage(
 export const ALL_EARNED = "Every one earned.";
 export const ACHIEVEMENTS_INTRO = (label: string) =>
   label + " earned. Every workout you’ve done counts.";
+
+/** What a session just earned, as the web's "Achievement unlocked" card has it (ranks-and-rewards spec, rule 21c): the
+ * newest up top, up to four more under it, and how many more beyond those. `ixs` are places in ACHIEVEMENTS, oldest
+ * first. */
+export function unlockedCard(ixs: number[]) {
+  const list = ixs
+    .map((ix) => ACHIEVEMENTS[ix])
+    .filter(Boolean)
+    .reverse()
+    .map((a) => ({
+      key: a.id,
+      name: a.name,
+      how: a.how,
+      color: tierColor(a) as TierColor,
+    }));
+  const [top, ...rest] = list;
+  const shown = rest.slice(0, 4);
+  return {
+    title:
+      list.length === 1
+        ? "Achievement unlocked"
+        : list.length.toLocaleString("en-US") + " achievements unlocked",
+    top: top ?? null,
+    rest: shown,
+    more:
+      rest.length > shown.length
+        ? "And " +
+          (rest.length - shown.length).toLocaleString("en-US") +
+          " more."
+        : "",
+  };
+}
