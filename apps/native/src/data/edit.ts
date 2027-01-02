@@ -66,3 +66,14 @@ export const updateInWorkout = (idToken: TokenSource, workoutId: string, id: str
     copy: null,
     upcoming,
   });
+
+/** A saved workout's Delete workout: how many of its sessions are still ahead, for the question's switch. */
+export const workoutAhead = (idToken: TokenSource, workoutId: string, todayIso: string) => post<{ ahead: number }>(idToken, { do: 'workoutAhead', workoutId, todayIso });
+
+/** Deletes a saved workout, with its upcoming sessions or without. */
+export const deleteWorkout = (idToken: TokenSource, workoutId: string, removeUpcoming: boolean, todayIso: string) =>
+  post<{ ok: true } | { gone: true }>(idToken, { do: 'workoutDelete', workoutId, removeUpcoming, todayIso });
+
+/** A built-in workout's Copy: the person's own copy (or theirs of that name), by id. */
+export const copyBuiltinWorkout = (idToken: TokenSource, workoutId: string, todayIso: string) =>
+  post<{ workoutId: string; created: boolean } | { gone: true }>(idToken, { do: 'copyBuiltin', workoutId, todayIso });

@@ -49,7 +49,14 @@ export type EditAsk =
   | { do: 'spellbook'; exercises: Exercise[]; todayIso: string }
   /** A new workout (rules 1–6, 21–22): saved to the Spellbook, and on the calendar on its days (repeating weekly on
    * its weekdays) unless saved only. A lift, a stretch or yoga, or a ride or run with its plan. */
-  | { do: 'create'; workout: NewWorkout; todayIso: string };
+  | { do: 'create'; workout: NewWorkout; todayIso: string }
+  /** A saved workout's Delete workout (spellbook spec, rule 18): how many of its sessions are still ahead, for the
+   * question's switch; then deleting it, with its upcoming sessions or without. */
+  | { do: 'workoutAhead'; workoutId: string; todayIso: string }
+  | { do: 'workoutDelete'; workoutId: string; removeUpcoming: boolean; todayIso: string }
+  /** A built-in workout's Copy (spellbook spec, rule 17): copied into the person's own workouts, or theirs of that
+   * name when they have one. */
+  | { do: 'copyBuiltin'; workoutId: string; todayIso: string };
 
 /** One exercise's fields, as an edit sends them: only those an exercise has, each the right shape. */
 function exerciseFields(p: unknown, whole: boolean): Partial<Exercise> | null {
@@ -230,6 +237,14 @@ export function readEdit(b: any): EditAsk | null {
       const workout = newWorkoutOf(b.workout);
       return workout ? { do: 'create', workout, todayIso: b.todayIso } : null;
     }
+    case 'workoutAhead':
+      return isId(b.workoutId) ? { do: 'workoutAhead', workoutId: b.workoutId, todayIso: b.todayIso } : null;
+    case 'workoutDelete':
+      return isId(b.workoutId) && typeof b.removeUpcoming === 'boolean'
+        ? { do: 'workoutDelete', workoutId: b.workoutId, removeUpcoming: b.removeUpcoming, todayIso: b.todayIso }
+        : null;
+    case 'copyBuiltin':
+      return isId(b.workoutId) ? { do: 'copyBuiltin', workoutId: b.workoutId, todayIso: b.todayIso } : null;
   }
   return null;
 }

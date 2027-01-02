@@ -16,6 +16,7 @@ import { areaOfMuscle, muscleChoice } from '@moonshot/core/muscles';
 import { areaToggles, draftBand, plainExercise, DRAFT_CLEARED, draftClash, draftItem, draftOpened, draftReady, equipmentToggles } from '@moonshot/core/exerciseDraft';
 import { bandLevelOf, bandWeight, takesWeight, usesBand, type BandLevel } from '@moonshot/core/bands';
 import type { BuiltinWorkout, Exercise, WorkoutSummary } from '@moonshot/core/types';
+import { copiedWorkoutText, deleteWorkoutAsk } from '@moonshot/core/spellbook/workoutDelete';
 
 // Spellbook (the 'arsenal' screen): the exercise library, its search and the add-exercise form.
 // The equipment ticked in the Spellbook's filter, kept in this browser so it's there next time. Storage can be off
@@ -489,59 +490,18 @@ export function arsenalVals(ctx: Ctx) {
         remove: async () => {
           try {
             const ahead = (await db.upcomingOfWorkout(chosen.id, todayIso)).length;
-            // Sessions it keeps: past and completed ones (its earlier versions carry the same name).
-            const kept = Math.max(0, logic.model.entries.filter((x) => x.av.name === chosen.name).length - ahead);
-            // Exercises made in this workout and nowhere else (not in another workout, not the person's own, not
-            // built in) would go with it, so they're kept as the person's own: one of each, without its side.
-            const key = (name: string) => splitSide(name).base.trim().toLowerCase();
-            const elsewhere = new Set(
-              Object.keys(EX)
-                .filter((w) => w !== chosen.name)
-                .flatMap((w) => EX[w] || [])
-                .concat(logic.model.library, logic.model.builtins)
-                .map((e) => key(e.name)),
-            );
-            const keepExercises: Exercise[] = [];
-            (EX[chosen.name] || []).forEach((e) => {
-              if (elsewhere.has(key(e.name))) return;
-              elsewhere.add(key(e.name));
-              keepExercises.push({ ...e, name: splitSide(e.name).base });
-            });
-            const keptNames = keepExercises.map((e) => '“' + e.name + '”');
+            // Exercises made in this workout and nowhere else are kept as the person's own (core spellbook/workoutDelete.ts).
+            const q = deleteWorkoutAsk(logic.model, chosen, ahead);
             logic.s({
               confirm: {
                 kind: 'archiveWorkout',
                 id: chosen.id,
                 name: chosen.name,
-                title: 'Delete “' + chosen.name + '”?',
-                body:
-                  'It comes out of your Spellbook.' +
-                  (kept === 1
-                    ? ' Its past session stays in your history.'
-                    : kept
-                      ? ' Its ' + kept + ' past sessions stay in your history.'
-                      : '') +
-                  (keptNames.length === 1
-                    ? ' ' + keptNames[0] + ' isn’t in any other workout, so it moves to Your own exercises.'
-                    : keptNames.length
-                      ? ' ' + keptNames.length + ' exercises that aren’t in any other workout (' +
-                        (keptNames.length > 3 ? keptNames.slice(0, 3).join(', ') + ' and more' : keptNames.join(', ')) +
-                        ') move to Your own exercises.'
-                      : ''),
-                ...(keepExercises.length ? { keepExercises } : {}),
-                ...(ahead
-                  ? {
-                      option: {
-                        label:
-                          ahead === 1
-                            ? 'Also remove its upcoming session from the calendar'
-                            : 'Also remove its ' + ahead + ' upcoming sessions from the calendar',
-                        on: true,
-                      },
-                      ahead,
-                    }
-                  : {}),
-                label: 'Delete workout',
+                title: q.title,
+                body: q.body,
+                ...(q.keepExercises.length ? { keepExercises: q.keepExercises } : {}),
+                ...(q.option ? { option: { label: q.option.label, on: true }, ahead } : {}),
+                label: q.label,
               },
             });
           } catch (e) {
@@ -576,7 +536,7 @@ export function arsenalVals(ctx: Ctx) {
                 (r) => ({
                   screen: 'template',
                   templateId: r && r.workoutId,
-                  ...noticePatch('“' + chosen.name + '” copied to your workouts. Edit it to make it your own.', 'template'),
+                  ...noticePatch(copiedWorkoutText(chosen.name), 'template'),
                 }),
               ),
       }

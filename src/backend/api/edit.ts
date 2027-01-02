@@ -6,7 +6,8 @@ import { readEdit } from './editBody';
 
 // The phone's Edit (workout editor spec, rules 20, 30–33): how far a change reaches, for Save's question, saving it
 // with the choice picked, a new workout, and saving new exercises from a photo to the Spellbook. Also the Spellbook's
-// exercise page (spellbook spec, rules 9–11): a new exercise, an update, a delete, and the upcoming count. It runs the web editor's own saving code (data/planner/workoutTemplate.ts, planWeights.ts)
+// exercise page (spellbook spec, rules 9–11): a new exercise, an update, a delete, and the upcoming count; and a saved
+// workout's Delete workout and a built-in's Copy (rules 17 and 18). It runs the web editor's own saving code (data/planner/workoutTemplate.ts, planWeights.ts)
 // signed in as the caller, so row-level security keeps it to their rows and the rows written are exactly the web's.
 // The web app calls its data layer directly and doesn't use this.
 
@@ -74,6 +75,32 @@ export async function POST(request: Request) {
         case 'spellbook': {
           const x = await import('@/frontend/data/planner/exercises');
           for (const e of ask.exercises) await x.createLibraryExercise(e);
+          return { ok: true };
+        }
+        case 'workoutAhead': {
+          const s = await import('@/frontend/data/planner/sessions');
+          return { ahead: (await s.upcomingOfWorkout(ask.workoutId, ask.todayIso)).length };
+        }
+        case 'workoutDelete':
+        case 'copyBuiltin': {
+          // The plan, read as the caller: the workout, and for a delete, the exercises made in it and nowhere else,
+          // kept as the person's own as the web's Delete workout keeps them.
+          const [{ supabase }, { picture }, { readPlanRows }, w] = await Promise.all([
+            import('@/frontend/data/supabase'),
+            import('@/backend/mcp/picture'),
+            import('@/shared/planRows'),
+            import('@/frontend/data/planner/workouts'),
+          ]);
+          const { model } = picture(await readPlanRows(supabase, who.sub), ask.todayIso);
+          if (ask.do === 'copyBuiltin') {
+            const bw = (model.builtinWorkouts || []).find((x) => x.id === ask.workoutId);
+            return bw ? w.ownCopyOfBuiltin(bw) : { gone: true };
+          }
+          const mine = model.workouts.find((x) => x.id === ask.workoutId);
+          if (!mine) return { gone: true };
+          const { deleteWorkoutAsk } = await import('@moonshot/core/spellbook/workoutDelete');
+          const q = deleteWorkoutAsk(model, mine, 0);
+          await w.archiveWorkout(mine.id, ask.todayIso, ask.removeUpcoming, q.keepExercises);
           return { ok: true };
         }
       }
