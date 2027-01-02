@@ -14,6 +14,7 @@ function setup(over: Partial<Senders> = {}) {
     swap: async (id) => void sent.push('swap ' + id),
     patch: async (id) => void sent.push('patch ' + id),
     template: async (id) => void sent.push('template ' + id),
+    rideDone: async (id) => void sent.push('rideDone ' + id),
     finish: async (id) => void sent.push('finish ' + id),
     diary: async (id) => void sent.push('diary ' + id),
     planSpread: async () => ({ e9: { Row: { weight: '45 lb' } } }),
@@ -132,4 +133,18 @@ it('Edit: a newer change to the same session adds its columns to one still waiti
   await q.queue('a', { patch: { workout: { notes: 'Slow' }, entry: { scheduled_date: '2027-01-05' } } });
   expect(q.count).toBe(1);
   expect(kept[kept.length - 1].waiting.a.patch).toEqual({ workout: { name: 'Pull', notes: 'Slow' }, entry: { scheduled_date: '2027-01-05' } });
+});
+
+it('sends a ride marked done from its entry before the entry itself (chronicle spec, rule 4)', async () => {
+  let up = false;
+  const { q, sent } = setup({
+    rideDone: (id) => (up ? Promise.resolve(void sent.push('rideDone ' + id)) : offline()),
+    diary: (id) => (up ? Promise.resolve(void sent.push('diary ' + id)) : offline()),
+  });
+  expect(await q.queue('r', { rideDone: true, diary: { mood: null, rpe: 6, note: '' } })).toBe('kept');
+  expect(q.count).toBe(2);
+  up = true;
+  await q.flush();
+  expect(sent).toEqual(['rideDone r', 'diary r']);
+  expect(q.count).toBe(0);
 });

@@ -47,12 +47,15 @@ export default function Write() {
   const fromFinish = mode !== 'edit' && mode !== 'new';
   const todayIso = isoOf(new Date());
   // Writing about a workout not marked done offers to mark it done too, off to start (rule 4). Not straight after Finish.
-  // A ride's or run's entry leaves marking it done to the web app for now.
-  const offerDone = mode === 'new' && !at.av.ride && !isDone(model, at.av) && at.iso <= todayIso;
+  // A ride or run is marked done as it is; a lift has every exercise ticked.
+  const offerDone = mode === 'new' && !isDone(model, at.av) && at.iso <= todayIso;
   const list = model.EXV[at.av.exKey] || [];
   const ticked = list.filter((e) => (model.done[id] || []).includes(e.name)).length;
-  const doneLabel =
-    ticked > 0
+  const doneLabel = at.av.ride
+    ? at.av.ride.run
+      ? 'Mark this run done'
+      : 'Mark this ride done'
+    : ticked > 0
       ? 'Mark all ' + list.length + ' exercises done (' + ticked + ' ticked so far)'
       : 'Mark this workout done';
   const [y, m, d] = at.iso.split('-').map(Number);
@@ -77,15 +80,17 @@ export default function Write() {
     setBusy(true);
     // Kept on the phone first and sent from there (phone-app rule 26).
     const done = offerDone && markDone;
-    // Marking it done ticks every exercise, saved like any tick.
-    if (done) saveTicks(id, { names: list.map((e) => e.name), completed: true });
-    const out = await inTime(queue(id, { diary: { mood, rpe: rpe || null, note } }));
+    // Marking a lift done ticks every exercise, saved like any tick; a ride or run is marked done before its entry.
+    const ride = done && !!at.av.ride;
+    if (done && !ride) saveTicks(id, { names: list.map((e) => e.name), completed: true });
+    const out = await inTime(queue(id, { ...(ride ? { rideDone: true } : {}), diary: { mood, rpe: rpe || null, note } }));
     setBusy(false);
     if (out === 'refused') return;
     const entryM = had ? had.m : at.m;
     const entryD = had ? had.d : at.d;
     patchModel((mm) => ({
       ...mm,
+      ...(ride ? { rideDone: { ...mm.rideDone, [id]: true } } : {}),
       DIARY: { ...mm.DIARY, [id]: { m: entryM, d: entryD, mood: mood as any, rpe, note, workout: at.av.name } },
     }));
     dirtyRef.current = false;

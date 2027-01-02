@@ -4,7 +4,7 @@ import type { Model, SetLog } from '@moonshot/core/types';
 import { idOf, isoOf } from '@moonshot/core/helpers';
 import { sessionFrom, type LiveState } from '@moonshot/core/session/live';
 import { AppState } from 'react-native';
-import { finishSave, diarySave } from '@moonshot/core/plan/sessionSaves';
+import { finishSave, rideDoneSave, diarySave } from '@moonshot/core/plan/sessionSaves';
 import { showsOffline } from '@moonshot/core/offline/connection';
 import { syncPill, waitingLines, withWaiting, type SpreadWaiting, type Waiting } from '@moonshot/core/offline/waiting';
 import type { PlanTargets } from '@moonshot/core/plan/planTargets';
@@ -112,6 +112,7 @@ export function PlanProvider({ children }: { children: ReactNode }) {
           })
             .then(ok)
             .then(() => undefined),
+        rideDone: (id, completed) => sendSave(dbRef.current, rideDoneSave(id, completed)),
         finish: (id, f) => sendSave(dbRef.current, finishSave(id, f)),
         diary: (id, d) => sendSave(dbRef.current, diarySave(id, d)),
         planSpread: async (s) =>
