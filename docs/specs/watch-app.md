@@ -23,7 +23,7 @@ without picking up the phone, see your rest run out, and feel one buzz when it e
    phone would log it, and the phone's screen follows. For a timed set the START button is Start set, and the watch
    counts the set down as the phone does.
 4. **The rest screen.** After a set with a rest, the watch shows "Rest", the time left, a ring that empties as it runs
-   out, and "Up next: Set 3 of 3" (or the next exercise). The UP button (top left) adds 30 seconds ("+30 sec"), as on
+   out, and "Up next: Set 3 of 3" (or the next exercise, or "Up next: Finish" after the last set). The UP button (top left) adds 30 seconds ("+30 sec"), as on
    the phone. The watch counts down on its own from the rest's end time, so the phone sends nothing each second.
 5. **One buzz.** The watch buzzes once when a rest ends, and never at any other time: no buzz each second, no buzz on a
    set or an update (a workout notification that buzzed the watch every second was removed, see removed.md).
@@ -44,7 +44,7 @@ without picking up the phone, see your rest run out, and feel one buzz when it e
 | No workout | "Start a workout on your phone" |
 | Set screen | "Set 2 of 3", "One set", "40 lb × 8" |
 | START hint | "Done set", "Start set" |
-| Rest screen | "Rest", "Up next: Set 3 of 3", "+30 sec" |
+| Rest screen | "Rest", "Up next: Set 3 of 3", "Up next: Finish", "+30 sec" |
 | Paused | "Paused on your phone" |
 | Finished | "Workout sealed", "Write about it on your phone" |
 | Out of reach | "Reconnecting to your phone", "Not connected to your phone" |
