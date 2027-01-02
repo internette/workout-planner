@@ -39,7 +39,7 @@ export type EditAsk =
   /** New exercises picked from a photo, saved to the Spellbook as they go into the workout (rule 20). */
   | { do: 'spellbook'; exercises: Exercise[]; todayIso: string }
   /** A new workout (rules 1–6, 21–22): saved to the Spellbook, and on the calendar on its days (repeating weekly on
-   * its weekdays) unless saved only. A lift, a stretch or yoga; a ride's plan isn't sent from the phone yet. */
+   * its weekdays) unless saved only. A lift, a stretch or yoga, or a ride or run with its plan. */
   | { do: 'create'; workout: NewWorkout; todayIso: string };
 
 /** One exercise's fields, as an edit sends them: only those an exercise has, each the right shape. */
@@ -82,8 +82,8 @@ function weightsOf(v: unknown): WeightChange[] | null {
   return out.every(Boolean) ? (out as WeightChange[]) : null;
 }
 
-/** The edit: its exercises checked one by one, a new name or notes, a change of kind or warm-up, and Repeat weekly's
- * dates and weekdays. A ride's plan isn't sent from the phone yet, so it's left out. */
+/** The edit: its exercises checked one by one, a new name or notes, its icon, a change of kind or warm-up, Repeat
+ * weekly's dates and weekdays, and a ride's plan or what was ridden. */
 function editOf(e: any): WorkoutEdit | null {
   if (!e || typeof e !== 'object' || Array.isArray(e) || !isId(e.entryId) || !isId(e.workoutId)) return null;
   if (e.moveTo !== undefined && !isIso(e.moveTo)) return null;
@@ -135,8 +135,11 @@ function editOf(e: any): WorkoutEdit | null {
 
 /** A new workout as the phone sends it: each field the right shape, its exercises checked one by one. */
 function newWorkoutOf(w: any): NewWorkout | null {
-  if (!w || typeof w !== 'object' || Array.isArray(w) || !named(w.name) || w.isRide !== false || w.ride != null) return null;
-  if (!Array.isArray(w.exercises) || !w.exercises.length || w.exercises.length > 60) return null;
+  if (!w || typeof w !== 'object' || Array.isArray(w) || !named(w.name) || typeof w.isRide !== 'boolean') return null;
+  // A ride or run has its plan and no exercises; anything else has exercises and no plan.
+  const ride = w.isRide ? ridePlanOf({ ...w.ride, minutes: 0 }) : null;
+  if (w.isRide ? !ride || w.stretch || w.yoga || w.warmup : w.ride != null) return null;
+  if (!Array.isArray(w.exercises) || (w.isRide ? w.exercises.length > 0 : !w.exercises.length) || w.exercises.length > 60) return null;
   const exercises = w.exercises.map((e: unknown) => exerciseFields(e, true));
   if (exercises.some((e: unknown) => !e)) return null;
   if (!Array.isArray(w.dates) || w.dates.length > 100 || !w.dates.every(isIso)) return null;
@@ -144,16 +147,16 @@ function newWorkoutOf(w: any): NewWorkout | null {
   if (!Array.isArray(days) || days.length > 7 || !days.every((d: unknown) => Number.isInteger(d) && (d as number) >= 0 && (d as number) <= 6)) return null;
   if (days.length && !w.dates.length) return null;
   const minutes = w.durationMinutes;
-  if (!Number.isInteger(minutes) || minutes < 1 || minutes > 600) return null;
+  if (!Number.isInteger(minutes) || minutes < 1 || minutes > (w.isRide ? 6000 : 600)) return null;
   if (!(w.icon === null || short(w.icon, 40)) || !(w.iconColor === null || short(w.iconColor, 40))) return null;
   if (!short(w.notes, 2000)) return null;
   for (const f of ['done', 'warmup', 'stretch', 'yoga']) if (w[f] !== undefined && typeof w[f] !== 'boolean') return null;
   if (w.stretch && w.yoga) return null;
   return {
     name: w.name.trim(),
-    isRide: false,
+    isRide: !!w.isRide,
     durationMinutes: minutes,
-    ride: null,
+    ride: ride ? { dist: ride.dist, elev: ride.elev, zone: ride.zone, ...(ride.run !== undefined ? { run: ride.run } : {}) } : null,
     icon: w.icon,
     iconColor: w.iconColor,
     exercises: exercises as Exercise[],

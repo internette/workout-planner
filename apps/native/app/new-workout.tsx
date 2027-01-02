@@ -1,18 +1,20 @@
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { AccessibilityInfo, BackHandler, Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { AccessibilityInfo, BackHandler, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { DOW3 } from '@moonshot/core/constants';
-import { fromIso, isoOf } from '@moonshot/core/helpers';
+import { fromIso, isoOf, minText, toMinutes } from '@moonshot/core/helpers';
 import { countProblem } from '@moonshot/core/editor/list';
 import { nameTaken, type WorkoutKind } from '@moonshot/core/editor/save';
-import { liftTypeChoices, typeChip, WARMUP_NOTE } from '@moonshot/core/editor/kind';
+import { liftTypeChoices, rideTypeChip, typeChip, WARMUP_NOTE, type TypeValue } from '@moonshot/core/editor/kind';
+import { newRide } from '@moonshot/core/editor/ride';
+import { DEFAULT_ZONE } from '@moonshot/core/planDraft';
+import { RidePlanCard, type Figures } from '../src/workout/RideFields';
 import { editedMinutes } from '@moonshot/core/editor/length';
 import { newDays } from '@moonshot/core/editor/newWorkout';
 import { REPEAT_WEEKS, toggleDay } from '@moonshot/core/schedule';
 import { spellbookLists } from '@moonshot/core/spellbook/lists';
 import type { Exercise } from '@moonshot/core/types';
-import { WEB_URL } from '../src/api';
 import { usePlanContext } from '../src/data/PlanContext';
 import { createNew } from '../src/data/edit';
 import { Button } from '../src/ui/Button';
@@ -28,8 +30,8 @@ import { ExerciseEditor } from '../src/workout/ExerciseEditor';
 import { IconPicker } from '../src/ui/WorkoutIcon';
 import { iconAfterType } from '@moonshot/core/editor/icon';
 
-// New workout, as the web's (workout editor spec, rules 1–6 and 21–22): "What kind of workout?" first (Lifting,
-// Stretching or Yoga here; Cycling and Run/Walk still open the web app, since the phone has no ride plan yet), and
+// New workout, as the web's (workout editor spec, rules 1–6, 21–22 and 42): "What kind of workout?" first (Lifting,
+// Cycling, Stretching, Yoga or Run/Walk; a ride or run has its plan instead of exercises), and
 // from a calendar day "Or one from your Spellbook". Then the editor: its name, the date, its length and type chip,
 // Warm-up, Add to calendar with the weekdays, Repeat weekly and Log it as done, the exercises, notes, and Save. It
 // saves through the server with the web's own saving and needs a connection, as on the web (rule 39).
@@ -44,14 +46,20 @@ export default function NewWorkout() {
   const fromSpellbook = params.from === 'spellbook';
   const { model, session, sync, reload } = usePlanContext();
   const todayIso = isoOf(new Date());
-  const [kind, setKind] = useState<WorkoutKind | null>(null);
+  // The type picked on "What kind of workout?"; its kind for a lift, and whether it's a ride (a run or walk is one too).
+  const [type, setType] = useState<TypeValue | null>(null);
+  const kind: WorkoutKind | null = !type ? null : type === 'stretch' || type === 'yoga' ? type : 'main';
+  const isRide = type === 'cycle' || type === 'run';
+  // A ride's plan (rule 42): its figures and target effort.
+  const [plan, setPlan] = useState<Figures>({ dist: '', elev: '', hrs: '', mins: '' });
+  const [zone, setZone] = useState<string>(DEFAULT_ZONE);
   // Its icon and color (rules 1 and 8): the type sets the icon unless one was picked by hand; null shows the dumbbell.
   const [icon, setIcon] = useState<string | null>(null);
   const [iconColor, setIconColor] = useState<string | null>(null);
   const [iconsOpen, setIconsOpen] = useState(false);
-  const pickKind = (k: WorkoutKind) => {
-    setKind(k);
-    setIcon(iconAfterType(icon, k === 'main' ? 'lift' : k));
+  const pickType = (v: TypeValue) => {
+    setType(v);
+    setIcon(iconAfterType(icon, v));
   };
   const [retype, setRetype] = useState(false);
   const [name, setName] = useState('');
@@ -88,7 +96,7 @@ export default function NewWorkout() {
         : null,
     [model, date, picked, repeat, weeks, logDone, schedule, name],
   );
-  const typed = !!(name.trim() || list.length || notes.trim());
+  const typed = !!(name.trim() || list.length || notes.trim() || plan.dist || plan.elev || plan.hrs || plan.mins);
   const leave = () => (kind && typed ? setLeaving(true) : router.back());
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -117,7 +125,11 @@ export default function NewWorkout() {
 
   const save = async () => {
     const problem =
-      (!name.trim() ? 'Name this workout to save it.' : '') || clash || (!list.length ? 'Add at least one exercise to save it.' : '') || countProblem(list) || (schedule && !days.dates.length ? 'Pick a day.' : '');
+      (!name.trim() ? 'Name this workout to save it.' : '') ||
+      clash ||
+      (!list.length && !isRide ? 'Add at least one exercise to save it.' : '') ||
+      countProblem(list) ||
+      (schedule && !days.dates.length ? 'Pick a day.' : '');
     if (problem) {
       setHint(problem);
       say(problem);
@@ -129,17 +141,15 @@ export default function NewWorkout() {
       session.idToken,
       {
         name: name.trim(),
-        isRide: false,
-        durationMinutes: minutes,
-        ride: null,
+        ...(isRide ? newRide({ plan: { ...plan, zone }, run: type === 'run', runReady: !!model.runReady }) : { isRide: false, durationMinutes: minutes, ride: null }),
         icon,
         iconColor,
-        exercises: list.map(({ id: _id, ...e }) => e as Exercise),
+        exercises: isRide ? [] : list.map(({ id: _id, ...e }) => e as Exercise),
         dates: days.send.dates,
         repeatDays: days.send.repeatDays,
         done: days.send.done,
         notes,
-        warmup: model.warmupReady ? warmup : undefined,
+        warmup: model.warmupReady && !isRide ? warmup : undefined,
         stretch: kind === 'stretch',
         yoga: kind === 'yoga',
       },
@@ -162,7 +172,8 @@ export default function NewWorkout() {
     }
   };
 
-  const chip = typeChip(kind || 'main');
+  const chip = isRide ? rideTypeChip(type === 'run') : typeChip(kind || 'main');
+  const planMin = toMinutes(plan.hrs, plan.mins);
   const dayChoices = !fromSpellbook ? spellbookLists(model, 'workouts', { q: '', areas: [], equipment: [], kind: 'all' }, '', todayIso) : null;
 
   return (
@@ -181,7 +192,7 @@ export default function NewWorkout() {
             </Text>
             <TypeChoices
               ready={{ stretch: !!model.stretchReady, yoga: !!model.yogaReady, run: !!model.runReady }}
-              onPick={(k) => (k ? pickKind(k) : Linking.openURL(WEB_URL + '/calendar'))}
+              onPick={pickType}
             />
             {dayChoices && dayChoices.workouts.some((g) => g.items.length) ? (
               <>
@@ -261,7 +272,7 @@ export default function NewWorkout() {
                   <DateField label={days.manyDays ? 'Starting' : 'Date'} value={date} onChange={setDate} />
                 </>
               ) : null}
-              <Body tone="muted">{list.length ? '~' + minutes + ' min' : 'No length set'}</Body>
+              <Body tone="muted">{isRide ? (planMin ? minText(planMin) : 'No length set') : list.length ? '~' + minutes + ' min' : 'No length set'}</Body>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={'Type: ' + chip.label + '. Change it'}
@@ -272,7 +283,7 @@ export default function NewWorkout() {
               </Pressable>
             </View>
 
-            {model.warmupReady ? (
+            {model.warmupReady && !isRide ? (
               <View style={{ backgroundColor: t.colors.surface, borderRadius: t.radius.lg, boxShadow: t.elevation.hairline, paddingHorizontal: t.space[4], paddingBottom: t.space[3], marginTop: t.space[4] }}>
                 <SwitchRow label="Warm-up" note={WARMUP_NOTE} value={warmup} onChange={setWarmup} />
               </View>
@@ -334,17 +345,21 @@ export default function NewWorkout() {
               ) : null}
             </View>
 
-            <ExerciseEditor
-              model={model}
-              list={list}
-              onList={setList}
-              isNew={() => false}
-              entryId={null}
-              workoutName={name}
-              todayIso={todayIso}
-              online={!(sync.pill && sync.pill.tone === 'offline')}
-              idToken={session.idToken}
-            />
+            {isRide ? (
+              <RidePlanCard word={type === 'run' ? 'run' : 'ride'} v={plan} zone={zone} onChange={setPlan} onZone={setZone} />
+            ) : (
+              <ExerciseEditor
+                model={model}
+                list={list}
+                onList={setList}
+                isNew={() => false}
+                entryId={null}
+                workoutName={name}
+                todayIso={todayIso}
+                online={!(sync.pill && sync.pill.tone === 'offline')}
+                idToken={session.idToken}
+              />
+            )}
 
             <Micro style={{ marginTop: t.space[6] }}>Workout notes</Micro>
             <TextInput
@@ -368,13 +383,13 @@ export default function NewWorkout() {
         )}
       </ScrollView>
 
-      {/* The type chip: a new lift can still become a stretch or yoga and back (rule 2). */}
+      {/* The type chip: a new workout can still become any type (rule 2). */}
       <Sheet open={retype} onClose={() => setRetype(false)} title="What kind of workout?">
         <TypeChoices
           ready={{ stretch: !!model.stretchReady, yoga: !!model.yogaReady, run: !!model.runReady }}
-          current={kind}
-          onPick={(k) => {
-            if (k) pickKind(k);
+          current={type}
+          onPick={(v) => {
+            pickType(v);
             setRetype(false);
           }}
         />
@@ -427,25 +442,21 @@ export default function NewWorkout() {
   );
 }
 
-/** "What kind of workout?": each kind its name over what it's for. Cycling and Run/Walk open the web app for now. */
-function TypeChoices({ ready, current, onPick }: { ready: { stretch: boolean; yoga: boolean; run: boolean }; current?: WorkoutKind | null; onPick: (k: WorkoutKind | null) => void }) {
+/** "What kind of workout?": each type its name over what it's for. A new workout can be any of them. */
+function TypeChoices({ ready, current, onPick }: { ready: { stretch: boolean; yoga: boolean; run: boolean }; current?: TypeValue | null; onPick: (v: TypeValue) => void }) {
   const t = useTheme();
   const picking = current !== undefined;
   return (
     <View style={{ gap: t.space[2], marginTop: t.space[4] }}>
       {liftTypeChoices(ready).map((c) => {
-        const on = !!current && c.kind === current;
-        // Changing a new lift's type, a ride isn't on offer (a lift can't become one).
-        const off = picking && !c.kind;
+        const on = !!current && c.value === current;
         return (
           <Pressable
             key={c.value}
             accessibilityRole={picking ? 'radio' : 'button'}
-            accessibilityState={picking ? { checked: on, disabled: off } : undefined}
-            accessibilityHint={!c.kind && !picking ? 'Opens the web app' : undefined}
-            disabled={off}
-            onPress={() => onPick(c.kind)}
-            style={{ minHeight: 56, padding: t.space[3], borderRadius: t.radius.lg, backgroundColor: t.colors.surface, borderWidth: on ? 2 : 1, borderColor: on ? t.colors.accent : t.colors.line, opacity: off ? 0.55 : 1 }}
+            accessibilityState={picking ? { checked: on } : undefined}
+            onPress={() => onPick(c.value)}
+            style={{ minHeight: 56, padding: t.space[3], borderRadius: t.radius.lg, backgroundColor: t.colors.surface, borderWidth: on ? 2 : 1, borderColor: on ? t.colors.accent : t.colors.line }}
           >
             <Body bold>{c.title}</Body>
             <Body tone="muted" style={{ fontSize: t.text.sm, marginTop: t.space[1] }}>

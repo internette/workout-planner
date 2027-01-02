@@ -1,4 +1,5 @@
 import {
+  newRide,
   rideActualWords,
   rideEdit,
   rideLockNote,
@@ -102,5 +103,25 @@ describe("Edit for a ride or run", () => {
         actualEdited: true,
       }).actual,
     ).toEqual({ dist: "18", elev: "500", minutes: 65 });
+  });
+
+  it("saves a new ride with its plan, 45 minutes long when no duration is set", () => {
+    const plan = { dist: "12", elev: "", hrs: "", mins: "", zone: "" };
+    expect(newRide({ plan, run: true, runReady: true })).toEqual({
+      isRide: true,
+      durationMinutes: 45,
+      ride: { dist: "12", elev: "", zone: "Endurance", run: true },
+    });
+    expect(
+      newRide({
+        plan: { ...plan, hrs: "1", mins: "30", zone: "Tempo" },
+        run: false,
+        runReady: false,
+      }),
+    ).toEqual({
+      isRide: true,
+      durationMinutes: 90,
+      ride: { dist: "12", elev: "", zone: "Tempo" },
+    });
   });
 });
