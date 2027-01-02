@@ -1,6 +1,6 @@
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AccessibilityInfo, ActivityIndicator, Alert, Linking, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AccessibilityInfo, ActivityIndicator, Alert, Linking, Pressable, RefreshControl, ScrollView, Text, View, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { DOW1, DOW3, DOWFULL, MON3 } from '@moonshot/core/constants';
 import { isoOf, shortDay } from '@moonshot/core/helpers';
@@ -34,6 +34,11 @@ import { TabBar } from '../src/ui/TabBar';
 import { doItToday } from '../src/workout/doToday';
 import { useDraftBack } from '../src/workout/editDraft';
 import { setAfterEdit, takeAfterEdit } from '../src/workout/afterEdit';
+import { FIRST_RUN, isFirstRun, tourStep } from '@moonshot/core/tour/stops';
+import { nameToShow } from '@moonshot/core/spellbook/share';
+import { Tour } from '../src/tour/Tour';
+import { hasSpot, spotRef } from '../src/tour/spots';
+import { keep, readKept } from '../src/data/store';
 
 /**
  * The Calendar's Day view, as the web app has it (calendar spec, Day view; phone-app spec, rules 8–12): the dates row, the
@@ -63,7 +68,7 @@ export default function Home() {
   const todayIso = isoOf(today);
   // "View day" from elsewhere (a workout just added to the calendar) opens on that day; Progress's This week opens
   // the Week view, and The numbers' month row the Month view.
-  const { day, view: openView } = useLocalSearchParams<{ day?: string; view?: string }>();
+  const { day, view: openView, tour: tourAsk } = useLocalSearchParams<{ day?: string; view?: string; tour?: string }>();
   const [dayIso, setDayIso] = useState(day && /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : todayIso);
   useEffect(() => {
     if (day && /^\d{4}-\d{2}-\d{2}$/.test(day)) setDayIso(day);
@@ -87,11 +92,47 @@ export default function Home() {
   useMoveUpPlace(moveUpDay);
 
   // Today only: the streak row, or Your week in review on Saturday and Sunday (progress spec, rules 8–12). It opens Progress.
-  const weekRow = useMemo(() => (model && cal === 'Day' && dayIso === todayIso ? calendarRowOf(model, todayIso) : null), [model, cal, dayIso, todayIso]);
+  const firstRun = !!model && isFirstRun(model);
+  const weekRow = useMemo(() => (model && !firstRun && cal === 'Day' && dayIso === todayIso ? calendarRowOf(model, todayIso) : null), [model, firstRun, cal, dayIso, todayIso]);
   // Today only: the boss being fought takes the quest card's place (calendar spec, rule 1).
   const boss = useMemo(() => (model && cal === 'Day' && dayIso === todayIso ? bossCardOf(model, todayIso) : null), [model, cal, dayIso, todayIso]);
   // Today's charm: a row at the foot of the day's card, the Streak Ward question's card, and the picker.
   const charm = useTodayCharm(todayIso, cal === 'Day' && dayIso === todayIso, (text) => say(text));
+
+  // The welcome, once, for a brand-new account, and the tour (phone-app spec, rule 56). Step 0 is the welcome, 1–7 the
+  // stops, 8 the send-off; null when neither shows. Seen is kept on the phone, as the web keeps it in the browser.
+  const [tour, setTour] = useState<number | null>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
+  const scrollY = useRef(0);
+  useEffect(() => {
+    if (!firstRun) return;
+    let gone = false;
+    void readKept('tour.seen').then((seen) => {
+      if (!gone && !seen) setTour((s) => (s == null ? 0 : s));
+    });
+    return () => {
+      gone = true;
+    };
+  }, [firstRun]);
+  // Take the tour from Settings or Customize your experience: today's Day view, then the first stop once it's drawn.
+  useEffect(() => {
+    if (!tourAsk) return;
+    setCal('Day');
+    setDayIso(todayIso);
+    setTapped(null);
+    const wait = setTimeout(() => setTour(tourStep(0, 1, hasSpot)), 400);
+    return () => clearTimeout(wait);
+  }, [tourAsk]); // eslint-disable-line react-hooks/exhaustive-deps
+  const endTour = useCallback(() => {
+    setTour(null);
+    void keep('tour.seen', true);
+  }, []);
+  // Using what's lit up ends the tour: leaving the Calendar, or switching its view.
+  useFocusEffect(useCallback(() => () => setTour((s) => (s != null && s > 0 ? null : s)), []));
+  const touring = tour != null && tour > 0 && tour < 8;
+  useEffect(() => {
+    if (touring) setTour(null);
+  }, [cal]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!session.loading && !session.signedIn) return <Redirect href="/sign-in" />;
 
@@ -207,6 +248,11 @@ export default function Home() {
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: t.colors.canvas }}>
       <ScrollView
+        ref={scroll}
+        onScroll={(e) => {
+          scrollY.current = e.nativeEvent.contentOffset.y;
+        }}
+        scrollEventThrottle={64}
         contentContainerStyle={{ padding: t.space[5], paddingBottom: t.space[7] }}
         refreshControl={<RefreshControl refreshing={loading && !!model} onRefresh={reload} tintColor={t.colors.accent} />}
       >
@@ -243,7 +289,7 @@ export default function Home() {
         </View>
 
         {/* Day, Week or Month: nothing else sits above the view. */}
-        <View style={{ marginTop: t.space[3] }}>
+        <View ref={spotRef('views')} collapsable={false} style={{ marginTop: t.space[3] }}>
           <SegmentedControl label="Calendar view" tabs options={['Day', 'Week', 'Month'] as CalendarView[]} value={cal} onChange={(c) => { setTapped(null); setCal(c); }} />
         </View>
 
@@ -374,18 +420,36 @@ export default function Home() {
                 ))}
               </View>
             ))}
-            <Button label="+ Add workout" onPress={() => addOn(dayIso)} />
+            <View ref={spotRef('add')} collapsable={false}>
+              <Button label="+ Add workout" onPress={() => addOn(dayIso)} />
+            </View>
           </View>
         ) : null}
 
-        {view?.rest ? (
+        {view?.rest && firstRun ? (
+          // A brand-new account: its first workout or a program, in place of a rest day (calendar spec, rule 11).
+          <View style={{ marginTop: t.space[7] * 2, alignItems: 'center', gap: t.space[3] }}>
+            <Text accessibilityRole="header" style={{ color: t.colors.ink, fontSize: t.text.xl, fontWeight: t.weight.bold }}>{FIRST_RUN.title}</Text>
+            <Text style={{ color: t.colors.slate, fontSize: t.text.base, textAlign: 'center', lineHeight: t.lineHeight(t.text.base) }}>{FIRST_RUN.body}</Text>
+            <View style={{ alignSelf: 'stretch', gap: t.space[2] }}>
+              <View ref={spotRef('add')} collapsable={false}>
+                <Button label={FIRST_RUN.plan} onPress={() => addOn(dayIso)} />
+              </View>
+              <View ref={spotRef('programs')} collapsable={false}>
+                <Button variant="outline" label={FIRST_RUN.programs} onPress={() => router.push({ pathname: '/spellbook', params: { view: 'programs' } })} />
+              </View>
+            </View>
+          </View>
+        ) : view?.rest ? (
           <View style={{ marginTop: t.space[7] * 2, alignItems: 'center', gap: t.space[3] }}>
             <Text style={{ color: t.colors.ink, fontSize: t.text.xl, fontWeight: t.weight.bold }}>The city is quiet</Text>
             <Text style={{ color: t.colors.slate, fontSize: t.text.base, textAlign: 'center', lineHeight: t.lineHeight(t.text.base) }}>
               No quest {away ? 'on ' + shortDay(shown) + (y !== today.getFullYear() ? ', ' + y : '') : 'today'}. Rest is how the power comes back — or add a workout if you’re
               feeling it.
             </Text>
-            <Button label="+ Add workout" onPress={() => addOn(dayIso)} />
+            <View ref={spotRef('add')} collapsable={false}>
+              <Button label="+ Add workout" onPress={() => addOn(dayIso)} />
+            </View>
           </View>
         ) : null}
 
@@ -454,6 +518,25 @@ export default function Home() {
       <CharmPickerSheet c={charm} />
       {model && pushing ? <WeekPushSheet open={pushing} model={model} startIso={weekStartIso} onClose={() => setPushing(false)} onSave={pushWeek} /> : null}
       <TabBar current="calendar" />
+      <Tour
+        step={tour}
+        name={(() => {
+          const n = nameToShow(session.user, model?.profile?.name);
+          return n === 'You' ? '' : n.split(/\s+/)[0];
+        })()}
+        fresh={firstRun}
+        onStep={setTour}
+        onEnd={endTour}
+        onCustomize={() => {
+          endTour();
+          router.push('/setup');
+        }}
+        onPlan={() => {
+          endTour();
+          addOn(todayIso);
+        }}
+        scrollBy={(dy) => scroll.current?.scrollTo({ y: Math.max(0, scrollY.current + dy), animated: true })}
+      />
     </SafeAreaView>
   );
 }

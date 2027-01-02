@@ -389,7 +389,7 @@ export default function Setup() {
       ) : null}
     </View>,
     <View style={{ marginTop: t.space[6], gap: t.space[2] }}>
-      <Button size="lg" label="Take the tour" onPress={() => void Linking.openURL(WEB_URL + '/calendar')} />
+      <Button size="lg" label="Take the tour" onPress={() => router.dismissTo({ pathname: '/home', params: { tour: String(Date.now()) } })} />
       <Button variant="quiet" label="Go to my calendar" onPress={toCalendar} />
     </View>,
   );

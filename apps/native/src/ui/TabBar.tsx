@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, G, Line, Path, Rect } from 'react-native-svg';
 import { WEB_URL } from '../api';
 import { useTheme } from './theme';
+import { spotRef } from '../tour/spots';
 
 // The navigation along the bottom, as the web's tab bar on a phone: the five places, each its icon over its name, lit
 // in the accent tint where you are. A tab the phone doesn't have yet opens the web app there.
@@ -83,6 +84,8 @@ export function TabBar({ current }: { current: Tab }) {
         return (
           <Pressable
             key={tab.id}
+            // On the Calendar, the tour lights up four of the tabs (phone-app spec, rule 56).
+            ref={current === 'calendar' && tab.id !== 'calendar' ? spotRef(tab.id) : undefined}
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
             accessibilityLabel={tab.label}

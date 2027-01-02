@@ -11,6 +11,7 @@ import { StepGems } from '@moonshot/design-system/status-dot';
 import { IconTile } from '@moonshot/design-system/icon-tile';
 import { ListRow } from '@moonshot/design-system/list-row';
 import { Text } from '@moonshot/design-system/typography';
+import { TOUR_STOPS, stopLabel, stopNext, tourSendOff, tourStep, tourWelcome, type TourTarget } from '@moonshot/core/tour/stops';
 
 type Stop = { find: () => Element | null; eyebrow: string; title: string; body: string };
 
@@ -19,30 +20,17 @@ const buttonWith = (text: RegExp) => Array.from(document.querySelectorAll('butto
 const tab = (href: string) =>
   Array.from(document.querySelectorAll('nav[aria-label="Main"] a[href="' + href + '"]')).find((a) => a.getBoundingClientRect().width > 0) || null;
 
-export const STOPS: Stop[] = [
-  {
-    find: () => buttonWith(/^Week$/)?.parentElement ?? null,
-    eyebrow: 'Your calendar',
-    title: 'Day, week or month',
-    body: 'See one day up close, your week, or the whole month. Every day you train gets a quest.',
-  },
-  {
-    find: () => buttonWith(/^\+?\s*(Plan your first workout|Add workout)$/),
-    eyebrow: 'Plan',
-    title: 'Put a workout on a day',
-    body: 'A lift or a ride, once or every week. That day gets a quest.',
-  },
-  {
-    find: () => buttonWith(/^Start a program$/),
-    eyebrow: 'Or follow a program',
-    title: 'Start a program',
-    body: 'Ready-made programs fill weeks of your calendar at once.',
-  },
-  { find: () => tab('/chronicle'), eyebrow: 'Chronicle', title: 'Write how it felt', body: 'After a session: a mood, an effort, a sentence. Read it all back later.' },
-  { find: () => tab('/spellbook'), eyebrow: 'Spellbook', title: 'Your workouts and exercises', body: 'Yours and the built-in ones, and programs to follow.' },
-  { find: () => tab('/progress'), eyebrow: 'Progress', title: 'How far you’ve come', body: 'Your streak, this week, and your personal bests.' },
-  { find: () => tab('/profile'), eyebrow: 'Profile', title: 'Your rank', body: 'Every exercise you finish moves it on. Settings are behind the gear.' },
-];
+// Where each stop's thing is on the web: the words and order are shared with the phone (core tour/stops.ts).
+const FIND: Record<TourTarget, () => Element | null> = {
+  views: () => buttonWith(/^Week$/)?.parentElement ?? null,
+  add: () => buttonWith(/^\+?\s*(Plan your first workout|Add workout)$/),
+  programs: () => buttonWith(/^Start a program$/),
+  chronicle: () => tab('/chronicle'),
+  spellbook: () => tab('/spellbook'),
+  progress: () => tab('/progress'),
+  profile: () => tab('/profile'),
+};
+export const STOPS: Stop[] = TOUR_STOPS.map((x) => ({ ...x, find: FIND[x.target] }));
 
 const SCRIM = 'color-mix(in srgb, var(--color-ink) var(--alpha-5), transparent)';
 const CARD: CSSProperties = {
@@ -99,12 +87,10 @@ export function Tour({ step, name, onStep, onEnd, onCustomize, fresh, onPlan }: 
   if (step == null) return null;
 
   // To the next stop that's on screen, either way; past the last, the send-off, and before the first, the welcome.
-  const go = (from: number, dir: 1 | -1) => {
-    let n = from + dir;
-    while (n >= 1 && n <= total && !STOPS[n - 1].find()) n += dir;
-    onStep(Math.max(0, Math.min(total + 1, n)));
-  };
+  const go = (from: number, dir: 1 | -1) => onStep(tourStep(from, dir, (target) => !!FIND[target]()));
 
+  const welcome = tourWelcome(name);
+  const sendOff = tourSendOff(fresh);
   if (step === 0)
     return (
       <Dialog open size="md" closeButton={false} labelledBy="tour-title" onClose={onEnd}>
@@ -114,34 +100,34 @@ export function Tour({ step, name, onStep, onEnd, onCustomize, fresh, onPlan }: 
               <Gem size={34} />
             </span>
             <Text variant="micro" tone="accent" as="div" style={{ marginTop: 'var(--space-4)' }}>
-              {name ? 'Welcome, ' + name : 'Welcome'}
+              {welcome.eyebrow}
             </Text>
             <Text variant="heading" as="h2" id="tour-title" style={{ margin: 'var(--space-2) 0 0' }}>
-              How would you like to begin?
+              {welcome.title}
             </Text>
           </div>
           <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', marginTop: 'var(--space-5)' }}>
             <ListRow
               leading={<IconTile as="span" size="sm"><Sliders color="var(--color-accent-deep)" size={18} /></IconTile>}
-              title="Customize your experience"
-              meta="Your name, color, what you train and when."
+              title={welcome.choices[0].title}
+              meta={welcome.choices[0].meta}
               onClick={onCustomize}
             />
             <ListRow
               leading={<IconTile as="span" size="sm"><Sparkle color="var(--color-accent-deep)" size={18} /></IconTile>}
-              title="Take the tour"
-              meta="Seven stops, about a minute."
+              title={welcome.choices[1].title}
+              meta={welcome.choices[1].meta}
               onClick={() => go(0, 1)}
             />
             <ListRow
               leading={<IconTile as="span" size="sm"><Calendar color="var(--color-accent-deep)" size={18} /></IconTile>}
-              title="Go straight to the app"
-              meta="Start on the defaults."
+              title={welcome.choices[2].title}
+              meta={welcome.choices[2].meta}
               onClick={onEnd}
             />
           </div>
           <Text variant="small" tone="muted" as="p" style={{ position: 'relative', margin: 'var(--space-3) 0 0', textAlign: 'center' }}>
-            Both of these are in Settings later.
+            {welcome.foot}
           </Text>
       </Dialog>
     );
@@ -156,13 +142,13 @@ export function Tour({ step, name, onStep, onEnd, onCustomize, fresh, onPlan }: 
             <Gem size={34} />
           </span>
           <Text variant="micro" tone="accent" as="div" style={{ marginTop: 'var(--space-4)' }}>
-            You’re ready
+            {sendOff.eyebrow}
           </Text>
           <Text variant="heading" as="h2" id="tour-title" style={{ margin: 'var(--space-2) 0 0' }}>
-            The call is yours to answer
+            {sendOff.title}
           </Text>
           <Text variant="body" tone="muted" as="p" style={{ margin: 'var(--space-2) 0 0' }}>
-            {fresh ? 'Plan your first workout and that day gets a quest. ' : ''}You can take this tour again from Settings.
+            {sendOff.body}
           </Text>
           {fresh ? (
             <>
@@ -238,7 +224,7 @@ export function Tour({ step, name, onStep, onEnd, onCustomize, fresh, onPlan }: 
             <Text variant="micro" tone="accent">
               {stop!.eyebrow}
             </Text>
-            <StepGems step={step} steps={STOPS.length} label={'Stop ' + step + ' of ' + total} />
+            <StepGems step={step} steps={STOPS.length} label={stopLabel(step)} />
           </div>
           <Text variant="subheading" as="h2" id="tour-stop" style={{ margin: 'var(--space-2) 0 0' }}>
             {stop!.title}
@@ -257,7 +243,7 @@ export function Tour({ step, name, onStep, onEnd, onCustomize, fresh, onPlan }: 
               </Button>
             ) : null}
             <Button tone="primary" size="sm" onClick={() => go(step, 1)}>
-              {step === total ? 'Finish' : 'Next'}
+              {stopNext(step)}
             </Button>
           </div>
         </div>

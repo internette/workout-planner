@@ -1,6 +1,6 @@
 import { Redirect, useRouter } from 'expo-router';
 import { useMemo, useState, type ReactNode } from 'react';
-import { Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { ACCENTS, paletteFor } from '@moonshot/design-system/native';
 import { accentOpen, lockedThemes } from '@moonshot/core/boss/loot';
@@ -9,7 +9,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { isoOf } from '@moonshot/core/helpers';
 import { backupJson, exportName, workoutsCsv } from '@moonshot/core/export/exportData';
 import { exportInputFrom, exportSummary } from '@moonshot/core/export/fromPlan';
-import { api, WEB_URL } from '../src/api';
+import { api } from '../src/api';
 import { usePlanContext } from '../src/data/PlanContext';
 import { shareFile } from '../src/data/exportFile';
 import { setSetting, useSettings, type LeaveChoice } from '../src/data/settings';
@@ -31,7 +31,7 @@ const PROVIDERS: Record<string, string> = { 'google-oauth2': 'Google', apple: 'A
 /**
  * Settings, from Profile's gear, as the web app has them (profile spec, rules 7–8 and 11–14): Appearance (the color
  * and light or dark, on this phone), During a workout (leaving, the chime, the screen), Getting started (Customize your
- * experience on the phone; the tour still opens the web app), Your data (the spreadsheet and
+ * experience and the tour, on the phone), Your data (the spreadsheet and
  * the backup, made on the phone and handed to Android's share sheet), Account (who is signed in, and Sign out, asking
  * first) and Delete account.
  */
@@ -168,7 +168,7 @@ export default function Settings() {
             {body('Your name, color, what you train and when, and a program to begin with. Or a minute around the app.')}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[2], marginTop: t.space[3] }}>
               <Button variant="outline" size="sm" label="Customize your experience" onPress={() => router.push('/setup')} />
-              <Button variant="outline" size="sm" label="Take the tour" onPress={() => void Linking.openURL(WEB_URL + '/calendar')} />
+              <Button variant="outline" size="sm" label="Take the tour" onPress={() => router.dismissTo({ pathname: '/home', params: { tour: String(Date.now()) } })} />
             </View>
           </>,
         )}
