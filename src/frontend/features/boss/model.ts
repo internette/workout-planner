@@ -1,4 +1,5 @@
 import { RANKS } from '@/frontend/shared/constants';
+import { bossTrophies } from '@moonshot/core/boss/trophies';
 import { plural } from '@moonshot/core/helpers';
 import type { Ctx } from '../planner/store/types';
 import { ACCENTS } from '@moonshot/design-system/colors';
@@ -27,6 +28,8 @@ export function bossVals(ctx: Ctx) {
   const words = bossCardWords(f, bossBlocks, bossTodayPlan);
   const card = words && f ? { ...words, ...trophyLookOf(f.k) } : null;
   const lastWin = bossWins.length ? bossWins[bossWins.length - 1] : null;
+  // The Bosses page's words, shared with the phone.
+  const page = bossTrophies(f, bossWins.map((w) => w.k), derivedRank);
   // Boss loot, listed on the Victory screen: the crest, a color theme for some, and the Lunar Find.
   const lootOf = (k: number) => {
     const theme = THEME_LOOT.find((x) => x.k === k);
@@ -83,23 +86,12 @@ export function bossVals(ctx: Ctx) {
     bossWonKs: bossWins.map((w) => w.k),
     // Every beaten boss's crest, drawn as its trophy is, for the profile picture's badge.
     bossCrests: bossWins.map((w) => ({ k: w.k, name: bossName(w.k), ...trophyLookOf(w.k) })),
-    bossesLabel: bossWins.length + ' of ' + BOSS_COUNT + ' beaten',
+    bossesLabel: page.count,
     // The Bosses page, from the Profile's Bosses row.
     isBosses: st.screen === 'bosses',
     goBosses: () => logic.nav({ screen: 'bosses', monthOpen: false }),
     bossFightingName: f ? bossName(f.k) : null,
-    bossTrophies: Array.from({ length: BOSS_COUNT }, (_, k) => {
-      const won = bossWins.some((w) => w.k === k);
-      return { k, won, fighting: !!f && f.k === k, label: won ? bossName(k).replace(/^The /, '') : 'Rank ' + (bossRank(k) + 1), ...trophyLookOf(k) };
-    }).slice(0, Math.min(BOSS_COUNT, Math.max(8, Math.ceil((nextK + 2) / 4) * 4))),
-    bossNext: f
-      ? { label: 'Fighting now', value: bossName(f.k), aside: card?.daysLabel ?? '' }
-      : nextK < BOSS_COUNT
-        ? {
-            label: 'Next boss',
-            value: 'Rank ' + (bossRank(nextK) + 1) + ' · ' + RANKS[bossRank(nextK)].name,
-            aside: plural(bossRank(nextK) - derivedRank, 'rank') + ' away',
-          }
-        : null,
+    bossTrophies: page.trophies.map((b) => ({ ...b, ...trophyLookOf(b.k) })),
+    bossNext: page.next,
   };
 }
