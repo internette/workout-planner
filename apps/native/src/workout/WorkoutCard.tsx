@@ -28,6 +28,8 @@ export interface CardActions {
   change: () => void;
   /** Swap, for an exercise not done yet on today's workout. */
   swap: (() => void) | null;
+  /** Tapped, "Last time" opens the exercise's page with its History (live-workout rule 12); none when it isn't in the Spellbook. */
+  history?: (() => void) | null;
 }
 
 /** A ride's or run's card is only its clock (live-workout spec: progress is for a lift). */
@@ -131,7 +133,21 @@ export function WorkoutCard({ v, a, glow, fix, timerOnly = false }: { v: LiveVie
               <Text style={{ color: t.colors.accent, fontSize: t.text.lg }}>✎</Text>
             </Pressable>
           </View>
-          {v.setCard.lastTime ? <Body tone="muted" style={{ marginTop: t.space[1] }}>{v.setCard.lastTime}</Body> : null}
+          {v.setCard.lastTime ? (
+            a.history ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={v.setCard.lastTime + '. Open history'}
+                onPress={a.history}
+                style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: t.space[1], alignSelf: 'flex-start' }}
+              >
+                <Body tone="muted" style={{ fontVariant: ['tabular-nums'] }}>{v.setCard.lastTime}</Body>
+                <Text style={{ color: t.colors.accentDeep, fontSize: t.text.base, fontWeight: t.weight.bold }}>›</Text>
+              </Pressable>
+            ) : (
+              <Body tone="muted" style={{ marginTop: t.space[1] }}>{v.setCard.lastTime}</Body>
+            )
+          ) : null}
           {a.swap ? (
             <Pressable accessibilityRole="button" accessibilityLabel={'Swap ' + splitSide(v.setCard.name).base + ' for another exercise'} onPress={a.swap} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
               <Body tone="accent" bold>⇄ Swap</Body>
