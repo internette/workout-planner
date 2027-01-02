@@ -44,6 +44,8 @@ import { FixSet, type FixDraft } from '../../src/workout/FixSet';
 import { SwapSheet } from '../../src/workout/SwapSheet';
 import { ScanMachine } from '../../src/workout/ScanMachine';
 import { doItToday } from '../../src/workout/doToday';
+import { MoveDayLine, MoveSheet } from '../../src/workout/MoveSheet';
+import { canMoveDay } from '@moonshot/core/session/moveDay';
 import type { PhotoScan } from '@moonshot/core/coach/scanWords';
 import { playChime, playTick } from '../../src/workout/cue';
 import { setSetting, settingsNow, useSettings } from '../../src/data/settings';
@@ -186,6 +188,7 @@ export default function Workout() {
   // Leaving while the clock runs (Back, and Android's back): asks Leave your workout?, unless an answer was given once
   // (Don't ask again, or Settings → During a workout).
   const [leaveAsk, setLeaveAsk] = useState(false);
+  const [moving, setMoving] = useState(false);
   const running = !!s?.clock?.runningSince && !finished;
   const pauseHere = () => {
     if (s && s.clock && s.clock.runningSince) apply(toggleClock(s, Date.now()));
@@ -485,11 +488,15 @@ export default function Workout() {
         <Text accessibilityRole="header" style={{ color: t.colors.ink, fontSize: t.text['2xl'], fontWeight: t.weight.bold, marginTop: t.space[1] }}>
           {av.name}
         </Text>
-        {/* The day on its own line, so it reads as when and not as one more tag. */}
+        {/* The day on its own line, so it reads as when and not as one more tag. Before it starts, it moves it. */}
+        {canMoveDay({ finished, clockStarted: !!s.clock, hasProgress }) ? (
+          <MoveDayLine label={dayLabel} today={at!.iso === todayIso} onPress={() => setMoving(true)} />
+        ) : (
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: t.space[2], minHeight: 44, marginTop: t.space[4], paddingVertical: t.space[2], borderTopWidth: 1, borderBottomWidth: 1, borderColor: t.colors.line }}>
           <Text style={{ color: t.colors.ink, fontSize: t.text.lg, fontWeight: t.weight.semibold }}>{dayLabel}</Text>
           {at!.iso === todayIso ? <Body tone="accent" bold>Today</Body> : null}
         </View>
+        )}
 
         {showCard ? card : null}
 
@@ -628,6 +635,22 @@ export default function Workout() {
         />
       ) : null}
       {logFix ? <LogFixSheet s={s} list={list} f={logFix} setF={setLogFix} onCancel={() => setLogFix(null)} onSave={saveLogFixNow} /> : null}
+      <MoveSheet
+        open={moving}
+        onClose={() => setMoving(false)}
+        db={db}
+        model={model}
+        id={id}
+        name={av.name}
+        program={av.program}
+        fromIso={at!.iso}
+        moved={(text) => {
+          setMoving(false);
+          setNotice({ text });
+          say(text);
+          reload();
+        }}
+      />
       <LeaveSheet
         open={leaveAsk}
         onClose={() => setLeaveAsk(false)}
