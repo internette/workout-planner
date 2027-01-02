@@ -1,26 +1,46 @@
-import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { Linking, Pressable, Text, View } from 'react-native';
+import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
+import { AccessibilityInfo, Linking, Pressable, Text, View } from 'react-native';
 import Svg, { Polyline } from 'react-native-svg';
 import { isoOf } from '@moonshot/core/helpers';
 import { exercisePage } from '@moonshot/core/spellbook/pages';
 import { WEB_URL } from '../../src/api';
 import { usePlanContext } from '../../src/data/PlanContext';
 import { Button } from '../../src/ui/Button';
-import { Card, Chips, DeleteLink, SpellbookPage, Stats } from '../../src/spellbook/Page';
+import { Card, Chips, DeleteLink, Notice, SpellbookPage, Stats } from '../../src/spellbook/Page';
+import { deleteWords, savedText } from '@moonshot/core/spellbook/exerciseEdit';
+import { deleteExercise } from '../../src/data/edit';
+import { setAfterEdit, takeAfterEdit } from '../../src/workout/afterEdit';
+import { Sheet } from '../../src/ui/Sheet';
+import { Body } from '../../src/ui/Type';
 import { useTheme } from '../../src/ui/theme';
 
 /**
  * An exercise's page, as the web app has it (spellbook spec, rules 7–8 and 10–11): its History (a small line of the
  * heaviest set each session, then the latest five, Show all N), its numbers, target areas and equipment, and Used in.
- * Edit (Copy for a built-in one), Add and Delete exercise still open the web app.
+ * Edit (Copy for a built-in one) opens the exercise editor, and Delete exercise asks first (rules 9–11). Add to
+ * workout still opens the web app.
  */
 export default function ExercisePage() {
   const t = useTheme();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { model, session } = usePlanContext();
+  const { model, session, reload } = usePlanContext();
   const [all, setAll] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [deleting, setDeleting] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState('');
+  // Back from the editor: "“Face Pull” saved.", said once.
+  useFocusEffect(
+    useCallback(() => {
+      const text = id ? takeAfterEdit('exercise:' + id) : null;
+      if (text) {
+        setNotice(text);
+        AccessibilityInfo.announceForAccessibility(text);
+      }
+    }, [id]),
+  );
   const v = useMemo(() => (model && id ? exercisePage(model, id, isoOf(new Date()), all) : null), [model, id, all]);
   if (!session.loading && !session.signedIn) return <Redirect href="/sign-in" />;
   const web = (path: string) => () => Linking.openURL(WEB_URL + path);
@@ -34,13 +54,14 @@ export default function ExercisePage() {
   const page = '/spellbook/exercises/' + encodeURIComponent(v.id);
   const action = (
     <View style={{ flexDirection: 'row', gap: t.space[2] }}>
-      <Button variant="outline" size="sm" label={v.builtin ? 'Copy' : '✎ Edit'} a11y={v.builtin ? 'Copy' : 'Edit'} onPress={web(page)} />
+      <Button variant="outline" size="sm" label={v.builtin ? 'Copy' : '✎ Edit'} a11y={v.builtin ? 'Copy' : 'Edit'} onPress={() => router.push({ pathname: '/exercise-edit', params: { mode: v.builtin ? 'copy' : 'edit', id: v.id } })} />
       <Button variant="outline" size="sm" label="+ Add" a11y="Add to workout" onPress={web(page)} />
     </View>
   );
   const h = v.history;
   return (
     <SpellbookPage action={action} eyebrow={v.builtin ? 'Built-in exercise' : 'Exercise'} title={v.name}>
+      <Notice text={notice} />
       {h ? (
         <Card title="History" aside={h.best}>
           {h.points.length > 1 ? <Line points={h.points} /> : null}
@@ -85,7 +106,31 @@ export default function ExercisePage() {
           {v.usedInNote ? <Text style={{ color: t.colors.muted, fontSize: t.text.base, marginTop: t.space[2] }}>{v.usedInNote}</Text> : null}
         </>
       )}
-      {v.canDelete ? <DeleteLink label="Delete exercise" onPress={web(page)} /> : null}
+      {v.canDelete ? <DeleteLink label="Delete exercise" onPress={() => setDeleting(true)} /> : null}
+      <Sheet open={deleting} onClose={() => setDeleting(false)} title={deleteWords(v.name).title}>
+        <Body tone="slate">{deleteWords(v.name).body}</Body>
+        {problem ? <Body tone="muted" style={{ marginTop: t.space[3] }}>{problem}</Body> : null}
+        <View style={{ flexDirection: 'row', gap: t.space[2], marginTop: t.space[4] }}>
+          <Button variant="quiet" label="Cancel" onPress={() => setDeleting(false)} />
+          <View style={{ flex: 1 }}>
+            <Button
+              tone="danger"
+              label={deleteWords(v.name).label}
+              busy={busy}
+              onPress={async () => {
+                setBusy(true);
+                const ok = await deleteExercise(session.idToken, v.id, isoOf(new Date()));
+                setBusy(false);
+                if (!ok) return setProblem('This needs a connection. Try again when you have signal.');
+                setDeleting(false);
+                setAfterEdit('spellbook', savedText.deleted(v.name));
+                await reload();
+                router.back();
+              }}
+            />
+          </View>
+        </View>
+      </Sheet>
     </SpellbookPage>
   );
 }

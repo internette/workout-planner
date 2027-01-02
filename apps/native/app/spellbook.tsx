@@ -1,11 +1,13 @@
-import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
 import { AccessibilityInfo, Linking, Modal, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { EQUIPMENT, EQUIPMENT_GROUPS, TARGET_AREAS } from '@moonshot/core/constants';
 import { isoOf } from '@moonshot/core/helpers';
 import { spellbookLists, type SpellbookView } from '@moonshot/core/spellbook/lists';
 import { WEB_URL } from '../src/api';
+import { Notice } from '../src/spellbook/Page';
+import { takeAfterEdit } from '../src/workout/afterEdit';
 import { usePlanContext } from '../src/data/PlanContext';
 import { setSetting, useSettings } from '../src/data/settings';
 import { Button } from '../src/ui/Button';
@@ -26,6 +28,17 @@ export default function Spellbook() {
   const t = useTheme();
   const router = useRouter();
   const { model, loading, reload, session } = usePlanContext();
+  // Back from New exercise or a delete: "“Face Pull” added to your Spellbook, under “Your own exercises”.", said once.
+  const [notice, setNotice] = useState('');
+  useFocusEffect(
+    useCallback(() => {
+      const text = takeAfterEdit('spellbook');
+      if (text) {
+        setNotice(text);
+        AccessibilityInfo.announceForAccessibility(text);
+      }
+    }, []),
+  );
   const { equipment } = useSettings();
   // Opened from Edit's "Browse the full Spellbook": picking an exercise for that workout, on the Exercises view and
   // narrowed to its target areas, as the web's.
@@ -128,8 +141,9 @@ export default function Spellbook() {
             Spellbook
           </Text>
           <Text style={{ flex: 1, color: t.colors.muted, fontSize: t.text.base }}>{v?.count ?? ''}</Text>
-          <Button size="sm" label="+ New" a11y={view === 'workouts' ? 'New workout' : view === 'programs' ? 'New program' : 'New exercise'} onPress={view === 'workouts' ? () => router.push({ pathname: '/new-workout', params: { from: 'spellbook' } }) : web('/spellbook')} />
+          <Button size="sm" label="+ New" a11y={view === 'workouts' ? 'New workout' : view === 'programs' ? 'New program' : 'New exercise'} onPress={view === 'workouts' ? () => router.push({ pathname: '/new-workout', params: { from: 'spellbook' } }) : view === 'exercises' ? () => router.push({ pathname: '/exercise-edit', params: { mode: 'new' } }) : web('/spellbook')} />
         </View>
+        <Notice text={notice} />
 
         {/* Stays in view at the top, so it's clear the Spellbook is picking for a workout. */}
         {pick ? (

@@ -1,4 +1,4 @@
-import type { NewWorkout, WorkoutEdit } from '@moonshot/core/types';
+import type { Exercise, NewWorkout, WorkoutEdit } from '@moonshot/core/types';
 import type { WeightChange } from '@moonshot/core/plan/planTargets';
 import { api } from '../api';
 
@@ -43,3 +43,26 @@ export const saveToSpellbook = (idToken: TokenSource, exercises: object[], today
  * under. */
 export const createNew = (idToken: TokenSource, workout: NewWorkout, todayIso: string) =>
   post<{ entryId: string | null; workoutId: string; name: string }>(idToken, { do: 'create', workout, todayIso });
+
+/** The Spellbook's exercise page (spellbook spec, rules 9–11): how many upcoming sessions its workout has. */
+export const upcomingOf = (idToken: TokenSource, workoutId: string, todayIso: string) => post<{ count: number }>(idToken, { do: 'upcoming', workoutId, todayIso });
+
+/** An exercise saved on its own: a new one (id null), or an update. Comes back with its id and the name it has. */
+export const saveExercise = (idToken: TokenSource, id: string | null, exercise: Exercise, todayIso: string) =>
+  post<{ id: string; name: string }>(idToken, { do: 'exercise', id, exercise, todayIso });
+
+/** Deletes an exercise saved on its own. */
+export const deleteExercise = (idToken: TokenSource, id: string, todayIso: string) => post<{ ok: true }>(idToken, { do: 'exerciseDelete', id, todayIso });
+
+/** Updates an exercise inside a saved workout, from its page: the workout itself, and its upcoming sessions unless
+ * "Also update upcoming sessions" is off. */
+export const updateInWorkout = (idToken: TokenSource, workoutId: string, id: string, patch: Exercise, upcoming: boolean, todayIso: string) =>
+  post<{ ok: true }>(idToken, {
+    do: 'save',
+    edit: { entryId: '', workoutId, exercises: { update: [{ id, patch }], removeIds: [], add: [] }, repeatDates: [] },
+    mode: 'update',
+    todayIso,
+    plan: null,
+    copy: null,
+    upcoming,
+  });
