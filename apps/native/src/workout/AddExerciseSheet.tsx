@@ -5,6 +5,7 @@ import { addNew, AREAS, draftProblem, inWorkout, newDraft, sidedOf, toggleArea, 
 import type { Exercise, Model } from '@moonshot/core/types';
 import { musclesKnown, muscleChoice } from '@moonshot/core/muscles';
 import { AreaChoice } from '../ui/AreaChoice';
+import { IconPicker } from '../ui/WorkoutIcon';
 import { Button } from '../ui/Button';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { SwitchRow } from '../ui/Sheet';
@@ -63,6 +64,7 @@ export function AddExerciseSheet({
   const [note, setNote] = useState('');
   const [mode, setMode] = useState<'lib' | 'new' | 'photo'>('lib');
   const [d, setD] = useState<NewDraft>(newDraft());
+  const [iconsOpen, setIconsOpen] = useState(false);
   const clash = inWorkout(d, list);
   const problem = clash ? '' : draftProblem(d);
   const put = (patch: Partial<NewDraft>) => setD({ ...d, ...patch });
@@ -202,6 +204,25 @@ export function AddExerciseSheet({
                   areas={AREAS.map((a) => ({ name: a, on: d.areas.includes(a), toggle: () => setD(toggleArea(d, a)) }))}
                   muscles={musclesKnown(model) ? muscleChoice(d.name, d.areas, d.muscles, (muscles) => put({ muscles })) : null}
                 />
+                {/* Its icon, as the web's form offers (the dumbbell until one is picked). */}
+                <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: t.space[3], marginTop: t.space[4] }}>
+                  <IconPicker
+                    size="sm"
+                    icon={d.icon || 'h'}
+                    open={iconsOpen}
+                    onToggle={() => setIconsOpen(!iconsOpen)}
+                    onPick={(icon) => {
+                      put({ icon });
+                      setIconsOpen(false);
+                    }}
+                    label="Choose icon"
+                  />
+                  {iconsOpen ? null : (
+                    <Body tone="muted" style={{ lineHeight: 44 }}>
+                      Icon
+                    </Body>
+                  )}
+                </View>
                 {/* Done one side at a time: it goes in twice, as Left and Right. Guessed from the name until switched. */}
                 <SwitchRow label="Each side" note={sidedOf(d) ? 'Goes in twice, once for the left side and once for the right.' : 'Goes in once.'} value={sidedOf(d)} onChange={(on) => put({ sided: on })} />
                 {problem ? <Body tone="muted" style={{ marginTop: t.space[4] }}>{problem}</Body> : null}
