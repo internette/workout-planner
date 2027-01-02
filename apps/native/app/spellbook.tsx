@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { EQUIPMENT, EQUIPMENT_GROUPS, TARGET_AREAS } from '@moonshot/core/constants';
 import { isoOf } from '@moonshot/core/helpers';
 import { spellbookLists, type SpellbookView } from '@moonshot/core/spellbook/lists';
+import { scanCard } from '@moonshot/core/spellbook/programScan';
 import { WEB_URL } from '../src/api';
 import { Notice } from '../src/spellbook/Page';
 import { NewProgramSheet } from '../src/spellbook/NewProgramSheet';
@@ -41,7 +42,7 @@ export default function Spellbook() {
       }
     }, []),
   );
-  const { equipment } = useSettings();
+  const { equipment, scanHidden } = useSettings();
   // Opened from Edit's "Browse the full Spellbook": picking an exercise for that workout, on the Exercises view and
   // narrowed to its target areas, as the web's.
   const { pick: picking, view: openView } = useLocalSearchParams<{ pick?: string; view?: string }>();
@@ -57,6 +58,7 @@ export default function Spellbook() {
   const todayIso = isoOf(new Date());
   const filter = { q: typed.trim().toLowerCase(), areas, equipment, kind };
   const v = useMemo(() => (model ? spellbookLists(model, view, filter, typed, todayIso) : null), [model, view, typed, areas, equipment, kind, todayIso]); // eslint-disable-line react-hooks/exhaustive-deps
+  const scan = useMemo(() => (model && view === 'programs' ? scanCard(model, todayIso, [scanHidden]) : null), [model, view, todayIso, scanHidden]);
   if (!session.loading && !session.signedIn) return <Redirect href="/sign-in" />;
 
   const web = (path: string) => () => Linking.openURL(WEB_URL + path);
@@ -230,6 +232,21 @@ export default function Spellbook() {
               : null}
             {view === 'programs' ? (
               <>
+                {/* Your calendar has a program in it (programs spec, rule 27): Turn into a program, or Not now for what it found. */}
+                {scan ? (
+                  <View style={{ backgroundColor: t.colors.surface, borderRadius: t.radius.lg, boxShadow: t.elevation.hairline, padding: t.space[4], marginTop: t.space[4] }}>
+                    <Text accessibilityRole="header" style={{ color: t.colors.ink, fontSize: t.text.lg, fontWeight: t.weight.semibold }}>
+                      {scan.title}
+                    </Text>
+                    <Body tone="muted" style={{ marginTop: t.space[1] }}>
+                      {scan.body}
+                    </Body>
+                    <View style={{ flexDirection: 'row', gap: t.space[2], marginTop: t.space[3] }}>
+                      <Button variant="outline" label="Turn into a program" onPress={() => router.push('/program-scan')} />
+                      <Button variant="quiet" label="Not now" onPress={() => setSetting('scanHidden', scan.key)} />
+                    </View>
+                  </View>
+                ) : null}
                 {v.programs.running.length ? (
                   <>
                     {section('Running', '')}

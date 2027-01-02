@@ -16,9 +16,11 @@ export interface PhoneSettings {
   awake: boolean;
   /** The Spellbook's equipment filter, remembered as the web remembers it in the browser. */
   equipment: string[];
+  /** The calendar scan's card put aside with Not now (programs spec, rule 27), by what it found. */
+  scanHidden: string | null;
 }
 
-const DEFAULTS: PhoneSettings = { theme: null, accent: 'pink', leave: 'ask', chime: true, awake: true, equipment: [] };
+const DEFAULTS: PhoneSettings = { theme: null, accent: 'pink', leave: 'ask', chime: true, awake: true, equipment: [], scanHidden: null };
 const NAME = 'settings';
 let current: PhoneSettings = DEFAULTS;
 const listeners = new Set<() => void>();

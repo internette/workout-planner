@@ -36,3 +36,9 @@ export const setupStart = (
   idToken: TokenSource,
   send: { trains: string[]; equipment: string[] | null; days: number[]; minutes: number; start: string; todayIso: string },
 ) => post<{ name: string; count: number; first: string | null } | { gone: true }>(idToken, { do: 'setup', ...send });
+
+/** Make it a program (rule 27): the choices made on the scan; the server works the scan out again from the plan. */
+export const programFromCalendar = (
+  idToken: TokenSource,
+  send: { off: string[]; name: string | null; blockNames: string[] | null; keep: boolean; date: string; endSeries: boolean; todayIso: string },
+) => post<{ programId: string; count: number; first: string | null; text: string } | { gone: true }>(idToken, { do: 'fromCalendar', ...send });

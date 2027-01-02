@@ -16,6 +16,7 @@ import { needsLine } from '@moonshot/core/helpers';
 import { finishTrial } from '@moonshot/core/readiness/card';
 import { Sheet } from '../../src/ui/Sheet';
 import { seriesRepeats, seriesWords } from '@moonshot/core/plan/series';
+import { canMakeProgram } from '@moonshot/core/spellbook/programScan';
 import { endSeries } from '../../src/data/series';
 import {
   addTime,
@@ -788,6 +789,19 @@ export default function Workout() {
       <Sheet open={series === 'open'} onClose={() => setSeries(null)} title={seriesWords.chip}>
         <Body>{av.series ? seriesRepeats(av.seriesDays, at!.iso) : ''}</Body>
         <Body tone="muted" style={{ marginTop: t.space[1] }}>{seriesWords.aside}</Body>
+        {model && canMakeProgram(model, av) ? (
+          <View style={{ alignSelf: 'flex-start', marginTop: t.space[4] }}>
+            <Button
+              variant="outline"
+              size="sm"
+              label="Make this a program"
+              onPress={() => {
+                setSeries(null);
+                router.push('/program-scan');
+              }}
+            />
+          </View>
+        ) : null}
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: t.space[4] }}>
           <Pressable accessibilityRole="button" onPress={() => setSeries('ask')} style={{ minHeight: 44, justifyContent: 'center', paddingRight: t.space[3] }}>
             <Text style={{ color: t.colors.danger, fontSize: t.text.base, fontWeight: t.weight.semibold }}>{seriesWords.end}</Text>
