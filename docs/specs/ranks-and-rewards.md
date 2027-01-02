@@ -88,7 +88,7 @@ The game layer that makes training feel like a magical-girl story: XP from every
 ## For developers
 
 - Ranks: the ladder, colors and XP (`RANK_LADDER`, `RANK_XP`) in `packages/core/src/constants.ts`; how each is drawn (`RANKS`) in `src/frontend/shared/constants.ts`. XP and streak: `planner/store/derive/stats.ts`.
-- Bosses: `packages/core/src/boss/` (the rules, shared with the phone app: `bosses.ts` constants: `BOSS_EVERY`, `bossHp`, `BOSS_DAYS`, `SET_DAMAGE`, `FINISH_DAMAGE`, `BOSS_XP`; `derive.ts` replays all entries) and `features/boss/` (screens, `loot.ts` `THEME_LOOT`, crest in localStorage `moonshot.crest`; art in `BossGlyph.tsx` and per-boss files).
+- Bosses: `packages/core/src/boss/` (the rules, shared with the phone app: `bosses.ts` constants: `BOSS_EVERY`, `bossHp`, `BOSS_DAYS`, `SET_DAMAGE`, `FINISH_DAMAGE`, `BOSS_XP`; `derive.ts` replays all entries; `card.ts` is the fight card's words, `bossCardOf` works it out from the plan alone for the phone; `art/` holds the bosses' drawings as path data, drawn by each app) and `features/boss/` (screens, `loot.ts` `THEME_LOOT`, crest in localStorage `moonshot.crest`; art in `BossGlyph.tsx` and per-boss files).
 - Achievements: `packages/core/src/achievements/` (`catalog.ts`, `derive.ts`) and `features/achievements/` (screens); seen count in localStorage `moonshot.achSeen.<email>`. Boss ceremonies: `moonshot.bossSeen.<email>`.
 - Rank-up ceremony: `@moonshot/design-system/celebration`.
 - Moonwalk charms change XP and damage (Twin Moon, Sun Draught, Iron Edge, Echo Bell, Comet Spark, Hourglass, Trophy Banner); see the Moonwalk spec.
