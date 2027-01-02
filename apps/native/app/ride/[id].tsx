@@ -51,6 +51,8 @@ import { useTheme } from "../../src/ui/theme";
 import { Body, Micro } from "../../src/ui/Type";
 import { takeAfterEdit } from "../../src/workout/afterEdit";
 import { doItToday } from "../../src/workout/doToday";
+import { MoveDayLine, MoveSheet } from "../../src/workout/MoveSheet";
+import { canMoveDay } from "@moonshot/core/session/moveDay";
 import { FinishSheet, type FinishDraft } from "../../src/workout/FinishSheet";
 import { LeaveSheet } from "../../src/workout/LeaveSheet";
 import { WorkoutCard } from "../../src/workout/WorkoutCard";
@@ -74,7 +76,13 @@ import {
 import { FINDS } from "@moonshot/core/moonwalk/catalog";
 import { todayEffect } from "@moonshot/core/moonwalk/effects";
 import { glimmerDay } from "@moonshot/core/moonwalk/glimmers";
-import { addFix, MAX_STARS, newTrack, starsOf, type Fix } from "@moonshot/core/moonwalk/track";
+import {
+  addFix,
+  MAX_STARS,
+  newTrack,
+  starsOf,
+  type Fix,
+} from "@moonshot/core/moonwalk/track";
 import { WEB_URL } from "../../src/api";
 import { MoonwalkCard, PouchSheet } from "../../src/moonwalk/MoonwalkCard";
 import { MoonwalkMap } from "../../src/moonwalk/MoonwalkMap";
@@ -115,11 +123,27 @@ export default function Ride() {
   const [finBusy, setFinBusy] = useState(false);
   const [unmark, setUnmark] = useState(false);
   const [leaveAsk, setLeaveAsk] = useState(false);
+  const [moving, setMoving] = useState(false);
   // Moonwalk: what's kept for this account, the glimmer just found, the pouch once opened, and Stop's question.
   const sub = session.user?.sub || "";
   const mw = useMoonwalkState(sub);
-  const [justFound, setJustFound] = useState<{ findId: number; isNew: boolean; at: number } | null>(null);
-  const [pouch, setPouch] = useState<{ title: string; note: string; finds: { key: string; name: string; rarity: (typeof FINDS)[number]["rarity"]; isNew: boolean }[]; firstSet: number; then: (() => void) | null } | null>(null);
+  const [justFound, setJustFound] = useState<{
+    findId: number;
+    isNew: boolean;
+    at: number;
+  } | null>(null);
+  const [pouch, setPouch] = useState<{
+    title: string;
+    note: string;
+    finds: {
+      key: string;
+      name: string;
+      rarity: (typeof FINDS)[number]["rarity"];
+      isNew: boolean;
+    }[];
+    firstSet: number;
+    then: (() => void) | null;
+  } | null>(null);
   const [stopAsk, setStopAsk] = useState<ReturnType<typeof stopQuestion>>(null);
   const [pouchBusy, setPouchBusy] = useState(false);
 
@@ -183,7 +207,8 @@ export default function Ride() {
 
   // Follows GPS for the session being collected while its clock runs and this page is open (moonwalk spec, rules 1
   // and 6): each fix goes to its track, and a glimmer within reach is picked up and saved at once.
-  const collectingNow = !!id && !!mw.tracks[id] && running && !!model?.moonwalkReady;
+  const collectingNow =
+    !!id && !!mw.tracks[id] && running && !!model?.moonwalkReady;
   useEffect(() => {
     if (!collectingNow || !id) return;
     let gone = false;
@@ -200,24 +225,44 @@ export default function Ride() {
       setTrack(id, next);
       const fx = todayEffect(model);
       const day = glimmerDay();
-      const picked: Pending[] = glimmersInReach(next, fx, takenToday(day)).map((g) => {
-        takeGlimmer(day, g.key);
-        Vibration.vibrate(80);
-        const isNew = !(model?.found || []).some((r) => r.findId === g.findId);
-        setJustFound({ findId: g.findId, isNew, at: Date.now() });
-        AccessibilityInfo.announceForAccessibility("You found " + FINDS[g.findId].name + ".");
-        return { findId: g.findId, slot: g.slot };
-      });
+      const picked: Pending[] = glimmersInReach(next, fx, takenToday(day)).map(
+        (g) => {
+          takeGlimmer(day, g.key);
+          Vibration.vibrate(80);
+          const isNew = !(model?.found || []).some(
+            (r) => r.findId === g.findId,
+          );
+          setJustFound({ findId: g.findId, isNew, at: Date.now() });
+          AccessibilityInfo.announceForAccessibility(
+            "You found " + FINDS[g.findId].name + ".",
+          );
+          return { findId: g.findId, slot: g.slot };
+        },
+      );
       picked.forEach((p) => addPending(id, p));
       void sendGlimmers();
     };
     (async () => {
       const perm = await Location.requestForegroundPermissionsAsync();
       if (gone) return;
-      if (perm.status !== "granted") return fail("Location is off for Moonshot. Turn it on in your phone’s settings to collect.");
+      if (perm.status !== "granted")
+        return fail(
+          "Location is off for Moonshot. Turn it on in your phone’s settings to collect.",
+        );
       try {
-        watch = await Location.watchPositionAsync({ accuracy: Location.Accuracy.BestForNavigation, timeInterval: 5000, distanceInterval: 5 }, (p) =>
-          onFix({ lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy ?? 999, t: p.timestamp || Date.now() }),
+        watch = await Location.watchPositionAsync(
+          {
+            accuracy: Location.Accuracy.BestForNavigation,
+            timeInterval: 5000,
+            distanceInterval: 5,
+          },
+          (p) =>
+            onFix({
+              lat: p.coords.latitude,
+              lon: p.coords.longitude,
+              acc: p.coords.accuracy ?? 999,
+              t: p.timestamp || Date.now(),
+            }),
         );
         if (gone) watch.remove();
       } catch {
@@ -241,11 +286,27 @@ export default function Ride() {
     if (!id) return;
     const waiting = moonwalkNow().pending[id] || [];
     if (!waiting.length) return;
-    const r = await db.from("moonwalk_finds").upsert(waiting.map((p) => glimmerRow(id, p.findId, p.slot)), { onConflict: FINDS_CONFLICT, ignoreDuplicates: true });
+    const r = await db.from("moonwalk_finds").upsert(
+      waiting.map((p) => glimmerRow(id, p.findId, p.slot)),
+      { onConflict: FINDS_CONFLICT, ignoreDuplicates: true },
+    );
     if (r.error) return;
     clearPending(id, waiting);
     const at = new Date().toISOString();
-    patchModel((mm) => ({ ...mm, found: mm.found.concat(waiting.map((p) => ({ id: "", slot: p.slot, findId: p.findId, source: "glimmer" as const, entryId: id, at, spent: false }))) }));
+    patchModel((mm) => ({
+      ...mm,
+      found: mm.found.concat(
+        waiting.map((p) => ({
+          id: "",
+          slot: p.slot,
+          findId: p.findId,
+          source: "glimmer" as const,
+          entryId: id,
+          at,
+          spent: false,
+        })),
+      ),
+    }));
   };
 
   // Opens a tracked session's pouch: draws it, saves it, and shows it. The track goes once it's saved; if it doesn't
@@ -256,8 +317,22 @@ export default function Ride() {
     setPouchBusy(true);
     await sendGlimmers();
     const fx = todayEffect(model);
-    const finds = pouchOf(id, t, model.found, bossFightOn(model, isoOf(new Date())), fx);
-    const r = finds.length ? await db.from("moonwalk_finds").upsert(pouchRows(id, finds.map((f) => f.id)), { onConflict: FINDS_CONFLICT, ignoreDuplicates: true }) : { error: null };
+    const finds = pouchOf(
+      id,
+      t,
+      model.found,
+      bossFightOn(model, isoOf(new Date())),
+      fx,
+    );
+    const r = finds.length
+      ? await db.from("moonwalk_finds").upsert(
+          pouchRows(
+            id,
+            finds.map((f) => f.id),
+          ),
+          { onConflict: FINDS_CONFLICT, ignoreDuplicates: true },
+        )
+      : { error: null };
     setPouchBusy(false);
     if (r.error) return false;
     dropTrack(id, true);
@@ -265,7 +340,12 @@ export default function Ride() {
     const words = pouchWords({ finds, miles: t.miles, ride: t.ride });
     setPouch({
       ...words,
-      finds: finds.map((f, i) => ({ key: f.id + "-" + i, name: FINDS[f.id].name, rarity: FINDS[f.id].rarity, isNew: f.isNew })),
+      finds: finds.map((f, i) => ({
+        key: f.id + "-" + i,
+        name: FINDS[f.id].name,
+        rarity: FINDS[f.id].rarity,
+        isNew: f.isNew,
+      })),
       firstSet: finds[0] ? FINDS[finds[0].id].set : 0,
       then,
     });
@@ -307,22 +387,57 @@ export default function Ride() {
   const track = mw.tracks[id] || null;
   const mwRide = !av.ride.run;
   const fx = todayEffect(model);
-  const canCollect = !!model.moonwalkReady && av.s === "t" && at!.iso === todayIso && !done;
-  const unopened = !!model.moonwalkReady && !!track && done && starsOf(track) > 0;
+  const canCollect =
+    !!model.moonwalkReady && av.s === "t" && at!.iso === todayIso && !done;
+  const unopened =
+    !!model.moonwalkReady && !!track && done && starsOf(track) > 0;
   const mwCard = unopened
-    ? { kind: "unopened" as const, note: unopenedNote(pouchStars(track!, fx)), busy: pouchBusy, onOpen: () => void openPouch(null) }
+    ? {
+        kind: "unopened" as const,
+        note: unopenedNote(pouchStars(track!, fx)),
+        busy: pouchBusy,
+        onOpen: () => void openPouch(null),
+      }
     : !canCollect
       ? null
       : !track
-        ? { kind: "start" as const, note: startNote(mwRide), onStart: () => setTrack(id, { ...newTrack(mwRide), boss: bossFightOn(model, todayIso) }) }
+        ? {
+            kind: "start" as const,
+            note: startNote(mwRide),
+            onStart: () =>
+              setTrack(id, {
+                ...newTrack(mwRide),
+                boss: bossFightOn(model, todayIso),
+              }),
+          }
         : (() => {
-            const c = collecting({ track, fx, gone: takenToday(glimmerDay()), clock: !s.clock ? "none" : !s.clock.runningSince ? "paused" : "running" });
-            const found = justFound && Date.now() - justFound.at < 6000 ? justFoundOf(justFound.findId, justFound.isNew) : null;
+            const c = collecting({
+              track,
+              fx,
+              gone: takenToday(glimmerDay()),
+              clock: !s.clock
+                ? "none"
+                : !s.clock.runningSince
+                  ? "paused"
+                  : "running",
+            });
+            const found =
+              justFound && Date.now() - justFound.at < 6000
+                ? justFoundOf(justFound.findId, justFound.isNew)
+                : null;
             return {
               kind: "collecting" as const,
               miles: c.miles,
-              justFound: found ? { name: found.name, rarity: found.rarity, line: found.line } : null,
-              map: c.map ? <MoonwalkMap lat={c.map.lat} lon={c.map.lon} glimmers={c.map.glimmers} /> : null,
+              justFound: found
+                ? { name: found.name, rarity: found.rarity, line: found.line }
+                : null,
+              map: c.map ? (
+                <MoonwalkMap
+                  lat={c.map.lat}
+                  lon={c.map.lon}
+                  glimmers={c.map.glimmers}
+                />
+              ) : null,
               nearby: c.nearby,
               compass: c.compassLine,
               charmNote: c.charmNote,
@@ -402,18 +517,18 @@ export default function Ride() {
     const line = recap ? recap.line : "";
     const entry = model.DIARY[id];
     const goOn = () => {
-    if (entry)
-      router.replace({
-        pathname: "/sealed/[id]",
-        params: {
-          id,
-          line,
-          wrote: "1",
-          mood: entry.mood || "",
-          rpe: String(entry.rpe || ""),
-        },
-      });
-    else router.replace({ pathname: "/write/[id]", params: { id, line } });
+      if (entry)
+        router.replace({
+          pathname: "/sealed/[id]",
+          params: {
+            id,
+            line,
+            wrote: "1",
+            mood: entry.mood || "",
+            rpe: String(entry.rpe || ""),
+          },
+        });
+      else router.replace({ pathname: "/write/[id]", params: { id, line } });
     };
     if (mw.tracks[id] && (await openPouch(goOn))) return;
     goOn();
@@ -517,34 +632,47 @@ export default function Ride() {
         >
           {av.name}
         </Text>
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "baseline",
-            gap: t.space[2],
-            minHeight: 44,
-            marginTop: t.space[4],
-            paddingVertical: t.space[2],
-            borderTopWidth: 1,
-            borderBottomWidth: 1,
-            borderColor: t.colors.line,
-          }}
-        >
-          <Text
+        {/* Before it starts, the day line moves it (calendar spec, rule 23). */}
+        {canMoveDay({
+          finished: done,
+          clockStarted: !!s.clock,
+          hasProgress: done,
+        }) ? (
+          <MoveDayLine
+            label={dayLabel}
+            today={at!.iso === todayIso}
+            onPress={() => setMoving(true)}
+          />
+        ) : (
+          <View
             style={{
-              color: t.colors.ink,
-              fontSize: t.text.lg,
-              fontWeight: t.weight.semibold,
+              flexDirection: "row",
+              alignItems: "baseline",
+              gap: t.space[2],
+              minHeight: 44,
+              marginTop: t.space[4],
+              paddingVertical: t.space[2],
+              borderTopWidth: 1,
+              borderBottomWidth: 1,
+              borderColor: t.colors.line,
             }}
           >
-            {dayLabel}
-          </Text>
-          {at!.iso === todayIso ? (
-            <Body tone="accent" bold>
-              Today
-            </Body>
-          ) : null}
-        </View>
+            <Text
+              style={{
+                color: t.colors.ink,
+                fontSize: t.text.lg,
+                fontWeight: t.weight.semibold,
+              }}
+            >
+              {dayLabel}
+            </Text>
+            {at!.iso === todayIso ? (
+              <Body tone="accent" bold>
+                Today
+              </Body>
+            ) : null}
+          </View>
+        )}
 
         {showCard ? (
           <WorkoutCard
@@ -762,6 +890,22 @@ export default function Ride() {
         ) : null}
       </ScrollView>
 
+      <MoveSheet
+        open={moving}
+        onClose={() => setMoving(false)}
+        db={db}
+        model={model}
+        id={id}
+        name={av.name}
+        program={av.program}
+        fromIso={at!.iso}
+        moved={(text) => {
+          setMoving(false);
+          setNotice(text);
+          say(text);
+          reload();
+        }}
+      />
       <PouchSheet
         pouch={pouch}
         onDone={() => {
@@ -777,14 +921,29 @@ export default function Ride() {
           then?.();
         }}
       />
-      <Sheet open={!!stopAsk} onClose={() => setStopAsk(null)} title={stopAsk ? stopAsk.title : ""}>
+      <Sheet
+        open={!!stopAsk}
+        onClose={() => setStopAsk(null)}
+        title={stopAsk ? stopAsk.title : ""}
+      >
         {stopAsk ? (
           <View>
             <Body tone="slate" style={{ marginTop: t.space[2] }}>
               {stopAsk.body}
             </Body>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: t.space[2], marginTop: t.space[5] }}>
-              <Button variant="quiet" label={stopAsk.cancelLabel} onPress={() => setStopAsk(null)} />
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                gap: t.space[2],
+                marginTop: t.space[5],
+              }}
+            >
+              <Button
+                variant="quiet"
+                label={stopAsk.cancelLabel}
+                onPress={() => setStopAsk(null)}
+              />
               <View style={{ flex: 1 }}>
                 <Button
                   tone="danger"

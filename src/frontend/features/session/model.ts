@@ -1,5 +1,6 @@
 import { plannedMinutes } from '@moonshot/core/session/past';
 import { exerciseIdByName as exerciseIdOf } from '@moonshot/core/spellbook/exerciseId';
+import { canMoveDay, moveDayWords } from '@moonshot/core/session/moveDay';
 import { typeLabelOf } from '@/frontend/components/KindTag';
 import { isoAdd, lighterOn, shortDay as shortDayOf } from '@/frontend/shared/lighterWeek';
 import { programPlace } from '@moonshot/core/programs';
@@ -852,28 +853,19 @@ export function workoutVals(ctx: Ctx) {
     // workout, at the foot of the page otherwise.
     timerStarted: !!timerState,
     // Not done or started yet: its day is a chip that moves it to another, without opening the editor.
-    moveDay: !!selAct && !finished && !timerState && !hasProgress
+    moveDay: !!selAct && canMoveDay({ finished, clockStarted: !!timerState, hasProgress })
       ? (() => {
           const at = (st.sessionMove && st.sessionMove.date) || isoOf(selDate);
-          const to = (() => {
-            const [y, mo, d] = at.split('-').map(Number);
-            return new Date(y, mo - 1, d);
-          })();
-          const same = at === isoOf(selDate);
-          const twice = !same && logic.model.entries.some((x) => { const w = isoMonthDay(at, Y); return x.m === w.m && x.d === w.d && x.av.name === selAct.name; });
+          const words = moveDayWords({ name: nameOf(selAct.name), program: selAct.program, fromIso: isoOf(selDate), toIso: at, entries: logic.model.entries.map((x) => ({ iso: x.iso, av: { name: nameOf(x.av.name) } })) });
           return {
             label: shortDay(selDate),
             open: () => logic.s({ sessionMove: { date: isoOf(selDate) } }),
             isOpen: !!st.sessionMove,
-            title: 'Move “' + nameOf(selAct.name) + '”',
+            title: words.title,
             date: at,
             setDate: (e) => logic.s({ sessionMove: { date: e.target.value || isoOf(selDate) } }),
-            note: same
-              ? 'Pick the day it moves to.'
-              : 'From ' + longDay(selDate) + ' to ' + longDay(to) + '.' +
-                (twice ? ' It’s already on that day, so it would be there twice.' : '') +
-                (selAct.program ? ' It stays part of ' + selAct.program.name + '.' : ''),
-            canSave: !same && !logic.busy('move'),
+            note: words.note,
+            canSave: words.canSave && !logic.busy('move'),
             cancel: () => logic.s({ sessionMove: null }),
             save: () => {
               const w = isoMonthDay(at, Y);
@@ -892,7 +884,7 @@ export function workoutVals(ctx: Ctx) {
                   ...monthPatch(w.m),
                   day: w.d,
                   entryId: idOf(selAct),
-                  ...noticePatch('“' + nameOf(selAct.name) + '” moved to ' + shortDay(to) + '.', 'detail'),
+                  ...noticePatch(words.moved, 'detail'),
                 },
               );
             },
