@@ -7,6 +7,9 @@ import { isoOf } from '@moonshot/core/helpers';
 import { spellbookLists, type SpellbookView } from '@moonshot/core/spellbook/lists';
 import { WEB_URL } from '../src/api';
 import { Notice } from '../src/spellbook/Page';
+import { programEdit } from '../src/data/programEdit';
+import { ListRow } from '../src/ui/ListRow';
+import { Sheet } from '../src/ui/Sheet';
 import { takeAfterEdit } from '../src/workout/afterEdit';
 import { usePlanContext } from '../src/data/PlanContext';
 import { setSetting, useSettings } from '../src/data/settings';
@@ -22,7 +25,8 @@ import { Body } from '../src/ui/Type';
 /**
  * The Spellbook, as the web app has it (spellbook spec, rules 1–6): the title with how many, + New, the Workouts /
  * Exercises / Programs switch, Search the Spellbook and Filter (kind, target areas, equipment), the filters on as chips,
- * and the groups. A workout, exercise or program opens its page; + New still opens the web app.
+ * and the groups. A workout, exercise or program opens its page; + New makes a new workout, exercise or program (a
+ * program asks how to build it first).
  */
 export default function Spellbook() {
   const t = useTheme();
@@ -49,6 +53,21 @@ export default function Spellbook() {
   const [areas, setAreas] = useState<string[]>(pick ? pick.areas : []);
   const [kind, setKind] = useState('all');
   const [filterOpen, setFilterOpen] = useState(false);
+  // + New on Programs: "How do you want to build it?", and Build it yourself making an empty program to edit.
+  const [building, setBuilding] = useState(false);
+  const [buildProblem, setBuildProblem] = useState('');
+  const [buildBusy, setBuildBusy] = useState(false);
+  const buildYourself = async () => {
+    if (buildBusy) return;
+    setBuildBusy(true);
+    setBuildProblem('');
+    const r = await programEdit(session.idToken, { do: 'new' });
+    if (r?.id) await reload();
+    setBuildBusy(false);
+    if (!r?.id) return setBuildProblem('This needs a connection. Try again when you have signal.');
+    setBuilding(false);
+    router.push({ pathname: '/program-edit', params: { id: r.id } });
+  };
   const [groupsOpen, setGroupsOpen] = useState<Record<string, boolean>>({});
   const todayIso = isoOf(new Date());
   const filter = { q: typed.trim().toLowerCase(), areas, equipment, kind };
@@ -141,7 +160,7 @@ export default function Spellbook() {
             Spellbook
           </Text>
           <Text style={{ flex: 1, color: t.colors.muted, fontSize: t.text.base }}>{v?.count ?? ''}</Text>
-          <Button size="sm" label="+ New" a11y={view === 'workouts' ? 'New workout' : view === 'programs' ? 'New program' : 'New exercise'} onPress={view === 'workouts' ? () => router.push({ pathname: '/new-workout', params: { from: 'spellbook' } }) : view === 'exercises' ? () => router.push({ pathname: '/exercise-edit', params: { mode: 'new' } }) : web('/spellbook')} />
+          <Button size="sm" label="+ New" a11y={view === 'workouts' ? 'New workout' : view === 'programs' ? 'New program' : 'New exercise'} onPress={view === 'workouts' ? () => router.push({ pathname: '/new-workout', params: { from: 'spellbook' } }) : view === 'exercises' ? () => router.push({ pathname: '/exercise-edit', params: { mode: 'new' } }) : () => setBuilding(true)} />
         </View>
         <Notice text={notice} />
 
@@ -316,6 +335,17 @@ export default function Spellbook() {
           </View>
         </View>
       </Modal>
+      {/* New program (coach spec, Where you find it): how to build it. The coach's wizard is still the web app's. */}
+      <Sheet open={building} onClose={() => setBuilding(false)} title="How do you want to build it?">
+        <View style={{ gap: t.space[2] }}>
+          <ListRow variant="plain" title="Build with the coach" meta="Answer a few questions. The coach writes it, you look it over." onPress={() => { setBuilding(false); void Linking.openURL(WEB_URL + '/spellbook'); }} />
+          <ListRow variant="plain" title="Build it yourself" meta="Start empty and pick the workouts for each day." onPress={() => void buildYourself()} />
+        </View>
+        {buildProblem ? <Text accessibilityRole="alert" style={{ color: t.colors.danger, fontSize: t.text.base, marginTop: t.space[3] }}>{buildProblem}</Text> : null}
+        <View style={{ marginTop: t.space[4] }}>
+          <Button variant="quiet" label="Cancel" onPress={() => setBuilding(false)} />
+        </View>
+      </Sheet>
     </SafeAreaView>
   );
 }
