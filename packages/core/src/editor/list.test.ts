@@ -46,6 +46,11 @@ describe('each side (rule 12)', () => {
     expect(sidesSame([left, { ...right, weight: '30 lb' }], left.name, undefined)).toBe(false);
     expect(sidesSame([left, right], left.name, true)).toBe(false);
   });
+  it('gives the other side the same target areas and muscles too', () => {
+    const now = putChanged([left, right], left.name, { ...left, areas: ['Legs', 'Core'], muscles: ['Glutes'] }, true);
+    expect(now[1]).toMatchObject({ areas: ['Legs', 'Core'], muscles: ['Glutes'] });
+    expect(putChanged([left, right], left.name, { ...left, areas: ['Core'] }, false)[1].areas).toEqual(right.areas);
+  });
   it('gives the other side the same sets, weight and rest', () => {
     const now = putChanged([left, right], left.name, { ...left, weight: '45 lb', sets: '4 × 8' }, true);
     expect(now[1]).toMatchObject({ name: right.name, weight: '45 lb', sets: '4 × 8' });

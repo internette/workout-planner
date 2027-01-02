@@ -19,6 +19,8 @@ export interface NewDraft {
   areas: string[];
   /** "Each side" as switched by hand; null until then (guessed from the name). */
   sided: boolean | null;
+  /** Muscles picked under the areas (kept once the muscles migration has run); none picked saves as null. */
+  muscles?: string[];
 }
 
 /** The form as it opens: real values in its boxes, what it saves if left alone. A search with no match fills the name. */
@@ -53,7 +55,7 @@ export const draftProblem = (d: NewDraft) =>
 
 /** The new exercise, put at the end of the workout (twice, Left and Right, for Each side), and what's said. Null when
  * it isn't ready. */
-export function addNew(list: Exercise[], d: NewDraft): { list: Exercise[]; text: string } | null {
+export function addNew(list: Exercise[], d: NewDraft, musclesReady = false): { list: Exercise[]; text: string } | null {
   if (draftProblem(d) || inWorkout(d, list)) return null;
   const item: Exercise = {
     name: d.name.trim(),
@@ -62,6 +64,7 @@ export function addNew(list: Exercise[], d: NewDraft): { list: Exercise[]; text:
     rest: withSec(d.rest) || '60 sec',
     i: 'h',
     areas: d.areas,
+    ...(musclesReady ? { muscles: d.muscles && d.muscles.length ? d.muscles : null } : {}),
   };
   const both = forWorkout(item, sidedOf(d));
   return { list: list.concat(both), text: item.name + (both.length > 1 ? ' added for the left and right sides.' : ' added.') };
