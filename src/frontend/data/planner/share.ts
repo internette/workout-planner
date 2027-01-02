@@ -4,7 +4,8 @@ import { supabase } from '../supabase';
 import { isoOf } from '@moonshot/core/helpers';
 import { typeIcon } from '@/frontend/shared/icons';
 import { newShareId, daysOf, blockWorkouts, weeksOf, SHARE_LIMITS, type SharedProgram, type SharedWorkout } from '@moonshot/core/sharedProgram';
-import type { Entry, Exercise, Model, Program } from '@moonshot/core/types';
+import type { Entry, Model } from '@moonshot/core/types';
+import { plainExercise as plain } from '@moonshot/core/programSnapshot';
 import { ok, okOr } from './db';
 import { createProgramFrom, type WorkoutCopy } from './programs';
 
@@ -15,46 +16,7 @@ export interface MyShare {
   updatedAt: string;
 }
 
-const plain = (e: Exercise) => ({
-  name: e.name,
-  sets: e.sets,
-  weight: e.weight,
-  ...(e.band ? { band: e.band } : {}),
-  rest: e.rest,
-  i: e.i,
-  areas: e.areas || [],
-  ...(e.equipment !== undefined ? { equipment: e.equipment } : {}),
-});
-
-/** A program as it is now, to share: its blocks and their workouts. Notes only when included; the name only when shown. */
-export function programSnapshot(program: Program, o: { notes: boolean; by: string | null }): SharedProgram {
-  const workouts: SharedWorkout[] = [];
-  const blocks = program.blocks.map((b) => {
-    // Week by week, each week's days on their own; the block's `days` are its first week's.
-    const weeks: number[][][] = Array.from({ length: b.byWeek ? b.weeks : 1 }, () => Array.from({ length: 7 }, () => []));
-    b.workouts.forEach((w) => {
-      if (workouts.length >= SHARE_LIMITS.workouts) return;
-      const ix = workouts.length;
-      workouts.push({
-        name: w.name,
-        kind: w.kind,
-        minutes: w.minutes,
-        icon: w.icon || typeIcon(w.ride),
-        iconColor: w.iconColor,
-        notes: o.notes ? w.notes || '' : '',
-        warmup: w.warmup,
-        stretch: w.stretch,
-        yoga: w.yoga,
-        ride: w.ride ? { dist: w.ride.dist, elev: w.ride.elev, zone: w.ride.zone, ...(w.ride.run ? { run: true } : {}) } : null,
-        exercises: w.kind === 'ride' ? [] : w.list.slice(0, SHARE_LIMITS.exercises).map(plain),
-      });
-      const days = weeks[b.byWeek ? (w.week || 1) - 1 : 0];
-      if (days) w.days.forEach((d) => days[d].push(ix));
-    });
-    return { name: b.name, weeks: b.weeks, days: weeks[0], ...(b.byWeek ? { byWeek: weeks } : {}) };
-  });
-  return { v: 2, by: o.by, workouts, blocks };
-}
+export { programSnapshot } from '@moonshot/core/programSnapshot';
 
 /** A program made of workout copies (one from the calendar, before it's saved), in the shared format: what a run keeps. */
 export function copiesSnapshot(blocks: { name: string; weeks: number; workouts: { days: number[]; workout: WorkoutCopy }[] }[]): SharedProgram {

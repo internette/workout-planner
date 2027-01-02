@@ -2,6 +2,15 @@ import { readProgramEdit } from "./programEditBody";
 
 // docs/specs/programs.md, rules 1–2 and 5 and Editing a program: what the phone may send to the program editor.
 describe("readProgramEdit", () => {
+  it("takes Add to my programs from a run's page, with the run's id", () => {
+    expect(readProgramEdit({ do: "copyRun", runId: "r1" })).toEqual({
+      do: "copyRun",
+      runId: "r1",
+    });
+    expect(readProgramEdit({ do: "copyRun" })).toBeNull();
+    expect(readProgramEdit({ do: "copyRun", runId: "" })).toBeNull();
+  });
+
   it("takes + New program and Copy to my programs", () => {
     expect(readProgramEdit({ do: "new" })).toEqual({ do: "new" });
     expect(

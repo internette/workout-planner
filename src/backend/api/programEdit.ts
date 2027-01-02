@@ -5,6 +5,7 @@ import { asPerson, PERSON_CONFIGURED } from "@/backend/mcp/asPerson";
 import { readPlanRows } from "@/shared/planRows";
 import { BUILTIN } from "@moonshot/core/spellbook/program";
 import { isoOf } from "@moonshot/core/helpers";
+import { keptRuns } from "@moonshot/core/profile/runs";
 import { readProgramEdit } from "./programEditBody";
 
 // The program editor from the phone (docs/specs/programs.md, rules 1–2 and 5, and Editing a program): + New program,
@@ -35,6 +36,16 @@ export async function POST(request: Request) {
         await readPlanRows(supabase, who.sub),
         todayIso,
       );
+      if (ask.do === "copyRun") {
+        // Add to my programs, on a run's page (rule 29): the program as it ran, copied into the person's own.
+        const page = keptRuns(model, todayIso).runs.find(
+          ({ r }) => r.id === ask.runId,
+        );
+        if (!page) return { gone: true };
+        const { copySharedProgram } =
+          await import("@/frontend/data/planner/share");
+        return { id: await copySharedProgram(page.r.name, page.shown) };
+      }
       if (ask.do === "copy") {
         const bp = (model.builtinPrograms || []).find(
           (p) => BUILTIN + p.id === ask.programId,
