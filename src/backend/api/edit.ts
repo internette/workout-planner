@@ -51,7 +51,7 @@ export async function POST(request: Request) {
           }
           // The copies, once the edit is saved: of the workout the session is on by then, so they have the edit.
           await copies();
-          return { ok: true, workoutId: r.workoutId };
+          return { ok: true, workoutId: r.workoutId, created: !!r.created };
         }
         case 'create': {
           const w = await import('@/frontend/data/planner/workouts');

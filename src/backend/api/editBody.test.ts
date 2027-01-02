@@ -109,8 +109,10 @@ describe("the phone's Edit", () => {
     expect(readEdit({ do: 'exerciseDelete', todayIso: today })).toBeNull();
   });
 
-  it('takes an edit to a saved workout with no session only as an update, from the exercise page', () => {
+  it('takes an edit to a saved workout with no session only as an update or a new workout (workout editor spec, rule 32)', () => {
     const bare = { ...edit, entryId: '' };
+    expect(readEdit({ do: 'save', edit: { ...bare, name: 'Pull Day B' }, mode: 'new', todayIso: today })).toMatchObject({ do: 'save', mode: 'new', edit: { entryId: '', name: 'Pull Day B' } });
+    expect(readEdit({ do: 'save', edit, mode: 'new', todayIso: today })).toBeNull();
     expect(readEdit({ do: 'save', edit: bare, mode: 'update', upcoming: false, todayIso: today })).toMatchObject({ do: 'save', edit: { entryId: '' }, upcoming: false });
     expect(readEdit({ do: 'save', edit: bare, mode: 'session', todayIso: today })).toBeNull();
     expect(readEdit({ do: 'save', edit: bare, mode: 'plain', todayIso: today })).toBeNull();

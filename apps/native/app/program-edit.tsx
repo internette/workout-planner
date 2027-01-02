@@ -1,10 +1,9 @@
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { AccessibilityInfo, Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { AccessibilityInfo, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { isoOf } from '@moonshot/core/helpers';
 import { programEditor, programPicker } from '@moonshot/core/spellbook/programEdit';
-import { WEB_URL } from '../src/api';
 import { usePlanContext } from '../src/data/PlanContext';
 import { programEdit, type ProgramEditSend } from '../src/data/programEdit';
 import { Notice } from '../src/spellbook/Page';
@@ -73,9 +72,10 @@ export default function ProgramEdit() {
   const done = () => router.back();
   const field = { color: t.colors.ink, fontSize: t.text.base, minHeight: 48, backgroundColor: t.colors.surface, borderColor: t.colors.line, borderWidth: 1, borderRadius: t.radius.md, paddingHorizontal: t.space[3] };
   const label = (text: string) => <Micro style={{ marginBottom: t.space[2] }}>{text}</Micro>;
-  const row = (key: string, name: string, meta: string, removeLabel: string, remove: () => void, openLabel: string) => (
+  // A program's own workout opens in the workout editor (rule 9).
+  const row = (key: string, name: string, meta: string, removeLabel: string, remove: () => void, openLabel: string, workoutId: string) => (
     <View key={key} style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[1], paddingLeft: t.space[3], borderRadius: t.radius.md, backgroundColor: t.colors.canvas }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={openLabel} onPress={() => Linking.openURL(WEB_URL + '/spellbook/programs/' + encodeURIComponent(e.id))} style={{ flex: 1, minWidth: 0, minHeight: 44, justifyContent: 'center', paddingVertical: t.space[1] }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={openLabel} onPress={() => router.push({ pathname: '/template-edit', params: { id: workoutId, from: 'programEdit' } })} style={{ flex: 1, minWidth: 0, minHeight: 44, justifyContent: 'center', paddingVertical: t.space[1] }}>
         <Body bold>{name}</Body>
         <Body tone="muted">{meta}</Body>
       </Pressable>
@@ -199,7 +199,7 @@ export default function ProgramEdit() {
                     {b.weekList.map((wk, k) => (
                       <View key={wk.key} style={{ gap: t.space[2], ...(k ? { borderTopWidth: 1, borderTopColor: t.colors.line, paddingTop: t.space[4] } : {}) }}>
                         <Micro>{wk.label}</Micro>
-                        {wk.workouts.map((w) => row(w.key, w.name, w.meta, w.removeLabel, () => void save('w:' + w.key, { do: 'removeWorkout', ...bk, workoutId: w.id, day: w.day }), w.openLabel))}
+                        {wk.workouts.map((w) => row(w.key, w.name, w.meta, w.removeLabel, () => void save('w:' + w.key, { do: 'removeWorkout', ...bk, workoutId: w.id, day: w.day }), w.openLabel, w.id))}
                         {!wk.workouts.length ? <Body tone="muted">No workouts yet.</Body> : null}
                       </View>
                     ))}
@@ -211,7 +211,7 @@ export default function ProgramEdit() {
                       <View key={d.key} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: t.space[2] }}>
                         <Micro style={{ width: 88, paddingTop: t.space[3] }}>{d.day}</Micro>
                         <View style={{ flex: 1, minWidth: 0, gap: t.space[1] }}>
-                          {d.workouts.map((w) => row(w.key, w.name, w.meta, w.removeLabel, () => void save('w:' + w.key + d.key, { do: 'removeWorkout', ...bk, workoutId: w.id, day: d.key }), 'Edit ' + w.name))}
+                          {d.workouts.map((w) => row(w.key, w.name, w.meta, w.removeLabel, () => void save('w:' + w.key + d.key, { do: 'removeWorkout', ...bk, workoutId: w.id, day: d.key }), 'Edit ' + w.name, w.id))}
                           <View style={{ alignSelf: 'flex-start' }}>
                             <Button variant="outline" size="sm" label={'+ ' + d.addText} a11y={d.addLabel} onPress={() => setPick({ blockId: b.key, day: d.key, chosen: d.key, q: '' })} />
                           </View>

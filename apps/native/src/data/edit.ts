@@ -77,3 +77,9 @@ export const deleteWorkout = (idToken: TokenSource, workoutId: string, removeUpc
 /** A built-in workout's Copy: the person's own copy (or theirs of that name), by id. */
 export const copyBuiltinWorkout = (idToken: TokenSource, workoutId: string, todayIso: string) =>
   post<{ workoutId: string; created: boolean } | { gone: true }>(idToken, { do: 'copyBuiltin', workoutId, todayIso });
+
+/** A saved workout edited from its page (workout editor spec, rule 32): Update this workout (with its upcoming
+ * sessions unless "Also update upcoming sessions" is off) or Save as a new workout. Comes back with the workout's id,
+ * and whether it's a new one. */
+export const saveWorkout = (idToken: TokenSource, edit: WorkoutEdit, mode: 'update' | 'new', upcoming: boolean, todayIso: string) =>
+  post<{ ok: true; workoutId: string; created: boolean }>(idToken, { do: 'save', edit, mode, todayIso, plan: null, copy: null, upcoming });

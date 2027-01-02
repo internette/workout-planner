@@ -1,8 +1,7 @@
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { Linking, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { workoutPage } from '@moonshot/core/spellbook/pages';
-import { WEB_URL } from '../../src/api';
 import { usePlanContext } from '../../src/data/PlanContext';
 import { Button } from '../../src/ui/Button';
 import { Card, Chips, DeleteLink, SpellbookPage, Stats } from '../../src/spellbook/Page';
@@ -21,7 +20,7 @@ const OFFLINE = 'This needs a connection. Try again when you have signal.';
  * A saved or built-in workout's page, as the web app has it (spellbook spec, rules 14 and 17): read-only, with no
  * date. Its time and target areas, what it needs, its notes, and its exercises (each opening its page) or ride plan.
  * Add to calendar opens its sheet here. A built-in one's Copy makes your own copy and opens it; Delete workout asks
- * first (rule 18). Edit still opens the web app.
+ * first (rule 18). Edit opens the saved workout's editor (workout editor spec, rule 32).
  */
 export default function TemplatePage() {
   const t = useTheme();
@@ -43,7 +42,6 @@ export default function TemplatePage() {
     }, [id]),
   );
   if (!session.loading && !session.signedIn) return <Redirect href="/sign-in" />;
-  const web = (path: string) => () => Linking.openURL(WEB_URL + path);
   if (!v) {
     return (
       <SpellbookPage eyebrow="" title={model ? 'This workout isn’t in your Spellbook any more.' : 'Loading…'}>
@@ -51,7 +49,6 @@ export default function TemplatePage() {
       </SpellbookPage>
     );
   }
-  const page = '/spellbook/workouts/' + encodeURIComponent(v.id);
   const todayIso = isoOf(new Date());
   // A built-in one's Copy: your own copy, opened in its place with "… copied to your workouts."
   const copy = async () => {
@@ -90,7 +87,7 @@ export default function TemplatePage() {
   const action = v.builtin ? (
     <Button variant="outline" size="sm" label={v.mine ? 'Open yours' : 'Copy'} busy={copying} onPress={v.mine ? () => router.push({ pathname: '/template/[id]', params: { id: v.mine!.id } }) : () => void copy()} />
   ) : (
-    <Button variant="outline" size="sm" label="✎ Edit" a11y="Edit" onPress={web(page)} />
+    <Button variant="outline" size="sm" label="✎ Edit" a11y="Edit" onPress={() => router.push({ pathname: '/template-edit', params: { id: v.id } })} />
   );
   return (
     <SpellbookPage action={action} eyebrow={v.eyebrow} title={v.name}>

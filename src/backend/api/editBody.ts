@@ -28,8 +28,8 @@ export type EditAsk =
       do: 'save';
       edit: WorkoutEdit;
       /** 'plain': nothing but the session's own date (no question); 'session': Only this workout; 'update': the saved
-       * workout or the program's later ones too. */
-      mode: 'plain' | 'session' | 'update';
+       * workout or the program's later ones too; 'new': Save as a new workout, for the saved workout itself only. */
+      mode: 'plain' | 'session' | 'update' | 'new';
       todayIso: string;
       /** A program session's weights, carried by as much to its later workouts. */
       plan: { runId: string; weights: WeightChange[] } | null;
@@ -200,8 +200,10 @@ export function readEdit(b: any): EditAsk | null {
     }
     case 'save': {
       const edit = editOf(b.edit);
-      if (!edit || (b.mode !== 'plain' && b.mode !== 'session' && b.mode !== 'update')) return null;
-      if (!edit.entryId && (b.mode !== 'update' || b.plan != null || b.copy != null)) return null;
+      if (!edit || (b.mode !== 'plain' && b.mode !== 'session' && b.mode !== 'update' && b.mode !== 'new')) return null;
+      // Save as a new workout (workout editor spec, rule 32) is only for the saved workout itself, with no session.
+      if (b.mode === 'new' && edit.entryId) return null;
+      if (!edit.entryId && ((b.mode !== 'update' && b.mode !== 'new') || b.plan != null || b.copy != null)) return null;
       let plan: { runId: string; weights: WeightChange[] } | null = null;
       if (b.plan != null) {
         const weights = weightsOf(b.plan.weights);

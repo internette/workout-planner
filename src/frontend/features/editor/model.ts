@@ -1,4 +1,5 @@
 import { programPlace } from '@moonshot/core/programs';
+import { workoutCopyName, workoutEditEyebrow, workoutSavedText } from '@moonshot/core/spellbook/workoutSave';
 import { stepRestText, stepSetsText } from '@moonshot/core/editor/steps';
 import { DOW1, DOWFULL, EDIT_OVERLAYS, ICON_COLOR_NAMES, ICON_COLORS, LIFT_MINUTES, MONTHS, NEW_WORKOUT_CLEARED, RIDE_MINUTES } from '@/frontend/shared/constants';
 import { digitsOnly, exLine, holdInName, idOf, isTimed, isoOf, joinSetsReps, joinSetsTime, longDay, minText, mod12, monDay, monthPatch, needsLine, noticePatch, numericOnly, plural, rollMinutes, setsRepsOk, shortDay, splitSetsReps, toMinutes, withLb, withSec, workoutDraftDirty } from '@/frontend/shared/helpers';
@@ -101,15 +102,7 @@ export function editVals(ctx: Ctx) {
       : null;
   const swapper = swapFor(ctx);
   // A program's workout for one of its weeks says which: "Build, week 2 of 3".
-  const tplProgram = tplMode && st.editTemplate ? programOfWorkout(logic.model, st.editTemplate) : null;
-  const tplWeek =
-    tplProgram && tplProgram.workout.week
-      ? programPlace({
-          block: tplProgram.program.blocks.length > 1 ? tplProgram.block.name : '',
-          week: tplProgram.workout.week,
-          weeks: tplProgram.block.weeks,
-        })
-      : '';
+  const tplEyebrow = tplMode && st.editTemplate ? workoutEditEyebrow(logic.model, st.editTemplate) : '';
   // Another year than this one says which, next to the date.
   const yearNote = Math.floor(mi / 12) ? ', ' + selDate.getFullYear() : '';
   // Where each nav item actually goes, so a guarded nav click can land there after "Discard" or "Save changes" —
@@ -848,7 +841,7 @@ export function editVals(ctx: Ctx) {
       if (e.key === 'Enter') e.preventDefault();
     },
     setEditName: (e) => logic.s({ renames: Object.assign({}, st.renames, { [baseName]: e.target.value }) }),
-    eEyebrow: tplWeek ? 'Editing · ' + tplWeek : tplMode ? 'Editing saved workout' : st.editing ? 'Editing workout' : 'New workout',
+    eEyebrow: tplEyebrow ? tplEyebrow : st.editing ? 'Editing workout' : 'New workout',
     eSaveLabel: saving
       ? 'Saving…'
       : tplMode
@@ -1090,12 +1083,7 @@ export function editVals(ctx: Ctx) {
           });
           if (!changesWorkout) return logic.s(back);
           // "Save as a new workout" is named in the dialog: the name typed here if it's new, else "<name> (copy)".
-          const taken = (n) => logic.model.workouts.some((w) => sameName(w.name, n));
-          let copyName = (edit.name || '').trim();
-          if (!copyName || taken(copyName)) {
-            copyName = baseName + ' (copy)';
-            for (let n = 2; taken(copyName); n++) copyName = baseName + ' (copy ' + n + ')';
-          }
+          const copyName = workoutCopyName(edit.name || '', baseName, logic.model.workouts);
           const apply = (mode, updateUpcoming, name) =>
             logic.saveOnce(
               'workout',
@@ -1111,9 +1099,9 @@ export function editVals(ctx: Ctx) {
                   back,
                   r && r.created
                     ? inProgram
-                      ? noticePatch('“' + (name || copyName) + '” saved as a new workout in your Spellbook.', backScreen)
-                      : { templateId: r.workoutId, ...noticePatch('“' + (name || copyName) + '” saved as a new workout.', 'template') }
-                    : noticePatch('“' + (edit.name || baseName) + '” saved.', backScreen),
+                      ? noticePatch(workoutSavedText(name || copyName, true, true), backScreen)
+                      : { templateId: r.workoutId, ...noticePatch(workoutSavedText(name || copyName, true, false), 'template') }
+                    : noticePatch(workoutSavedText(edit.name || baseName, false, !!inProgram), backScreen),
                 ),
             );
           // Asked every time, so "Save as a new workout" is always there; the upcoming switch shows only when
