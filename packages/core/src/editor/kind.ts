@@ -27,6 +27,13 @@ const ALL: TypeChoice[] = [
 export const liftTypeChoices = (ready: { stretch: boolean; yoga: boolean; run: boolean }) =>
   ALL.filter((c) => (c.value === 'stretch' ? ready.stretch : c.value === 'yoga' ? ready.yoga : c.value === 'run' ? ready.run : true)).map((c) => ({ ...c, can: c.kind !== null }));
 
+/** The choices for a ride or run being edited: it can become the other (rule 2), but not a lift, stretch or yoga. */
+export const rideTypeChoices = (ready: { stretch: boolean; yoga: boolean; run: boolean }) =>
+  liftTypeChoices(ready).map((c) => ({ ...c, can: c.value === 'cycle' || c.value === 'run' }));
+
+/** A ride's type chip: "Cycling" or "Run/Walk". */
+export const rideTypeChip = (run: boolean) => (run ? { label: 'Run/Walk', icon: 'run' } : { label: 'Cycling', icon: 'bike' });
+
 /** The type chip beside the length: "Lifting", "Stretching" or "Yoga", and its icon. */
 export const typeChip = (kind: WorkoutKind) => {
   const c = ALL.find((x) => x.kind === kind) as TypeChoice;

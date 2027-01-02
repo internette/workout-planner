@@ -21,6 +21,7 @@ import { nameTaken, planQuestion, sessionQuestion } from '@moonshot/core/editor/
 import { countProblem } from '@moonshot/core/editor/list';
 import { kindOf } from '@/frontend/components/KindTag';
 import { DEFAULT_ZONE } from '@moonshot/core/planDraft';
+import { rideActualWords, rideEdit, rideLockNote } from '@moonshot/core/editor/ride';
 import { stepWeight, weightStep } from '@moonshot/core/weightSteps';
 import { addFound, inWorkout, type Found } from '@moonshot/core/editor/photo';
 import { COPY_NOTE, copiedText, copyDays, copySaveLabel, copyWeek, toggleDay as toggleCopyDay } from '@moonshot/core/editor/copy';
@@ -56,7 +57,6 @@ export function editVals(ctx: Ctx) {
     aElev,
     aHrs,
     aMins,
-    ridePct,
     picked,
     notesVal,
     listKey,
@@ -190,6 +190,8 @@ export function editVals(ctx: Ctx) {
   const lift = creating ? st.newType !== 'cycle' : !selRide;
   // What a ride's plan is called in the editor's notes: a run (or walk) or a ride.
   const rideWord = runView ? 'run' : 'ride';
+  // What was ridden against the plan (workout editor spec, rule 44).
+  const rideWords = rideActualWords({ word: rideWord, done: rideDone, plan: { dist: rDist, elev: rElev, minutes: plannedMin }, actualDist: aDist });
   const kindShown = (stretchReady || yogaReady) && lift;
   const savedKind = creating || !srcAct ? 'main' : srcAct.stretch ? 'stretch' : srcAct.yoga ? 'yoga' : 'main';
   const workoutKind = kindShown ? ((st.workoutKinds || {})[listKey] ?? savedKind) : 'main';
@@ -513,7 +515,7 @@ export function editVals(ctx: Ctx) {
     openRetype: () => logic.s({ retype: true }),
     closeRetype: () => logic.s({ retype: false }),
     needsType: st.screen === 'edit' && ((creating && !st.newType) || !!st.retype),
-    rideLockNote: rideDone ? 'Done · the plan stays as it was' : ridePast ? 'Past ' + rideWord + ' · the plan stays as it was' : '',
+    rideLockNote: rideLockNote(rideDone, ridePast, rideWord),
     rideWord,
     ridePlanEdit: isCycleView && (creating || ridePlanOpen),
     ridePlanStatic: isCycleView && !creating && !ridePlanOpen,
@@ -545,26 +547,15 @@ export function editVals(ctx: Ctx) {
       const r = rollMinutes(aHrs, aMins);
       if (r) logic.s({ aHrs: r.hrs, aMins: r.mins });
     },
-    plannedDist: rDist ? 'Planned ' + rDist + ' mi' : 'No planned distance',
-    plannedElev: rElev ? 'Planned ' + rElev + ' ft' : 'No planned elevation',
-    plannedDur: plannedMin
-      ? 'Planned ' + minText(plannedMin)
-      : 'No planned duration',
-    plannedDistPh: rDist || '0',
-    plannedElevPh: rElev || '0',
-    ridePctLabel: ridePct != null ? ridePct + '% of plan' : rideDone ? 'Completed' : 'Not started',
-    rideBarPct: ridePct == null ? 0 : Math.min(100, ridePct),
-    rideNote:
-      ridePct == null
-        ? runView
-          ? 'Enter how far you went — a partial run still counts.'
-          : 'Enter what you rode — a partial ride still counts.'
-        : ridePct >= 100
-          ? runView
-            ? 'Full distance covered. Plan met.'
-            : 'Full route ridden. Plan met.'
-          : ridePct + '% of the planned distance. The rest stays on the plan.',
-    rideMet: ridePct != null && ridePct >= 100,
+    plannedDist: rideWords.distHint,
+    plannedElev: rideWords.elevHint,
+    plannedDur: rideWords.durHint,
+    plannedDistPh: rideWords.distPlaceholder,
+    plannedElevPh: rideWords.elevPlaceholder,
+    ridePctLabel: rideWords.pctLabel,
+    rideBarPct: rideWords.barPct,
+    rideNote: rideWords.note,
+    rideMet: rideWords.met,
     setHours: (e) => logic.s({ rHrs: digitsOnly(e.target.value).slice(0, 2) }),
     setMins: (e) => {
       const v = digitsOnly(e.target.value).slice(0, 2);
@@ -975,20 +966,16 @@ export function editVals(ctx: Ctx) {
           icon: (st.icons || {})[listKey],
           iconColor: (st.iconColors || {})[listKey],
           notes: notes != null && notes !== (selAct.notes || '') ? notes : undefined,
-          ride: rideEdited
-            ? {
-                dist: rDist,
-                elev: rElev,
-                zone: st.rZone || selRide.zone || DEFAULT_ZONE,
-                minutes: plannedMin,
-                ...(runReady ? { run: runView } : {}),
-              }
-            : null,
+          ...rideEdit({
+            saved: { dist: '', elev: '', hrs: '', mins: '', zone: (selRide && selRide.zone) || '' },
+            plan: { dist: rDist, elev: rElev, hrs: rHrs, mins: rMins, zone: st.rZone || '' },
+            run: runView,
+            planEdited: rideEdited,
+            actual: { dist: aDist, elev: aElev, hrs: aHrs, mins: aMins },
+            actualEdited: !!selRide && actualEdited,
+            runReady,
+          }),
           moveTo: moved ? isoOf(new Date(Y, mi, selDay)) : undefined,
-          actual:
-            selRide && actualEdited
-              ? { dist: aDist, elev: aElev, minutes: toMinutes(aHrs, aMins) }
-              : null,
           exercises: {
             update,
             removeIds: gone

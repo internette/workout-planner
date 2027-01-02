@@ -63,6 +63,16 @@ describe("the phone's Edit", () => {
     expect(readEdit({ do: 'save', edit: { ...edit, repeatDays: [2] }, mode: 'plain', todayIso: today })).toBeNull();
   });
 
+  it('takes a ride’s plan and what was ridden, as plain figures only (workout editor spec, rule 30)', () => {
+    const ride = { dist: '24.5', elev: '1200', zone: 'Endurance', minutes: 80, run: false };
+    const actual = { dist: '20', elev: '900', minutes: 70 };
+    expect(readEdit({ do: 'save', edit: { ...edit, ride, actual }, mode: 'update', todayIso: today })).toMatchObject({ edit: { ride, actual } });
+    expect(readEdit({ do: 'save', edit: { ...edit, ride: { ...ride, dist: 'far' } }, mode: 'update', todayIso: today })).toBeNull();
+    expect(readEdit({ do: 'save', edit: { ...edit, ride: { ...ride, minutes: -5 } }, mode: 'update', todayIso: today })).toBeNull();
+    expect(readEdit({ do: 'save', edit: { ...edit, actual: { dist: '1', elev: '', minutes: 1.5 } }, mode: 'session', todayIso: today })).toBeNull();
+    expect(readEdit({ do: 'save', edit, mode: 'session', todayIso: today })).not.toHaveProperty('edit.ride');
+  });
+
   it('takes a new name and notes', () => {
     expect(readEdit({ do: 'save', edit: { ...edit, name: 'Push day A', notes: 'Slow' }, mode: 'update', todayIso: today })).toMatchObject({ edit: { name: 'Push day A', notes: 'Slow' } });
   });

@@ -17,7 +17,7 @@ describe('keeping Edit’s draft (workout editor spec, rule 40)', () => {
   });
 
   it('brings the phone’s draft back with the changes as they were', () => {
-    expect(phoneDraftBack(draft, now, () => true)).toEqual({ ...draft, ticked: null, icon: null, iconColor: null });
+    expect(phoneDraftBack(draft, now, () => true)).toEqual({ ...draft, ticked: null, icon: null, iconColor: null, ride: null });
   });
 
   it('brings back the exercises ticked off in Edit (rule 41)', () => {
@@ -26,6 +26,12 @@ describe('keeping Edit’s draft (workout editor spec, rule 40)', () => {
 
   it('brings back the workout’s icon and color as picked', () => {
     expect(phoneDraftBack({ ...draft, icon: 'v', iconColor: '#7C8FC9' }, now, () => true)).toMatchObject({ icon: 'v', iconColor: '#7C8FC9' });
+  });
+
+  it('brings back a ride’s plan and what was ridden as changed', () => {
+    const ride = { dist: '24', elev: null, hrs: '1', mins: '30', zone: 'Tempo', run: null, aDist: '20', aElev: null, aHrs: null, aMins: null };
+    expect(phoneDraftBack({ ...draft, list: [], ride }, now, () => true)?.ride).toEqual(ride);
+    expect(phoneDraftBack({ ...draft, ride: { ...ride, dist: 24 } }, now, () => true)?.ride).toBeNull();
   });
 
   it('starts fresh when the session is gone or what was kept doesn’t look like a draft', () => {

@@ -1,6 +1,6 @@
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Alert, BackHandler, Linking, Modal, Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { AccessibilityInfo, Alert, BackHandler, Modal, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { DOWFULL, MON3 } from '@moonshot/core/constants';
@@ -29,7 +29,6 @@ import {
 import { fixOneSet, openSheet, pencilAria, saveLogFix, saveSheet, withLive, type LaterChange, type SheetDraft } from '@moonshot/core/session/sheet';
 import { laterWorkouts } from '@moonshot/core/session/laterWorkouts';
 import { backChange } from '@moonshot/core/session/sets';
-import { WEB_URL } from '../../src/api';
 import { usePlanContext } from '../../src/data/PlanContext';
 import { sendSave } from '../../src/data/sessions';
 import { Button } from '../../src/ui/Button';
@@ -219,7 +218,7 @@ export default function Workout() {
   }
 
   // Edit for a lift; a ride's or run's plan is still edited on the web.
-  const onEdit = () => (av && av.ride ? Linking.openURL(WEB_URL + '/calendar') : router.push({ pathname: '/edit/[id]', params: { id: id! } }));
+  const onEdit = () => router.push({ pathname: '/edit/[id]', params: { id: id! } });
   const setLogReady = !!model.setLogReady;
   const clockNow = () => apply(toggleClock(s, Date.now()));
   const doneNow = () => v.setCard && apply(doneSetLive(s, id, list, v.setCard.name, Date.now(), finished, setLogReady));

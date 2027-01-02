@@ -78,6 +78,13 @@ Building a new workout, or changing one: its type, name, exercises and their set
 40. **The draft is kept on the phone too.** Editing a workout on the calendar, changes not yet saved are kept on this phone as you make them. If the app is closed before Save (Android closes apps in the background, or the phone restarts), opening it again within 12 hours goes straight back to Edit for that workout with the changes still there, and the notice **"Your changes are still here."** Back from there goes to the workout. Saving, discarding, or leaving Edit another way clears it. A new workout and a saved workout from the Spellbook aren't kept this way.
 41. **Ticking exercises off in Edit.** A session on the calendar, today or a day gone by, has a tick on each exercise (none on a day ahead, a workout being built or a saved one). Ticks are part of the edit until Save, so Cancel and **Discard changes** leave them as they were, and a tick alone is a change worth asking **Keep your changes?** about. A screen reader hears "Row marked done. 2 of 5 done." (or "Row unmarked."). Saved, the session is done once every exercise is ticked, and a finished session stays done while its ticks change. Ticking here doesn't log sets (the session's page does that).
 
+### Rides and runs
+
+42. **A ride's or run's plan:** "Ride plan" (or "Run plan") with **Distance** (miles), **Elevation** (feet), **Duration** (hours and minutes; 90 minutes becomes 1 h 30 min) and **Target effort** (Recovery, Endurance, Tempo or Intervals). A change to the plan is a change to the workout, so Save asks how far it goes (rule 30). Its length is the planned duration.
+43. A session's plan can change until it's done or its day has gone by; then it shows as figures (Distance, Duration, Elevation, Target effort) with "Done · the plan stays as it was" (or "Past ride · …"). A saved workout's plan can always change.
+44. Once the plan is fixed, **What you actually rode** (or covered) sits under it: how much of the planned distance was covered ("75% of plan", or "Completed" or "Not started" with nothing entered) with a bar, then Distance, Elevation and Duration to fill in, each with its plan under it ("Planned 14 mi", or "No planned distance"), and a line saying where it stands ("Enter what you rode — a partial ride still counts.", "75% of the planned distance. The rest stays on the plan." or "Full route ridden. Plan met."). What was ridden belongs to the session, so it saves without asking (rule 30).
+45. A ride has no exercises and no warm-up switch; everything else in Edit (its name, icon, date, type chip, copying, repeating, notes and Delete this session) is the same as a lift's.
+
 ## Words on screen
 
 | Where | Words |

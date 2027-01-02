@@ -123,7 +123,27 @@ export function FinishSheet({
   );
 }
 
-function Field({ label, note, decimal, value, onChange, onBlur }: { label: string; note?: string; decimal?: boolean; value: string; onChange: (v: string) => void; onBlur?: () => void }) {
+/** A number field with its label (and a note beside it, such as "(miles)"), as the web's TextField: a placeholder, and a
+ * hint under it. */
+export function Field({
+  label,
+  note,
+  decimal,
+  value,
+  onChange,
+  onBlur,
+  placeholder,
+  hint,
+}: {
+  label: string;
+  note?: string;
+  decimal?: boolean;
+  value: string;
+  onChange: (v: string) => void;
+  onBlur?: () => void;
+  placeholder?: string;
+  hint?: string;
+}) {
   const t = useTheme();
   return (
     <View style={{ flex: 1 }}>
@@ -137,8 +157,11 @@ function Field({ label, note, decimal, value, onChange, onBlur }: { label: strin
         value={value}
         onChangeText={onChange}
         onBlur={onBlur}
+        placeholder={placeholder}
+        placeholderTextColor={t.colors.muted}
         style={{ marginTop: t.space[1], minHeight: 48, borderWidth: 1, borderColor: t.colors.outline, borderRadius: t.radius.md, paddingHorizontal: t.space[3], color: t.colors.ink, fontSize: t.text.lg }}
       />
+      {hint ? <Text style={{ color: t.colors.muted, fontSize: t.text.sm, marginTop: t.space[1] }}>{hint}</Text> : null}
     </View>
   );
 }

@@ -9,7 +9,6 @@ import {
   AccessibilityInfo,
   Alert,
   BackHandler,
-  Linking,
   Pressable,
   ScrollView,
   Text,
@@ -41,7 +40,6 @@ import {
   unmarkQuestion,
   type RideFinish,
 } from "@moonshot/core/session/ride";
-import { WEB_URL } from "../../src/api";
 import { usePlanContext } from "../../src/data/PlanContext";
 import { sendSave } from "../../src/data/sessions";
 import { settingsNow, setSetting } from "../../src/data/settings";
@@ -61,8 +59,8 @@ import { WorkoutCard } from "../../src/workout/WorkoutCard";
 // the workout timer (Start, Pause, Finish and Start over), its figures (Distance, Duration, Elevation, Effort: as
 // planned, then as ridden with the plan beside what differs) with Mark ride complete or Ride completed, and Write about
 // it once it's done. Marking it complete is finishing it: the Finish sheet, filled in from the clock or the plan, with
-// the distance and climb. A day gone by offers I did it; a day ahead, Do it today. Edit for its plan and Moonwalk's
-// finds are still on the web.
+// the distance and climb. A day gone by offers I did it; a day ahead, Do it today. Edit opens the phone's Edit for
+// its plan (rule 49). Moonwalk's finds are still on the web.
 
 const SIGNAL =
   "Your signal dropped before this could save. Try again in a moment.";
@@ -320,13 +318,14 @@ export default function Ride() {
           }}
         >
           <Back onPress={leave} />
-          {/* A ride's or run's plan is still edited on the web. */}
           <Button
             variant="outline"
             size="sm"
             label="✎ Edit"
             a11y="Edit"
-            onPress={() => Linking.openURL(WEB_URL + "/calendar")}
+            onPress={() =>
+              router.push({ pathname: "/edit/[id]", params: { id: id! } })
+            }
           />
         </View>
         <Micro style={{ marginTop: t.space[4] }}>{typeLabelOf(av)}</Micro>
