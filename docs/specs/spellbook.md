@@ -70,6 +70,7 @@ The library: every saved workout, program and exercise, the person's own and the
 ## For developers
 
 - Screens: `src/frontend/features/spellbook/` (SpellbookScreen, ExerciseScreen, TemplateScreen, ExerciseEditScreen, ExerciseEditForm, FilterSheet, ScheduleDialog, SaveScopeDialog, NotInSpellbook, ExerciseRow, WorkoutRow); values in `spellbook/model.ts`.
+- The phone saves the exercise page's changes through `/api/edit` (`do: 'exercise'`, `'exerciseDelete'`, `'upcoming'`, and `save` with `upcoming: false` when "Also update upcoming sessions" is off), which runs the web's own data layer (`data/planner/exercises.ts`, `sessions.ts`, `workoutTemplate.ts`) signed in as the person.
 - History from `plan_entries.set_log` (`packages/core/src/session/setLog.ts`).
 - Equipment filter kept in localStorage; equipment and muscles each wait on their migration's ready flag.
 - Limitation: adding an existing exercise to another workout makes a separate row, not a link.
