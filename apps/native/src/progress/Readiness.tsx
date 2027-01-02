@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
-import { WEB_URL } from '../api';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { plural } from '@moonshot/core/helpers';
 import { checkRowLine } from '@moonshot/core/progress/progressParts';
 import type { CheckRow, QuickCheck } from '@moonshot/core/readiness/card';
@@ -8,12 +7,15 @@ import type { PrepItem } from '@moonshot/core/readiness/prep';
 import { COACH_FAILED } from '@moonshot/core/readiness/add';
 import type { Pill } from '@moonshot/core/readiness/readiness';
 import { Button } from '../ui/Button';
+import { DateField } from '../ui/DateField';
+import { isoOf } from '@moonshot/core/helpers';
+import { canMoveTrialTo } from '@moonshot/core/readiness/trials';
 import { Sheet } from '../ui/Sheet';
 import { StepperRow } from '../ui/Stepper';
 import { useTheme } from '../ui/theme';
 
 // Readiness on the phone, as the web's (progress spec, rules 19, 21 and 25): the card of checks, one check opened with
-// Remove and Build my prep, and the weekend's quick check. Moving or taking off a Trial still opens the web app.
+// Remove and Build my prep, and the weekend's quick check. A waiting Trial can be moved to another day or taken off.
 
 /** Build my prep (coach spec, rules 42 and 43): asking the coach, the look-over, and Add to my plan with its Undo. */
 export interface Prep {
@@ -21,6 +23,12 @@ export interface Prep {
   look: (items: PrepItem[], date: string) => { lines: { text: string; days: string }[]; summary: string; workouts: number; items: { exercise: string; sets: string; entryIds: string[] }[] };
   add: (items: { exercise: string; sets: string; entryIds: string[] }[]) => Promise<boolean>;
   undo: (items: { exercise: string; entryIds: string[] }[]) => Promise<boolean>;
+}
+
+/** A waiting Trial moved to another day, or taken off (progress spec, rule 27). */
+export interface TrialActions {
+  move: (checkId: string, iso: string) => Promise<boolean>;
+  takeOff: (checkId: string) => Promise<boolean>;
 }
 
 type Theme = ReturnType<typeof useTheme>;
@@ -52,7 +60,7 @@ function Pips({ pips, t }: { pips: boolean[]; t: Theme }) {
 const micro = (t: Theme) => ({ color: t.colors.muted, fontSize: t.text.sm, fontWeight: t.weight.semibold, letterSpacing: 0.6, marginBottom: t.space[2] }) as const;
 
 /** The Readiness card: each check in two lines, then Add something to get ready for while there's room. */
-export function ReadinessCard({ rows, full, onRemove, onAdd, prep }: { rows: CheckRow[]; full: boolean; onRemove: (id: string) => Promise<boolean>; onAdd: () => void; prep: Prep }) {
+export function ReadinessCard({ rows, full, onRemove, onAdd, prep, trials }: { rows: CheckRow[]; full: boolean; onRemove: (id: string) => Promise<boolean>; onAdd: () => void; prep: Prep; trials: TrialActions }) {
   const t = useTheme();
   const [openId, setOpenId] = useState<string | null>(null);
   const open = rows.find((c) => c.id === openId) ?? null;
@@ -89,14 +97,14 @@ export function ReadinessCard({ rows, full, onRemove, onAdd, prep }: { rows: Che
           <Button label="Add something to get ready for" onPress={onAdd} />
         </View>
       )}
-      <CheckSheet check={open} onClose={() => setOpenId(null)} onRemove={onRemove} prep={prep} />
+      <CheckSheet check={open} onClose={() => setOpenId(null)} onRemove={onRemove} prep={prep} trials={trials} />
     </View>
   );
 }
 
 /** One check opened (rule 21): its pill and signs, where you are on each, To get there, what changes when you move
  * up and the skill's steps, with Remove. */
-function CheckSheet({ check, onClose, onRemove, prep }: { check: CheckRow | null; onClose: () => void; onRemove: (id: string) => Promise<boolean>; prep: Prep }) {
+function CheckSheet({ check, onClose, onRemove, prep, trials }: { check: CheckRow | null; onClose: () => void; onRemove: (id: string) => Promise<boolean>; prep: Prep; trials: TrialActions }) {
   const t = useTheme();
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState('');
@@ -185,15 +193,7 @@ function CheckSheet({ check, onClose, onRemove, prep }: { check: CheckRow | null
               ))}
             </View>
           ) : null}
-          {c.trial ? (
-            <View accessibilityLabel={c.trial.line} style={{ padding: t.space[3], borderRadius: t.radius.md, backgroundColor: t.colors.accentTint }}>
-              <Text style={{ color: t.colors.ink, fontSize: t.text.base, fontWeight: t.weight.semibold }}>{c.trial.line}</Text>
-              <Text style={{ color: t.colors.slate, fontSize: t.text.sm, marginTop: t.space[1] }}>A short test, about 15 min. Give each set your best, and the signs you pass count as met.</Text>
-              <Pressable accessibilityRole="link" accessibilityLabel="Move it or take it off, in the web app" onPress={() => Linking.openURL(WEB_URL + '/progress')} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
-                <Text style={{ color: t.colors.accentDeep, fontSize: t.text.base, fontWeight: t.weight.semibold }}>Move it or take it off ›</Text>
-              </Pressable>
-            </View>
-          ) : null}
+          {c.trial ? <TrialRow checkId={c.id} trial={c.trial} trials={trials} onProblem={setProblem} /> : null}
           {c.prepDays.length && !added ? (
             look ? (
               <View accessibilityLabel="Your prep" style={{ padding: t.space[3], borderRadius: t.radius.md, backgroundColor: t.colors.canvas }}>
@@ -255,6 +255,44 @@ function CheckSheet({ check, onClose, onRemove, prep }: { check: CheckRow | null
 }
 
 /** The weekend's quick check, in the week in review (rule 25): one at a time, with Skip and Save. */
+/** A Trial waiting on the calendar (rule 27): its day, which can be moved, or the Trial taken off. */
+function TrialRow({ checkId, trial, trials, onProblem }: { checkId: string; trial: { line: string; iso: string }; trials: TrialActions; onProblem: (p: string) => void }) {
+  const t = useTheme();
+  const [moving, setMoving] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const today = isoOf(new Date());
+  const run = async (go: () => Promise<boolean>) => {
+    setBusy(true);
+    const ok = await go();
+    setBusy(false);
+    onProblem(ok ? '' : SAVE_FAILED);
+    if (ok) setMoving(false);
+  };
+  return (
+    <View accessibilityLabel={trial.line} style={{ padding: t.space[3], borderRadius: t.radius.md, backgroundColor: t.colors.accentTint }}>
+      <Text style={{ color: t.colors.ink, fontSize: t.text.base, fontWeight: t.weight.semibold }}>{trial.line}</Text>
+      <Text style={{ color: t.colors.slate, fontSize: t.text.sm, marginTop: t.space[1] }}>A short test, about 15 min. Give each set your best, and the signs you pass count as met.</Text>
+      {moving ? (
+        <View style={{ marginTop: t.space[3], paddingHorizontal: t.space[3], borderRadius: t.radius.md, borderWidth: 1, borderColor: t.colors.outline, backgroundColor: t.colors.surface }}>
+          <Text style={{ color: t.colors.slate, fontSize: t.text.sm, marginTop: t.space[2] }}>Move it to</Text>
+          <DateField
+            label="Move it to"
+            value={trial.iso}
+            min={today}
+            onChange={(iso) => {
+              if (canMoveTrialTo(iso, today)) void run(() => trials.move(checkId, iso));
+            }}
+          />
+        </View>
+      ) : null}
+      <View style={{ flexDirection: 'row', gap: t.space[2], marginTop: t.space[3] }}>
+        <Button variant="outline" size="sm" label={moving ? 'Keep this day' : 'Move it'} disabled={busy} onPress={() => setMoving(!moving)} />
+        <Button variant="quiet" size="sm" label="Take it off" busy={busy} onPress={() => void run(() => trials.takeOff(checkId))} />
+      </View>
+    </View>
+  );
+}
+
 export function QuickCheckIn({ q, onAnswer }: { q: QuickCheck; onAnswer: (value: number | null) => Promise<boolean> }) {
   const t = useTheme();
   const [text, setText] = useState(String(q.now));

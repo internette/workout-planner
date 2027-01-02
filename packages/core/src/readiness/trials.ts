@@ -98,3 +98,12 @@ export function closeTrial(c: Check, workout: DoneWorkout | null): Partial<Check
   });
   return { trial: undefined, lastTrial: iso, ...(Object.keys(passes).length ? { passes } : {}) };
 }
+
+/** A waiting Trial moved to another day (rule 27): what its check saves. */
+export const trialMoved = (c: Check, iso: string): Partial<Check> => (c.trial ? { trial: { entryId: c.trial.entryId, iso } } : {});
+
+/** A waiting Trial taken off (rule 27): today counts as the last Trial, so the next comes two weeks on. */
+export const trialTakenOff = (todayIso: string): Partial<Check> => ({ trial: undefined, lastTrial: todayIso });
+
+/** Moving a Trial: to today or later only. */
+export const canMoveTrialTo = (iso: string, todayIso: string) => /^\d{4}-\d{2}-\d{2}$/.test(iso) && iso >= todayIso;

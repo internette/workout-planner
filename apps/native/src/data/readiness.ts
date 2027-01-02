@@ -50,3 +50,18 @@ export async function patchCheck(db: SupabaseClient, id: string, patch: (c: Chec
   const res = await db.from('coach_checkins').update({ result: resultOf({ ...c, ...patch(c) }) }).eq('id', id);
   return !res.error;
 }
+
+/** A waiting Trial's session moved to another day (progress spec, rule 27), the same rows the web's Move it writes:
+ * the session's date, then the check's Trial day. */
+export async function moveTrialSession(db: SupabaseClient, entryId: string, iso: string): Promise<boolean> {
+  const { error } = await db.from('plan_entries').update({ scheduled_date: iso }).eq('id', entryId);
+  return !error;
+}
+
+/** A waiting Trial taken off (rule 27): its session goes, with anything written about it, as the web's Take it off. */
+export async function removeTrialSession(db: SupabaseClient, entryId: string): Promise<boolean> {
+  const diary = await db.from('diary_entries').delete().eq('plan_entry_id', entryId);
+  if (diary.error) return false;
+  const { error } = await db.from('plan_entries').delete().eq('id', entryId);
+  return !error;
+}

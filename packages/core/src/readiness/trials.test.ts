@@ -1,6 +1,6 @@
 // docs/specs/progress.md, Trials (rules 26 to 28).
 import { checkView, signView, type Check, type DoneWorkout, type ReadinessFacts } from './readiness';
-import { closeTrial, trialDue, trialExercises, trialLine, trialName, trialResults } from './trials';
+import { canMoveTrialTo, closeTrial, trialDue, trialExercises, trialLine, trialMoved, trialName, trialResults, trialTakenOff } from './trials';
 import type { PlannedWorkout } from './moveUp';
 
 const TODAY = '2026-12-19';
@@ -69,5 +69,26 @@ describe('finishing a Trial (rule 28)', () => {
   it('answers quick checks at the end', () => {
     const own: Check = { id: 'o', type: 'own', name: 'Wall sit', setOn: TODAY, signs: [{ kind: 'check', id: 'w', title: 'Wall sit 90 sec', question: 'How long?', unit: 'sec', target: 90 }] };
     expect(trialResults(own, null, { w: 95 }).tests[0]).toMatchObject({ passed: true, line: '95 sec · needed 90' });
+  });
+});
+
+describe('a waiting Trial moved or taken off (rule 27)', () => {
+  const waiting: Check = { ...pull, trial: { entryId: 't1', iso: '2026-12-20' } };
+  it('moves to another day, keeping its session', () => {
+    expect(trialMoved(waiting, '2026-12-22')).toEqual({ trial: { entryId: 't1', iso: '2026-12-22' } });
+    expect(trialMoved(pull, '2026-12-22')).toEqual({});
+  });
+  it('moves only to today or later', () => {
+    expect(canMoveTrialTo(TODAY, TODAY)).toBe(true);
+    expect(canMoveTrialTo('2026-12-25', TODAY)).toBe(true);
+    expect(canMoveTrialTo('2026-12-18', TODAY)).toBe(false);
+    expect(canMoveTrialTo('', TODAY)).toBe(false);
+  });
+  it('taken off, the next comes two weeks on', () => {
+    const off = { ...waiting, ...trialTakenOff(TODAY) };
+    expect(off.trial).toBeUndefined();
+    expect(off.lastTrial).toBe(TODAY);
+    // Almost again right away: no Trial is put on until two weeks have passed.
+    expect(trialDue([off], almost, planned)).toBeNull();
   });
 });
