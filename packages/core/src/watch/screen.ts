@@ -107,8 +107,8 @@ export function watchChanged(a: WatchScreen | null, b: WatchScreen): boolean {
   return JSON.stringify(strip(a)) !== JSON.stringify(strip(b));
 }
 
-/** The watch app's id in Connect IQ, the same in its manifest (apps/garmin). Not a secret: it names the app. */
-export const WATCH_APP_ID = "3c1167c7-f9a9-4403-b4ff-b67d2d50a7bd";
+/** The watch app's id in Connect IQ, written as its manifest has it (apps/garmin/manifest.xml): 32 hex digits, no dashes. Not a secret: it names the app. */
+export const WATCH_APP_ID = "3c1167c7f9a94403b4ffb67d2d50a7bd";
 
 /** A value the watch can take in a message: Connect IQ sends strings, whole numbers, true/false and dictionaries. */
 export type WatchValue = string | number | boolean;
