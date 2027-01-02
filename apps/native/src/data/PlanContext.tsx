@@ -39,6 +39,8 @@ interface Plan {
   /** A workout's live state: as left on this visit, else from its saved ticks and sets. */
   liveOf: (id: string) => LiveState | null;
   setLive: (id: string, s: LiveState) => void;
+  /** A workout is under way: its clock kept (running or paused, the Finish sheet included), or a rest or timed set. */
+  workoutLive: boolean;
   /** Saves a workout's ticks and set log, and shows them on the Day view at once: sent, kept on the phone to send
    * when there's signal, or refused (the problem says why). */
   save: (id: string, ticks: Ticks) => Promise<Outcome>;
@@ -177,6 +179,7 @@ export function PlanProvider({ children }: { children: ReactNode }) {
   );
 
   const setLive = useCallback((id: string, s: LiveState) => setLives((all) => ({ ...all, [id]: s })), []);
+  const workoutLive = Object.values(lives).some((s) => !!(s.clock || s.rest || s.hold));
 
   // Kept on the phone: read back once the account and plan are known, written after each change.
   const sub = plan.session.user?.sub || '';
@@ -289,7 +292,7 @@ export function PlanProvider({ children }: { children: ReactNode }) {
     },
   };
 
-  const value: Plan = { ...plan, model, db, liveOf, setLive, save, queue, saveEdit, hasWaitingList, patchModel, sync, problem, dismissProblem: () => setProblem(null) };
+  const value: Plan = { ...plan, model, db, liveOf, setLive, workoutLive, save, queue, saveEdit, hasWaitingList, patchModel, sync, problem, dismissProblem: () => setProblem(null) };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

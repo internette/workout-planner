@@ -5,6 +5,7 @@ import { achievementStage } from "./achievements/derive";
 import { ACHIEVEMENTS } from "./achievements/catalog";
 import { replayFrom } from "./profile/summary";
 import type { Earned } from "./ceremonies";
+import type { Seen } from "./ceremonySeen";
 import type { Model } from "./types";
 
 // What a workout earned (ranks-and-rewards spec, rule 21c), worked out by comparing the plan just before it was
@@ -33,6 +34,8 @@ export function earnedBetween(
   names: { rank: string; nextRank: string; boss: string };
   /** The rank after, for the transformation's words (rankUpWords). */
   rankIx: number;
+  /** The ceremony markers once these are shown here, so they don't play again elsewhere (ceremonySeen). */
+  seen: Seen;
 } {
   const a = stage(before, todayIso);
   const b = stage(after, todayIso);
@@ -58,6 +61,12 @@ export function earnedBetween(
           : "",
     },
     rankIx: b.rank,
+    seen: {
+      rank: b.rank,
+      a: b.fight ?? -1,
+      w: b.wins.length ? b.wins[b.wins.length - 1].k : -1,
+      ach: b.unlocks.length,
+    },
   };
 }
 

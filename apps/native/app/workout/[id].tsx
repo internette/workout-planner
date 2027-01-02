@@ -53,6 +53,7 @@ import { SwapSheet } from '../../src/workout/SwapSheet';
 import { ScanMachine } from '../../src/workout/ScanMachine';
 import { doItToday } from '../../src/workout/doToday';
 import { keepEarned } from '../../src/data/earned';
+import { seenOnSealed } from '../../src/data/ceremonySeen';
 import { earnedBetween } from '@moonshot/core/earnedBetween';
 import type { Model } from '@moonshot/core/types';
 import { MoveDayLine, MoveSheet } from '../../src/workout/MoveSheet';
@@ -387,7 +388,9 @@ export default function Workout() {
       return;
     }
     // What it earned, for Workout sealed's What you earned (ranks-and-rewards rule 21c).
-    keepEarned({ id, ...earnedBetween(model, finished(model), todayIso) });
+    const earned = earnedBetween(model, finished(model), todayIso);
+    keepEarned({ id, ...earned });
+    void seenOnSealed(session.user?.sub || '', earned.seen);
     patchModel(finished);
     setLive(id, { ...s, clock: null, rest: null, hold: null, justDone: null });
     setFin(null);
