@@ -29,6 +29,8 @@ import { setAfterEdit } from '../src/workout/afterEdit';
 import { ExerciseEditor } from '../src/workout/ExerciseEditor';
 import { IconPicker } from '../src/ui/WorkoutIcon';
 import { iconAfterType } from '@moonshot/core/editor/icon';
+import { takeAddTo } from '../src/workout/addTo';
+import { Notice } from '../src/spellbook/Page';
 
 // New workout, as the web's (workout editor spec, rules 1–6, 21–22 and 42): "What kind of workout?" first (Lifting,
 // Cycling, Stretching, Yoga or Run/Walk; a ride or run has its plan instead of exercises), and
@@ -42,7 +44,7 @@ const WEEKS = [...REPEAT_WEEKS].reverse().map(String);
 export default function NewWorkout() {
   const t = useTheme();
   const router = useRouter();
-  const params = useLocalSearchParams<{ day?: string; from?: string }>();
+  const params = useLocalSearchParams<{ day?: string; from?: string; add?: string }>();
   const fromSpellbook = params.from === 'spellbook';
   const { model, session, sync, reload } = usePlanContext();
   const todayIso = isoOf(new Date());
@@ -73,6 +75,16 @@ export default function NewWorkout() {
   const [list, setList] = useState<Exercise[]>([]);
   const [notes, setNotes] = useState('');
   const [hint, setHint] = useState('');
+  // From an exercise's + Add (phone-app rule 58): a lift with the exercise in it, saying so.
+  const [added, setAdded] = useState('');
+  useEffect(() => {
+    const add = params.add ? takeAddTo('new') : null;
+    if (!add) return;
+    pickType('lift');
+    setList(add.items);
+    setAdded(add.notice);
+    AccessibilityInfo.announceForAccessibility(add.notice);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [busy, setBusy] = useState(false);
   const [leaving, setLeaving] = useState(false);
   // A saved workout to put on the calendar instead: picked from the list, or the one with the name typed.
@@ -230,6 +242,7 @@ export default function NewWorkout() {
           </>
         ) : (
           <>
+            <Notice text={added} />
             {/* The workout's icon and color picker beside its name (rule 8), as in Edit. */}
             <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: t.space[3], marginTop: t.space[5] }}>
               <IconPicker

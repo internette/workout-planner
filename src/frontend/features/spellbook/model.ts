@@ -1,6 +1,7 @@
 import { typeLabelOf } from '@/frontend/components/KindTag';
 import { forWorkout, oneSided, splitSide } from '@moonshot/core/sides';
 import { allIn, browsedText } from '@moonshot/core/editor/add';
+import { addChoices, addedToNew, addedToSaved, addToTitle } from '@moonshot/core/spellbook/addToWorkout';
 import { exerciseMatches, emptyListText, workoutMatches, type SpellbookFilter } from '@moonshot/core/spellbook/filter';
 import { EQUIPMENT, EQUIPMENT_GROUPS, EX_DRAFT_CLEARED, MONTHS, TARGET_AREAS } from '@/frontend/shared/constants';
 import { iconOptions, iconSvg, typeIcon } from '@/frontend/shared/icons';
@@ -697,12 +698,6 @@ export function arsenalVals(ctx: Ctx) {
   // ---- "Add to workout". Opened from a workout's "Browse the full Spellbook", it goes into that workout and returns
   // there; opened any other way, it asks which workout: a saved one (opened in the editor with it added) or a new one.
   const pick = st.arsenalPick || null;
-  // How much of an exercise a workout's names already hold. A sided copy ("Pallof Press · Left") counts as the exercise
-  // itself; one done on each side is only all there with both sides (or as one plain row, from before it went in twice).
-  const sidesIn = (names: string[], name: string) => names.filter((n) => splitSide(n).base === name);
-
-  // What adding says: both sides when it went in twice.
-  const sidesWord = (n: number) => (n > 1 ? ' (left and right sides)' : '');
   const addToWorkout = (e) => {
     const ex = plainExercise(e);
     if (pick) {
@@ -735,7 +730,7 @@ export function arsenalVals(ctx: Ctx) {
         addTo: null,
         extra: { ['tpl:' + w.id]: forWorkout(addTo) },
         // Added in the editor, not yet saved: says so, so leaving without Save isn't a surprise.
-        ...noticePatch('“' + addTo.name + '”' + sidesWord(forWorkout(addTo).length) + ' added to “' + w.name + '”. Save to keep it.', 'edit'),
+        ...noticePatch(addedToSaved(addTo, w.name), 'edit'),
       }),
     );
   const addToNew = (ex) => {
@@ -747,26 +742,21 @@ export function arsenalVals(ctx: Ctx) {
         arsenalPick: null,
         addTo: null,
         extra: { __draft: forWorkout(ex) },
-        ...noticePatch('“' + ex.name + '”' + sidesWord(forWorkout(ex).length) + ' is in a new workout. Name it and save to keep it.', 'edit'),
+        ...noticePatch(addedToNew(ex), 'edit'),
       }),
     );
   };
   const addToDialog = {
     open: !!addTo,
-    title: addTo ? 'Add “' + addTo.name + '” to…' : '',
+    title: addTo ? addToTitle(addTo.name) : '',
     // Lifting workouts only; one that already has this exercise says so instead.
     options: addTo
-      ? workouts
-          .filter((w) => w.kind === 'lift')
-          .map((w) => {
-            const has = sidesIn(w.exercises, addTo.name).length > 0;
-            return {
-              name: w.name,
-              meta: has ? 'Already in it' : plural(w.exercises.length, 'exercise'),
-              disabled: has,
-              pick: () => addToSaved(w),
-            };
-          })
+      ? addChoices(workouts, addTo.name).map((c) => ({
+          name: c.name,
+          meta: c.meta,
+          disabled: c.disabled,
+          pick: () => addToSaved(workouts.find((w) => w.id === c.id)),
+        }))
       : [],
     pickNew: () => addTo && addToNew(addTo),
     cancel: () => logic.s({ addTo: null }),

@@ -33,6 +33,8 @@ import { Body, Micro } from '../src/ui/Type';
 import { ExerciseEditor } from '../src/workout/ExerciseEditor';
 import { IconPicker } from '../src/ui/WorkoutIcon';
 import { RidePlanCard } from '../src/workout/RideFields';
+import { takeAddTo } from '../src/workout/addTo';
+import { Notice } from '../src/spellbook/Page';
 
 // Edit for a saved workout, opened from its Spellbook page or from a program (workout editor spec, rule 32; programs
 // spec, rule 9), as the web's editor has it for a saved workout: no date, ticks, repeat, copy or delete. Its name,
@@ -67,13 +69,21 @@ export default function TemplateEdit() {
   const [ride, setRide] = useState<Figures>(NO_RIDE);
   const [busy, setBusy] = useState(false);
   const [hint, setHint] = useState('');
+  // From an exercise's + Add (phone-app rule 58): "“Face Pull” added to “Pull Day”. Save to keep it."
+  const [added, setAdded] = useState('');
   const [leaving, setLeaving] = useState(false);
   // Save's question: the choice, the switch for upcoming sessions (with their count), and the new workout's name.
   const [ask, setAsk] = useState<{ choice: 'update' | 'new'; count: number; upcoming: boolean; copyName: string } | null>(null);
 
   useEffect(() => {
     if (w && list === null) {
-      setList(saved);
+      // Opened from an exercise's + Add: the exercise goes in at the end, not saved until Save.
+      const add = takeAddTo(w.id);
+      setList(add ? saved.concat(add.items) : saved);
+      if (add) {
+        setAdded(add.notice);
+        AccessibilityInfo.announceForAccessibility(add.notice);
+      }
       setName(w.name);
       setNotes(w.notes || '');
     }
@@ -199,6 +209,7 @@ export default function TemplateEdit() {
         <Pressable accessibilityRole="button" accessibilityLabel={'Back to ' + w.name} onPress={leave} style={{ minHeight: 48, justifyContent: 'center', alignSelf: 'flex-start', paddingRight: t.space[3] }}>
           <Text style={{ color: t.colors.accentDeep, fontSize: t.text.lg, fontWeight: t.weight.semibold }}>‹ {w.name}</Text>
         </Pressable>
+        <Notice text={added} />
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: t.space[3], marginTop: t.space[5] }}>
           <IconPicker
             icon={shownIcon(icon, w.icon, savedRide ? { run: rideRun } : null)}
