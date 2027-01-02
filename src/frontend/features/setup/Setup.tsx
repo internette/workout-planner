@@ -18,6 +18,7 @@ import { TextField } from '@moonshot/design-system/text-field';
 import { Text } from '@moonshot/design-system/typography';
 import { WeekStrip } from '@moonshot/design-system/week-strip';
 import type { PlannerVals } from '@/frontend/features/planner/store/types';
+import { SETUP_NONE, SETUP_PAGES } from '@moonshot/core/setup/steps';
 
 type S = NonNullable<PlannerVals['setup']>;
 
@@ -104,9 +105,9 @@ export function Setup({ s }: { s: S | null }) {
   if (s.step === 0)
     return question(
       <>
-        <Eyebrow>First transformation</Eyebrow>
-        {heading('Who answers the call?')}
-        <Lead>Your name goes on your rank and your Chronicle. Your color is the one your magic shows in.</Lead>
+        <Eyebrow>{SETUP_PAGES[0].eyebrow}</Eyebrow>
+        {heading(SETUP_PAGES[0].title)}
+        <Lead>{SETUP_PAGES[0].lead}</Lead>
         <div style={{ position: 'relative', marginTop: 'var(--space-6)', padding: 'var(--space-5) var(--space-4)', borderRadius: 'var(--radius-xl)', background: 'var(--color-surface)', boxShadow: 'var(--elevation-raised)', textAlign: 'center', overflow: 'hidden' }}>
           <SparkleField />
           <Medallion size={76} />
@@ -140,9 +141,9 @@ export function Setup({ s }: { s: S | null }) {
   if (s.step === 1)
     return question(
       <>
-        <Eyebrow>Your magic</Eyebrow>
-        {heading('What will you train?')}
-        <Lead>Pick all that fit. You can do any of them later too.</Lead>
+        <Eyebrow>{SETUP_PAGES[1].eyebrow}</Eyebrow>
+        {heading(SETUP_PAGES[1].title)}
+        <Lead>{SETUP_PAGES[1].lead}</Lead>
         <ChoiceGroup multiple label="What you train">
           {s.trains.map((t) => {
             const Icon = TRAIN_ICON[t.value];
@@ -166,9 +167,9 @@ export function Setup({ s }: { s: S | null }) {
   if (s.step === 2)
     return question(
       <>
-        <Eyebrow>Your tools</Eyebrow>
-        {heading('What do you have on hand?')}
-        <Lead>So the program Moonshot suggests is one you can actually do.</Lead>
+        <Eyebrow>{SETUP_PAGES[2].eyebrow}</Eyebrow>
+        {heading(SETUP_PAGES[2].title)}
+        <Lead>{SETUP_PAGES[2].lead}</Lead>
         <ChipGroup label="What you have" style={{ marginTop: 'var(--space-5)' }}>
           {s.kit.map((k) => (
             <Chip key={k.label} tone="choice" size="md" surface="page" selected={k.on} aria-pressed={k.on} onClick={k.toggle} icon={k.on ? <Check strokeWidth={3} size={13} /> : undefined}>
@@ -183,9 +184,9 @@ export function Setup({ s }: { s: S | null }) {
   if (s.step === 3)
     return question(
       <>
-        <Eyebrow>Your rhythm</Eyebrow>
-        {heading('When does training fit?')}
-        <Lead>So your first program fits your week.</Lead>
+        <Eyebrow>{SETUP_PAGES[3].eyebrow}</Eyebrow>
+        {heading(SETUP_PAGES[3].title)}
+        <Lead>{SETUP_PAGES[3].lead}</Lead>
         <Label>Days</Label>
         <WeekdayToggles label="Training days" days={s.days} onToggle={s.toggleDay} />
         <Label>About how long</Label>
@@ -204,9 +205,9 @@ export function Setup({ s }: { s: S | null }) {
     return question(
       g ? (
         <>
-          <Eyebrow>Your first program</Eyebrow>
-          {heading('Here’s where to begin')}
-          <Lead>Picked for what you have and your week. It goes on your calendar from the day you choose.</Lead>
+          <Eyebrow>{SETUP_PAGES[4].eyebrow}</Eyebrow>
+          {heading(SETUP_PAGES[4].title)}
+          <Lead>{SETUP_PAGES[4].lead}</Lead>
           <Card style={{ marginTop: 'var(--space-5)' }}>
             <Text variant="micro" tone="slate" as="div">
               Built-in program
@@ -233,8 +234,8 @@ export function Setup({ s }: { s: S | null }) {
         </>
       ) : (
         <>
-          <Eyebrow>Your first quest</Eyebrow>
-          {heading('Start with one workout')}
+          <Eyebrow>{SETUP_NONE.eyebrow}</Eyebrow>
+          {heading(SETUP_NONE.title)}
           <Lead>{s.noSuggestion}</Lead>
         </>
       ),

@@ -1,3 +1,5 @@
+import type { Profile } from "@moonshot/core/types";
+
 // What the phone sends for a running program's buttons on its page (docs/specs/programs.md, rules 10 and 15–22):
 // Start program, Change start, Push it back (and its Undo) and End program. Anything else is turned away before it reaches the database.
 
@@ -27,7 +29,19 @@ export type ProgramAsk =
       days: number[] | null;
       useLast: boolean;
       todayIso: string;
+    }
+  | {
+      // Customize your experience's Start this program (getting-in spec, rule 7): the answers it's picked from.
+      do: "setup";
+      trains: Profile["trains"];
+      equipment: string[] | null;
+      days: number[];
+      minutes: number;
+      start: string;
+      todayIso: string;
     };
+
+const TRAINS = ["lift", "ride", "run", "stretch", "yoga"];
 
 const daysOk = (v: unknown): v is number[] =>
   Array.isArray(v) &&
@@ -83,6 +97,31 @@ export function readProgram(b: any): ProgramAsk | null {
             block: b.block,
             days: b.days === null ? null : [...b.days],
             useLast: b.useLast,
+            todayIso: b.todayIso,
+          }
+        : null;
+    case "setup":
+      return Array.isArray(b.trains) &&
+        b.trains.length >= 1 &&
+        b.trains.length <= 5 &&
+        b.trains.every((t: unknown) => TRAINS.includes(t as string)) &&
+        (b.equipment === null ||
+          (Array.isArray(b.equipment) &&
+            b.equipment.length <= 40 &&
+            b.equipment.every(isId))) &&
+        daysOk(b.days) &&
+        Number.isInteger(b.minutes) &&
+        b.minutes > 0 &&
+        b.minutes <= 240 &&
+        isIso(b.start) &&
+        isIso(b.todayIso)
+        ? {
+            do: "setup",
+            trains: [...b.trains],
+            equipment: b.equipment === null ? null : [...b.equipment],
+            days: [...b.days],
+            minutes: b.minutes,
+            start: b.start,
             todayIso: b.todayIso,
           }
         : null;
