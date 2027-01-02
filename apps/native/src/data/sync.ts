@@ -20,6 +20,8 @@ export interface Senders {
   patch(id: string, p: NonNullable<Waiting['patch']>): Promise<void>;
   /** Edit's change to the workout itself (rule 38). */
   template(id: string, t: NonNullable<Waiting['template']>): Promise<void>;
+  /** A ride or run marked done from its Chronicle entry (chronicle spec, rule 4). */
+  rideDone(id: string, completed: boolean): Promise<void>;
   finish(id: string, f: NonNullable<Waiting['finish']>): Promise<void>;
   diary(id: string, d: NonNullable<Waiting['diary']>): Promise<void>;
   /** "Use in later workouts too" (or Edit's weights carried to later workouts), step one: the numbers it makes of each later workout, changing nothing. */
@@ -36,8 +38,8 @@ export const inTime = (p: Promise<Outcome>, ms = 4000): Promise<Outcome> =>
   Promise.race([p, new Promise<Outcome>((done) => setTimeout(() => done('kept'), ms))]);
 
 // In the order they happen, as the web sends them: a swap (or an edit's exercises), the edit's other changes, later
-// workouts, the finish, then its entry.
-const PARTS = ['swap', 'patch', 'template', 'spread', 'finish', 'diary'] as const;
+// workouts, a ride marked done, the finish, then its entry.
+const PARTS = ['swap', 'patch', 'template', 'spread', 'rideDone', 'finish', 'diary'] as const;
 
 export class SyncQueue {
   unsaved: Record<string, Ticks> = {};
@@ -67,7 +69,7 @@ export class SyncQueue {
   get count() {
     return (
       Object.keys(this.unsaved).length +
-      Object.values(this.waiting).reduce((n, w) => n + (w.swap || w.patch || w.template ? 1 : 0) + (w.spread?.length || 0) + (w.finish ? 1 : 0) + (w.diary ? 1 : 0), 0)
+      Object.values(this.waiting).reduce((n, w) => n + (w.swap || w.patch || w.template ? 1 : 0) + (w.spread?.length || 0) + (w.rideDone != null ? 1 : 0) + (w.finish ? 1 : 0) + (w.diary ? 1 : 0), 0)
     );
   }
   /** No connection, as the pill says it: something couldn't get through and is still waiting. */
@@ -216,6 +218,7 @@ export class SyncQueue {
           if (part === 'swap') await this.send.swap(id, value as NonNullable<Waiting['swap']>);
           else if (part === 'patch') await this.send.patch(id, value as NonNullable<Waiting['patch']>);
           else if (part === 'template') await this.send.template(id, value as NonNullable<Waiting['template']>);
+          else if (part === 'rideDone') await this.send.rideDone(id, !!value);
           else if (part === 'finish') await this.send.finish(id, value as NonNullable<Waiting['finish']>);
           else await this.send.diary(id, value as NonNullable<Waiting['diary']>);
         } catch (e) {
