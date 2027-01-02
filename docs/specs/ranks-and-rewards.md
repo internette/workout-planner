@@ -56,7 +56,7 @@ The game layer that makes training feel like a magical-girl story: XP from every
 
 ### Nothing is stored
 
-22. XP, ranks, bosses, loot, shields and achievements are all worked out again from the saved workouts, so they're the same on every device and need no migration. Only "seen" markers (ceremonies played, crest worn) live in the browser.
+22. XP, ranks, bosses, loot, shields and achievements are all worked out again from the saved workouts, so they're the same on every device and need no migration. Only "seen" markers (ceremonies played, crest worn) live in the browser, and on the phone app in a file per account.
 
 ## Words on screen
 
@@ -89,6 +89,6 @@ The game layer that makes training feel like a magical-girl story: XP from every
 
 - Ranks: the ladder, colors and XP (`RANK_LADDER`, `RANK_XP`) in `packages/core/src/constants.ts`; how each is drawn (`RANKS`) in `src/frontend/shared/constants.ts`. XP and streak: `planner/store/derive/stats.ts`.
 - Bosses: `packages/core/src/boss/` (the rules, shared with the phone app: `bosses.ts` constants: `BOSS_EVERY`, `bossHp`, `BOSS_DAYS`, `SET_DAMAGE`, `FINISH_DAMAGE`, `BOSS_XP`; `derive.ts` replays all entries; `card.ts` is the fight card's words, `bossCardOf` works it out from the plan alone for the phone; `art/` holds the bosses' drawings as path data, drawn by each app) and `features/boss/` (screens, `loot.ts` `THEME_LOOT`, crest in localStorage `moonshot.crest`; art in `BossGlyph.tsx` and per-boss files).
-- Achievements: `packages/core/src/achievements/` (`catalog.ts`, `derive.ts`) and `features/achievements/` (screens); seen count in localStorage `moonshot.achSeen.<email>`. Boss ceremonies: `moonshot.bossSeen.<email>`.
+- Achievements: `packages/core/src/achievements/` (`catalog.ts`, `derive.ts`) and `features/achievements/` (screens); seen count in localStorage `moonshot.achSeen.<email>`. Boss ceremonies: `moonshot.bossSeen.<email>`. When each is due is worked out in `packages/core/src/ceremonySeen.ts`, shared with the phone app, which keeps the same markers in a file per account.
 - Rank-up ceremony: `@moonshot/design-system/celebration`.
 - Moonwalk charms change XP and damage (Twin Moon, Sun Draught, Iron Edge, Echo Bell, Comet Spark, Hourglass, Trophy Banner); see the Moonwalk spec.

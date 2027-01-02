@@ -5,7 +5,7 @@ import type { LiveState } from '@moonshot/core/session/live';
 // app mid-workout loses nothing. The rules, without the storage: testable on their own.
 
 /** The file name for one account's kept `what`: its sign-in id, with anything that can't go in a file name made safe. */
-export const keptName = (sub: string, what: 'plan' | 'live' | 'waiting' | 'editDraft') => 'moonshot-' + what + '-' + sub.replace(/[^A-Za-z0-9_-]/g, '_');
+export const keptName = (sub: string, what: 'plan' | 'live' | 'waiting' | 'editDraft' | 'seen') => 'moonshot-' + what + '-' + sub.replace(/[^A-Za-z0-9_-]/g, '_');
 
 /** The rows as last read, and when. */
 export type KeptPlan<T> = { rows: T; at: number };

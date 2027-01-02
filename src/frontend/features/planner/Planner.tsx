@@ -27,6 +27,7 @@ import type { PlannerVals } from './store/types';
 import { AchievementUnlock } from '../achievements/AchievementUnlock';
 import { PouchDialog } from '../moonwalk/PouchDialog';
 import { ceremoniesWait as waitForCeremonies, ceremonyPlays, earnedRows, type Earned } from '@moonshot/core/ceremonies';
+import { achDue, bossDue, rankDue } from '@moonshot/core/ceremonySeen';
 import { useBossLoot, useMoonwalk } from '../moonwalk/useMoonwalk';
 import { CharmPicker } from '../moonwalk/CharmPicker';
 import { setMoonwalkAccount, tracksKey } from '../moonwalk/storage';
@@ -525,9 +526,9 @@ export default function Planner({ account = null }: { account?: Account | null }
     const key = 'moonshot.rankSeen.' + (account?.email || 'local');
     try {
       const seen = window.localStorage.getItem(key);
-      if (seen != null && rank <= Number(seen)) return;
-      window.localStorage.setItem(key, String(rank));
-      if (seen != null) {
+      const due = rankDue(seen == null ? null : Number(seen), rank);
+      if (due.keep != null) window.localStorage.setItem(key, String(due.keep));
+      if (due.play) {
         setRankUp(rank);
         if (onSealed) setEarned((e) => ({ ...e, rank: true }));
       }
@@ -549,14 +550,12 @@ export default function Planner({ account = null }: { account?: Account | null }
     try {
       const raw = window.localStorage.getItem(key);
       const seen: { a: number; w: number } | null = raw ? JSON.parse(raw) : null;
-      const next = { a: bossAppearKey ?? seen?.a ?? -1, w: bossWinKey ?? seen?.w ?? -1 };
-      if (!seen) return window.localStorage.setItem(key, JSON.stringify(next));
-      if (bossWinKey != null && bossWinKey > seen.w) {
-        window.localStorage.setItem(key, JSON.stringify({ ...seen, w: bossWinKey }));
+      const due = bossDue(seen, bossAppearKey, bossWinKey);
+      if (due.keep) window.localStorage.setItem(key, JSON.stringify(due.keep));
+      if (due.play === 'won') {
         if (ceremonyPlays('boss', onSealed)) setBossShow('won');
         else setEarned((e) => ({ ...e, boss: 'won' }));
-      } else if (bossAppearKey != null && bossAppearKey > seen.a) {
-        window.localStorage.setItem(key, JSON.stringify({ ...seen, a: bossAppearKey }));
+      } else if (due.play === 'appear') {
         if (ceremonyPlays('boss', onSealed)) setBossShow('appear');
         else setEarned((e) => ({ ...e, boss: e.boss === 'won' ? 'won' : 'appear' }));
       }
@@ -576,12 +575,13 @@ export default function Planner({ account = null }: { account?: Account | null }
     const key = 'moonshot.achSeen.' + (account?.email || 'local');
     try {
       const raw = window.localStorage.getItem(key);
-      if (raw != null && achCount > Number(raw)) {
-        const rows = viewRef.current?.achSince(Number(raw)) ?? null;
+      const due = achDue(raw == null ? null : Number(raw), achCount);
+      if (due.from != null) {
+        const rows = viewRef.current?.achSince(due.from) ?? null;
         if (ceremonyPlays('achievements', onSealed)) setAchShow(rows);
         else if (rows) setEarned((e) => ({ ...e, achievements: [...(e.achievements ?? []), ...rows] }));
       }
-      if (raw == null || achCount !== Number(raw)) window.localStorage.setItem(key, String(achCount));
+      if (due.keep != null) window.localStorage.setItem(key, String(due.keep));
     } catch {
       // Storage can be unavailable; then they're just on Profile.
     }
