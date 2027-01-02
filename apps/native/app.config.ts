@@ -48,6 +48,16 @@ const config: ExpoConfig = {
         ],
       },
     ],
+    // Moonwalk (moonwalk spec, rule 6): the phone's location only while Moonshot is open on screen, never in the
+    // background, as on the web.
+    [
+      'expo-location',
+      {
+        locationWhenInUsePermission: 'Moonshot uses your location during a walk, run or ride to find Moonwalk glimmers and count your miles. Your route is never saved.',
+        isAndroidBackgroundLocationEnabled: false,
+        isAndroidForegroundServiceEnabled: false,
+      },
+    ],
     ['expo-image-picker', { cameraPermission: 'Moonshot uses the camera to read a photo of a gym machine.', photosPermission: 'Moonshot reads a photo of a gym machine you pick.', microphonePermission: false }],
   ],
   experiments: { typedRoutes: false },

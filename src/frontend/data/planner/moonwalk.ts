@@ -4,6 +4,7 @@ import { supabase } from '../supabase';
 import { ok } from './db';
 
 export { toFound, toCharm } from '@moonshot/core/plan/convert';
+import { FINDS_CONFLICT, glimmerRow, pouchRows } from '@moonshot/core/moonwalk/card';
 
 /** Saves a finished session's pouch: one row per Find, by its place in the pouch. A pouch already saved is left as
  * it was, so saving it again (a retry, another device) never adds copies. */
@@ -12,10 +13,7 @@ export const savePouch = (entryId: string, findIds: number[]) =>
     ? ok(
         supabase
           .from('moonwalk_finds')
-          .upsert(
-            findIds.map((find_id, slot) => ({ plan_entry_id: entryId, find_id, source: 'pouch', slot })),
-            { onConflict: 'plan_entry_id,source,slot', ignoreDuplicates: true },
-          ),
+          .upsert(pouchRows(entryId, findIds), { onConflict: FINDS_CONFLICT, ignoreDuplicates: true }),
       )
     : Promise.resolve(null);
 
@@ -24,7 +22,7 @@ export const saveGlimmer = (entryId: string, findId: number, slot: number) =>
   ok(
     supabase
       .from('moonwalk_finds')
-      .upsert([{ plan_entry_id: entryId, find_id: findId, source: 'glimmer', slot }], { onConflict: 'plan_entry_id,source,slot', ignoreDuplicates: true }),
+      .upsert([glimmerRow(entryId, findId, slot)], { onConflict: FINDS_CONFLICT, ignoreDuplicates: true }),
   );
 
 /** Crafts a charm: spends the satchel Finds and held charms it takes, then adds the charm. */

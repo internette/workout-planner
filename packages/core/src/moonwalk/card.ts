@@ -2,7 +2,10 @@
 // stars in the pouch, what the pouch holds once it opens, and the card's words. Shared by the web's card and the
 // phone's; each app does its own GPS, keeping and saving.
 
+import { bossStage } from "../boss/derive";
 import { plural } from "../helpers";
+import { replayFrom } from "../profile/summary";
+import type { Model } from "../types";
 import { FINDS, rarityOf, type Moment } from "./catalog";
 import type { Effect } from "./charms";
 import {
@@ -295,3 +298,45 @@ export const justFoundOf = (findId: number, isNew: boolean) => ({
     " · " +
     (isNew ? "New to your Starbook" : "A copy for your satchel"),
 });
+
+// What's kept on the device, per account (moonwalk spec, rules 3 and 15): the squares earlier sessions passed through,
+// and the glimmers picked up today.
+
+/** The most squares kept: about 2,000 miles of streets. The oldest go first. */
+export const MAX_CELLS = 20000;
+/** Once a session is finished, the squares it passed through are familiar from then on. */
+export const rememberInto = (known: string[], cells: string[]) =>
+  Array.from(new Set(known.concat(cells))).slice(-MAX_CELLS);
+
+export type TakenGlimmers = { day: number; keys: string[] };
+/** The glimmers picked up today: yesterday's don't count. */
+export const takenOn = (kept: TakenGlimmers | null, day: number) =>
+  new Set(kept && kept.day === day ? kept.keys : []);
+/** One more picked up today. */
+export const withTaken = (
+  kept: TakenGlimmers | null,
+  day: number,
+  key: string,
+): TakenGlimmers => ({
+  day,
+  keys: Array.from(takenOn(kept, day)).concat([key]),
+});
+
+/** The rows a pouch saves, one per Find, and a glimmer's: each by its number, so one saved twice is kept once. */
+export const FINDS_CONFLICT = "plan_entry_id,source,slot";
+export const pouchRows = (entryId: string, findIds: number[]) =>
+  findIds.map((find_id, slot) => ({
+    plan_entry_id: entryId,
+    find_id,
+    source: "pouch",
+    slot,
+  }));
+export const glimmerRow = (entryId: string, findId: number, slot: number) => ({
+  plan_entry_id: entryId,
+  find_id: findId,
+  source: "glimmer",
+  slot,
+});
+
+/** Whether a boss fight is on today, for the Comet Field set and the track (moonwalk spec, rule 7). */
+export const bossFightOn = (model: Model, todayIso: string) => !!bossStage(replayFrom(model, todayIso)).bossFight;
