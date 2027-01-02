@@ -97,6 +97,24 @@ describe("the phone's Edit", () => {
     expect(readEdit({ do: 'spellbook', exercises: Array(21).fill(fly), todayIso: today })).toBeNull();
   });
 
+  it('reads the exercise page’s saves: the upcoming count, a new exercise, an update and a delete', () => {
+    const fly = { name: 'Cable Fly', sets: '3 × 10', weight: '—', rest: '60 sec', i: 'h', areas: ['Chest'], equipment: ['Cable machine'], muscles: null, id: 'x' };
+    expect(readEdit({ do: 'upcoming', workoutId: 'w1', todayIso: today })).toEqual({ do: 'upcoming', workoutId: 'w1', todayIso: today });
+    const clean = { name: 'Cable Fly', sets: '3 × 10', weight: '—', rest: '60 sec', i: 'h', areas: ['Chest'], equipment: ['Cable machine'], muscles: null };
+    expect(readEdit({ do: 'exercise', id: null, exercise: fly, todayIso: today })).toEqual({ do: 'exercise', id: null, exercise: clean, todayIso: today });
+    expect(readEdit({ do: 'exercise', id: 'x1', exercise: fly, todayIso: today })).toEqual({ do: 'exercise', id: 'x1', exercise: clean, todayIso: today });
+    expect(readEdit({ do: 'exercise', id: 'x1', exercise: { name: 'Fly' }, todayIso: today })).toBeNull();
+    expect(readEdit({ do: 'exercise', id: '', exercise: fly, todayIso: today })).toBeNull();
+    expect(readEdit({ do: 'exerciseDelete', id: 'x1', todayIso: today })).toEqual({ do: 'exerciseDelete', id: 'x1', todayIso: today });
+    expect(readEdit({ do: 'exerciseDelete', todayIso: today })).toBeNull();
+  });
+
+  it('keeps “Also update upcoming sessions” when it’s turned off', () => {
+    expect(readEdit({ do: 'save', edit, mode: 'update', upcoming: false, todayIso: today })).toMatchObject({ do: 'save', upcoming: false });
+    expect(readEdit({ do: 'save', edit, mode: 'update', todayIso: today })).not.toHaveProperty('upcoming');
+    expect(readEdit({ do: 'save', edit, mode: 'update', upcoming: 'no', todayIso: today })).toBeNull();
+  });
+
   it('turns away anything malformed', () => {
     expect(readEdit(null)).toBeNull();
     expect(readEdit({ do: 'save', edit, mode: 'everything', todayIso: today })).toBeNull();

@@ -35,7 +35,16 @@ export type EditAsk =
       plan: { runId: string; weights: WeightChange[] } | null;
       /** Copy to other days: the dates, and the numbers to use when copying with what you did (rule 24). */
       copy: { dates: string[]; changes: { name: string; sets: string; weight: string }[] } | null;
+      /** Updating a saved workout: its upcoming sessions too ("Also update upcoming sessions"). On unless turned off. */
+      upcoming?: boolean;
     }
+  /** The Spellbook's exercise page (spellbook spec, rules 9–11): how many upcoming sessions its workout has, for
+   * Save's question. */
+  | { do: 'upcoming'; workoutId: string; todayIso: string }
+  /** An exercise saved on its own: a new one (New exercise, a copy, or Save as a new exercise), or an update. */
+  | { do: 'exercise'; id: string | null; exercise: Exercise; todayIso: string }
+  /** Deleting an exercise saved on its own. */
+  | { do: 'exerciseDelete'; id: string; todayIso: string }
   /** New exercises picked from a photo, saved to the Spellbook as they go into the workout (rule 20). */
   | { do: 'spellbook'; exercises: Exercise[]; todayIso: string }
   /** A new workout (rules 1–6, 21–22): saved to the Spellbook, and on the calendar on its days (repeating weekly on
@@ -198,13 +207,23 @@ export function readEdit(b: any): EditAsk | null {
         if (!changes || !changes.every((x: any) => x && named(x.name) && short(x.sets, 40) && short(x.weight, 40))) return null;
         copy = { dates: [...new Set<string>(c.dates)], changes: changes.map((x: any) => ({ name: x.name, sets: x.sets, weight: x.weight })) };
       }
-      return { do: 'save', edit, mode: b.mode, todayIso: b.todayIso, plan, copy };
+      if (b.upcoming !== undefined && typeof b.upcoming !== 'boolean') return null;
+      return { do: 'save', edit, mode: b.mode, todayIso: b.todayIso, plan, copy, ...(b.upcoming === false ? { upcoming: false } : {}) };
     }
     case 'spellbook': {
       if (!Array.isArray(b.exercises) || !b.exercises.length || b.exercises.length > 20) return null;
       const exercises = b.exercises.map((e: unknown) => exerciseFields(e, true));
       return exercises.every(Boolean) ? { do: 'spellbook', exercises: exercises as Exercise[], todayIso: b.todayIso } : null;
     }
+    case 'upcoming':
+      return isId(b.workoutId) ? { do: 'upcoming', workoutId: b.workoutId, todayIso: b.todayIso } : null;
+    case 'exercise': {
+      if (b.id !== null && !isId(b.id)) return null;
+      const exercise = exerciseFields(b.exercise, true);
+      return exercise ? { do: 'exercise', id: b.id, exercise: exercise as Exercise, todayIso: b.todayIso } : null;
+    }
+    case 'exerciseDelete':
+      return isId(b.id) ? { do: 'exerciseDelete', id: b.id, todayIso: b.todayIso } : null;
     case 'create': {
       const workout = newWorkoutOf(b.workout);
       return workout ? { do: 'create', workout, todayIso: b.todayIso } : null;
