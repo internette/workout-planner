@@ -21,6 +21,7 @@ Read the spec for an area before changing it, and update the spec in the same PR
 | 12 | Profile and settings: appearance, workout settings, Your data, sign out, delete account | [profile-and-settings.md](profile-and-settings.md) |
 | 13 | Plans from Claude or ChatGPT: the connector and the plan card | [assistant-plans.md](assistant-plans.md) |
 | 14 | Phone app: signing in on the phone, and what it shows so far | [phone-app.md](phone-app.md) |
+| 15 | Watch app: your sets on a Garmin fenix 7 during a workout on the phone | [watch-app.md](watch-app.md) |
 | 15 | Removed: things not to bring back | [removed.md](removed.md) |
 
 ## How a spec is laid out
