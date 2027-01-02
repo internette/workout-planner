@@ -152,4 +152,13 @@ describe("the phone's Edit", () => {
     expect(readEdit({ do: 'create', todayIso: today, workout: { ...workout, name: '  ' } })).toBeNull();
     expect(readEdit({ do: 'create', todayIso: today, workout: { ...workout, stretch: true, yoga: true } })).toBeNull();
   });
+
+  it('reads a new ride or run: its plan and no exercises (rules 1 and 42)', () => {
+    const ride = { name: 'Long ride', isRide: true, durationMinutes: 90, ride: { dist: '24.5', elev: '1200', zone: 'Tempo', run: false }, icon: 'bike', iconColor: null, exercises: [], dates: ['2027-01-05'], repeatDays: [], notes: '' };
+    expect(readEdit({ do: 'create', todayIso: today, workout: ride })).toMatchObject({ workout: { isRide: true, durationMinutes: 90, ride: { dist: '24.5', elev: '1200', zone: 'Tempo', run: false }, exercises: [] } });
+    expect(readEdit({ do: 'create', todayIso: today, workout: { ...ride, ride: null } })).toBeNull();
+    expect(readEdit({ do: 'create', todayIso: today, workout: { ...ride, ride: { ...ride.ride, dist: 'far' } } })).toBeNull();
+    expect(readEdit({ do: 'create', todayIso: today, workout: { ...ride, exercises: [{ name: 'Row', sets: '3 × 10' }] } })).toBeNull();
+    expect(readEdit({ do: 'create', todayIso: today, workout: { ...ride, warmup: true } })).toBeNull();
+  });
 });

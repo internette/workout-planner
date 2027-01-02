@@ -1,6 +1,7 @@
 // Edit for a ride or a run/walk (workout editor spec, rules 30 and 42–45): its plan while it's still open, and what was
 // actually ridden or covered. Shared by the web's Edit and the phone's.
 
+import { RIDE_MINUTES } from "../constants";
 import { minText, toMinutes } from "../helpers";
 import { DEFAULT_ZONE } from "../planDraft";
 
@@ -120,5 +121,24 @@ export function rideEdit(o: {
           minutes: toMinutes(o.actual.hrs, o.actual.mins),
         }
       : null,
+  };
+}
+
+/** A new ride's or run's plan as Save sends it (workout editor spec, rules 1 and 42): its length is the planned
+ * duration, or 45 minutes with none. */
+export function newRide(o: {
+  plan: RideFields;
+  run: boolean;
+  runReady: boolean;
+}) {
+  return {
+    isRide: true as const,
+    durationMinutes: toMinutes(o.plan.hrs, o.plan.mins) || RIDE_MINUTES,
+    ride: {
+      dist: o.plan.dist,
+      elev: o.plan.elev,
+      zone: o.plan.zone || DEFAULT_ZONE,
+      ...(o.runReady ? { run: o.run } : {}),
+    },
   };
 }
